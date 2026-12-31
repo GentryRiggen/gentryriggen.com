@@ -198,7 +198,7 @@ const BOONS: Record<BoonId, ReactNode> = {
   ),
 };
 
-const MARKS = {
+export const MARKS = {
   undo: <path d="M10.5 6.5L5 12l5.5 5.5M5.5 12H18a6.5 6.5 0 0 1 0 13h-5" />,
   again: <path d="M25.5 10.5A11 11 0 1 0 27 16M26 5v6h-6" />,
   next: <path d="M12 6l10 10-10 10" />,
@@ -212,6 +212,18 @@ const MARKS = {
     <path d="M3.5 16C7 10 11 7.5 16 7.5S25 10 28.5 16C25 22 21 24.5 16 24.5S7 22 3.5 16zM16 12.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" />
   ),
   close: <path d="M8 8l16 16M24 8L8 24" />,
+  flame: (
+    <path d="M16.5 3.5c.8 5 7.5 7.5 7.5 14.5a8 8 0 0 1-16 0c0-3 1.5-5.200 3.200-7 .2 2.200 1 3.400 2.300 4-.6-4.5.5-8.5 3-11.5z" />
+  ),
+  // A wall with a crack down it.
+  dam: (
+    <path d="M4 9.5h24v14H4zM17.5 9.5l-3.5 5 4.5 3-3 6M4 16.5h5M23 16.5h5" />
+  ),
+  outhouse: (
+    <path d="M9 27.5V11h14v16.5zM6.5 11.5L16 5l9.5 6.5M13 27.5V16h6v11.5M16 19.5v1.5" />
+  ),
+  // Off and away.
+  out: <path d="M14 6H5.5v20H14M12.5 16h15M21.5 10l6 6-6 6" />,
 } satisfies Record<string, ReactNode>;
 export type MarkId = keyof typeof MARKS;
 

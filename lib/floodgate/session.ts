@@ -304,6 +304,7 @@ export function useTool(
 
 function startSwipe(b: Behind): void {
   b.undos.start();
+  b.toys.newSwipe();
   b.moved = 0;
   b.isNew = b.isCounted = b.hasMetRock = false;
 }
@@ -342,6 +343,7 @@ function swipe(
       brush(s.field, tool, px, pz, r, each);
     if (earth <= 0) continue;
     moved += earth;
+    if (tool === "dig") b.toys.nudge(px, pz, r, x - from.x, z - from.z);
     let spent = 0;
     let dugOut = 0;
     if (b.run && tool === "dig") {

@@ -59,9 +59,19 @@ const SAFE_HARD = 23;
 const SAFEST = 16;
 /** How much faster the water must be for each unit it has cut already. */
 const ARMOUR = 10;
-/** From this deep the late floods eat at walls, so fast at full fury. */
+/* The floods of Hold it! wear whatever was built, beside them and under them,
+ * and more the deeper and the faster they run: no wall stands for ever. */
 const EATS_FROM = 0.12;
-const EATS = 5;
+const EATS = 2;
+/** Deeper than this against a wall eats no faster. */
+const EATS_DEEP = 1.2;
+/** Still water eats this much of what water at `EATS_FAST` does. */
+const EATS_STILL = 0.6;
+const EATS_FAST = 8;
+/** Going over the top it cuts a notch, so many times faster. */
+const CUTS = 1.5;
+/** The hardest wall wears at this part of what soft earth would. */
+const EATS_LEAST = 0.3;
 /** Most mud a unit of water holds. */
 const MUDDIEST = 0.55;
 /** Slower than this it lets the mud go. */
@@ -81,6 +91,24 @@ const WAVE_TIME = 1.3;
 
 /** Units a second that a flood has as it leaves the gate. */
 const JET = 14;
+/* The great wave. More than this many gates comes through the whole width of
+ * the gate as a wall with a level top, or it would heap up in a spike. What
+ * finds no room under that top comes a moment later. */
+const WALL_FROM = 3;
+/** Half as wide as the gate, and how far down the valley it is let in. */
+const WALL_WIDE = 5.5;
+const WALL_LONG = 8;
+/** How high above the river bed it stands, for a small one and a full tank at
+ * so many gates; how much lower at its sides. */
+const WALL_LEAST = 1.6;
+const WALL_MOST = 5;
+const WALL_FULL = 18;
+const WALL_ROUND = 1;
+/** Units a second: how fast it goes, and how fast the wall itself may rise and
+ * sink again. */
+const WALL_FAST = 14;
+const WALL_RISES = 11;
+const WALL_SINKS = 2;
 
 interface Pour {
   readonly isLava: boolean;
@@ -107,6 +135,36 @@ function pourOf(source: Source): Pour {
     isLava: source.kind === "lava",
     cells: Int32Array.from(cells),
     much: Float32Array.from(parts, (p) => p * depth),
+  };
+}
+
+/** Where the great wave is let in, and how high its top may be there. */
+interface Wall {
+  readonly cells: Int32Array;
+  readonly top: Float32Array;
+  readonly rate: number;
+}
+
+function wallOf(field: Field, source: Source, yaw: number): Wall {
+  const [dx, dz] = [Math.sin(yaw), Math.cos(yaw)];
+  const cells: number[] = [];
+  const top: number[] = [];
+  let bed = Infinity;
+  for (let z = 0; z < N; z++)
+    for (let x = 0; x < N; x++) {
+      const [ox, oz] = [worldOf(x) - source.x, worldOf(z) - source.z];
+      const along = ox * dx + oz * dz;
+      const across = (ox * dz - oz * dx) / WALL_WIDE;
+      if (along < -1 || along > WALL_LONG || Math.abs(across) >= 1) continue;
+      const i = z * N + x;
+      if (Math.hypot(ox, oz) < 2) bed = Math.min(bed, field.ground[i]);
+      cells.push(i);
+      top.push(-WALL_ROUND * across * across);
+    }
+  return {
+    cells: Int32Array.from(cells),
+    top: Float32Array.from(top, (t) => t + bed),
+    rate: (source.rate * STEP) / (CELL * CELL),
   };
 }
 
@@ -142,6 +200,10 @@ export class Water {
   private readonly restUntil = new Float32Array(SQUARES * SQUARES);
 
   private readonly jet: { x: number; z: number } | null = null;
+  private readonly walls: readonly Wall[] = [];
+  /** How high the wall of water stands now, and what still waits behind it. */
+  private wallHigh = 0;
+  private waits = 0;
   private turn = 0;
   private time = 0;
   private wakes: number;
@@ -156,7 +218,12 @@ export class Water {
     /** Which way the gate sends it, radians: 0 is south. */
     yaw: number | null = null
   ) {
-    if (yaw !== null) this.jet = { x: Math.sin(yaw), z: Math.cos(yaw) };
+    if (yaw !== null) {
+      this.jet = { x: Math.sin(yaw), z: Math.cos(yaw) };
+      this.walls = sources
+        .filter((s) => s.kind === "water")
+        .map((s) => wallOf(field, s, yaw));
+    }
     this.under = underOf(field);
     this.wakes = this.under.wakes;
     this.pours = sources.map(pourOf);
@@ -215,7 +282,10 @@ export class Water {
     this.turn++;
   }
 
-  private pour(gate: number, lava: number): void {
+  private pour(all: number, lava: number): void {
+    const gate =
+      this.walls.length > 0 && all > WALL_FROM ? WALL_FROM : Math.max(0, all);
+    for (const wall of this.walls) this.pourWall(wall, all);
     if (gate <= 0) return;
     const { water } = this.field;
     const { jet, qx, qz } = this;
@@ -238,6 +308,50 @@ export class Water {
           if (x > this.to[z]) this.to[z] = x;
         }
       }
+    }
+  }
+
+  private pourWall(wall: Wall, gate: number): void {
+    const { cells, top, rate } = wall;
+    if (gate <= 0) {
+      this.waits = this.wallHigh = 0;
+      return;
+    }
+    const more = gate - WALL_FROM;
+    if (more > 0) this.waits += more * rate;
+    if (this.waits <= 0) {
+      this.wallHigh = 0;
+      return;
+    }
+    const part = Math.min(1, Math.max(0, more) / WALL_FULL);
+    const goal = WALL_LEAST + (WALL_MOST - WALL_LEAST) * part;
+    this.wallHigh =
+      this.wallHigh < goal
+        ? Math.min(goal, this.wallHigh + WALL_RISES * STEP)
+        : Math.max(goal, this.wallHigh - WALL_SINKS * STEP);
+    const { water, ground } = this.field;
+    const { jet, qx, qz, wallHigh, from, to } = this;
+    let room = 0;
+    for (let k = 0; k < cells.length; k++) {
+      const i = cells[k];
+      const free = top[k] + wallHigh - ground[i] - water[i];
+      if (free > 0) room += free;
+    }
+    if (room <= 0 || !jet) return;
+    const share = Math.min(1, this.waits / room);
+    this.waits = Math.max(0, this.waits - room);
+    for (let k = 0; k < cells.length; k++) {
+      const i = cells[k];
+      const free = top[k] + wallHigh - ground[i] - water[i];
+      if (free <= 0) continue;
+      const much = free * share;
+      water[i] += much;
+      qx[i] += much * WALL_FAST * jet.x;
+      qz[i] += much * WALL_FAST * jet.z;
+      const x = i % N;
+      const z = (i - x) / N;
+      if (x < from[z]) from[z] = x;
+      if (x > to[z]) to[z] = x;
     }
   }
 
@@ -658,7 +772,7 @@ export class Water {
         }
         if (v2 < SAFE_SPEED * SAFE_SPEED || deep < 0.03) continue;
         let h = hard[i];
-        if (fury > 0 && ground[i] > nat[i]) h = h > fury ? h - fury : 0;
+        if (fury > 0 && ground[i] > nat[i]) h *= fury < 0.8 ? 1 - fury : 0.2;
         if (h >= 1) continue;
         const isLoose = ground[i] > firm[i];
         const safe = SAFE_SPEED + SAFE_HARD * h;
@@ -706,22 +820,36 @@ export class Water {
     }
   }
 
-  /** The late floods of Hold it! eat into what was built beside them, from the
-   * wet side in, so that no wall stands for ever. */
+  /** A flood of Hold it! wears what was built beside it, from the wet side in,
+   * and what it runs over. Clay and stone only wear slower. */
   private eat(i: number, x: number, z: number, dt: number): void {
+    const { ground, water, vx, vz } = this.field;
+    const { nat, fury } = this.under;
+    const deep = water[i] < EATS_DEEP ? water[i] : EATS_DEEP;
+    const fast = Math.sqrt(vx[i] * vx[i] + vz[i] * vz[i]) / EATS_FAST;
+    const much = fury * EATS * dt * deep * (EATS_STILL + fast);
+    if (ground[i] > nat[i]) this.eatAt(i, i, much * CUTS * fast);
+    const wall = ground[i] + 0.3;
+    if (x > 0 && ground[i - 1] > wall) this.eatAt(i, i - 1, much);
+    if (x < N - 1 && ground[i + 1] > wall) this.eatAt(i, i + 1, much);
+    if (z > 0 && ground[i - N] > wall) this.eatAt(i, i - N, much);
+    if (z < N - 1 && ground[i + N] > wall) this.eatAt(i, i + N, much);
+  }
+
+  /** The water in `i` takes some of what was built at `j`. */
+  private eatAt(i: number, j: number, much: number): void {
     const { field, under } = this;
-    const { ground, stuff } = field;
-    const much = under.fury * EATS * dt;
-    for (let side = 0; side < 4; side++) {
-      if (side === 0 ? x === 0 : side === 1 && x === N - 1) continue;
-      if (side === 2 ? z === 0 : side === 3 && z === N - 1) continue;
-      const j = side < 2 ? i + side * 2 - 1 : i + (side * 2 - 5) * N;
-      if (ground[j] <= under.nat[j] || ground[j] < ground[i] + 0.3) continue;
-      const isStone = stuff[j] === STUFF.stone;
-      field.silt[i] += wearOff(field, under, j, isStone ? much * 0.6 : much);
-      wakeSlide(under, j);
-      wakeAround(under, j % N, (j - (j % N)) / N);
-    }
+    if (field.ground[j] <= under.nat[j] || much <= 0) return;
+    const soft = 1 - 1.1 * field.hard[j];
+    field.silt[i] += wearOff(
+      field,
+      under,
+      j,
+      much * (soft > EATS_LEAST ? soft : EATS_LEAST)
+    );
+    wakeSlide(under, j);
+    const x = j % N;
+    wakeAround(under, x, (j - x) / N);
   }
 
   /** A dam gives way where a lot of it goes at once. */

@@ -7,7 +7,17 @@ import { createTestHooks } from "@/lib/game-kit/testHooks";
 import type { Engine } from "./engine/Engine";
 import { readProgress } from "./progressStore";
 
+/** A pin's foot: `up` over the ground. */
+export interface PinSpot {
+  readonly id: string;
+  readonly x: number;
+  readonly z: number;
+  readonly up: number;
+}
+
 interface Calls {
+  /** Where the pins of now stand, for the pictures of the dares. */
+  pins: () => readonly PinSpot[];
   open: (valley: ValleyId, mode: Mode) => void;
   openDare: (id: DareId) => void;
   setGate: (gate: Gate) => void;
@@ -39,6 +49,7 @@ export function useTestHooks(
           latest.current.open(valley, mode),
         openDare: (id: DareId) => latest.current.openDare(id),
         setGate: (gate: Gate) => latest.current.setGate(gate),
+        pins: () => latest.current.pins(),
         progress: readProgress,
       }),
     [engine]

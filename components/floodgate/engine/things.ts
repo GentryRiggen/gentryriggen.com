@@ -29,7 +29,7 @@ import type {
   Thing,
   ThingId,
 } from "@/lib/floodgate/types";
-import { FIELD, LIGHT, MOST_GOALS, TAIL, type Shared } from "./glsl";
+import { FIELD, LIGHT, TAIL, type Shared } from "./glsl";
 import * as models from "./models";
 
 /** All that stands on the ground, floats on the water or lies buried. */
@@ -189,7 +189,6 @@ export class Things {
   private doorAt = 0;
   private lift = 0;
   private lifted = 0;
-  private isShaded = true;
   private time = 0;
 
   constructor(private readonly u: Shared) {
@@ -364,7 +363,7 @@ export class Things {
     const k = 1 - Math.exp(-dt * 2.2);
     s.goals.forEach((g, i) => {
       const v = this.goals[i];
-      const { x, z, r } = g.goal;
+      const { x, z } = g.goal;
       const want = g.isDone ? 1 : 0;
       v.on += (want - v.on) * k;
       const y = heightAt(s.field, x, z);
@@ -392,11 +391,7 @@ export class Things {
         v.moving.rotation[v.axis] = v.turn;
         this.lamp.uniforms.uGlowing.value = v.on * 3.2;
       }
-      // A pin says where it is thirsty: nothing is drawn on the ground.
-      if (i < MOST_GOALS) this.u.uGoals.value[i].set(x, z, r + 0.8, 0);
     });
-    for (let i = s.goals.length; i < MOST_GOALS; i += 1)
-      this.u.uGoals.value[i].w = 0;
 
     this.settle(s, dt, isCalm);
 
@@ -496,9 +491,10 @@ export class Things {
   }
 
   drawShade(r: WebGLRenderer): void {
-    // Every other time: nothing that throws a shadow is quick.
-    this.isOdd = !this.isOdd;
-    if (this.isOdd && this.isShaded) return;
+    // Not each time: nothing that throws a shadow is quick.
+    const every = this.shades || 1e9;
+    this.shadeBeat = (this.shadeBeat + 1) % every;
+    if (this.shadeBeat !== 0) return;
     const { group } = this;
     const from = group.parent;
     this.room.add(group);
@@ -508,14 +504,17 @@ export class Things {
     this.room.overrideMaterial = this.dark;
     r.setRenderTarget(this.shade);
     r.clear();
-    if (this.isShaded) r.render(this.room, this.sunEye);
+    if (this.shades) r.render(this.room, this.sunEye);
     r.setRenderTarget(null);
     from?.add(group);
     this.goals.forEach((v, i) => (v.alive.visible = seen[i]));
   }
-  private isOdd = true;
-  setShaded(is: boolean): void {
-    this.isShaded = is;
+  private shades = 2;
+  private shadeBeat = 1;
+  /** Drawn again every so many pictures; 0: no shadows. */
+  shadeEvery(n: number): void {
+    this.shades = n;
+    this.shadeBeat = -1;
   }
 
   /** So far up a goal, whatever size it is drawn: where a fountain springs. */

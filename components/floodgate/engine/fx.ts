@@ -127,7 +127,15 @@ void main() {
     float window = max(0.0, 1.0 - r * r);
     window *= window;
     float body = smoothstep(0.4 + 0.18 * age, 0.78, n1 * 0.58 + n2 * 0.42 + 0.2 * window) * window;
-    float much = kind == 3 ? 0.62 : kind == 0 ? 0.36 : kind == 7 ? 0.14 : 0.085;
+    if (kind == 6 || kind == 7) {
+      // Steam goes up in threads that curl and tear, not in a cloud.
+      vec2 rise = vec2(q.x * 0.115 + (n1 - 0.5) * 0.34, q.y * 0.05 + vA.w * 0.06) + seed;
+      float t1 = texture2D(tNoise, rise).g;
+      float t2 = texture2D(tNoise, rise * vec2(2.1, 1.7) + 0.37).r;
+      float thread = 1.0 - smoothstep(0.0, 0.13, abs(t1 * 0.7 + t2 * 0.3 - 0.5));
+      body = body * 0.3 + 1.5 * thread * thread * window * smoothstep(0.34, 0.6, n2 * 0.6 + n1 * 0.4);
+    }
+    float much = kind == 3 ? 0.62 : kind == 0 ? 0.36 : kind == 7 ? 0.2 : 0.12;
     alpha = body * much * smoothstep(0.0, 0.7, vA.y) * smoothstep(1.0, 0.82, vA.y) * vNear;
     c *= 0.92 - 0.22 * q.y + 0.8 * (n2 - 0.5);
     // The lava under it shines up into it while it is young.
@@ -614,7 +622,8 @@ export class Fx {
       for (let x = 3; x < N - 3; x += 1) {
         const i = z * N + x;
         if (water[i] < 0.35) continue;
-        const [u, v] = [vx[i], vz[i]];
+        const u = vx[i];
+        const v = vz[i];
         const fast = u * u + v * v;
         if (fast < 16) continue;
         // Two cells on, the way it runs, the water stands much lower.
@@ -852,7 +861,8 @@ export class Fx {
       p[j + 1] += v[j + 1] * dt;
       p[j + 2] += v[j + 2] * dt;
       if (v[j + 1] >= 0 || (kind !== 1 && kind !== 2 && kind !== 8)) continue;
-      const [x, z] = [p[j], p[j + 2]];
+      const x = p[j];
+      const z = p[j + 2];
       if (Math.abs(x) >= HALF || Math.abs(z) >= HALF) continue;
       const at = indexAt(x, z);
       if (p[j + 1] > f.ground[at] + 0.05 + (kind === 2 ? 0 : f.water[at]))

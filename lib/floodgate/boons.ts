@@ -41,7 +41,8 @@ export function offerOf(
 export const dryUpTo = (hold: Hold): number =>
   0.35 + 0.2 * countOf(hold, "sandbags");
 /** Seconds of more than that until the town counts as wet. */
-export const wetAfter = (hold: Hold): number => 1 + 3 * countOf(hold, "pumps");
+export const wetAfter = (hold: Hold): number =>
+  1 + 2.5 * countOf(hold, "pumps");
 
 /** Clay: what is piled already, and all that will be. */
 export function layClay(field: Field): void {

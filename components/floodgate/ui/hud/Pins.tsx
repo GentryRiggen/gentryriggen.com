@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import type { Session } from "@/lib/floodgate/types";
+import type { Session, Spot } from "@/lib/floodgate/types";
 import { useFrame, type Frames, type TapAt, type Taps } from "./frames";
-import { FOCUS, GLASS, PRESS } from "./kit";
-import { clear, measureRoom, NO_ROOM, type Room } from "./pinRoom";
+import { FOCUS, PRESS } from "./kit";
+import Mark, { type MarkLook, type Wet } from "./Mark";
+import { clear, keepIn, measureRoom, NO_ROOM, type Room } from "./pinRoom";
 
 /** A place in the valley that wants something. */
 export interface Pin {
@@ -13,8 +14,16 @@ export interface Pin {
   readonly z: number;
   /** How far over the ground its foot is, in world units. */
   readonly up: number;
+  /** It has no place on the board: it hangs under the line on top. */
+  readonly isLoose?: boolean;
+  /** It moves: where it is now. Null: gone. */
+  where?(s: Session): Pick<Spot, "x" | "z"> | null;
   readonly label: string;
+  readonly look: MarkLook;
+  readonly of: Wet;
   readonly icon: ReactNode;
+  /** The drawing is a drop or a flame itself. */
+  readonly isWater?: boolean;
   /** 0 to 1: how much is done. Null: it is only pointed at. */
   part(s: Session): number | null;
 }
@@ -25,6 +34,8 @@ interface PinsProps {
   frames: Frames;
   onLook: (pin: Pin) => void;
   isPhone: boolean;
+  /** A dare has two or three, and they are what it is about. */
+  isDare: boolean;
 }
 
 const ROUND = 2 * Math.PI * 17;
@@ -32,8 +43,18 @@ const ROUND = 2 * Math.PI * 17;
  * `stem`: from the middle of a pin's head to its foot. `apart`: two that wait
  * at the same edge. `crowd`: one that stands this near another is only a dot.
  */
-const BIG = { stem: 36, apart: 46, crowd: 34 } as const;
-const SMALL = { stem: 24, apart: 34, crowd: 25 } as const;
+const SIZES = {
+  big: { stem: 36, apart: 46, crowd: 34 },
+  small: { stem: 24, apart: 34, crowd: 25 },
+  bigDare: { stem: 40, apart: 52, crowd: 30 },
+  smallDare: { stem: 27, apart: 36, crowd: 22 },
+} as const;
+const LOOKS: Record<keyof typeof SIZES, { head: string; stem: string }> = {
+  big: { head: "size-10", stem: "top-[19px] h-[17px]" },
+  small: { head: "size-6", stem: "top-3 h-3" },
+  bigDare: { head: "size-12", stem: "top-6 h-4" },
+  smallDare: { head: "size-[30px]", stem: "top-[15px] h-3" },
+};
 
 /** A finger this near the middle of a head is on it. */
 const REACH = 24;
@@ -42,11 +63,19 @@ interface Shown {
   node: HTMLElement;
   x: number;
   y: number;
+  /** Its place on the land, for one that moves. */
+  at: Pick<Spot, "x" | "z">;
+  /** How far the words and the controls push it aside. */
+  dx: number;
+  dy: number;
   /** Eased, so it steps to the edge and back rather than jumping. */
   small: number;
   isGone: boolean;
   isDot: boolean;
+  isNew: boolean;
 }
+
+const pick = ({ x, z }: Pick<Spot, "x" | "z">) => ({ x, z });
 
 function put(one: Shown, x: number, y: number): void {
   one.x = x;
@@ -66,7 +95,15 @@ export default function Pins({
   frames,
   onLook,
   isPhone,
+  isDare,
 }: PinsProps) {
+  const size = isPhone
+    ? isDare
+      ? "smallDare"
+      : "small"
+    : isDare
+      ? "bigDare"
+      : "big";
   const root = useRef<HTMLDivElement>(null);
   const shown = useRef(new Map<string, Shown>());
   const room = useRef<Room>(NO_ROOM);
@@ -75,9 +112,13 @@ export default function Pins({
    * A pin stands on the very ground a child wants to dig, so the valley keeps
    * the finger, and asks here what a mere tap was on.
    */
-  const latest = useRef({ pins, onLook });
+  const look = (pin: Pin) => {
+    if (!pin.isLoose)
+      onLook({ ...pin, ...pick(shown.current.get(pin.id)?.at ?? pin) });
+  };
+  const latest = useRef({ pins, look });
   useEffect(() => {
-    latest.current = { pins, onLook };
+    latest.current = { pins, look };
   });
   useEffect(() => {
     const tapAt: TapAt = (x, y) => {
@@ -93,7 +134,7 @@ export default function Pins({
         near = far;
         hit = pin;
       }
-      return hit && (() => latest.current.onLook(hit));
+      return hit && (() => latest.current.look(hit));
     };
     taps.add(tapAt);
     return () => {
@@ -121,7 +162,7 @@ export default function Pins({
   useFrame(frames, (engine, dt) => {
     const s = engine.session;
     const { left, right, top, bottom } = room.current;
-    const { stem, apart, crowd } = isPhone ? SMALL : BIG;
+    const { stem, apart, crowd } = SIZES[size];
     const heads: { x: number; y: number }[] = [];
     const out: { one: Shown; x: number; y: number }[] = [];
     const ease = Math.min(1, dt * 12);
@@ -134,14 +175,33 @@ export default function Pins({
         one.isGone = isDone;
         one.node.dataset.done = String(isDone);
       }
-      const at = engine.screenOf(pin.x, pin.z, pin.up);
+      const place = pin.where ? pin.where(s) : pin;
+      one.node.style.visibility = place ? "" : "hidden";
+      if (!place) continue;
+      one.at = place;
+      if (pin.isLoose) {
+        put(one, (left + right) / 2, top + stem / 2 + 14);
+        continue;
+      }
+      const at = engine.screenOf(place.x, place.z, pin.up);
       let x = at.x;
       let y = at.y - stem;
       if (at.isBehind) {
         x = x < (left + right) / 2 ? right : left;
         y = bottom;
       }
-      const { x: cx, y: cy } = clear(room.current, x, y);
+      const inside = keepIn(room.current, x, y);
+      const free = clear(room.current, x, y);
+      // A word that comes and goes moves it over softly.
+      const k = one.isNew ? 1 : ease;
+      one.isNew = false;
+      one.dx += (free.x - inside.x - one.dx) * k;
+      one.dy += (free.y - inside.y - one.dy) * k;
+      const { x: cx, y: cy } = keepIn(
+        room.current,
+        inside.x + one.dx,
+        inside.y + one.dy
+      );
       const isOut = at.isBehind || Math.hypot(cx - x, cy - y) > stem * 0.6;
       one.small += ((isOut ? 1 : 0) - one.small) * ease;
       if (!isDone) {
@@ -192,16 +252,21 @@ export default function Pins({
         <div
           key={pin.id}
           ref={(node) => {
-            if (node)
-              shown.current.set(pin.id, {
-                node,
-                x: 0,
-                y: 0,
-                small: 0,
-                isGone: false,
-                isDot: false,
-              });
-            else shown.current.delete(pin.id);
+            // React lets go and takes hold again at every render: what the pin
+            // was doing goes on.
+            if (!node || shown.current.get(pin.id)?.node === node) return;
+            shown.current.set(pin.id, {
+              node,
+              x: 0,
+              y: 0,
+              at: pin,
+              small: 0,
+              isGone: false,
+              isDot: false,
+              isNew: true,
+              dx: 0,
+              dy: 0,
+            });
           }}
           className="group absolute top-0 left-0 size-0 will-change-transform"
         >
@@ -209,55 +274,26 @@ export default function Pins({
             type="button"
             aria-label={`${pin.label}. Look at it`}
             data-testid={`goal-${pin.id}`}
-            onClick={() => onLook(pin)}
+            onClick={() => look(pin)}
             className={`absolute -top-[22px] -left-[22px] grid size-11 place-items-center rounded-full ${PRESS} ${FOCUS}`}
           >
-            <span
-              className={`relative grid ${isPhone ? "size-6" : "size-10"} scale-[calc(1-var(--small,0)*.18)] place-items-center rounded-full transition-[opacity,translate] duration-300 group-data-[dot=true]:opacity-0 group-data-[done=true]:translate-y-8 group-data-[done=true]:opacity-0 motion-reduce:transition-opacity ${GLASS}`}
-            >
-              <svg
-                viewBox="0 0 40 40"
-                aria-hidden="true"
-                className="absolute inset-0 size-full -rotate-90"
-              >
-                <circle
-                  cx="20"
-                  cy="20"
-                  r="17"
-                  fill="none"
-                  stroke="#f4eee0"
-                  strokeOpacity=".28"
-                  strokeWidth={isPhone ? 3.5 : 2.5}
-                />
-                <circle
-                  data-ring
-                  cx="20"
-                  cy="20"
-                  r="17"
-                  fill="none"
-                  stroke="#7cc4dc"
-                  strokeWidth={isPhone ? 3.5 : 2.5}
-                  strokeDasharray={ROUND}
-                  strokeDashoffset={ROUND}
-                />
-              </svg>
-              {/* The smaller the drawing, the heavier its line. */}
-              <span
-                className={
-                  isPhone
-                    ? "grid size-4 place-items-center [&>svg]:size-4 [&>svg]:stroke-[3]"
-                    : "contents"
-                }
-              >
-                {pin.icon}
-              </span>
-            </span>
+            <Mark
+              look={pin.look}
+              of={pin.of}
+              icon={pin.icon}
+              hasBadge={isDare && !pin.isWater && !pin.isLoose}
+              isWater={pin.isWater}
+              isSmall={isPhone}
+              className={`${LOOKS[size].head} scale-[calc(1-var(--small,0)*.18)] transition-[opacity,translate] duration-300 group-data-[dot=true]:opacity-0 group-data-[done=true]:translate-y-8 group-data-[done=true]:opacity-0 motion-reduce:transition-opacity`}
+            />
           </button>
           {/* Down to the very place. */}
-          <span
-            aria-hidden="true"
-            className={`absolute left-0 w-0.5 -translate-x-1/2 rounded-full bg-[#f4eee0] shadow-[0_0_4px_rgba(8,10,12,.7)] transition-opacity duration-200 group-data-[done=true]:opacity-0 group-data-[dot=true]:w-1.5 group-data-[out=true]:opacity-0 ${isPhone ? "top-3 h-3 group-data-[dot=true]:top-5 group-data-[dot=true]:h-1.5" : "top-[19px] h-[17px] group-data-[dot=true]:top-8 group-data-[dot=true]:h-1.5"}`}
-          />
+          {!pin.isLoose && (
+            <span
+              aria-hidden="true"
+              className={`absolute left-0 w-0.5 -translate-x-1/2 rounded-full bg-[#f4eee0] shadow-[0_0_4px_rgba(8,10,12,.7)] transition-opacity duration-200 group-data-[done=true]:opacity-0 group-data-[dot=true]:w-1.5 group-data-[out=true]:opacity-0 ${LOOKS[size].stem} ${isPhone ? "group-data-[dot=true]:top-5 group-data-[dot=true]:h-1.5" : "group-data-[dot=true]:top-8 group-data-[dot=true]:h-1.5"}`}
+            />
+          )}
         </div>
       ))}
     </div>

@@ -11,8 +11,6 @@ import { FLOOR, HALF, N } from "@/lib/floodgate/grid";
 
 /** What every shader knows: the ground, the light, the time. */
 
-export const MOST_GOALS = 6;
-
 const PAL = 8;
 
 export function makeShared() {
@@ -46,13 +44,6 @@ export function makeShared() {
     uRock: v(new Color()),
     uSand: v(new Color()),
     uPal: v(Array.from({ length: PAL }, () => new Color())),
-    /** The finger: where, how wide, how clearly it shows. */
-    uRing: v(new Vector4(0, 0, 3, 0)),
-    uRingC: v(new Color(1, 1, 1)),
-    /** Places still thirsty: x, z, how wide, how much. */
-    uGoals: v(
-      Array.from({ length: MOST_GOALS }, () => new Vector4(0, 0, 1, 0))
-    ),
     /** The valley waking: from where, how far it has got, how strong. */
     uWave: v(new Vector4(0, 0, 0, 0)),
     uPx: v(new Vector2(1, 1)),
@@ -119,7 +110,7 @@ export function dress(u: Shared, look: Look): void {
   pal[0].copy(u.uEarth.value);
   pal[1].copy(sand);
   pal[2].copy(u.uRock.value);
-  pal[3].set(0x4a4643);
+  pal[3].set(0x665e5a);
   pal[4].copy(u.uEarth.value).multiplyScalar(0.92);
   pal[5].set(0x9b978d);
   pal[6].copy(u.uDry.value);
@@ -196,9 +187,6 @@ uniform vec3 uEarth;
 uniform vec3 uRock;
 uniform vec3 uSand;
 uniform vec3 uPal[8];
-uniform vec4 uRing;
-uniform vec3 uRingC;
-uniform vec4 uGoals[${MOST_GOALS}];
 uniform vec4 uWave;
 
 /** The shadows of what stands on the ground. */
@@ -321,29 +309,6 @@ vec3 lavaSkin(vec2 p, vec3 n0, float deep, vec3 light) {
   return mix(skin, hot, smoothstep(0.02, 0.32, heat));
 }
 
-/** The ring under the finger and round the thirsty places. */
-vec3 rings(vec3 c, vec2 p) {
-  for (int i = 0; i < ${MOST_GOALS}; i += 1) {
-    vec4 g = uGoals[i];
-    if (g.w < 0.01) continue;
-    float d = length(p - g.xy);
-    if (d > g.z * 1.8) continue;
-    float edge = hump((d - g.z) / 0.22);
-    // A slow ring runs in: bring it here.
-    float t = fract(uTime * 0.28 * uLively + float(i) * 0.37);
-    float run = hump((d - g.z * (1.75 - 0.75 * t)) / 0.3) * t * (1.0 - t) * 2.4;
-    float dash = smoothstep(0.25, 0.4, abs(fract(atan(p.y - g.y, p.x - g.x) * 3.8197 + uTime * 0.05 * uLively) - 0.5));
-    c = mix(c, vec3(0.42, 0.86, 1.0) * 1.25, clamp(edge * (0.35 + 0.65 * dash) + run * 0.45, 0.0, 1.0) * 0.72 * g.w);
-  }
-  if (uRing.w > 0.01) {
-    float d = length(p - uRing.xy) / uRing.z;
-    float w = fwidth(d) * 0.7;
-    float line = 1.0 - smoothstep(0.035 + w, 0.06 + w * 2.0, abs(d - 1.0));
-    float fill = (1.0 - smoothstep(0.0, 1.0, d)) * 0.12;
-    c = mix(c, uRingC, clamp(line * 0.85 + fill, 0.0, 1.0) * uRing.w);
-  }
-  return c;
-}
 /** The green wave as the valley wakes. */
 float waking(vec2 p) {
   if (uWave.w < 0.01) return 0.0;
@@ -399,6 +364,39 @@ vec3 strata(vec3 p, vec3 n, float under, vec4 big, vec4 small) {
   c = mix(c, rock, smoothstep(4.9, 5.15, u));
   // Darker and darker down.
   return c * mix(0.4, 1.0, smoothstep(FLOOR - 1.0, 2.0, p.y));
+}
+/**
+ * 0 at the line between two beds, 1 in a bed. A line thinner than a dot of the
+ * screen would be a row of dots: it is drawn wider there, and fainter for it.
+ */
+float lipOf(float into, float low, float top, float dot1) {
+  float w1 = max(low, dot1 * 1.6);
+  float w2 = max(top, dot1 * 1.6);
+  float line = 1.0 - smoothstep(0.0, w1, into) * smoothstep(1.0, 1.0 - w2, into);
+  return 1.0 - line * (low + top) / (w1 + w2);
+}
+/** How far such a line may lean the light: not at all once it is that thin. */
+float edgeOf(float dot1) {
+  return smoothstep(0.1, 0.03, dot1);
+}
+/** A bank of earth too steep for turf: loam, clay and stones in crumbling
+    beds, by height, so it reads as layers from any side. In a: how far it
+    stands out. */
+vec4 bankOf(vec3 p, vec3 n, vec4 big, vec4 mid, vec4 small, float tall) {
+  float lie = p.y + 0.8 * sin(p.x * 0.06 + 0.4) + 0.6 * sin(p.z * 0.07 + p.x * 0.03) + (big.r - 0.5) * 2.4 + (mid.g - 0.5) * 1.1 + (small.r - 0.5) * 0.3;
+  float bed = lie * 0.56;
+  float into = fract(bed);
+  float tone = fract(sin(floor(bed) * 12.9898) * 43758.5453);
+  float tone2 = fract(tone * 7.31);
+  vec3 clay = mix(uEarth, uSand, 0.5) * vec3(1.02, 0.92, 0.82);
+  vec3 c = mix(uEarth * (0.98 + 0.4 * tone), clay * (0.74 + 0.24 * tone), smoothstep(0.42, 0.5, tone2));
+  vec4 peb = pebbles(p, n);
+  float stony = smoothstep(0.62, 0.7, tone) * smoothstep(0.08, 0.25, into) * smoothstep(1.0, 0.85, into) * peb.a;
+  c = mix(c, mix(uRock, uSand, peb.b) * (0.5 + 0.5 * peb.r), stony * 0.85);
+  // Each bed hangs a little over the next, and crumbles there.
+  float lip = lipOf(into, 0.24, 0.07, tall * 0.56);
+  c *= mix(0.6, 1.0, lip) * (0.86 + 0.3 * mid.r) * (0.88 + 0.26 * small.g);
+  return vec4(c, (0.1 + 0.2 * tone) * lip * edgeOf(tall) + stony * peb.r * 0.07 + small.r * 0.05);
 }
 /** The noise, laid on whichever way a place faces. */
 vec4 noiseOn(vec3 p, vec3 n, float k) {

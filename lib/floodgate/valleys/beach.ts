@@ -216,8 +216,8 @@ export const BEACH: Valley = {
   name: "Castle Beach",
   shape,
   look: {
-    grass: 0x8fa35c,
-    dry: 0xd9c48e,
+    grass: 0x7f9f4e,
+    dry: 0xa9ab62,
     earth: 0xb8925f,
     rock: 0x7d7672,
     sand: 0xecd5a4,
@@ -315,5 +315,5 @@ export const BEACH: Valley = {
   gate: { x: -5, z: -58, yaw: 0 },
   view: { yaw: -0.15, pitch: 0.75, far: 172, x: 0, z: 0 },
   tank: 0.4,
-  hold: { town: { x: 2, z: -10, r: 8 }, earth: 470, step: 1.2 },
+  hold: { town: { x: 2, z: -10, r: 8 }, earth: 470, step: 0.9 },
 };

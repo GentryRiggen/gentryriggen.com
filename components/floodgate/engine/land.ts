@@ -37,6 +37,10 @@ const SPRINGS = 3;
 /** Water squeezed or dropped by less than this stays smooth. */
 const PRESS = 2.2;
 const DROP = 0.42;
+/** Shallower than this is dry. */
+const THIN = 0.004;
+/** More things than any valley has standing in it. */
+const MOST_STAND = 256;
 /** How far round a place that wakes the land goes green at once. */
 const REACH = 27;
 
@@ -140,9 +144,59 @@ void main() {
     edge);
 }`;
 
+/** A speed, -18 to 18 units a second, in a byte: finest where it is slow. */
+function wayOf(v: number): number {
+  if (v < 0) return 128.5 - 127 * (v > -18 ? Math.sqrt(v / -18) : 1);
+  return 128.5 + 127 * (v < 18 ? Math.sqrt(v / 18) : 1);
+}
+
+/** How hard the water breaks in a cell, 0 to 255, where it isn't still. */
+function whiteAt(
+  ground: Float32Array,
+  water: Float32Array,
+  vx: Float32Array,
+  vz: Float32Array,
+  i: number,
+  isInWay: number
+): number {
+  const x = i & (N - 1);
+  if (x < 1 || x > N - 2 || i < N || i >= N * (N - 1)) return 0;
+  const u = vx[i];
+  const v = vz[i];
+  const s = Math.sqrt(u * u + v * v);
+  const level = ground[i] + water[i];
+  let much = 0;
+  // What is ahead: a bank it runs into, or dry ground it runs out over.
+  let at = i + (u > 0 ? 1 : -1);
+  let into = u > 0 ? u : -u;
+  if (water[at] <= 0.03) {
+    if (ground[at] < level + 0.1) much += into > 1.2 ? 0.9 : 0;
+    else if (into > 2.5) much += (into - 2.5) * 0.1;
+  }
+  at = i + (v > 0 ? N : -N);
+  into = v > 0 ? v : -v;
+  if (water[at] <= 0.03) {
+    if (ground[at] < level + 0.1) much += into > 1.2 ? 0.9 : 0;
+    else if (into > 2.5) much += (into - 2.5) * 0.1;
+  }
+  // Where it runs up against slower water, or goes down a step.
+  const press = vx[i - 1] - vx[i + 1] + vz[i - N] - vz[i + N];
+  if (press > PRESS) much += (press - PRESS) * 0.09;
+  const drop =
+    (u / s) * (ground[i - 1] + water[i - 1] - ground[i + 1] - water[i + 1]) +
+    (v / s) * (ground[i - N] + water[i - N] - ground[i + N] - water[i + N]);
+  if (drop > DROP) much += (drop - DROP) * 1.1 * (s < 7 ? s / 7 : 1);
+  if (isInWay) much += s * 0.07;
+  const deep = water[i] * 6;
+  const white = much * (deep < 1 ? deep : 1) * 255;
+  // Whole: a number with a fraction would be an object each time.
+  return white < 255 ? Math.floor(white) : 255;
+}
+
 export class Land {
   private readonly heights = new Float32Array(N * N * 4);
-  private readonly matter = new Uint8Array(N * N * 4);
+  /** Four bytes a cell: its sort, how damp, how green, how muddy. */
+  readonly matter = new Uint8Array(N * N * 4);
   private readonly flow = new Uint8Array(N * N * 4);
   private readonly before = new Float32Array(N * N * 4);
   private readonly tH: DataTexture;
@@ -227,45 +281,85 @@ export class Land {
     this.awake.clear();
     this.woken.fill(0);
     this.run = -1;
-    this.take(f);
+    // Everything once, whatever was wet before.
+    this.from.fill(0);
+    this.to.fill(N - 1);
+    this.take(f, true);
   }
 
   /** Things that stand in the way of the water: it breaks round them. */
   private readonly inWay = new Uint8Array(N * N);
 
+  /** What stood in the way the last time, and where: it seldom changes. */
+  private readonly stood = new Float32Array(MOST_STAND * 4);
+  private standing = -1;
+
   /** Where the current will break, and where a flood comes from. */
   watch(s: Session): void {
+    if (this.hasMoved(s)) this.findInWay(s);
+    this.isFlood = s.gate === 2;
+    const list = this.foamM.uniforms.uSpring.value as Vector4[];
+    let n = 0;
+    for (const q of s.valley.sources) {
+      if (q.kind !== "water" || n === SPRINGS) continue;
+      list[n].set(q.x, q.z, q.r + 2, this.isFlood ? 1 : 0);
+      n += 1;
+    }
+    for (; n < SPRINGS; n += 1) list[n].set(0, 0, 0, 0);
+  }
+
+  /** Has anything that stands fast come, gone or been moved? */
+  private hasMoved(s: Session): boolean {
+    const { stood } = this;
+    let k = 0;
+    let has = false;
+    for (const t of s.things) {
+      if (t.state !== "fixed" || k === stood.length) continue;
+      const { x, z, yaw, size } = t;
+      if (
+        stood[k] !== Math.fround(x) ||
+        stood[k + 1] !== Math.fround(z) ||
+        stood[k + 2] !== Math.fround(yaw) ||
+        stood[k + 3] !== Math.fround(size)
+      ) {
+        has = true;
+        stood[k] = x;
+        stood[k + 1] = z;
+        stood[k + 2] = yaw;
+        stood[k + 3] = size;
+      }
+      k += 4;
+    }
+    if (k !== this.standing) has = true;
+    this.standing = k;
+    return has;
+  }
+
+  private findInWay(s: Session): void {
     this.inWay.fill(0);
-    const ring = (x: number, z: number, r: number) => {
-      const from = (n: number) => Math.max(1, Math.floor((n + HALF) * 2));
-      const [x1, z1] = [Math.min(N - 2, from(x + r + 1)), from(z + r + 1)];
-      for (let k = from(z - r - 1); k <= Math.min(N - 2, z1); k += 1)
-        for (let i = from(x - r - 1); i <= x1; i += 1) {
-          const d = Math.hypot(worldOf(i) - x, worldOf(k) - z) - r;
-          if (Math.abs(d) < 0.7) this.inWay[k * N + i] = 1;
-        }
-    };
     for (const t of s.things) {
       if (t.state !== "fixed") continue;
       const r = KINDS[t.kind].r * t.size;
-      if (t.kind !== "bridge") ring(t.x, t.z, r * 0.8);
+      if (t.kind !== "bridge") this.ringed(t.x, t.z, r * 0.8);
       else
         // Only its feet are in the water.
         for (const side of [-0.8, 0.8])
-          ring(
+          this.ringed(
             t.x + Math.cos(t.yaw) * r * side,
             t.z - Math.sin(t.yaw) * r * side,
             0.5
           );
     }
-    this.isFlood = s.gate === 2;
-    const list = this.foamM.uniforms.uSpring.value as Vector4[];
-    const rivers = s.valley.sources.filter((q) => q.kind === "water");
-    list.forEach((v, i) => {
-      const q = rivers[i];
-      if (q) v.set(q.x, q.z, q.r + 2, s.gate === 2 ? 1 : 0);
-      else v.set(0, 0, 0, 0);
-    });
+  }
+
+  private ringed(x: number, z: number, r: number): void {
+    const from = (n: number) => Math.max(1, Math.floor((n + HALF) * 2));
+    const [x1, z1] = [Math.min(N - 2, from(x + r + 1)), from(z + r + 1)];
+    for (let k = from(z - r - 1); k <= Math.min(N - 2, z1); k += 1)
+      for (let i = from(x - r - 1); i <= x1; i += 1) {
+        const d = Math.hypot(worldOf(i) - x, worldOf(k) - z) - r;
+        if (Math.abs(d) < 0.7) this.inWay[k * N + i] = 1;
+      }
   }
 
   /** Green that comes of a place waking, over what the damp brings. */
@@ -276,27 +370,41 @@ export class Land {
   /** How far it has run; under 0: nothing is running. */
   private run = -1;
   private reach = 0;
+  get isWaking(): boolean {
+    return this.run >= 0;
+  }
+  /** Its first and last column, and its first and last row. */
+  private box: [number, number, number, number] = [0, N - 1, 0, N - 1];
 
   /** Colour runs out over the land from a place that wakes. */
   wake(s: Session, dt: number): void {
-    const done = s.goals.filter((g) => g.isDone);
-    if (done.length < this.awake.size) {
+    let done = 0;
+    for (const g of s.goals) if (g.isDone) done += 1;
+    if (done < this.awake.size) {
       this.awake.clear();
       this.woken.fill(0);
       this.run = -1;
     }
-    for (const g of done) {
-      if (this.awake.has(g.goal.id)) continue;
+    for (const g of s.goals) {
+      if (!g.isDone || this.awake.has(g.goal.id)) continue;
       if (this.run >= 0) this.colour(s, 1e9);
       const isAll = this.awake.size + 1 === s.goals.length;
       this.awake.add(g.goal.id);
       this.reach = isAll ? 190 : REACH;
       this.run = 0;
-      for (let i = 0; i < N * N; i += 1)
-        this.way[i] = Math.hypot(
-          worldOf(i % N) - g.goal.x,
-          worldOf(Math.floor(i / N)) - g.goal.z
-        );
+      const { x, z } = g.goal;
+      for (let k = 0, i = 0; k < N; k += 1) {
+        const dz = worldOf(k) - z;
+        for (let c = 0; c < N; c += 1, i += 1) {
+          const dx = worldOf(c) - x;
+          this.way[i] = Math.sqrt(dx * dx + dz * dz);
+        }
+      }
+      // Only so much of the land can be reached.
+      const cell = (n: number) =>
+        Math.min(N - 1, Math.max(0, Math.floor((n + HALF) * 2)));
+      const far = this.reach * 1.3 + 1;
+      this.box = [cell(x - far), cell(x + far), cell(z - far), cell(z + far)];
       // Woken on an earlier day: it is green already.
       if (s.t < 0.5) this.colour(s, 1e9);
     }
@@ -309,45 +417,113 @@ export class Land {
     const { woken, way, reach } = this;
     const { stuff } = s.field;
     const isAll = reach > REACH;
-    for (let i = 0; i < N * N; i += 1) {
-      const far = way[i];
-      if (far > run || far > reach * 1.3) continue;
-      const kind = stuff[i];
-      const most =
-        kind === STUFF.grass
-          ? 0.95
-          : kind === STUFF.earth
-            ? isAll
-              ? 0.62
-              : 0.5
-            : kind === STUFF.sand
-              ? 0.3
-              : 0;
-      // Thinner towards its edge, or there would be a rim to it.
-      const edge = isAll
-        ? 1
-        : Math.min(1, Math.max(0, (reach * 1.3 - far) / (reach * 0.75)));
-      const now = Math.min(1, (run - far) / 9) * edge * most;
-      if (now > woken[i]) woken[i] = now;
-    }
+    const [x0, x1, z0, z1] = this.box;
+    const most = Math.min(run, reach * 1.3);
+    for (let z = z0; z <= z1; z += 1)
+      for (let i = z * N + x0, end = z * N + x1; i <= end; i += 1) {
+        const far = way[i];
+        if (far > most) continue;
+        const kind = stuff[i];
+        const green =
+          kind === STUFF.grass
+            ? 0.95
+            : kind === STUFF.earth
+              ? isAll
+                ? 0.62
+                : 0.5
+              : kind === STUFF.sand
+                ? 0.3
+                : 0;
+        // Thinner towards its edge, or there would be a rim to it.
+        const edge = isAll
+          ? 1
+          : Math.min(1, Math.max(0, (reach * 1.3 - far) / (reach * 0.75)));
+        const now = Math.min(1, (run - far) / 9) * edge * green;
+        if (now > woken[i]) woken[i] = now;
+      }
     if (run > reach * 1.3 + 9) this.run = -1;
   }
 
-  /** What the rules say now, into the pictures. */
-  take(f: Field): void {
-    const { heights: h, matter: m, flow, inWay, woken } = this;
-    const { ground, water, lava, silt, stuff, damp, green, vx, vz } = f;
+  /** The first and last wet cell of each row, now and the last time. */
+  private readonly from = new Int16Array(N);
+  private readonly to = new Int16Array(N);
+
+  /**
+   * What the rules say now, into the pictures. This is run for every cell of
+   * every frame, so there is nothing in here that makes a list or an object,
+   * and three short loops: one long one is twice as slow. The heights go
+   * whole; the rest (colours, foam) every other row each time, which nobody
+   * sees, unless `isAll`.
+   */
+  take(f: Field, isAll = false): void {
+    this.takeHeights(f.ground, f.water, f.lava, f.silt);
+    this.odd = 1 - this.odd;
+    for (let z = isAll ? 0 : this.odd; z < N; z += isAll ? 1 : 2) {
+      this.takeMatter(z, f.stuff, f.damp, f.green);
+      this.takeFlow(z, f.ground, f.water, f.silt, f.vx, f.vz);
+    }
+    this.tH.needsUpdate = true;
+    this.tM.needsUpdate = true;
+    this.tF.needsUpdate = true;
+  }
+
+  private odd = 0;
+
+  private takeHeights(
+    ground: Float32Array,
+    water: Float32Array,
+    lava: Float32Array,
+    silt: Float32Array
+  ): void {
+    const { heights: h } = this;
     for (let i = 0, j = 0; i < N * N; i += 1, j += 4) {
-      const w = water[i];
       h[j] = ground[i];
-      h[j + 1] = w;
+      h[j + 1] = water[i];
       h[j + 2] = lava[i];
       h[j + 3] = silt[i];
+    }
+  }
+
+  private takeMatter(
+    z: number,
+    stuff: Uint8Array,
+    damp: Float32Array,
+    green: Float32Array
+  ): void {
+    const { matter: m, woken } = this;
+    const end = (z + 1) * N;
+    for (let i = z * N, j = i * 4; i < end; i += 1, j += 4) {
+      const grown = green[i];
+      const woke = woken[i];
       m[j] = stuff[i];
       m[j + 1] = damp[i] * 255;
-      m[j + 2] = Math.max(green[i], woken[i]) * 255;
-      if (w <= 0.004) {
-        m[j + 3] = 0;
+      m[j + 2] = (grown > woke ? grown : woke) * 255;
+    }
+  }
+
+  private takeFlow(
+    z: number,
+    ground: Float32Array,
+    water: Float32Array,
+    silt: Float32Array,
+    vx: Float32Array,
+    vz: Float32Array
+  ): void {
+    const { from, to, inWay, flow, matter } = this;
+    const row = z * N;
+    let l = 0;
+    while (l < N && water[row + l] <= THIN) l += 1;
+    let r = N - 1;
+    while (r > l && water[row + r] <= THIN) r -= 1;
+    // Also where it was wet the last time, to wipe that.
+    const start = row + (l < from[z] ? l : from[z]);
+    const end = row + (l < N && r > to[z] ? r : to[z]);
+    from[z] = l;
+    to[z] = l < N ? r : -1;
+    for (let i = start, j = start * 4; i <= end; i += 1, j += 4) {
+      const w = water[i];
+      if (w <= THIN) {
+        matter[j + 3] = 0;
         flow[j] = 128;
         flow[j + 1] = 128;
         flow[j + 2] = 0;
@@ -355,51 +531,16 @@ export class Land {
         continue;
       }
       // A little silt hardly shows; much of it hides the bed.
-      const mud = silt[i] / w - 0.006;
-      m[j + 3] = mud > 0 ? Math.min(255, mud * 7000) : 0;
-      const x = Math.max(-1, Math.min(1, vx[i] / 18));
-      const z = Math.max(-1, Math.min(1, vz[i] / 18));
-      flow[j] = 128.5 + 127 * (x < 0 ? -Math.sqrt(-x) : Math.sqrt(x));
-      flow[j + 1] = 128.5 + 127 * (z < 0 ? -Math.sqrt(-z) : Math.sqrt(z));
-      flow[j + 2] = Math.min(255, Math.sqrt(w / 4) * 255);
-      flow[j + 3] = this.whiteAt(f, i, inWay[i]);
+      const mud = (silt[i] / w - 0.006) * 7000;
+      matter[j + 3] = mud > 0 ? (mud < 255 ? mud : 255) : 0;
+      const u = vx[i];
+      const v = vz[i];
+      flow[j] = wayOf(u);
+      flow[j + 1] = wayOf(v);
+      flow[j + 2] = w < 4 ? Math.sqrt(w / 4) * 255 : 255;
+      flow[j + 3] =
+        u * u + v * v < 1 ? 0 : whiteAt(ground, water, vx, vz, i, inWay[i]);
     }
-    this.tH.needsUpdate = true;
-    this.tM.needsUpdate = true;
-    this.tF.needsUpdate = true;
-  }
-
-  /** How hard the water breaks in a cell, 0 to 255. */
-  private whiteAt(f: Field, i: number, isInWay: number): number {
-    const { ground, water, vx, vz } = f;
-    const x = i % N;
-    if (x < 1 || x > N - 2 || i < N || i >= N * (N - 1)) return 0;
-    const [u, v] = [vx[i], vz[i]];
-    const fast = u * u + v * v;
-    if (fast < 1) return 0;
-    const s = Math.sqrt(fast);
-    const level = ground[i] + water[i];
-    // What is ahead: a bank it runs into, or dry ground it runs out over.
-    const ax = i + (u > 0 ? 1 : -1);
-    const az = i + (v > 0 ? N : -N);
-    let much = 0;
-    for (const [at, into] of [
-      [ax, Math.abs(u)],
-      [az, Math.abs(v)],
-    ]) {
-      if (water[at] > 0.03) continue;
-      if (ground[at] < level + 0.1) much += into > 1.2 ? 0.9 : 0;
-      else much += Math.max(0, into - 2.5) * 0.1;
-    }
-    // Where it runs up against slower water, or goes down a step.
-    const press = vx[i - 1] - vx[i + 1] + vz[i - N] - vz[i + N];
-    much += Math.max(0, press - PRESS) * 0.09;
-    const drop =
-      (u / s) * (ground[i - 1] + water[i - 1] - ground[i + 1] - water[i + 1]) +
-      (v / s) * (ground[i - N] + water[i - N] - ground[i + N] - water[i + N]);
-    much += Math.max(0, drop - DROP) * 1.1 * Math.min(1, s / 7);
-    much += isInWay ? s * 0.07 : 0;
-    return Math.min(255, much * Math.min(1, water[i] * 6) * 255);
   }
 
   /** How hard the water breaks in this cell, 0 to 1. */

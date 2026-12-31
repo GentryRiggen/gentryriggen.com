@@ -26,7 +26,7 @@ export const CANYON_DARES: readonly Dare[] = [
     isGateFixed: true,
     wants: [{ kind: "find", id: "pharaoh" }],
     par: 1,
-    look: { x: -28, z: 36, near: 0.5 },
+    look: { x: -21, z: 33, near: 0.42 },
   },
   {
     // Cut the bank and the river, duck and all, turns into town.

@@ -148,7 +148,7 @@ export const VOLCANO_DARES: readonly Dare[] = [
     gate: 2,
     wants: [{ kind: "goal", id: "lamp" }],
     par: 1,
-    look: { x: 32, z: 12, near: 0.6 },
+    look: { x: 24, z: 10, near: 0.58 },
   },
   {
     // Let the lake go: the lava turns to stone where they meet.

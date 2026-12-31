@@ -11,6 +11,30 @@ const hash = (x: number, z: number, seed: number): number => {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
 
+/*
+ * Which way each corner of the noise leans. Next to each other, places share
+ * their corners, and a sine is dear: so the last few thousand are kept.
+ */
+const KEPT = 4096;
+const keyX = new Int32Array(KEPT);
+const keyZ = new Int32Array(KEPT);
+const keySeed = new Float64Array(KEPT).fill(NaN);
+const leanX = new Float64Array(KEPT);
+const leanZ = new Float64Array(KEPT);
+
+function corner(x: number, z: number, seed: number): number {
+  const at = (x * 73 + z * 1021 + seed * 271) & (KEPT - 1);
+  if (keyX[at] !== x || keyZ[at] !== z || keySeed[at] !== seed) {
+    const turn = hash(x, z, seed) * Math.PI * 2;
+    keyX[at] = x;
+    keyZ[at] = z;
+    keySeed[at] = seed;
+    leanX[at] = Math.cos(turn);
+    leanZ[at] = Math.sin(turn);
+  }
+  return at;
+}
+
 /** One soft roll of hills, -1 to 1, about one hump every unit. */
 export function noise(x: number, z: number, seed: number): number {
   const ix = Math.floor(x);
@@ -19,12 +43,17 @@ export function noise(x: number, z: number, seed: number): number {
   const fz = z - iz;
   const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10);
   const v = fz * fz * fz * (fz * (fz * 6 - 15) + 10);
-  const corner = (cx: number, cz: number): number => {
-    const turn = hash(ix + cx, iz + cz, seed) * Math.PI * 2;
-    return Math.cos(turn) * (fx - cx) + Math.sin(turn) * (fz - cz);
-  };
-  const top = corner(0, 0) + (corner(1, 0) - corner(0, 0)) * u;
-  const low = corner(0, 1) + (corner(1, 1) - corner(0, 1)) * u;
+  // Read before the next is looked up: that may take its place.
+  let at = corner(ix, iz, seed);
+  const a = leanX[at] * fx + leanZ[at] * fz;
+  at = corner(ix + 1, iz, seed);
+  const b = leanX[at] * (fx - 1) + leanZ[at] * fz;
+  at = corner(ix, iz + 1, seed);
+  const c = leanX[at] * fx + leanZ[at] * (fz - 1);
+  at = corner(ix + 1, iz + 1, seed);
+  const d = leanX[at] * (fx - 1) + leanZ[at] * (fz - 1);
+  const top = a + (b - a) * u;
+  const low = c + (d - c) * u;
   return (top + (low - top) * v) * 1.5;
 }
 

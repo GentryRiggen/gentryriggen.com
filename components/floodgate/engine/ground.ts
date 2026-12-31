@@ -15,6 +15,11 @@ export interface Grid {
   readonly fine: BufferGeometry;
   /** Every other corner: a quarter of the triangles, for the whole block. */
   readonly coarse: BufferGeometry;
+  /**
+   * Cuts each square into two the way its ground runs. All cut the same way, a
+   * cliff that runs the other way has an edge like a comb.
+   */
+  fit(high: Float32Array): void;
 }
 
 /** The corners of the ground and the water, one a cell. */
@@ -29,23 +34,46 @@ export function gridGeometry(): Grid {
     const at: number[] = [];
     for (let i = 0; i < N - 1; i += step) at.push(i);
     at.push(N - 1);
-    const index: number[] = [];
-    // In narrow bands, so each corner is worked out once.
-    const BAND = 15;
-    for (let from = 0; from < at.length - 1; from += BAND)
-      for (let z = 0; z < at.length - 1; z += 1)
-        for (let x = from; x < Math.min(at.length - 1, from + BAND); x += 1) {
-          const a = at[z] * N + at[x];
-          const b = at[z] * N + at[x + 1];
-          const c = at[z + 1] * N + at[x];
-          index.push(a, c, b, b, c, at[z + 1] * N + at[x + 1]);
-        }
+    const index = new Uint32Array((at.length - 1) ** 2 * 6);
     const g = new BufferGeometry();
     g.setAttribute("position", corners);
-    g.setIndex(new BufferAttribute(new Uint32Array(index), 1));
-    return g;
+    g.setIndex(new BufferAttribute(index, 1));
+    // In narrow bands, so each corner is worked out once.
+    const BAND = 15;
+    const cut = (high: Float32Array | null) => {
+      let n = 0;
+      for (let from = 0; from < at.length - 1; from += BAND)
+        for (let z = 0; z < at.length - 1; z += 1)
+          for (let x = from; x < Math.min(at.length - 1, from + BAND); x += 1) {
+            const a = at[z] * N + at[x];
+            const b = at[z] * N + at[x + 1];
+            const c = at[z + 1] * N + at[x];
+            const d = at[z + 1] * N + at[x + 1];
+            const isOther =
+              high !== null &&
+              Math.abs(high[a] - high[d]) < Math.abs(high[b] - high[c]);
+            index[n] = a;
+            index[n + 1] = c;
+            index[n + 2] = isOther ? d : b;
+            index[n + 3] = isOther ? a : b;
+            index[n + 4] = isOther ? d : c;
+            index[n + 5] = isOther ? b : d;
+            n += 6;
+          }
+      g.index!.needsUpdate = true;
+    };
+    cut(null);
+    return { g, cut };
   };
-  return { fine: make(1), coarse: make(2) };
+  const [fine, coarse] = [make(1), make(2)];
+  return {
+    fine: fine.g,
+    coarse: coarse.g,
+    fit: (high) => {
+      fine.cut(high);
+      coarse.cut(high);
+    },
+  };
 }
 
 /** Which way each cut side faces: north, south, west, east. */
@@ -93,7 +121,6 @@ varying vec3 vP;
 varying vec3 vN;
 varying vec4 vH;
 varying float vFirst;
-float top(ivec2 c) { vec4 h = cellH(c); return h.x + h.z; }
 void main() {
   ivec2 c = ivec2(position.xz);
   vec4 h = cellH(c);
@@ -103,10 +130,21 @@ void main() {
   vec4 w2 = cellH(c + e.xy);
   vec4 w3 = cellH(c - e.yx);
   vec4 w4 = cellH(c + e.yx);
-  vN = normalize(vec3(w1.x + w1.z - w2.x - w2.z, float(uApart), w3.x + w3.z - w4.x - w4.z));
+  // The corners between have a say too, or a slanting edge would be a zigzag.
+  vec4 q1 = cellH(c - e.xx);
+  vec4 q2 = cellH(c + e.xx);
+  vec4 q3 = cellH(c + ivec2(-uApart, uApart));
+  vec4 q4 = cellH(c + ivec2(uApart, -uApart));
+  float d1 = q1.x + q1.z;
+  float d2 = q2.x + q2.z;
+  float d3 = q3.x + q3.z;
+  float d4 = q4.x + q4.z;
+  vN = normalize(vec3(
+    (w1.x + w1.z - w2.x - w2.z) * 0.5 + (d1 + d3 - d2 - d4) * 0.25, float(uApart),
+    (w3.x + w3.z - w4.x - w4.z) * 0.5 + (d1 + d4 - d2 - d3) * 0.25));
   // Lava lies cell by cell: its edge is rounded off, or it would show teeth.
   float hot = max(max(max(w1.z, w2.z), max(w3.z, w4.z)), h.z);
-  if (hot > 0.02) h = mix(h, (h * 2.0 + w1 + w2 + w3 + w4) / 6.0, smoothstep(0.02, 0.2, hot));
+  if (hot > 0.02) h = mix(h, (h * 3.0 + (w1 + w2 + w3 + w4) * 2.0 + q1 + q2 + q3 + q4) / 15.0, smoothstep(0.02, 0.2, hot));
   vP = vec3(p.x, h.x + h.z, p.y);
   vH = h;
   vFirst = texelFetch(tFirst, c, 0).x;
@@ -179,12 +217,15 @@ void main() {
   // would only be specks, so it goes as the eye goes up.
   float dot1 = length(vec2(length(dFdx(vP)), length(dFdy(vP)))) * 0.7;
   float afar = smoothstep(0.03, 0.1, dot1);
+  float tall = length(vec2(dFdx(vP.y), dFdy(vP.y)));
   small.rgb = mix(small.rgb, vec3(0.5), afar * 0.6);
   float near = 1.0 - smoothstep(30.0, 110.0, distance(cameraPosition, vP));
   vec4 tiny = near > 0.0 ? noiseOn(at, n0, 1.13) : vec4(0.5);
 
   // The sorts of ground meet in ragged edges, not along the cells.
-  vec2 g = onMap(at.xz) * float(CELLS) - 0.5 + (mid.rg - 0.5) * 4.5 + (small.gr - 0.5) * 2.0;
+  // Down a wall that is one place on the map: there they wander more.
+  float wall = 1.0 - smoothstep(0.45, 0.8, n0.y);
+  vec2 g = onMap(at.xz) * float(CELLS) - 0.5 + (mid.rg - 0.5) * (4.5 + 2.5 * wall) + (small.gr - 0.5) * 2.0;
   ivec2 i = ivec2(floor(g));
   vec2 k = smoothstep(0.0, 1.0, g - vec2(i));
   vec3 c = vec3(0.0);
@@ -196,14 +237,24 @@ void main() {
   ivec4 sort1;
   for (int j = 0; j < 4; j += 1)
     sort1[j] = int(texelFetch(tM, clamp(i + ivec2(j & 1, j >> 1), ivec2(0), ivec2(CELLS - 1)), 0).r * 255.0 + 0.5);
-  // Nearly everywhere all four are the same: worked out once.
-  bool isOne = sort1.x == sort1.y && sort1.x == sort1.z && sort1.x == sort1.w;
-  for (int j = 0; j < (isOne ? 1 : 4); j += 1) {
-    float w = isOne ? 1.0 : ((j & 1) == 1 ? k.x : 1.0 - k.x) * (j > 1 ? k.y : 1.0 - k.y);
+  // Each sort is worked out once, for all its corners: rock is dear, and
+  // nearly everywhere all four are the same.
+  vec4 much = vec4((1.0 - k.x) * (1.0 - k.y), k.x * (1.0 - k.y), (1.0 - k.x) * k.y, k.x * k.y);
+  for (int j = 3; j > 0; j -= 1)
+    for (int q = 0; q < j; q += 1)
+      if (sort1[j] == sort1[q]) { much[q] += much[j]; much[j] = 0.0; break; }
+  // A wall with rock at one of its corners is rock: no holes with earth in.
+  if (wall > 0.0) {
+    vec4 isRock = vec4(equal(sort1, ivec4(2))) + vec4(equal(sort1, ivec4(7)));
+    float some = dot(much, isRock);
+    much *= mix(vec4(1.0), isRock * (1.0 / max(some, 0.01)), wall * smoothstep(0.08, 0.3, some));
+  }
+  for (int j = 0; j < 4; j += 1) {
+    float w = much[j];
     if (w < 0.004) continue;
     int s = sort1[j];
     if (s == 2 || s == 7 || s == 3) {
-      Rock q = rockAt(at, n0, s, big, mid, small, afar);
+      Rock q = rockAt(at, n0, s, big, mid, small, afar, tall);
       c += q.c * w;
       rockHigh += q.high * w;
       rocky += w;
@@ -216,12 +267,18 @@ void main() {
   }
 
   // Too steep for grass or loose earth: the layers show.
-  float steep = 1.0 - smoothstep(0.62, 0.8, n0.y + (mid.r - 0.5) * 0.24);
+  float steep = 1.0 - smoothstep(0.62, 0.76, n0.y + (mid.r - 0.5) * 0.24 + (small.g - 0.5) * 0.14);
   float under = vFirst - vH.x;
   float isDug = smoothstep(0.05, 0.3, under + (small.r - 0.5) * 0.16);
-  float bare = max(isDug, steep * 0.8) * hill;
-  if (bare > 0.004)
-    c = mix(c, strata(at, n0, max(under, steep * 1.7), big, small), bare);
+  if (isDug * hill > 0.004) c = mix(c, strata(at, n0, under, big, small), isDug * hill);
+  // Sand slips rather than stands, unless it is as steep as a wall.
+  float bank = steep * hill * (1.0 - isDug) * (1.0 - 0.75 * sandy * smoothstep(0.3, 0.55, n0.y));
+  float bankHigh = 0.0;
+  if (bank > 0.004) {
+    vec4 q = bankOf(at, n0, big, mid, small, tall);
+    c = mix(c, q.rgb, bank);
+    bankHigh = q.a * bank;
+  }
   // Just cut, it is dark with damp and shines a little; blasted rock is pale.
   float fresh = isDug * hill * (1.0 - 0.6 * sandy);
   c *= mix(vec3(1.0), vec3(0.8, 0.73, 0.7), fresh);
@@ -231,7 +288,8 @@ void main() {
 
   // A river's bed is stones, washed clean.
   vec4 shore = texture2D(tFoam, onMap(p));
-  float bed = smoothstep(0.35, 0.8, shore.a) * smoothstep(0.02, 0.16, depth) * (1.0 - laid) * smoothstep(0.35, 0.6, n0.y);
+  float isSea = 1.0 - smoothstep(-0.3, 0.7, vH.x - uCloud.y);
+  float bed = smoothstep(0.35, 0.8, shore.a) * (1.0 - 0.94 * sandy * isSea) * smoothstep(0.02, 0.16, depth) * (1.0 - laid) * smoothstep(0.35, 0.6, n0.y);
   float dome = 0.5;
   if (bed > 0.0) {
     vec4 peb = texture2D(tPebble, at.xz * 0.13);
@@ -268,7 +326,7 @@ void main() {
 
   float bump = small.b * 0.028 + small.r * 0.05 + mid.r * 0.2 + tiny.g * 0.018 * near + laid * (1.0 - smoothstep(0.4, 0.9, small.a)) * 0.12 + dome * 0.045;
   bump *= 1.0 - 0.45 * afar * (1.0 - rocky);
-  bump += rockHigh * (1.0 - green) + blown * 0.07 + fresh * (small.r * 0.12 + tiny.b * 0.03);
+  bump += rockHigh * (1.0 - green) + bankHigh + blown * 0.07 + fresh * (small.r * 0.12 + tiny.b * 0.03);
   vec3 n = bumped(n0, vP, bump, 1.15 - 0.5 * green);
 
   vec4 relief = texture2D(tRelief, onMap(p));
@@ -296,9 +354,6 @@ void main() {
 
   float wave = waking(p);
   c += c * wave * 0.9 + vec3(0.1, 0.16, 0.03) * wave * 0.25;
-
-  // Not smeared down a steep bank.
-  c = mix(c, rings(c, p), smoothstep(0.55, 0.85, n0.y));
 
   // What the water over it takes away.
   c *= through(depth * 1.9, murkAt(p) * wet);

@@ -2,6 +2,7 @@ import {
   AddEquation,
   CustomBlending,
   DoubleSide,
+  DynamicDrawUsage,
   Group,
   InstancedBufferGeometry,
   Mesh,
@@ -13,7 +14,8 @@ import {
 } from "three";
 import { waterAt } from "@/lib/floodgate/sim";
 import { KINDS } from "@/lib/floodgate/things";
-import type { Sea, Session, ThingId } from "@/lib/floodgate/types";
+import { N } from "@/lib/floodgate/grid";
+import type { Field, Sea, Session, ThingId } from "@/lib/floodgate/types";
 import { FIELD, LIGHT, TAIL, type Shared } from "./glsl";
 import { edgeGeometry, type Grid } from "./ground";
 
@@ -350,7 +352,10 @@ void main() {
       much += crest * isSea * smoothstep(0.12, 0.5, go) * (1.0 - smoothstep(0.86, 1.0, go)) * (0.5 + 0.7 * grain.g);
     }
   }
-  much = clamp(much, 0.0, 1.0);
+  // Foam that has gathered is lace, however much of it: only where it breaks
+  // is it white all over.
+  float breaks = vFront + smoothstep(0.5, 0.72, vCrest) * smoothstep(0.05, 0.22, vHeave);
+  much = clamp(much, 0.0, max(mix(0.68, 0.42, murk), min(breaks, 1.0)));
   if (much > 0.02) {
     vec2 o = way * (0.12 + 0.05 * s) * hard;
     float lace = mix(at(tRip, p1 * 0.11, 0.11).a, at(tRip, p2 * 0.11 + 0.53, 0.11).a, k);
@@ -359,15 +364,16 @@ void main() {
     float web = mix(lace * 0.55 + fizz * 0.45, fizz * 0.45 + thread * 0.3 + streak * 0.35, 0.6 * hard);
     web = mix(web, 0.42 + 0.3 * (streak - 0.5), wide * 0.55);
     float foam = smoothstep(0.86 - much * 0.92, 1.18 - much * 0.72, web + 0.14) * smoothstep(0.03, 0.3, much);
+    // From afar its holes are too small to see: it only looks thinner.
+    foam *= 1.0 - 0.5 * wide * (1.0 - min(breaks, 1.0)) * smoothstep(0.1, 0.5, run.r);
     foam = clamp(foam, 0.0, 0.94) * smoothstep(0.0, 0.05, depth);
     vec3 white = foamLight(n, sun) * (0.74 + 0.5 * fizz + 0.3 * lit);
     // A flood's foam is the colour of milky tea.
-    white = mix(white, white * (murkColor() * 2.4 + 0.38), murk * 0.7);
+    white = mix(white, white * (murkColor() * 2.4 + 0.34), min(1.0, murk * 1.1));
     c = mix(c, white, foam);
     veil = mix(veil, 1.0, foam);
   }
 
-  c += rings(vec3(0.0), p) * 0.8;
   c += vec3(0.2, 0.42, 0.2) * waking(p) * 0.22 * exp(-depth * 2.0);
   gl_FragColor = vec4(c, 1.0);
   ${TAIL}
@@ -425,14 +431,18 @@ void main() {
   float line = (1.0 - smoothstep(0.05, 0.05 + 2.0 * w + 0.05, vDown)) * vStill;
   c += (uSkyLow * 0.55 + uSunC * 0.08) * line;
   float a = clamp(0.62 + 0.28 * (1.0 - exp(-vDeep * 0.4)) + murk * 0.2 + line * 0.3, 0.0, 0.97) * smoothstep(0.02, 0.1, vDeep);
-  // Behind the falls there is hardly any face to see.
-  a *= mix(0.3, 1.0, vStill);
+  // Behind the falls there is no face to see.
+  a *= vStill;
   gl_FragColor = vec4(c, 1.0);
   ${TAIL}
   gl_FragColor = vec4(gl_FragColor.rgb * a, a);
 }`;
 
 const FALL_ROWS = 22;
+
+/** The falls are looked at in parts this many columns wide. */
+const FALL_WIDE = 15;
+const FALL_PARTS = (4 * (N - 1)) / FALL_WIDE;
 
 /** Two sheets, one behind the other, so there is some body to it. */
 const SHEETS = 2;
@@ -505,7 +515,7 @@ void main() {
   float body = smoothstep(torn, torn + 0.1, rope + (drops - 0.5) * 0.55 * apart);
   body *= mix(1.0, smoothstep(0.36, 0.56, drops), apart * 0.75);
   // Clear as glass going over, then white from the threads outward.
-  float froths = smoothstep(0.02, 0.55, t);
+  float froths = smoothstep(-0.12, 0.42, t);
   float white = smoothstep(0.66 - 0.34 * froths, 0.84 - 0.24 * froths, rope + (drops - 0.5) * 0.25 * froths);
   float sun = 0.8;
   vec3 glass = bodyOf(0.7, murk, sun) * (0.6 + 1.3 * smoothstep(0.35, 0.65, rope));
@@ -583,6 +593,10 @@ export class WaterView {
       this.group.add(mesh);
       return mesh;
     };
+    this.long = long;
+    this.whole = Uint32Array.from(strip.getIndex()!.array);
+    long.getIndex()!.setUsage(DynamicDrawUsage);
+    long.setDrawRange(0, 0);
     this.top = add(grid.fine, top, 3);
     add(edge, face, 4);
     add(long, fall, 5);
@@ -599,17 +613,60 @@ export class WaterView {
     this.sea.value.set(has("north"), has("south"), has("west"), has("east"));
   }
 
+  private readonly long: InstancedBufferGeometry;
+  /** All the falls' triangles, column by column round the block. */
+  private readonly whole: Uint32Array;
+  private readonly pours = new Uint8Array(FALL_PARTS);
+
+  /** Only where water goes over the edge is there a fall to work out. */
+  private findFalls({ water }: Field): void {
+    const { pours, whole } = this;
+    let hasChanged = false;
+    for (let part = 0; part < FALL_PARTS; part += 1) {
+      const side = Math.floor((part * FALL_WIDE) / (N - 1));
+      // Nothing falls where there is sea.
+      const isSea = this.sea.value.getComponent(side) > 0.5;
+      const first = part * FALL_WIDE - side * (N - 1);
+      let is = 0;
+      // A little to both sides: the shader looks as far.
+      const to = Math.min(N - 1, first + FALL_WIDE + 2);
+      for (let k = Math.max(0, first - 2); k <= to && !is && !isSea; k += 1) {
+        const i =
+          side < 2
+            ? (side ? N * (N - 1) : 0) + k
+            : k * N + (side > 2 ? N - 1 : 0);
+        if (water[i] > 0.01) is = 1;
+      }
+      if (is !== pours[part]) hasChanged = true;
+      pours[part] = is;
+    }
+    if (!hasChanged) return;
+    const index = this.long.getIndex()!;
+    const size = FALL_WIDE * FALL_ROWS * 6;
+    let n = 0;
+    for (let part = 0; part < FALL_PARTS; part += 1) {
+      if (!pours[part]) continue;
+      index.array.set(whole.subarray(part * size, (part + 1) * size), n);
+      n += size;
+    }
+    index.needsUpdate = true;
+    this.long.setDrawRange(0, n);
+  }
+
   /** The session's time when it was last looked at. */
   private seen = 0;
   /** What a flood does to the water, and what stands or swims in it now: a
    * dozen things at most. */
   watch(s: Session): void {
+    this.findFalls(s.field);
     const cloud = this.u.uCloud.value;
     const dt = Math.min(5, Math.max(0, s.t - this.seen));
     this.seen = s.t;
     const isFlood = s.gate === 2;
-    cloud.x +=
-      ((isFlood ? 1 : 0) - cloud.x) * (1 - Math.exp(-dt / (isFlood ? 2 : 7)));
+    // Soon a little brown everywhere, and the longer it lasts the more: clear
+    // water beside a brown river would show a seam.
+    const slow = !isFlood ? 7 : cloud.x < 1 ? 3 : 14;
+    cloud.x += ((isFlood ? 1.7 : 0) - cloud.x) * (1 - Math.exp(-dt / slow));
     let n = 0;
     for (const t of s.things) {
       if (n === BLOCKS) break;

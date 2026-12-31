@@ -545,7 +545,10 @@ export class Eye {
     if (isShow) {
       if (this.show < 0.5) this.show = 1;
       now.yaw += dt * (this.isCalm ? 0.02 : 0.05);
-      Object.assign(now, { x: 0, z: 0, y: 2, far: home.far * 0.98 });
+      // The title's valley fills the picture and runs out of it at the sides;
+      // a tall one would else be half table.
+      const near = MathUtils.clamp(0.44 + 0.6 * (this.w / this.h), 0.7, 0.92);
+      Object.assign(now, { x: 0, z: 0, y: 2, far: home.far * near });
       now.pitch = home.pitch * 0.94;
       this.mode = "free";
     } else if (this.mode === "go") {

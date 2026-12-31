@@ -10,6 +10,7 @@ import { heightAt, levelAt } from "../sim";
 import { MOST_TOYS } from "../toys";
 import type { Session, SessionEvent, ThingId, Tool } from "../types";
 import { HAD, madeUp } from "./fixtures";
+import { Player } from "./player";
 
 const run = (s: Session, seconds: number): SessionEvent[] => {
   const all: SessionEvent[] = [];
@@ -129,6 +130,21 @@ describe("things", () => {
       expect(t.y).toBeCloseTo(2, 1);
       expect(Math.hypot(t.x - was[i].x, t.z - was[i].z)).toBeLessThan(0.05);
     });
+  });
+
+  test("a spade beside a stranded thing sends it along, once a swipe", () => {
+    const p = new Player(newSessionOf(madeUp(), "play", HAD));
+    p.s.toy = "duck";
+    strokeWith(p.s, "toy", 20, 0, 0, true);
+    p.wait(4);
+    const duck = p.s.things[0];
+    const at = duck.x;
+    p.stroke("dig", [
+      [16, 2],
+      [30, 2],
+    ]).wait(2);
+    expect(duck.x).toBeGreaterThan(at + 1);
+    expect(duck.x).toBeLessThan(at + 6);
   });
 
   test("a flood takes what a stream leaves standing", () => {

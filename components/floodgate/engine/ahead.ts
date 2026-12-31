@@ -10,6 +10,10 @@ import * as models from "./models";
 
 /** Pictures between two models: some take a few milliseconds. */
 const EVERY = 8;
+/** With no time to spare, one row in this many pictures. */
+const SELDOM = 5;
+/** What a row takes, in milliseconds, or a little more. */
+const ROW = 2;
 
 export class Ahead {
   private todo: ValleyId[];
@@ -32,13 +36,21 @@ export class Ahead {
     }
   }
 
-  step(rows: number): void {
-    for (let i = 0; i < rows; i += 1) {
+  /**
+   * After a picture is drawn. `spare`: milliseconds left before the next one.
+   * A device with none to spare still gets on, only slower. Models can take
+   * longer than a picture lasts, so those wait for the title.
+   */
+  step(spare: number, isTitle: boolean): void {
+    this.beat += 1;
+    const isDue = this.beat % (isTitle ? 2 : SELDOM) === 0;
+    const end = performance.now() + spare;
+    for (let i = 0; i < (isTitle ? 3 : 1); i += 1) {
       const [id] = this.todo;
-      if (!id) break;
+      if (!id || (performance.now() + ROW > end && !(isDue && i === 0))) break;
       if (!shapeAhead(VALLEYS[id].shape)) this.todo.shift();
     }
-    this.beat += 1;
-    if (!this.todo.length && this.beat % EVERY === 0) this.made.shift()?.();
+    if (isTitle && !this.todo.length && this.beat % EVERY === 0)
+      this.made.shift()?.();
   }
 }

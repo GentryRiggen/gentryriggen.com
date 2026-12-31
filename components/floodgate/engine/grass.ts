@@ -2,13 +2,15 @@ import {
   BufferAttribute,
   BufferGeometry,
   DoubleSide,
+  DynamicDrawUsage,
   Group,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   Mesh,
   ShaderMaterial,
 } from "three";
-import { HALF } from "@/lib/floodgate/grid";
+import { HALF, indexAt, N } from "@/lib/floodgate/grid";
+import { STUFF, type Field } from "@/lib/floodgate/types";
 import { FIELD, LIGHT, TAIL, type Shared } from "./glsl";
 
 /** Tufts that come up where the ground wakes, and flowers among them. */
@@ -152,33 +154,144 @@ function flowerGeometry(): BufferGeometry {
   return g;
 }
 
+/** How many looks it takes to go round all the tufts. */
+const LOOKS = 24;
+
+/**
+ * One sort of plant, sown all over the map. Most of them don't show (rock,
+ * bare earth, deep water): those aren't handed to the graphics chip at all,
+ * which would work out eighteen corners for each and throw them away.
+ */
+class Sown {
+  readonly mesh: Mesh;
+  private readonly g = new InstancedBufferGeometry();
+  private readonly spot: Float32Array;
+  private readonly luck: Float32Array;
+  private readonly cell: Int32Array;
+  private readonly isUp: Uint8Array;
+  private readonly spots: InstancedBufferAttribute;
+  private readonly lucks: InstancedBufferAttribute;
+  /** Only the first so many are used, on a device that can't keep up. */
+  private most: number;
+  private look = 0;
+  private hasChanged = true;
+
+  constructor(
+    from: BufferGeometry,
+    m: ShaderMaterial,
+    private readonly n: number,
+    at: number,
+    private readonly isFlower: boolean
+  ) {
+    for (const name of Object.keys(from.attributes))
+      this.g.setAttribute(name, from.getAttribute(name));
+    this.spot = new Float32Array(n * 2);
+    this.luck = new Float32Array(n * 4);
+    this.cell = new Int32Array(n);
+    this.isUp = new Uint8Array(n);
+    this.most = n;
+    // Spread evenly by the golden ratio's cousin, so there are no clumps.
+    for (let i = 0; i < n; i += 1) {
+      for (const [k, by] of [0.7548776662, 0.5698402909].entries())
+        this.spot[i * 2 + k] =
+          ((((i + at) * by) % 1) * 2 - 1) * HALF * 0.995 +
+          (Math.random() - 0.5) * 0.9;
+      for (let k = 0; k < 4; k += 1) this.luck[i * 4 + k] = Math.random();
+      this.cell[i] = indexAt(this.spot[i * 2], this.spot[i * 2 + 1]);
+    }
+    const list = (size: number) => {
+      const a = new InstancedBufferAttribute(new Float32Array(n * size), size);
+      a.setUsage(DynamicDrawUsage);
+      return a;
+    };
+    this.spots = list(2);
+    this.lucks = list(4);
+    this.g.setAttribute("spot", this.spots);
+    this.g.setAttribute("luck", this.lucks);
+    this.mesh = new Mesh(this.g, m);
+    this.mesh.frustumCulled = false;
+  }
+
+  thin(much: number): void {
+    this.most = Math.floor(this.n * much);
+    this.hasChanged = true;
+  }
+
+  /** \`isAll\`: look at every one of them now. */
+  update(f: Field, green: Uint8Array, isWaking: boolean, isAll: boolean): void {
+    const { cell, isUp, isFlower, most } = this;
+    const from = isAll ? 0 : this.look;
+    for (let i = from; i < most; i += isAll ? 1 : LOOKS) {
+      const is = canShow(f, green, cell[i], isFlower, isWaking) ? 1 : 0;
+      if (is === isUp[i]) continue;
+      isUp[i] = is;
+      this.hasChanged = true;
+    }
+    this.look = (this.look + 1) % LOOKS;
+    if (this.hasChanged && (isAll || this.look === 0 || isWaking)) this.fill();
+  }
+
+  private fill(): void {
+    const { spot, luck, isUp, most } = this;
+    const spots = this.spots.array;
+    const lucks = this.lucks.array;
+    let n = 0;
+    for (let i = 0; i < most; i += 1) {
+      if (isUp[i] === 0) continue;
+      spots[n * 2] = spot[i * 2];
+      spots[n * 2 + 1] = spot[i * 2 + 1];
+      for (let k = 0; k < 4; k += 1) lucks[n * 4 + k] = luck[i * 4 + k];
+      n += 1;
+    }
+    for (const a of [this.spots, this.lucks]) {
+      a.clearUpdateRanges();
+      a.addUpdateRange(0, n * a.itemSize);
+      a.needsUpdate = true;
+    }
+    this.g.instanceCount = n;
+    this.mesh.visible = n > 0;
+    this.hasChanged = false;
+  }
+
+  dispose(): void {
+    this.g.dispose();
+  }
+}
+
+/**
+ * Could anything be seen of a plant in this cell? The shader has the last
+ * word; this only says no where it is sure, with room for what may change
+ * before the next look. \`green\`: bytes, one in four.
+ */
+function canShow(
+  f: Field,
+  green: Uint8Array,
+  i: number,
+  isFlower: boolean,
+  isWaking: boolean
+): boolean {
+  if (f.water[i] > 1.1 || f.lava[i] > 0.08) return false;
+  const kind = f.stuff[i];
+  if (isWaking) return kind !== STUFF.rock && kind !== STUFF.stone;
+  // The shader reads it smooth: from the cells beside it too.
+  const x = i & (N - 1);
+  let g = green[i * 4 + 2];
+  if (x > 0) g = Math.max(g, green[i * 4 - 2]);
+  if (x < N - 1) g = Math.max(g, green[i * 4 + 6]);
+  if (i >= N) g = Math.max(g, green[(i - N) * 4 + 2]);
+  if (i < N * (N - 1)) g = Math.max(g, green[(i + N) * 4 + 2]);
+  if (isFlower) return g > 90;
+  return kind === STUFF.grass || g > 20;
+}
+
 export class Grass {
   readonly group = new Group();
-  private readonly tufts: InstancedBufferGeometry;
+  private readonly tufts: Sown;
+  private readonly flowers: Sown;
   private readonly gone: { dispose(): void }[] = [];
+  private isFresh = true;
 
   constructor(u: Shared) {
-    // Spread evenly by the golden ratio's cousin, so there are no clumps.
-    const sow = (from: BufferGeometry, n: number, at: number) => {
-      const g = new InstancedBufferGeometry();
-      for (const name of Object.keys(from.attributes))
-        g.setAttribute(name, from.getAttribute(name));
-      const spot = new Float32Array(n * 2);
-      const luck = new Float32Array(n * 4);
-      for (let i = 0; i < n; i += 1) {
-        for (const [k, by] of [0.7548776662, 0.5698402909].entries())
-          spot[i * 2 + k] =
-            ((((i + at) * by) % 1) * 2 - 1) * HALF * 0.995 +
-            (Math.random() - 0.5) * 0.9;
-        for (let k = 0; k < 4; k += 1) luck[i * 4 + k] = Math.random();
-      }
-      g.setAttribute("spot", new InstancedBufferAttribute(spot, 2));
-      g.setAttribute("luck", new InstancedBufferAttribute(luck, 4));
-      g.instanceCount = n;
-      return g;
-    };
-    this.tufts = sow(tuftGeometry(), TUFTS, 0.5);
-    const flowers = sow(flowerGeometry(), FLOWERS, 9000.5);
     const make = (defines: Record<string, string>) =>
       new ShaderMaterial({
         uniforms: { ...u },
@@ -189,16 +302,31 @@ export class Grass {
       });
     const a = make({});
     const b = make({ FLOWER: "" });
-    for (const m of [new Mesh(this.tufts, a), new Mesh(flowers, b)]) {
-      m.frustumCulled = false;
-      this.group.add(m);
-    }
-    this.gone.push(this.tufts, flowers, a, b);
+    this.tufts = new Sown(tuftGeometry(), a, TUFTS, 0.5, false);
+    this.flowers = new Sown(flowerGeometry(), b, FLOWERS, 9000.5, true);
+    this.group.add(this.tufts.mesh, this.flowers.mesh);
+    this.gone.push(this.tufts, this.flowers, a, b);
   }
+
+  /** Another valley, or the land was put back. */
+  open(): void {
+    this.isFresh = true;
+  }
+
+  /** \`isWaking\`: green is running out over the land right now. */
+  update(f: Field, green: Uint8Array, isWaking: boolean): void {
+    // As it starts, all at once: they jump up as the wave goes by.
+    const isAll = this.isFresh || isWaking !== this.wasWaking;
+    this.isFresh = false;
+    this.wasWaking = isWaking;
+    this.tufts.update(f, green, isWaking, isAll);
+    this.flowers.update(f, green, isWaking, isAll);
+  }
+  private wasWaking = false;
 
   /** Fewer of them on a device that can't keep up. */
   thin(much: number): void {
-    this.tufts.instanceCount = Math.floor(TUFTS * much);
+    this.tufts.thin(much);
   }
 
   dispose(): void {

@@ -214,6 +214,17 @@ test("a wet barn or a lost piano spoils it, and says so", () => {
   lost.toys.things[0].state = "gone";
   lost.look(0.1);
   expect(lost.now.why).toBe("The piano went over the edge.");
+
+  // The same without being asked for: it can't be brought anywhere any more.
+  const fell = start({
+    things: [{ kind: "duck", x: 0, z: 0, tag: "duck" }],
+    wants: [{ kind: "carry", tag: "duck", to: { x: 40, z: 0, r: 3 } }],
+  });
+  fell.look(0.1);
+  expect(fell.now.stage).toBe("on");
+  fell.toys.things[0].state = "gone";
+  fell.look(0.1);
+  expect(fell.now.why).toBe("The duck went over the edge.");
 });
 
 describe("what a dare lays", () => {

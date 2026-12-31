@@ -24,12 +24,12 @@ export const FALLS = 6;
 const GOES_BY = 2;
 /** It comes as a wave, this much higher than what follows, for so long. */
 const WAVE = 0.7;
-const WAVE_FOR = 4;
+const WAVE_FOR = 3;
 /** Each flood grows by more than the one before did: nobody holds for ever. */
-const GROWS = 0.012;
-/** From this flood on even stone wears, more each time. */
-const FURY_AFTER = 5;
-const FURY = 0.09;
+const GROWS = 0.03;
+/** How fast the first flood wears walls; the second four times that, the third
+ * nine. */
+const FURY = 0.018;
 /** Of the first earth: a gift after each flood, and what a blast costs. */
 const GIFT = 0.18;
 const BLAST = 0.05;
@@ -92,7 +92,7 @@ export function startFlood(run: HoldRun, field: Field): SessionEvent[] {
   hold.stage = "flood";
   hold.left = RUNS + FALLS;
   run.wetFor = 0;
-  underOf(field).fury = Math.max(0, hold.flood - FURY_AFTER) * FURY;
+  underOf(field).fury = FURY * hold.flood ** 2 * (run.valley.hold.wear ?? 1);
   return [
     { kind: "flood", n: hold.flood },
     { kind: "surge", size: Math.min(1, 0.4 + hold.flood * 0.1) },

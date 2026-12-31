@@ -32,10 +32,11 @@ export function measureRoom(root: HTMLElement, isPhone: boolean): Room {
   const parts = Array.from(
     root.parentElement?.querySelectorAll<HTMLElement>("[data-fades]") ?? []
   ).map((part) => part.getBoundingClientRect());
-  // Only for screen readers it is a dot, and in nobody's way.
+  // What is said, and the word beside the gate. Only for screen readers it is
+  // a dot, and in nobody's way.
   const said = Array.from(
     root.parentElement?.querySelectorAll<HTMLElement>(
-      '[data-testid="words"]'
+      '[data-testid="words"], [data-said="true"]'
     ) ?? []
   )
     .map((node) => node.getBoundingClientRect())
@@ -73,16 +74,18 @@ export function measureRoom(root: HTMLElement, isPhone: boolean): Room {
   return room;
 }
 
+export const keepIn = (room: Room, x: number, y: number) => ({
+  x: Math.min(room.right, Math.max(room.left, x)),
+  y: Math.min(room.bottom, Math.max(room.top, y)),
+});
+
 /** The nearest free place: off a control by the shortest way that stays in. */
 export function clear(
   room: Room,
   x: number,
   y: number
 ): { x: number; y: number } {
-  let at = {
-    x: Math.min(room.right, Math.max(room.left, x)),
-    y: Math.min(room.bottom, Math.max(room.top, y)),
-  };
+  let at = keepIn(room, x, y);
   for (const b of room.boxes) {
     if (at.x <= b.left || at.x >= b.right || at.y <= b.top || at.y >= b.bottom)
       continue;

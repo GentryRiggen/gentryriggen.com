@@ -10,13 +10,15 @@ const LETS_DOWN_IN = 9;
 /** What the lever lets through with nothing in the tank. */
 const FLOW: Record<Gate, number> = { 0: 0, 1: 1, 2: 2.6 };
 /** What a full tank adds to a flood at its height, and to a river. */
-const CREST = 45;
+const CREST = 18;
 const DRIP = 0.3;
 /** Seconds a let-go tank takes to run out: a little one, and more for a full. */
 const RUNS_OUT = 1.3;
-const RUNS_ON = 3.2;
+const RUNS_ON = 5;
 /** Seconds until the wave is at its height: no slow swelling. */
-const RISES_IN = 0.35;
+const RISES_IN = 0.45;
+/** It stays that high until this much of it is left. */
+const FALLS_FROM = 0.45;
 /** Less than this in it is no wave. */
 const LEAST = 0.04;
 
@@ -75,6 +77,6 @@ export class Tank {
   }
 }
 
-/** Up at once, then down to nothing: 0 to 1. */
+/** Up at once, high for a while, then down to nothing: 0 to 1. */
 export const crest = (since: number, left: number): number =>
-  Math.min(1, since / RISES_IN) * left ** 1.3;
+  Math.min(1, since / RISES_IN) * Math.min(1, left / FALLS_FROM);

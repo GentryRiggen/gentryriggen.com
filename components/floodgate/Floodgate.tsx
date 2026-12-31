@@ -419,6 +419,13 @@ export default function Floodgate() {
     open: go,
     openDare: (id) => go(valleyOf(id), "dare", id),
     setGate: pull,
+    pins: () =>
+      pins
+        .filter((pin) => !pin.isLoose)
+        .map(({ id, x, z, up, where }) => {
+          const at = where?.(engine.current!.session) ?? { x, z };
+          return { id, x: at.x, z: at.z, up };
+        }),
   });
 
   const isPlaying = screen !== "title" && view !== null;

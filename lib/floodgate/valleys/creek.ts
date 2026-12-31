@@ -334,7 +334,7 @@ export const CREEK: Valley = {
     { id: "minecart", x: 31, z: -5, y: 8, r: 1.7, yaw: 0.4 },
     // In the meadow of the bowl, by the dip the lake runs over. Clue: two long
     // stones lean together like tusks.
-    { id: "mammoth", x: -16.5, z: -18, y: 9.7, r: 2.8, yaw: -0.8 },
+    { id: "mammoth", x: -16.5, z: -23, y: 9.7, r: 2.8, yaw: -0.8 },
   ],
   things: [
     { kind: "windmill", x: 19, z: 18.5, yaw: 0.5, size: 1.3 },
@@ -370,8 +370,8 @@ export const CREEK: Valley = {
     { kind: "boulder", x: 6.4, z: 9.7, size: 0.55 },
     { kind: "boulder", x: 6.6, z: 11.6, size: 0.5 },
     { kind: "boulder", x: 7.3, z: 13.3, size: 0.4 },
-    { kind: "boulder", x: -17.7, z: -16.5, size: 0.7, yaw: 0.6 },
-    { kind: "boulder", x: -15.3, z: -16.5, size: 0.7, yaw: -0.6 },
+    { kind: "boulder", x: -17.7, z: -21.5, size: 0.7, yaw: 0.6 },
+    { kind: "boulder", x: -15.3, z: -21.5, size: 0.7, yaw: -0.6 },
     ...grove(["pine"], -50, -52, 11, 11, 3, 3.6),
     ...grove(["pine"], 47, -54, 12, 11, 4, 3.6),
     ...grove(["pine", "pine", "bush"], -33, -52, 6, 4, 13, 3.6),
@@ -387,5 +387,6 @@ export const CREEK: Valley = {
   ],
   gate: { x: 9, z: -58, yaw: -0.2 },
   view: { yaw: 0.22, pitch: 0.8, far: 172, x: 0, z: 2 },
-  hold: { town: { x: 24.5, z: 31, r: 8 }, earth: 480, step: 0.87 },
+  tank: 1.2,
+  hold: { town: { x: 27, z: 20, r: 17 }, earth: 600, step: 0.75, wear: 2.2 },
 };

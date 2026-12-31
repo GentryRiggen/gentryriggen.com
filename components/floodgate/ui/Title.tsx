@@ -70,12 +70,12 @@ export default function Title({
       <span
         aria-hidden="true"
         // safe-area-ok: a shade over the picture
-        className="pointer-events-none absolute inset-x-0 top-0 h-2/5 bg-[linear-gradient(180deg,rgba(8,10,12,.5),rgba(8,10,12,0))]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-2/5 bg-[linear-gradient(180deg,rgba(8,10,12,.32),rgba(8,10,12,0))]"
       />
       <span
         aria-hidden="true"
         // safe-area-ok: a shade over the picture
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-[linear-gradient(0deg,rgba(8,10,12,.72),rgba(8,10,12,0))]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-[linear-gradient(0deg,rgba(8,10,12,.6),rgba(8,10,12,0))]"
       />
       <div
         data-testid="title-swipe"

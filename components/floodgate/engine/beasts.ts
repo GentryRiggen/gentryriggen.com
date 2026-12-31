@@ -137,8 +137,9 @@ export class Beasts {
     this.tints.needsUpdate = true;
   }
 
-  show(list: readonly Pose[]): void {
-    const n = Math.min(this.most, list.length);
+  /** The first `most` of them. */
+  show(list: readonly Pose[], most: number): void {
+    const n = Math.min(this.most, most);
     const [place, pose, more] = this.lists;
     for (let i = 0; i < n; i += 1) {
       const p = list[i];

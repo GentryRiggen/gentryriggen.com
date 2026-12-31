@@ -268,6 +268,9 @@ export interface Valley {
     readonly earth: number;
     /** What each flood adds to the river, over gate 1. */
     readonly step: number;
+    /** How hard its floods are on walls, 1 if not said: more where they come
+     * slowly, or late. */
+    readonly wear?: number;
   };
 }
 
@@ -338,6 +341,8 @@ export interface Dare {
   readonly mustnt?: readonly Mustnt[];
   /** Swipes (blasts and toys too, pulls of the lever not) for three drops. */
   readonly par: number;
+  /** Its sign stands here, if what it wants has no place: a dam, the way out. */
+  readonly mark?: { readonly x: number; readonly z: number };
   /** Where to look as it opens; else the whole block. */
   readonly look?: {
     readonly x: number;

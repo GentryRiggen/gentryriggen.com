@@ -284,6 +284,10 @@ export function cut(
   return from - to;
 }
 
+/** No water and no slide takes more than this of the valley's own ground at any
+ * one place, or a few great floods would wash the whole valley flat. */
+const MOST_WORN = 2;
+
 /** The same when it goes by itself: remembers how much was the valley's own. */
 export function wearOff(
   field: Field,
@@ -292,7 +296,10 @@ export function wearOff(
   much: number
 ): number {
   const was = under.nat[i];
-  const took = cut(field, under, i, much);
+  const left = MOST_WORN - under.worn[i];
+  const most = field.ground[i] - was + (left > 0 ? left : 0);
+  if (most <= 0) return 0;
+  const took = cut(field, under, i, much < most ? much : most);
   under.worn[i] += was - under.nat[i];
   return took;
 }

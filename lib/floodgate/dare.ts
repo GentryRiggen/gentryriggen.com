@@ -109,12 +109,21 @@ export class DareRun {
     }
     for (const [k, rule] of (now.dare.mustnt ?? []).entries()) {
       const why = this.spoiledBy(rule, k, dt);
-      if (!why) continue;
-      now.stage = "lost";
-      now.why = why;
-      return [{ kind: "dare-lost", why }];
+      if (why) return this.lose(why);
+    }
+    // What was to be brought somewhere and fell off the map comes no more.
+    for (const [k, want] of now.dare.wants.entries()) {
+      if (want.kind !== "carry" || now.parts[k] >= 1) continue;
+      const thing = this.tagged.get(want.tag);
+      if (thing && isGone(thing)) return this.lose(overTheEdge(want.tag));
     }
     return [];
+  }
+
+  private lose(why: string): SessionEvent[] {
+    this.now.stage = "lost";
+    this.now.why = why;
+    return [{ kind: "dare-lost", why }];
   }
 
   private partOf(want: Want, k: number, dt: number): number {
@@ -171,9 +180,7 @@ export class DareRun {
   private spoiledBy(rule: Mustnt, k: number, dt: number): string | null {
     if (rule.kind === "lose") {
       const thing = this.tagged.get(rule.tag);
-      return thing && isGone(thing)
-        ? `The ${rule.name} went over the edge.`
-        : null;
+      return thing && isGone(thing) ? overTheEdge(rule.name) : null;
     }
     const { water, lava } = this.around.field;
     const isLava = rule.of === "lava";
@@ -208,6 +215,8 @@ export class DareRun {
     return this.damSize > 0 ? 1 - this.damNow() / this.damSize : 0;
   }
 }
+
+const overTheEdge = (name: string) => `The ${name} went over the edge.`;
 
 const isGone = (thing: Thing): boolean =>
   thing.state === "gone" ||

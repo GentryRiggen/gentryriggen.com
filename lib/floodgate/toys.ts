@@ -7,7 +7,7 @@
  * round its own z (three.js order "YXZ"), about the point `pivotOf` above its foot.
  */
 import { FLOOR, HALF, indexAt } from "./grid";
-import { heightAt, levelAt } from "./sim";
+import { heightAt, levelAt, waterAt } from "./sim";
 import { KINDS } from "./things";
 import type {
   Field,
@@ -23,6 +23,8 @@ const DT = 1 / 60;
 const PULL = 20;
 /** Of the depth that floats a thing: this much already carries it along. */
 const DRAGS_AT = 0.5;
+/** Units a second: how a spade beside it sends a stranded thing off. */
+const HOP = 4;
 export const MOST_TOYS = 40;
 /** Fixed things are looked at this often, in steps: they hardly ever change. */
 const LOOK_EVERY = 6;
@@ -63,6 +65,8 @@ interface Body {
   tumble: number;
   isOver: boolean;
   wasIn: boolean;
+  /** This swipe has set it going already. */
+  isNudged: boolean;
   /** Where it stood when the player, not the water, brought it down. */
   felled: { readonly x: number; readonly z: number } | null;
 }
@@ -158,6 +162,32 @@ export class Toys {
     b.tumble = (this.dice() - 0.5) * 2.4;
   }
 
+  /** A new swipe may set everything going again. */
+  newSwipe(): void {
+    for (const b of this.bodies) b.isNudged = false;
+  }
+
+  /** Digging right beside a thing that has run aground makes it hop along, once
+   * a swipe, so nothing the water leaves behind is stuck for good. */
+  nudge(x: number, z: number, r: number, wayX: number, wayZ: number): void {
+    for (const b of this.bodies) {
+      const o = b.thing;
+      if (o.state !== "loose" || b.isOver || b.isNudged) continue;
+      const kind = KINDS[o.kind];
+      const [dx, dz] = [o.x - x, o.z - z];
+      if (Math.hypot(dx, dz) > r + kind.r * o.size) continue;
+      if (Math.hypot(o.vx, o.vz) > 1) continue;
+      if (waterAt(this.field, o.x, o.z) > kind.floatsAt * o.size * DRAGS_AT)
+        continue;
+      b.isNudged = true;
+      const isGoing = Math.hypot(wayX, wayZ) > 0.01;
+      const way = isGoing ? Math.atan2(wayZ, wayX) : Math.atan2(dz, dx);
+      o.vx += Math.cos(way) * HOP;
+      o.vz += Math.sin(way) * HOP;
+      o.vy = HOP * 1.4;
+    }
+  }
+
   /** A blast: near things fly, and what stood fast comes loose. */
   throwFrom(x: number, z: number, r: number): void {
     const reach = r * 1.7;
@@ -237,6 +267,7 @@ export class Toys {
       tumble: 0,
       isOver: false,
       wasIn: false,
+      isNudged: false,
       felled: null,
     };
     this.things.push(thing);

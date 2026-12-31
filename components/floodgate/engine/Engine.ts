@@ -40,11 +40,12 @@ import { Director } from "./director";
 import { Fx } from "./fx";
 import { dress, makeShared, type Shared } from "./glsl";
 import { Grass } from "./grass";
-import { gridGeometry, Ground } from "./ground";
+import { gridGeometry, Ground, type Grid } from "./ground";
 import { Hands, type Reach } from "./hands";
 import { Land } from "./land";
 import { Life } from "./life";
 import { noiseTexture, pebbleTexture, rippleTexture } from "./noise";
+import { Pace } from "./pace";
 import { Post } from "./post";
 import { Ring } from "./ring";
 import { Studio } from "./studio";
@@ -74,6 +75,8 @@ export interface Had {
 const STEP = 1 / 60;
 /** Slower than this and time itself slows, so nothing is ever skipped. */
 const MOST_STEPS = 2;
+/** Milliseconds of a picture's sixteen that may be worked through. */
+const SPARE = 9;
 /** How many steps back the water still shows what it did. */
 const SKIP_SEEN = 900;
 /** Time holds its breath as something big lands, in seconds. */
@@ -82,6 +85,42 @@ const STILL = 0.05;
 const EDGE = { side: 84, end: 56 };
 /** Screens a second at the very edge. */
 const DRIFT = 0.6;
+
+/** What a slow device does without; each rung keeps what the last one took. */
+interface Rung {
+  readonly life?: number;
+  readonly dust?: number;
+  readonly grass?: number;
+  /** Drawn again every so many pictures; 0: none. */
+  readonly shadows?: number;
+  /** No soft focus and no glow. */
+  readonly isPlain?: true;
+  /** Dots drawn for each CSS pixel, at most. */
+  readonly sharp?: number;
+}
+/** In the order the eye misses them least. */
+const RUNGS: readonly Rung[] = [
+  { shadows: 4, dust: 0.5, life: 0.7 },
+  { grass: 0.65 },
+  { sharp: 1.4 },
+  { grass: 0.4, life: 0.5, dust: 0.25 },
+  { sharp: 1.2 },
+  { isPlain: true, shadows: 8 },
+  { sharp: 1 },
+  { grass: 0.15, life: 0.25, dust: 0 },
+  { shadows: 0, sharp: 0.8 },
+];
+/** A small screen has few dots to save, and is held close to the eyes. */
+const RUNGS_SMALL: readonly Rung[] = [
+  { shadows: 4, dust: 0.5, life: 0.7 },
+  { grass: 0.65 },
+  { grass: 0.4, life: 0.5, dust: 0.25 },
+  { isPlain: true, shadows: 8 },
+  { sharp: 1.4 },
+  { grass: 0.15, life: 0.25, dust: 0 },
+  { sharp: 1.2 },
+  { shadows: 0, sharp: 1 },
+];
 
 const RAY = new Raycaster();
 const V = new Vector2();
@@ -95,6 +134,7 @@ export class Engine {
   private readonly u: Shared;
   private readonly scene = new Scene();
   private readonly land: Land;
+  private readonly grid: Grid;
   private readonly ground: Ground;
   private readonly water: WaterView;
   private readonly grass: Grass;
@@ -148,6 +188,7 @@ export class Engine {
     const grid = gridGeometry();
     this.gone.push(noise, rip, pebble, grid.fine, grid.coarse);
     this.land = new Land(this.u);
+    this.grid = grid;
     this.ground = new Ground(this.u, grid);
     this.water = new WaterView(this.u, grid);
     this.grass = new Grass(this.u);
@@ -227,6 +268,7 @@ export class Engine {
     this.fx.dress();
     this.water.setSea(s.valley.sea);
     this.land.open(s.field);
+    this.grid.fit(s.field.ground);
     this.things.open(s);
     this.life.open(s);
     const skyline: Vector3[] = [];
@@ -252,6 +294,7 @@ export class Engine {
     this.ahead ??= new Ahead(valley);
     this.u.uWave.value.w = 0;
     this.owed = 0;
+    this.pace.open();
     this.host.onBeat(s);
     this.start();
   }
@@ -262,6 +305,7 @@ export class Engine {
   putItBack(): void {
     putItBack(this.session);
     this.land.open(this.session.field);
+    this.grass.open();
   }
   letItCome(): void {
     letItCome(this.session);
@@ -269,6 +313,7 @@ export class Engine {
   goAgain(): void {
     goAgain(this.session);
     this.land.open(this.session.field);
+    this.grass.open();
   }
   /** For the ear (audio/ear.ts). */
   animals(): { drink: number; float: number } {
@@ -678,6 +723,7 @@ export class Engine {
       this.raf = requestAnimationFrame(frame);
       const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : STEP;
       this.last = now;
+      const began = performance.now();
       if (this.isPaused || this.isLost || !this.now) {
         this.hands.drop();
         return;
@@ -686,7 +732,6 @@ export class Engine {
       this.watch(dt);
       this.slide(dt);
       this.director.update(dt, this.hands.isOn);
-      if (this.show || !this.hands.isOn) this.ahead?.step(this.show ? 2 : 1);
       // First what the fingers did, so it is in this picture already.
       this.hands.flush(performance.now());
       this.drift(dt);
@@ -698,7 +743,11 @@ export class Engine {
         this.step();
         steps += 1;
       }
+      if (this.pace.isProbing) return;
       this.draw(dt, steps * STEP);
+      const took = performance.now() - began;
+      if (this.show || !this.hands.isOn)
+        this.ahead?.step(SPARE - took, this.show);
     };
     this.raf = requestAnimationFrame(frame);
   }
@@ -723,30 +772,35 @@ export class Engine {
       if (n - i > SKIP_SEEN || i % 3) continue;
       const { session: s } = this;
       this.land.watch(s);
-      this.land.take(s.field);
+      this.land.take(s.field, true);
       this.land.draw(this.renderer, STEP * 3);
     }
   }
 
   private quick = STEP;
-  private slow = 0;
+  private readonly pace = new Pace();
   private rung = 0;
   /** What goes first when the device can't keep up, a rung at a time. */
   private watch(dt: number): void {
     this.quick = this.quick * 0.95 + dt * 0.05;
-    this.slow = this.quick > 0.0225 ? this.slow + dt : 0;
-    if (this.slow < 1.5) return;
-    this.slow = 0;
+    for (let n = this.pace.frame(dt); n > 0; n -= 1) this.stepDown();
+  }
+
+  private stepDown(): void {
+    const rungs = this.eye.isSmall ? RUNGS_SMALL : RUNGS;
+    const next = rungs[this.rung];
+    if (!next) return;
     this.rung += 1;
-    this.life.thin(1 / (1 + this.rung));
-    this.studio.thin(0.5);
-    if (this.ratio > 1.3) this.ratio = Math.max(1.3, this.ratio * 0.85);
-    else if (this.rung <= 3) this.grass.thin(0.45);
-    else if (this.post) {
-      this.post.dispose();
+    if (next.life !== undefined) this.life.thin(next.life);
+    if (next.dust !== undefined) this.studio.thin(next.dust);
+    if (next.grass !== undefined) this.grass.thin(next.grass);
+    if (next.shadows !== undefined) this.things.shadeEvery(next.shadows);
+    if (next.isPlain) {
+      this.post?.dispose();
       this.post = null;
-    } else if (this.ratio > 0.8) this.ratio = Math.max(0.8, this.ratio * 0.85);
-    else this.things.setShaded(false);
+    }
+    if (next.sharp === undefined || next.sharp >= this.ratio) return;
+    this.ratio = next.sharp;
     this.resize();
   }
 
@@ -789,7 +843,7 @@ export class Engine {
     const isFar = eye.share > 0.62;
     this.ground.setCoarse(isFar);
     this.water.setCoarse(isFar);
-    this.studio.update(s, dt);
+    this.studio.update(s, dt, this.show);
     this.things.update(s, dt, this.calm);
     this.life.update(s, dt, this.calm, this.u.uDawn.value);
     this.water.watch(s);
@@ -797,6 +851,7 @@ export class Engine {
     this.land.watch(s);
     this.land.wake(s, dt);
     this.land.take(f);
+    this.grass.update(f, this.land.matter, this.land.isWaking);
 
     r.info.reset();
     this.land.draw(r, ran);

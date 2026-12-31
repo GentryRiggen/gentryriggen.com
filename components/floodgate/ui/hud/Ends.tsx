@@ -25,6 +25,7 @@ export function EndBar({ end, onAgain, onNext }: EndBarProps) {
     return (
       <Bar
         testId="dare-won"
+        isShort
         actions={
           <>
             {again(false)}
@@ -38,17 +39,22 @@ export function EndBar({ end, onAgain, onNext }: EndBarProps) {
         <span
           role="img"
           aria-label={`${end.drops} of 3 drops`}
-          className="flex gap-1"
+          className="flex gap-1 fg-phone:gap-0.5"
         >
           {[1, 2, 3].map((n) => (
             <DropIcon
               key={n}
               isFull={n <= end.drops}
-              className={`size-7 fg-phone:size-6 ${n <= end.drops ? "fg-drip" : ""}`}
+              className={`size-7 fg-phone:size-5 ${n <= end.drops ? "fg-drip" : ""}`}
             />
           ))}
         </span>
-        <span>{end.swipes === 1 ? "One swipe" : `${end.swipes} swipes`}</span>
+        {/* The ticks on top say it too, and a phone has no room for both. */}
+        {end.swipes > 0 && (
+          <span className="fg-phone:hidden">
+            {end.swipes === 1 ? "One swipe" : `${end.swipes} swipes`}
+          </span>
+        )}
       </Bar>
     );
   if (end.kind === "lost")

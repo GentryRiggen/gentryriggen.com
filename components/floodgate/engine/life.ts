@@ -82,6 +82,9 @@ interface Bird extends Pose {
   fz: number;
 }
 
+/** Flown off, and gone. */
+const isAway = (b: Bird): boolean => b.doing === "off" && b.t >= 1;
+
 const pose = (x: number, z: number, size: number): Pose => ({
   x,
   y: 0,
@@ -296,23 +299,23 @@ export class Life {
     for (const g of s.goals)
       if (g.isDone && !this.awake.has(g.goal.id)) this.wake(s, g.goal, false);
     // Put back as it was: all asleep again.
-    if (this.awake.size > s.goals.filter((g) => g.isDone).length) this.open(s);
+    let done = 0;
+    for (const g of s.goals) if (g.isDone) done += 1;
+    if (this.awake.size > done) this.open(s);
 
     this.shades.length = 0;
     for (const a of this.herd) this.live(s, a, dt);
     for (const b of this.birds) this.fly(s, b, dt);
-    this.birds = this.birds.filter((b) => b.doing !== "off" || b.t < 1);
+    if (this.birds.some(isAway))
+      this.birds = this.birds.filter((b) => !isAway(b));
     this.swim(s, dt);
     this.flutter(s, dt, isCalm);
 
     const few = (n: number) => Math.ceil(n * this.much);
-    this.beasts(this.folk.herd, MOST_HERD).show(
-      this.herd.slice(0, few(this.herd.length))
-    );
-    this.beasts(this.folk.bird, MOST_BIRDS).show(
-      this.birds.slice(0, few(this.birds.length))
-    );
-    this.flies.show(this.much < 0.7 ? [] : this.flying);
+    const { herd, bird } = this.folk;
+    this.beasts(herd, MOST_HERD).show(this.herd, few(this.herd.length));
+    this.beasts(bird, MOST_BIRDS).show(this.birds, few(this.birds.length));
+    this.flies.show(this.flying, this.much < 0.7 ? 0 : this.flying.length);
     this.blots.show(this.shades);
     if (this.tick % 6 === 1) this.puff(s, dawn);
   }
@@ -509,9 +512,11 @@ export class Life {
       if (t.state !== "fixed" || t.kind === "bridge" || t.kind === "bush")
         continue;
       const room = KINDS[t.kind].r * t.size * 0.8 + 0.3 * a.size;
-      const [dx, dz] = [a.x - t.x, a.z - t.z];
-      const d = Math.hypot(dx, dz);
-      if (d >= room || d < 0.01) continue;
+      const dx = a.x - t.x;
+      const dz = a.z - t.z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= room * room || d2 < 1e-4) continue;
+      const d = Math.sqrt(d2);
       a.x = t.x + (dx / d) * room;
       a.z = t.z + (dz / d) * room;
     }

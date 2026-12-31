@@ -17,6 +17,7 @@ import {
   type Tool,
 } from "../types";
 import { EARTH, HAD, madeUp } from "./fixtures";
+import { Player } from "./player";
 
 const run = (s: Session, seconds: number): SessionEvent[] => {
   const all: SessionEvent[] = [];
@@ -173,4 +174,34 @@ test("earth is paid for, stone costs more, and digging gives it back", () => {
   // The hill is no endless store.
   for (let i = 0; i < 40; i++) work(s, "dig", -50 + i * 2, 40, 1);
   expect(s.hold!.earthLeft).toBeLessThan(EARTH * 1.6);
+});
+
+describe("a dam across the stream wears", () => {
+  /** What flood `n` leaves of a dam: 1 is all of it. */
+  const leftOf = (tool: "pile" | "stone", n: number) => {
+    const p = new Player(newSessionOf(madeUp({ things: [] }), "hold", HAD));
+    p.s.hold!.earthLeft = 99999;
+    const { ground, first } = p.s.field;
+    const across = [
+      [-14, 0],
+      [14, 0],
+    ] as const;
+    for (let i = 0; i < 3; i++) p.stroke(tool, across, 30);
+    p.wait(1);
+    const built = () =>
+      ground.reduce((sum, g, i) => sum + Math.max(0, g - first[i]), 0);
+    const was = built();
+    p.s.hold!.held = n - 1;
+    p.letItCome().wait(8);
+    return built() / was;
+  };
+
+  test("more in every flood, stone slower than earth but it does too", () => {
+    const [early, late] = [leftOf("pile", 1), leftOf("pile", 6)];
+    const [stone, lastly] = [leftOf("stone", 6), leftOf("stone", 12)];
+    expect(late).toBeLessThan(early - 0.05);
+    expect(stone).toBeGreaterThan(late);
+    expect(stone).toBeLessThan(0.99);
+    expect(lastly).toBeLessThan(stone - 0.05);
+  });
 });

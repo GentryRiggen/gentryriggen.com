@@ -348,6 +348,7 @@ export class Studio {
     bounce: new Color(),
     grass: new Color(),
   };
+  private lamp = 1.28;
   private readonly dust: Points;
   private readonly gone: { dispose(): void }[] = [];
 
@@ -444,11 +445,15 @@ export class Studio {
   }
 
   /** Eases the light towards how much of the valley is awake. */
-  update(s: Session, dt: number): void {
+  update(s: Session, dt: number, isTitle = false): void {
     const { u, base, dawn } = this;
-    const want = wokenIn(s);
+    // The title shows a valley at its best, whatever is still asleep in it.
+    const want = isTitle ? 0.85 : wokenIn(s);
     if (dawn.value < 0) dawn.value = want;
     else dawn.value += (want - dawn.value) * (1 - Math.exp(-dt / EASE));
+    // And under a brighter lamp: words and their shade lie over it.
+    const lamp = isTitle ? 1.28 : 1;
+    this.lamp += (lamp - this.lamp) * (1 - Math.exp(-dt / 0.6));
     const k = dawn.value;
     const dusty = 1 - k;
     // Through dust the sun is weak and white, and the light comes from
@@ -459,11 +464,11 @@ export class Studio {
     sun.multiply(
       new Color(1 + 0.1 * k * k, 1 + 0.01 * k * k, 1 - 0.17 * k * k)
     );
-    sun.multiplyScalar(0.92 + 0.2 * k);
+    sun.multiplyScalar((0.92 + 0.2 * k) * this.lamp);
     const sky = u.uSkyA.value.copy(base.sky);
     const g = sky.r * 0.3 + sky.g * 0.6 + sky.b * 0.1;
     sky.lerp(new Color(g * 1.08, g, g * 0.9), dusty * 0.35);
-    sky.multiplyScalar(1.14 - 0.04 * k);
+    sky.multiplyScalar((1.14 - 0.04 * k) * this.lamp);
     u.uBounce.value.copy(base.bounce).multiplyScalar(1.15 - 0.15 * k);
     this.haze.copy(u.uSkyLow.value).lerp(new Color(0.6, 0.55, 0.5), 0.6);
   }

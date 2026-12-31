@@ -264,6 +264,8 @@ export default function GateTube({
               className={`pointer-events-none absolute right-full -mr-2.5 flex -translate-y-1/2 items-center gap-3 ${stop === 1 ? "top-1/2" : isPhone ? (stop === 0 ? "top-4" : "top-[calc(100%-1rem)]") : stop === 0 ? "top-[25px]" : "top-[calc(100%-25px)]"}`}
             >
               <span
+                // Pins keep off it (pinRoom.ts).
+                data-said={isSeen}
                 className={`origin-right transition-[opacity,transform] duration-200 motion-reduce:transition-none ${DISPLAY} ${isPhone ? "text-xl" : "text-2xl"} ${LEGIBLE} ${isSeen ? (isOn ? "opacity-100" : "opacity-80") : "opacity-0"} ${stop === 2 && isRunning ? (isPhone ? "scale-[1.7]" : "scale-[2.1]") : ""}`}
               >
                 {NAMES[stop]}

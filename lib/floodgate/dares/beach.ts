@@ -13,7 +13,7 @@ export const BEACH_DARES: readonly Dare[] = [
     gate: 0,
     wants: [{ kind: "goal", id: "moat" }],
     par: 1,
-    look: { x: 10, z: 18, near: 0.45 },
+    look: { x: 9, z: 10, near: 0.4 },
   },
   {
     id: "beach-2",
@@ -24,7 +24,7 @@ export const BEACH_DARES: readonly Dare[] = [
     gate: 0,
     wants: [{ kind: "goal", id: "pool" }],
     par: 1,
-    look: { x: 47, z: 20, near: 0.45 },
+    look: { x: 41, z: 13, near: 0.4 },
   },
   {
     // A wall in front, before the next one comes in.
@@ -41,7 +41,7 @@ export const BEACH_DARES: readonly Dare[] = [
       { kind: "wet", at: { x: -2, z: 21, r: 2 }, name: "little castle" },
     ],
     par: 1,
-    look: { x: -2, z: 22, near: 0.36 },
+    look: { x: 1, z: 17, near: 0.3 },
   },
   {
     // The shortest way from the sea goes through the tent: go round it.
@@ -57,7 +57,7 @@ export const BEACH_DARES: readonly Dare[] = [
     wants: [{ kind: "goal", id: "moat" }],
     mustnt: [{ kind: "wet", at: { x: 10, z: 22.4, r: 1.6 }, name: "tent" }],
     par: 1,
-    look: { x: 10, z: 18, near: 0.45 },
+    look: { x: 9, z: 12, near: 0.38 },
   },
   {
     // The tank is full, but its wave goes by: dig the wave a way to the piano.
@@ -71,7 +71,7 @@ export const BEACH_DARES: readonly Dare[] = [
     tank: 1,
     wants: [{ kind: "carry", tag: "piano", to: { x: -2, z: 52, r: 22 } }],
     par: 1,
-    look: { x: -14, z: 14, near: 0.5 },
+    look: { x: -10, z: 11, near: 0.45 },
   },
   {
     // The stream is too low for the mill: stop it, and it climbs.
