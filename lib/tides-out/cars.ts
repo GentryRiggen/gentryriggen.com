@@ -37,6 +37,22 @@ export const CAR_IDS = [
   "lowrider",
   "bigrig",
   "quad",
+  "dragster",
+  "kart",
+  "lemans",
+  "camper",
+  "taxi",
+  "limo",
+  "tractor",
+  "mixer",
+  "train",
+  "trolley",
+  "banana",
+  "burger",
+  "skate",
+  "dragon",
+  "croc",
+  "guitar",
 ] as const;
 export type CarId = (typeof CAR_IDS)[number];
 
