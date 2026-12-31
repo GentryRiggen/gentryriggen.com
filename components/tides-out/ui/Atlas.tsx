@@ -108,7 +108,7 @@ export default function Atlas({
               className={`flex min-h-12 flex-1 touch-manipulation items-center justify-center gap-2 rounded-t-xl border-4 border-b-0 border-[#12343b] px-1 text-base leading-none font-bold sm:text-xl ${id === page ? "bg-[#12343b] text-[#fff3dc]" : "bg-[#fffaf0]"} ${FOCUS}`}
             >
               <Icon
-                className="size-6 shrink-0"
+                className="hidden size-6 shrink-0 sm:block"
                 strokeWidth={2.75}
                 aria-hidden="true"
               />

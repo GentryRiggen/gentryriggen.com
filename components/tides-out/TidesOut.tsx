@@ -641,6 +641,7 @@ export default function TidesOut() {
     window.clearTimeout(endTimer.current);
     a.hush();
     a.play("tap");
+    setWords("");
     const back = () => {
       setEnded(null);
       setRun(null);
@@ -656,6 +657,7 @@ export default function TidesOut() {
     a.play("open");
     a.hush();
     setPage(null);
+    setWords("");
     behindCurtain(REGION_NAMES[to], () => {
       setEnded(null);
       setRun(null);
@@ -966,7 +968,7 @@ export default function TidesOut() {
             data-testid="words"
             className={
               words && !card && !ended && !won && !page
-                ? "max-w-xl rounded-2xl border-4 border-[#12343b] bg-[#fff3dc] px-4 py-2 text-center text-xl leading-snug font-bold text-balance sm:text-2xl short:text-lg"
+                ? `max-w-xl rounded-2xl border-4 border-[#12343b] bg-[#fff3dc] px-4 py-2 text-center text-xl leading-snug font-bold text-balance sm:text-2xl short:text-lg ${inLevel ? "mt-16 sm:mt-0" : ""}`
                 : "sr-only"
             }
           >
