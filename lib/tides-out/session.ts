@@ -257,7 +257,7 @@ export function newSession(
   if (world.open) {
     s.play = newPlay(world, world.open, roll);
     s.items = [
-      ...strew(world, roll, 120, OPEN_EDGE - 110),
+      ...strew(world, roll, 150, OPEN_EDGE - 110),
       ...onRides(world.open),
     ];
     for (const it of s.items) it.home = { x: it.x, y: it.y, z: it.z };

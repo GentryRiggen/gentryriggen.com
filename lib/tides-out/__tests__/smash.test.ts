@@ -40,7 +40,12 @@ function before(s: Game, id: PropId) {
   const p = world.props.find(
     (o) =>
       o.id === id &&
-      [24, 34, 44].every((far) => world.isFree(o.x - far, o.z, 1))
+      [24, 34, 44].every((far) => world.isFree(o.x - far, o.z, 1)) &&
+      // No hump to fly off, over its top.
+      [8, 16, 24, 32, 40].every(
+        (far) =>
+          Math.abs(world.ground(o.x - far, o.z) - world.ground(o.x, o.z)) < 0.5
+      )
   )!;
   Object.assign(s.drive, driveAt(world, { x: p.x - 40, z: p.z, yaw: 0 }));
   s.drive.vx = 50;

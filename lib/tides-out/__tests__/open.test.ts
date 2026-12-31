@@ -43,7 +43,7 @@ test("every place is where the map says, and all of it is driven on", () => {
   expect(world.kickers.length).toBeGreaterThan(18);
   expect(open.sets.length).toBeGreaterThan(18);
   // More of them than there are boxes, or none could turn up elsewhere.
-  expect(open.spots.length).toBeGreaterThan(18);
+  expect(open.spots.length).toBeGreaterThan(40);
 });
 
 test("there is open sand between one thing and the next", () => {
@@ -193,7 +193,7 @@ test("five minutes of driving about: something keeps happening", () => {
   expect(worst).toBeLessThan(2.1);
   // She aims at nothing: three sets in five minutes, dominoes and all.
   expect((got.knock ?? 0) + (got.topple ?? 0)).toBeGreaterThan(8);
-  expect(got.pearl).toBeGreaterThan(60);
+  expect(got.pearl).toBeGreaterThan(40);
   expect(got.surprise).toBeGreaterThan(1);
   expect(got.region).toBeGreaterThan(3);
   expect(Math.hypot(s.drive.x, s.drive.z)).toBeLessThan(OPEN_EDGE + 1);

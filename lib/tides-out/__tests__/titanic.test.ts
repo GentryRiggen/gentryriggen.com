@@ -2,7 +2,7 @@ import { newDrive, paceOf, STEP } from "../drive";
 import { dice, TURN } from "../math";
 import { makeOpen } from "../open";
 import { HOLE_R } from "../seas";
-import { REGION_IDS, regionAt } from "../regions";
+import { isFar, REGION_IDS, regionAt } from "../regions";
 import { newSession, steerTo, stepSession, type Session } from "../session";
 import { ringOf } from "../titanic/dock";
 import {
@@ -62,7 +62,7 @@ describe("where the parts go", () => {
   it("hides all twelve, two in each place, far apart", () => {
     for (const lost of lays) {
       expect(lost.map((p) => p.id).sort()).toEqual([...PART_IDS].sort());
-      for (const id of REGION_IDS)
+      for (const id of REGION_IDS.filter((r) => !isFar(r)))
         expect(lost.filter((p) => regionAt(p.x, p.z) === id)).toHaveLength(2);
       for (const [i, a] of lost.entries())
         for (const b of lost.slice(0, i))

@@ -75,7 +75,7 @@ export const CITY_FOOTPRINTS: Readonly<Record<Mark, Footprint>> = {
     r: 60,
     solids: PIERS.flatMap((x) =>
       [-6.4, -2.2, 2.2, 6.4].map((z) => solid(x, z, 2.1, 18))
-    ).concat(solid(16, 0, 5, 9), solid(24.5, 0, 5, 7.8)),
+    ).concat(solid(16, 0, 5, 9), solid(24.5, 0, 5, 5)),
     ramps: [
       { x: 33, z: 0, yaw: Math.PI, long: 50, wide: 14, high: 22 },
       { x: -24.5, z: 0, yaw: Math.PI, long: 65, wide: 14, high: 0, base: 22 },
