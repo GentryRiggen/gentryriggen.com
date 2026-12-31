@@ -471,8 +471,15 @@ if (["garage", "real", "shop"].some(isOn)) {
   }
   const isOld = (kind, id) => !fs.existsSync(`${ART5}/${kind}-${id}.webp`);
   if (isOn("garage")) {
+    // Long legs, a big box, and one that is mostly wings.
+    const FITS = { stomper: 0.9, glitch: 0.9, toastbird: 0.7, dodgem: 0.82 };
     for (const id of some("CAR_IDS"))
-      await save(`car-${id}`, { car: id, look: {}, eye: FRONT, fit: 0.74 });
+      await save(`car-${id}`, {
+        car: id,
+        look: {},
+        eye: FRONT,
+        fit: FITS[id] ?? 0.74,
+      });
     const bare = { roof: "none", a: "ocean", b: "lemon" };
     for (const id of some("PATTERN_IDS"))
       await save(`pattern-${id}`, {

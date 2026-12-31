@@ -328,7 +328,7 @@ const sparks: Mover[] = [0, 1, 2, 3].map((k) => ({
     const z = k % 2 ? 1 : -1;
     lit.within(KNOB(0).map((v) => -v) as At, [0, 0, 0], () => {
       // From coil to coil, behind his head; and up to the brush.
-      if (k < 3) arc(lit, KNOB(1), KNOB(-1), 11 + k, 0.35 + k * 0.3);
+      arc(lit, KNOB(1), KNOB(-1), 11 + k, 0.35 + k * 0.3, 0.13);
       if (k !== 1) arc(lit, KNOB(z), TOP, 31 + k, 0.1, 0.075);
       if (k > 1)
         arc(lit, KNOB(-z), [-3.0 + k * 0.3, 8.6, -z * 3.4], 51 + k, 0.2, 0.06);

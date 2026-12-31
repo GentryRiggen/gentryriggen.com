@@ -43,9 +43,7 @@ export function hasCar(
 }
 
 /** In the garage, while it isn't hers; `name` is the land's. */
-export const prizeWords = (name: string, isAwake: boolean): string => {
-  const where = name.replace(/^The /, "the ");
-  return isAwake
-    ? `This one's a prize! Win every flag in ${where}, and it's yours!`
-    : `This one's a prize! It's in ${where}, and that's still asleep. Win more flags to wake it up!`;
-};
+export const prizeWords = (name: string, isAwake: boolean): string =>
+  isAwake
+    ? `${name}! Win every flag there, and this one's yours!`
+    : `${name}! It's still asleep. Win more flags to wake it up!`;

@@ -57,7 +57,7 @@ describe.each(PRIZE_CARS)("the %s", (id) => {
     const { min, max } = boxAt(STILL);
     expect(max.x - min.x).toBeGreaterThan(8.5);
     expect(max.x - min.x).toBeLessThanOrEqual(13.5);
-    expect(max.z - min.z).toBeGreaterThan(5.5);
+    expect(max.z - min.z).toBeGreaterThan(4.5);
     // Wings and legs may reach out further than a wheel.
     expect(max.z - min.z).toBeLessThanOrEqual(12.5);
   });

@@ -223,7 +223,7 @@ export function WinCard({
               isFirst
               testId="drive-won"
               onClick={onDrive}
-              className="w-full py-2 leading-[1.05]"
+              className="w-full py-2 leading-[1.05] max-sm:px-2 max-sm:text-2xl"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -232,7 +232,7 @@ export function WinCard({
                 width={200}
                 height={200}
                 draggable={false}
-                className="size-24 shrink-0 rounded-xl border-4 border-[#12343b] bg-[#f3dfb6] object-cover short:size-14"
+                className="size-24 shrink-0 max-sm:size-20 rounded-xl border-4 border-[#12343b] bg-[#f3dfb6] object-cover short:size-14"
               />
               Drive {CARS[prize].name.replace(/^The /, "the ")}!
             </Push>

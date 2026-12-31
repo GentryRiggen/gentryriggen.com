@@ -62,7 +62,7 @@ it("lets a save drive only what its flags have won", () => {
   expect(hasCar(old, "toastbird")).toBe(true);
 });
 
-it("says where it is in words that fit", () => {
-  expect(prizeWords("The Moon", true)).toContain("in the Moon");
+it("says where it is, and whether that is awake", () => {
+  expect(prizeWords("The Moon", true)).toMatch(/^The Moon! Win every flag/);
   expect(prizeWords("Goat Mountain", false)).toContain("asleep");
 });
