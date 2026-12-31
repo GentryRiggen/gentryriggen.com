@@ -104,7 +104,7 @@ export interface Session {
   hunt: Hunt | null;
   /** Through the door: the land she is in, and its level (`lands/`). */
   land: LandPlay | null;
-  /** She is by the door in the sand: not again until she has left it. */
+  /** She has just been down the plug hole: not again until she is clear. */
   atDoor: boolean;
   /** She is helped round things (helm.ts). */
   isHelped: boolean;
@@ -306,8 +306,8 @@ export function stepSession(s: Session, input: SessionInput): SessionEvent[] {
     return events;
   }
   roam(s, events);
-  // A ship doesn't fit through a door.
-  if (w.open && !isShip) byDoor(s, w.open.door, events);
+  // A ship doesn't fit down a plug hole.
+  if (w.open && w.hole && !isShip) downHole(s, w.hole, events);
   if (s.play) {
     // As the ship nothing else makes her into anything else.
     s.play.wonky = s.wonk !== null || isShip;
@@ -460,20 +460,18 @@ function roam(s: Session, events: SessionEvent[]): void {
   }
 }
 
-/** The door in the sand, and whatever is behind it. */
-function byDoor(
+/** Down the plug hole, after the plug: it comes out in the middle of
+ *  everywhere. */
+function downHole(
   s: Session,
-  door: { x: number; z: number; yaw: number },
+  hole: { x: number; z: number; r: number },
   events: SessionEvent[]
 ): void {
-  const dx = s.drive.x - door.x;
-  const dz = s.drive.z - door.z;
-  if (Math.hypot(dx, dz) > 20) s.atDoor = false;
-  if (s.atDoor || s.drive.ride) return;
-  const c = Math.cos(door.yaw);
-  const k = Math.sin(door.yaw);
-  if (Math.abs(dx * c + dz * k) > 3.2 || Math.abs(-dx * k + dz * c) > 7) return;
-  if (s.drive.y > s.world.ground(door.x, door.z) + 14) return;
+  const { drive: d, world: w } = s;
+  const far = Math.hypot(d.x - hole.x, d.z - hole.z);
+  if (far > hole.r + 4) s.atDoor = false;
+  if (s.atDoor || d.ride || far > hole.r) return;
+  if (d.y > w.ground(hole.x + hole.r + 6, hole.z) - 24) return;
   s.atDoor = true;
   events.push({ kind: "door", to: "middle" });
 }

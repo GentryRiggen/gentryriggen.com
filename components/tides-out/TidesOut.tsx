@@ -40,7 +40,7 @@ import {
   ALL_FLAGS,
   crownFor,
   CROWNS,
-  DOOR_IN_SAND,
+  DOWN_THERE,
   flagsEver,
   flagsIn,
   gnomesIn,
@@ -217,7 +217,7 @@ export default function TidesOut() {
   const titleTimer = useRef(0);
   /** Told once a visit; that the last flag has only just been got; and that
    *  a planet has only just woken. */
-  const hasSeenDoor = useRef(false);
+  const hasSeenHole = useRef(false);
   const isAllDone = useRef(false);
   const hasWoken = useRef(false);
 
@@ -484,15 +484,16 @@ export default function TidesOut() {
         `scaleX(${w.lasts < 1e6 ? Math.max(0, 1 - w.t / w.lasts) : 1})`
       );
     if (now !== "drive") return;
-    const door = s.world.open?.door;
     if (
-      door &&
-      !hasSeenDoor.current &&
-      Math.hypot(s.drive.x - door.x, s.drive.z - door.z) < 42
+      s.world.open &&
+      !hasSeenHole.current &&
+      lesson < 0 &&
+      !isStill &&
+      !a.isTalking() &&
+      Math.hypot(s.drive.x, s.drive.z) < 300
     ) {
-      hasSeenDoor.current = true;
-      a.play("open");
-      if (flagsIn(readProgress(), LANDS[0].id) === 0) tell(DOOR_IN_SAND);
+      hasSeenHole.current = true;
+      if (flagsEver(readProgress()) === 0) tell(DOWN_THERE);
     }
     if (lesson === 0 && Math.hypot(s.drive.vx, s.drive.vz) > 24) teach(1);
     a.loadVoice();

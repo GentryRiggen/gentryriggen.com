@@ -43,7 +43,7 @@ const JUMP = { long: 26, wide: 17, high: 9 };
 export const awakeKey = (to: Way): string => `awake-${to}`;
 
 const ASLEEP = "Boing! That one is fast asleep. Win a few more flags first.";
-const LINE = "The Middle of Everywhere! Look, it is the plug you pulled out.";
+const LINE = "The Middle of Everywhere! And look: an even bigger plug.";
 const HOW = "Pick a planet, and jump at it!";
 const DUCK = "Yes, that is a rubber duck. No, nobody knows why.";
 

@@ -11,6 +11,7 @@ import {
   type DataTexture,
 } from "three";
 import {
+  DOWN_S,
   driftOf,
   newDrive,
   paceOf,
@@ -66,7 +67,7 @@ import {
 import { comeFrom, enterLand } from "@/lib/tides-out/lands/enter";
 import { awakeKey } from "@/lib/tides-out/lands/middle";
 import { LAND_LOOKS } from "./lands";
-import { DoorView } from "./lands/door";
+import { HoleView } from "./lands/middle/hole";
 import { LandScene } from "./lands/LandScene";
 import type { Scenery } from "./scenery";
 import { arrowGeometry, SeaScene } from "./SeaScene";
@@ -175,7 +176,7 @@ export class Engine {
   /** The open sea bed stays as it was left while she is in a land. */
   private home: { view: Scenery; session: Session } | null = null;
   /** The door in its sand. */
-  private door: DoorView | null = null;
+  private universe: HoleView | null = null;
   /** The land she stepped out of to the garage. */
   private away: { view: Scenery; session: Session } | null = null;
   /** Somebody else's car, for a bit. */
@@ -375,6 +376,7 @@ export class Engine {
     const home = this.home?.session;
     if (home?.hunt) syncHunt(this.home!.view.world, home.hunt, p.titanic);
     if (home) this.layPieces(home, this.home!.view.world);
+    this.universe?.setLands(p.lands);
     if (this.view instanceof LandScene) this.view.setLands(p.lands);
     const { land } = this.session;
     if (land?.id === "middle")
@@ -423,14 +425,9 @@ export class Engine {
       this.fresh();
       this.home = { view: this.view, session: this.session };
       const { world, scene } = this.view;
-      const at = world.open!.door;
-      this.door = new DoorView(
-        this.stock,
-        this.specks,
-        { ...at, y: world.ground(at.x, at.z) },
-        0xb9a7ff
-      );
-      scene.add(this.door.root);
+      this.universe = new HoleView(this.stock, world.hole!);
+      this.universe.setLands(this.progress.lands);
+      scene.add(this.universe.root);
     } else if (this.view !== this.home.view) {
       this.show3d(this.home.view);
       this.session = this.home.session;
@@ -617,15 +614,12 @@ export class Engine {
   /** Out of a land, back in the open. */
   free(): void {
     if (this.session.land) {
-      // Out of the door in the sand, the way she went in.
+      // Back up out of the plug hole, like a cork.
       this.toOpen();
       const w = this.view.world;
-      const at = w.open!.door;
-      this.session.drive = driveAt(w, {
-        x: at.x - 40 * Math.cos(at.yaw),
-        z: at.z - 40 * Math.sin(at.yaw),
-        yaw: at.yaw + Math.PI,
-      });
+      const { x, z } = w.hole!;
+      this.session.drive = driveAt(w, { x, z, yaw: Math.PI });
+      this.session.drive.downT = DOWN_S - 0.05;
       this.session.atDoor = true;
     }
     this.go("drive");
@@ -838,7 +832,12 @@ export class Engine {
     const road = (x: number, z: number, y: number) => roadAt(world, x, z, y).y;
     this.renderer.toneMappingExposure = view.mood.exposure;
     this.car.goal = statsHere(s).size ?? 1;
-    if (view === this.home?.view) this.door?.update(dt, this.t, d.x, d.z);
+    if (view === this.home?.view)
+      this.universe?.update(
+        this.t,
+        dt,
+        this.stage === "title" || this.stage === "drain"
+      );
     const { isShip } = this;
     view.size = isShip ? 4.4 * shipScale(s.stats) : this.car.size;
     const path = d.ride ? (world.rides?.[d.ride.i].path ?? null) : null;
@@ -1777,7 +1776,7 @@ export class Engine {
     if (this.view !== this.home?.view) this.view?.dispose();
     this.home?.view.dispose();
     this.dropAway();
-    this.door?.dispose();
+    this.universe?.dispose();
     this.wonky.dispose();
     this.happenings.dispose();
     this.titanic?.dispose();

@@ -41,8 +41,14 @@ const R = 10;
 const K = PLANET_R / R;
 
 type Paint = (c: CanvasRenderingContext2D, w: number, h: number) => void;
-const skin = (draw: Paint) => () =>
-  painted(1024, 512, (c) => draw(c, 1024, 512));
+/** `k`: how big a picture; a small one far off needs no more. */
+const skin =
+  (draw: Paint) =>
+  (k = 1) =>
+    painted(1024 * k, 512 * k, (c) => {
+      c.scale(k, k);
+      draw(c, 1024, 512);
+    });
 const fill = (c: CanvasRenderingContext2D, hue: string) => {
   c.fillStyle = hue;
   c.fillRect(0, 0, 1024, 512);
@@ -80,7 +86,7 @@ const blots = (
   }
 };
 
-const SKINS: Readonly<Record<Way, () => CanvasTexture>> = {
+const SKINS: Readonly<Record<Way, (k?: number) => CanvasTexture>> = {
   middle: skin(() => {}),
   sea: skin((c) => {
     fill(c, "#e9b978");
@@ -447,16 +453,18 @@ export class PlanetView {
   private readonly top: MeshStandardMaterial;
   private readonly bulbs: Mesh | null = null;
   isAwake = true;
-  /** Zero to one: how much of a jump of joy is left in it. */
-  joy = 0;
+  private readonly bob: number;
 
   constructor(
     readonly to: Way,
     stock: Stock,
     at: { x: number; y: number; z: number; a: number },
-    private readonly i: number
+    private readonly i: number,
+    /** Against how big it is in the middle of everywhere. */
+    size = K
   ) {
-    const map = SKINS[to]();
+    const isSmall = size < K;
+    const map = SKINS[to](isSmall ? 0.25 : 1);
     const lit = LIT[to] ?? 0;
     this.m = new MeshStandardMaterial({
       map,
@@ -477,7 +485,7 @@ export class PlanetView {
       keep(
         to === "arcade"
           ? new BoxGeometry(16, 16, 16)
-          : new SphereGeometry(R, 48, 32)
+          : new SphereGeometry(R, isSmall ? 24 : 48, isSmall ? 16 : 32)
       ),
       this.m
     );
@@ -501,7 +509,8 @@ export class PlanetView {
     );
     this.root.add(this.own, this.cap, this.crown);
     this.root.position.set(at.x, at.y, at.z);
-    this.root.scale.setScalar(K);
+    this.root.scale.setScalar(size);
+    this.bob = isSmall ? 0.8 : 2.4;
     // It faces the island.
     this.root.rotation.y = -(at.a + Math.PI);
     this.crown.visible = false;
@@ -521,7 +530,7 @@ export class PlanetView {
   }
   update(t: number, y: number): void {
     const k = t * 0.5 + this.i * 1.7;
-    this.root.position.y = y + 2.4 * Math.sin(k);
+    this.root.position.y = y + this.bob * Math.sin(k);
     this.own.rotation.y = this.isAwake ? 0.42 * Math.sin(k * 0.62) : 0;
     this.own.rotation.z = this.isAwake ? 0.05 * Math.sin(k) : 0.1;
     // Breathing in, and out.

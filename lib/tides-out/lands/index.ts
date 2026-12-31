@@ -73,7 +73,7 @@ export const PLANET_SHUT =
   "Not yet! Win a few more flags, and that one wakes up.";
 export const PLANET_OPEN = "Look up! Another planet has just woken up.";
 export const ALL_FLAGS = "Every single flag! Behold, the giant golden gnome!";
-export const DOOR_IN_SAND = "A door? In the sand? How did that get here?";
+export const DOWN_THERE = "Ooh! There is a whole universe down that plughole.";
 
 /** Every sentence the lands can say, for the recordings. */
 export const LAND_LINES: readonly string[] = [
@@ -81,7 +81,7 @@ export const LAND_LINES: readonly string[] = [
     PLANET_SHUT,
     PLANET_OPEN,
     ALL_FLAGS,
-    DOOR_IN_SAND,
+    DOWN_THERE,
     GOLD_GNOME,
     ...OOPS,
     ...[middle, ...LANDS].flatMap((l) => [

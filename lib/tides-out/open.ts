@@ -88,7 +88,6 @@ export interface OpenBits {
   /** Mystery boxes turn up at some of these. */
   spots: readonly { x: number; z: number }[];
   /** A door, on its own: the way to the lands. */
-  door: { x: number; z: number; yaw: number };
   /** Over the ways in, with a name on. */
   arches: readonly { region: RegionId; x: number; z: number; yaw: number }[];
   pools: readonly { x: number; z: number; r: number }[];
@@ -104,9 +103,6 @@ export interface OpenBits {
   /** The cars that are earned, in pieces (far/pieces.ts). */
   pieces: readonly PiecePut[];
 }
-
-/** Near the start, off to the side: a door and nothing else. */
-const LAND_DOOR = { x: 238, z: 46, yaw: 2.5 } as const;
 
 /** From one thing worth driving to, to the next that is dealt. */
 const ROOM = 125;
@@ -517,8 +513,6 @@ export function makeOpen(seed: number): World {
   for (const id of REGION_IDS) {
     if (id === "coral") {
       doors.coral = { x: HOME.x - 34, z: 0, yaw: Math.PI };
-      taken.add(LAND_DOOR.x, LAND_DOOR.z, 24);
-      levels.push({ x: LAND_DOOR.x, z: LAND_DOOR.z, r: 18 });
       continue;
     }
     const a = roundOf(id);
@@ -600,7 +594,6 @@ export function makeOpen(seed: number): World {
   const standing: { x: number; z: number }[] = [
     ...marks,
     ...rides.map((r) => r.mouth),
-    LAND_DOOR,
     BOWL,
     dock,
   ];
@@ -1010,14 +1003,6 @@ export function makeOpen(seed: number): World {
         h: 14,
         foot: land.height(a.x, a.z),
       });
-  for (const side of [-8.4, 8.4])
-    solids.push({
-      x: LAND_DOOR.x - Math.sin(LAND_DOOR.yaw) * side,
-      z: LAND_DOOR.z + Math.cos(LAND_DOOR.yaw) * side,
-      r: 1.3,
-      h: 18,
-      foot: land.height(LAND_DOOR.x, LAND_DOOR.z),
-    });
   solids.push(...dockSolids(dock, land.height(dock.x, dock.z)));
 
   const props: PlacedProp[] = [];
@@ -1144,7 +1129,6 @@ export function makeOpen(seed: number): World {
       sets,
       hoops: hang(ramps.slice(-(kickers.length + mega.length)), roll),
       spots,
-      door: LAND_DOOR,
       arches,
       pools: placed
         .filter((m) => m.id === "deeppool")

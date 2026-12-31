@@ -286,7 +286,7 @@ const SMASH_S = 3;
 
 export const CHAIN_S = 4.5;
 export const CHAIN_TOP = 5;
-const DOWN_S = 1.5;
+export const DOWN_S = 1.5;
 const TRICK_V = 7.6;
 
 /** One trick's points: more turns in one jump are worth much more. */

@@ -154,7 +154,7 @@ const DOES: Record<ClawShow["doing"], (r: LandRun, s: ClawShow) => void> = {
       s.has = "her";
       s.glee = 1;
       r.yell("Got you!");
-      r.noise("caught");
+      r.noise("boing", 2);
     } else {
       // Whatever else was under it, or the nearest thing.
       let best = 11;
