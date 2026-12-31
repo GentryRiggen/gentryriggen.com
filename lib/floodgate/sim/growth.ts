@@ -29,6 +29,7 @@ export function growRows(
   const salt = sea
     ? sea.level + (sea.wave ? sea.wave.height * 2 : 0) + 0.5
     : -1e9;
+  const shore = salt + 0.6;
   for (let k = 0; k < ROWS; k++) {
     const z = isDown ? at + k : N - 1 - at - k;
     const start = z * N;
@@ -79,7 +80,7 @@ export function growRows(
       if (lava[i] > 0) {
         green[i] = 0;
         damp[i] = 0;
-      } else if (!isRock && deep < 0.35 && soil[i] > 0.12) {
+      } else if (!isRock && deep < 0.35 && soil[i] > 0.12 && g > shore) {
         const most = soil[i] > 0.45 ? 1 : (soil[i] - 0.12) * 3;
         if (green[i] < most) green[i] += Math.min(GROW, most - green[i]);
       }

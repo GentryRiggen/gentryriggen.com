@@ -1,4 +1,5 @@
 import {
+  Color,
   HalfFloatType,
   LinearFilter,
   Mesh,
@@ -64,6 +65,9 @@ uniform float uTilt;
 uniform float uMid;
 uniform float uExposure;
 uniform float uAspect;
+/** 0 asleep and dusty, 1 awake and golden. */
+uniform float uDawn;
+uniform vec3 uHaze;
 varying vec2 vU;
 float rub(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 vec3 film(vec3 c) {
@@ -95,11 +99,16 @@ void main() {
   }
   c += texture2D(tGlow, vU).rgb * 0.13;
   c *= uExposure;
+  // Dust hangs in the air before the river comes: blacks lift, colours fade.
+  float dusty = 1.0 - uDawn;
+  float grey = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = mix(c, vec3(grey) * vec3(1.05, 1.0, 0.92), dusty * 0.2);
+  c = mix(c, uHaze * (0.3 + 0.5 * vU.y), dusty * 0.09);
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   // Cool in the dark, warm in the light.
-  c *= mix(vec3(0.93, 0.98, 1.08), vec3(1.035, 1.0, 0.955), smoothstep(0.01, 0.55, l));
+  c *= mix(vec3(0.93, 0.98, 1.08), mix(vec3(1.01, 1.0, 0.98), vec3(1.045, 1.0, 0.94), uDawn), smoothstep(0.01, 0.55, l));
   // Contrast by brightness, so the colours don't run away with it.
-  c *= pow(max(l, 1e-4) / 0.2, 0.12);
+  c *= pow(max(l, 1e-4) / 0.2, mix(0.08, 0.1, uDawn));
   c = film(c);
   float r = length(q * vec2(min(uAspect, 1.7), 1.0) / max(1.0, uAspect * 0.8));
   c *= 1.0 - 0.32 * smoothstep(0.36, 0.95, r);
@@ -181,6 +190,8 @@ export class Post {
       uMid: v(0.5),
       uExposure: v(1),
       uAspect: v(1),
+      uDawn: v(0.6),
+      uHaze: v(new Color()),
     });
     this.quad = new Mesh(new PlaneGeometry(2, 2), this.downM);
     this.quad.frustumCulled = false;
@@ -196,6 +207,12 @@ export class Post {
       if (i > 0) this.up[i - 1]?.setSize(a, b);
     });
     this.lastM.uniforms.uAspect.value = w / h;
+  }
+
+  /** How clear the air is, and what colour the dust in it. */
+  air(dawn: number, haze: Color): void {
+    this.lastM.uniforms.uDawn.value = dawn;
+    (this.lastM.uniforms.uHaze.value as Color).copy(haze);
   }
 
   private pass(

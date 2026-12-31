@@ -30,6 +30,8 @@ const ROLL_AGAIN_S = 9;
 const TRIM = 0.2;
 const UNDER_VOICE = 0.42;
 const UNDER_STING = 0.45;
+/** Hardly there while a tank is let go: that is the river's moment. */
+const UNDER_SURGE = 0.16;
 
 interface Place {
   level: number;
@@ -59,13 +61,16 @@ interface Due {
   isRoll?: boolean;
 }
 
+/** What the band steps back for. */
+export type Dip = "voice" | "sting" | "surge";
+
 export interface Band {
   /** Null: stop. */
   play: (piece: PieceId | null, force: Force, rush: number) => void;
   tick: (now: number) => void;
   /** What it needs first, and what it needs after that. */
   wants: (piece: PieceId) => (readonly [Voice | Drum, number])[];
-  dip: (why: "voice" | "sting", isIt: boolean) => void;
+  dip: (why: Dip, isIt: boolean) => void;
   fade: (level: number, tau: number) => void;
   close: () => void;
 }
@@ -102,8 +107,9 @@ export function createBand(engine: VoiceEngine, hall: AudioNode): Band {
   const fader = gain(0);
   const underVoice = gain(1);
   const underSting = gain(1);
+  const underSurge = gain(1);
   glue.connect(trim).connect(fader).connect(underVoice).connect(underSting);
-  underSting.connect(engine.bus);
+  underSting.connect(underSurge).connect(engine.bus);
   const toHall = gain(TRIM);
   const hallFader = gain(0);
   toHall.connect(hallFader).connect(hall);
@@ -278,12 +284,15 @@ export function createBand(engine: VoiceEngine, hall: AudioNode): Band {
       return list;
     },
     dip(why, isIt) {
-      const node = why === "voice" ? underVoice : underSting;
-      const low = why === "voice" ? UNDER_VOICE : UNDER_STING;
+      const [node, low, back] = {
+        voice: [underVoice, UNDER_VOICE, 0.45] as const,
+        sting: [underSting, UNDER_STING, 0.45] as const,
+        surge: [underSurge, UNDER_SURGE, 1.3] as const,
+      }[why];
       node.gain.setTargetAtTime(
         isIt ? low : 1,
         ctx.currentTime,
-        isIt ? 0.07 : 0.45
+        isIt ? 0.07 : back
       );
     },
     fade(level, tau) {

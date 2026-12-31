@@ -19,6 +19,9 @@ const fieldOf = (valley: Valley): Field => {
   return field;
 };
 
+/** One stroke piles this high, and the water climbs behind it. */
+const DAM = 3;
+
 /** Things that are meant to stand in the sea. */
 const WADES = ["jetty", "signpost"];
 
@@ -70,7 +73,7 @@ describe.each(VALLEY_IDS)("%s", (id) => {
     }
   });
 
-  it("sends the river downhill to every thirsty place", () => {
+  it("sends the river to every thirsty place, with a dam at most", () => {
     const field = fieldOf(valley);
     const top = (kind: string) =>
       Math.min(
@@ -80,7 +83,8 @@ describe.each(VALLEY_IDS)("%s", (id) => {
       );
     for (const goal of goals) {
       const from = top(goal.kind === "land" ? "lava" : "water");
-      expect(from).toBeGreaterThan(heightAt(field, goal.x, goal.z) + 2);
+      const ground = heightAt(field, goal.x, goal.z);
+      expect(from).toBeGreaterThan(ground - DAM);
     }
   });
 

@@ -1,9 +1,9 @@
 import { trackGame } from "@/lib/analytics/trackGame";
-import type { FindId, Mode, ValleyId } from "./types";
+import type { DareId, Drops, FindId, Mode, ValleyId } from "./types";
 
 /**
  * Anonymous counts for the dashboard, and the game's only caller of
- * `trackGame`: valleys, goals and finds, from closed lists. Nothing here can
+ * `trackGame`: valleys, goals, finds and dares, from closed lists. Nothing here can
  * say who played.
  */
 
@@ -35,3 +35,7 @@ export const trackFind = (find: FindId): void =>
 /** Every game of Hold it! that ended, with the floods held. */
 export const trackHold = (valley: ValleyId, held: number): void =>
   trackGame("fg_hold", { valley, held: Math.min(30, held) });
+
+/** A dare won: once for each number of drops, so a better go counts too. */
+export const trackDare = (dare: DareId, drops: Drops): void =>
+  once(`dare ${dare} ${drops}`, () => trackGame("fg_dare", { dare, drops }));

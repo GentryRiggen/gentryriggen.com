@@ -1,6 +1,7 @@
 import type { VoiceEngine } from "@/components/game-audio/primitives";
 import { ALL_CLIPS, clipOf } from "@/lib/floodgate/voice/clips";
-import { type LineId, LINES, lineToSay } from "@/lib/floodgate/voice/lines";
+import { type Cue, LINES, lineToSay } from "@/lib/floodgate/voice/lines";
+import { heardBefore, noteHeard } from "./heard";
 
 /**
  * The narrator. One line at a time: the next waits for the end of this one,
@@ -37,7 +38,7 @@ function show(words: string | null) {
 }
 
 export interface Speaker {
-  say: (id: LineId) => void;
+  say: (cue: Cue, isBig?: boolean) => void;
   hush: () => void;
   /** Fetches every line in the background, so none is late or offline. */
   loadAll: () => void;
@@ -49,10 +50,10 @@ export function createSpeaker(
   onTalking: (isTalking: boolean) => void
 ): Speaker {
   const files = new Map<string, Promise<ArrayBuffer>>();
-  const heardAt = new Map<LineId, number>();
+  const heardAt = heardBefore();
   let turn = 0;
   let isBusy = false;
-  let waiting: { id: LineId; since: number } | null = null;
+  let waiting: { cue: Cue; isBig: boolean; since: number } | null = null;
   let playing: { gain: GainNode; source: AudioBufferSourceNode } | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let isLoading = false;
@@ -79,24 +80,25 @@ export function createSpeaker(
     const asked = waiting;
     waiting = null;
     if (asked) {
-      const most = LINES[asked.id].matters ? WAIT_BIG_MS : WAIT_MS;
-      if (now - asked.since < most) return start(asked.id);
+      const most = asked.isBig ? WAIT_BIG_MS : WAIT_MS;
+      if (now - asked.since < most) return start(asked.cue);
     }
     isBusy = false;
     onTalking(false);
     after(STAY_MS, () => show(null));
   };
 
-  const start = (asked: LineId): void => {
+  const start = (asked: Cue): void => {
     const now = Date.now();
     const id = lineToSay(asked, heardAt, now);
     if (!id) return next();
-    heardAt.set(id, now);
+    noteHeard(heardAt, id, now);
     turn += 1;
     const mine = turn;
     const words = LINES[id].caption;
     isBusy = true;
-    show(words);
+    // A dare's words are on the screen as long as it lasts.
+    show(asked.startsWith("dare-") ? null : words);
     const file = clipOf(id);
     const engine = file ? engineNow() : null;
     after(readMs(words), next);
@@ -133,11 +135,11 @@ export function createSpeaker(
   };
 
   return {
-    say(id) {
-      if (!isBusy) return start(id);
+    say(cue, isBig = false) {
+      if (!isBusy) return start(cue);
       // A find or a win isn't pushed out of the queue by a hint.
-      if (waiting && LINES[waiting.id].matters && !LINES[id].matters) return;
-      waiting = { id, since: Date.now() };
+      if (waiting?.isBig && !isBig) return;
+      waiting = { cue, isBig, since: Date.now() };
     },
     hush() {
       turn += 1;

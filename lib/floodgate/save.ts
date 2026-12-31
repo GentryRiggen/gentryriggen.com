@@ -5,8 +5,9 @@
  * A change to its shape needs a migration here. The land itself is kept
  * apart, on this device only (`land.ts`).
  */
+import { DARE_IDS } from "./dareIds";
 import { joinProgress, newProgress, type Progress } from "./progress";
-import { FIND_IDS, VALLEY_IDS, type ValleyId } from "./types";
+import { FIND_IDS, VALLEY_IDS, type DareId, type ValleyId } from "./types";
 
 export const SAVE_KEY = "floodgate:v1";
 export const DAMAGED_KEY = "floodgate:v1:damaged";
@@ -23,7 +24,13 @@ const isObject = (x: unknown): x is Record<string, unknown> =>
  */
 const GOAL_ID = /^[a-z][a-z0-9-]{0,23}$/;
 const MOST_GOALS = 12;
-const MOST_HELD = 9999;
+const MOST = 9999;
+
+/** A whole number from `least` up, or null. */
+const countOf = (raw: unknown, least: number): number | null =>
+  typeof raw === "number" && Number.isFinite(raw) && raw >= least
+    ? Math.min(MOST, Math.floor(raw))
+    : null;
 
 const goalList = (raw: unknown): string[] =>
   Array.isArray(raw)
@@ -52,9 +59,14 @@ export function parseSave(text: string): Progress | null {
   for (const id of VALLEY_IDS) {
     const done = goalList(isObject(raw.goals) ? raw.goals[id] : null);
     if (done.length) goals[id] = done;
-    const n = isObject(raw.held) ? raw.held[id] : 0;
-    if (typeof n === "number" && Number.isFinite(n) && n >= 1)
-      held[id] = Math.min(MOST_HELD, Math.floor(n));
+    const n = countOf(isObject(raw.held) ? raw.held[id] : 0, 1);
+    if (n !== null) held[id] = n;
+  }
+  const dares: Partial<Record<DareId, number>> = {};
+  for (const id of DARE_IDS) {
+    // One may be won by the river alone: no swipes at all.
+    const n = countOf(isObject(raw.dares) ? raw.dares[id] : null, 0);
+    if (n !== null) dares[id] = n;
   }
   const { finds, last } = raw;
   return {
@@ -63,6 +75,7 @@ export function parseSave(text: string): Progress | null {
       ? FIND_IDS.filter((id) => finds.includes(id))
       : [],
     held,
+    dares,
     last: VALLEY_IDS.find((id) => id === last) ?? newProgress().last,
   };
 }

@@ -8,7 +8,7 @@ import type { SoundId } from "./types";
  */
 export type Sting = Extract<
   SoundId,
-  "goal" | "awake" | "find" | "held" | "over" | "best"
+  "goal" | "awake" | "find" | "held" | "over" | "best" | "won" | "lost"
 >;
 
 export interface StingNote {
@@ -198,6 +198,27 @@ const over =
     ...beat("rim", [1.6, 1.75], 0.4),
   ];
 
+/** Under the drops as they fall: warm, and out of their way. */
+const won =
+  (steps: readonly number[]): Write =>
+  (home) => [
+    ...chord(home, "strings", [-5, 0, 4], 0, 1.7, 0.4),
+    ...run(home, "harp", steps, 0.11, 0.6, 0.02),
+    ...chord(home, "horn", [0, 7], 0.44, 1, 0.3),
+    { voice: "bass", midi: home - 24, at: 0, long: 1.4, level: 0.55 },
+  ];
+
+/** Two notes and a shrug. */
+const lost =
+  (first: number, then: number): Write =>
+  (home) => [
+    { voice: "pizz", midi: home + first, at: 0.02, long: 0.4, level: 0.5 },
+    { voice: "pizz", midi: home + then, at: 0.27, long: 0.6, level: 0.5 },
+    { voice: "marimba", midi: home + first, at: 0.02, long: 0.4, level: 0.25 },
+    { voice: "marimba", midi: home + then, at: 0.27, long: 0.8, level: 0.3 },
+    { voice: "bass", midi: home - 24 + then, at: 0.27, long: 0.7, level: 0.4 },
+  ];
+
 export const STINGS: Record<Sting, readonly Write[]> = {
   goal: [
     goal([0, 4, 7, 12]),
@@ -253,5 +274,7 @@ export const STINGS: Record<Sting, readonly Write[]> = {
       1.95
     ),
   ],
+  won: [won([0, 4, 7, 12, 16]), won([-5, 0, 7, 9, 12]), won([0, 7, 4, 9, 12])],
+  lost: [lost(4, 1), lost(7, 3), lost(2, -1)],
 };
 export const isSting = (id: SoundId): id is Sting => id in STINGS;

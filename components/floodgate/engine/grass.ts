@@ -22,6 +22,8 @@ uniform vec4 uWave;
 uniform vec3 uGrass;
 uniform vec3 uDry;
 uniform vec3 uSkyA;
+uniform vec2 uPx;
+uniform sampler2D tNoise;
 attribute vec2 spot;
 attribute vec4 luck;
 #ifdef FLOWER
@@ -47,13 +49,19 @@ void main() {
   if (stuff == 1) tall *= step(luck.y, 0.45);
   tall *= 1.0 - smoothstep(0.1, 0.7, h.y);
   tall *= 1.0 - smoothstep(0.0, 0.05, h.z);
+  // From high up a blade is thinner than a dot of the screen and a field of
+  // them only speckles: most lie down and the ground's own colour does it.
+  float dot1 = -2.0 * (viewMatrix * vec4(spot.x, y, spot.y, 1.0)).z / (projectionMatrix[1][1] * uPx.y);
+  float afar = smoothstep(0.035, 0.085, dot1);
   // They jump up as the wave goes by.
   float d = length(spot - uWave.xy) - uWave.z;
   float hop = uWave.w * hump((d + 2.0) / 3.5);
   #ifdef FLOWER
     tall *= smoothstep(0.5, 0.85, green) * 1.1;
+    tall *= smoothstep(afar * 0.8 - 0.1, afar * 0.8, luck.y);
   #endif
   tall *= 1.0 + hop * 0.9;
+  tall *= 1.0 - afar * mix(0.55, 0.25, smoothstep(0.1, 0.55, green));
   if (tall < 0.05) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float e = 0.5;
   vec3 n = normalize(vec3(h.x - top(spot + vec2(e, 0.0)), e, h.x - top(spot + vec2(0.0, e))));
@@ -73,12 +81,16 @@ void main() {
   vP = vec3(spot.x, y - 0.04, spot.y) + q;
   vN = normalize(n + vec3(q.x, 0.0, q.z) * 0.35);
   float isGreen = smoothstep(0.1, 0.55, green);
-  vec3 blade = mix(uDry * (0.95 + 0.6 * luck.w), uGrass * mix(vec3(0.6, 0.72, 0.62), vec3(1.15, 1.05, 0.8), luck.w), isGreen);
-  vC = blade * mix(mix(0.85, 0.5, isGreen), 1.28, clamp(up / 0.9, 0.0, 1.0));
+  float odd = mix(luck.w, 0.4, afar * 0.8);
+  vec4 wide = textureLod(tNoise, spot * 0.0067 + 0.17, 0.0);
+  vec3 straw1 = uDry * (0.86 + 0.42 * odd);
+  straw1 *= mix(vec3(1.0), vec3(0.76, 0.88, 0.68), smoothstep(0.4, 0.66, wide.r));
+  vec3 blade = mix(straw1, uGrass * mix(vec3(0.6, 0.72, 0.62), vec3(1.15, 1.05, 0.8), odd), isGreen);
+  vC = blade * mix(mix(0.85, mix(0.5, 0.75, afar), isGreen), mix(1.28, 1.08, afar), clamp(up / 0.9, 0.0, 1.0));
   #ifdef FLOWER
     if (isHead > 0.5) {
       vec3 f = luck.w < 0.3 ? vec3(0.95, 0.93, 0.86) : luck.w < 0.52 ? vec3(0.98, 0.72, 0.09) : luck.w < 0.74 ? vec3(0.42, 0.2, 0.75) : vec3(0.9, 0.13, 0.08);
-      vC = f * (0.75 + 0.35 * isHead);
+      vC = mix(f, uGrass * 1.3, afar * 0.35) * (0.75 + 0.35 * isHead);
     }
   #endif
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);

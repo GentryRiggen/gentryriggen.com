@@ -490,10 +490,21 @@ export function windmill(): BufferGeometry {
   s.add(hoop(1.55, 0.035, 14, 4), DARK_TIMBER, [0, 2.23, 0], 1, [PI / 2, 0, 0]);
   s.add(cone(1.14, 1.05, { rows: 5, n: 12, seed: 5 }), SLATE, [0, h - 0.32, 0]);
   s.add(ball(6, 5), 0xc08a34, [0, h + 0.8, 0], 0.11);
-  // The sails, a slow way round from upright so they look alive.
-  const hub: At = [0, h - 0.05, 1.05];
   bar(s, [0, h - 0.05, 0], [0, h - 0.05, 1.5], 0.26, 0.26, DARK_TIMBER);
-  s.within([hub[0], hub[1], 1.42], [0, 0, 0.32], () => {
+  const g = finish(s, { cell: 0.32 });
+  // As high as its sails reach, though they are drawn apart.
+  g.boundingBox!.max.y = SAIL_TOP;
+  return g;
+}
+export const SAIL_TOP = 7.26;
+/** Where the sails turn, on the mill as it was built. */
+export const HUB: At = [0, 4.55, 1.42];
+
+/** The four sails, about the middle of their hub. */
+export const SAILS = (): BufferGeometry => {
+  const s = new Sculpt();
+  // The shading takes y = 0 for the ground, so they are built well above it.
+  s.within([0, 6, 0], [0, 0, 0.32], () => {
     s.add(drum(0.24, 0.2, 0.22, 8), DARK_TIMBER, [0, 0, 0.02], 1, [
       PI / 2,
       0,
@@ -516,8 +527,8 @@ export function windmill(): BufferGeometry {
         });
       });
   });
-  return finish(s, { cell: 0.32 });
-}
+  return finish(s, { cell: 0.32, drop: 6 });
+};
 
 export function bridge(): BufferGeometry {
   const s = new Sculpt();

@@ -311,12 +311,17 @@ export interface FloodgateSummary {
   /** Games of Hold it!, and the floods held in one on average. */
   holds: number;
   averageHeld: number | null;
+  /** Dares won, by dare, and how many of them with all three drops. */
+  dares: Count[];
+  daresWon: number;
+  threeDrops: number;
 }
 
 export function summarizeFloodgate(events: GameEvent[]): FloodgateSummary {
   const valleys = (name: GameEventName) =>
     tally(ofName(events, name).map((e) => str(e, "valley")));
   const holds = ofName(events, "fg_hold");
+  const dares = ofName(events, "fg_dare");
   return {
     opens: tally(
       ofName(events, "fg_open").map(
@@ -328,6 +333,9 @@ export function summarizeFloodgate(events: GameEvent[]): FloodgateSummary {
     finds: tally(ofName(events, "fg_find").map((e) => str(e, "find"))),
     holds: holds.length,
     averageHeld: average(holds.map((e) => num(e, "held"))),
+    dares: tally(dares.map((e) => str(e, "dare"))),
+    daresWon: dares.length,
+    threeDrops: dares.filter((e) => num(e, "drops") === 3).length,
   };
 }
 

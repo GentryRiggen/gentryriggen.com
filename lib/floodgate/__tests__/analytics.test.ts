@@ -1,6 +1,8 @@
 import { GAME_EVENTS, isValidGameProps } from "@/lib/analytics/gameEvents";
+import { DARE_IDS } from "../dareIds";
 import {
   trackAwake,
+  trackDare,
   trackFind,
   trackGoal,
   trackHold,
@@ -13,10 +15,11 @@ jest.mock("@/lib/analytics/trackGame", () => ({
   trackGame: (...args: unknown[]) => trackGame(...args),
 }));
 
-it("lists the game's own valleys, modes and finds", () => {
+it("lists the game's own valleys, modes, finds and dares", () => {
   expect(GAME_EVENTS.fg_open.props.valley.values).toEqual(VALLEY_IDS);
   expect(GAME_EVENTS.fg_open.props.mode.values).toEqual(MODES);
   expect(GAME_EVENTS.fg_find.props.find.values).toEqual(FIND_IDS);
+  expect(GAME_EVENTS.fg_dare.props.dare.values).toEqual(DARE_IDS);
 });
 
 it("sends only what the schema allows, and most of it once", () => {
@@ -27,10 +30,15 @@ it("sends only what the schema allows, and most of it once", () => {
     trackAwake(valley);
   }
   for (const find of FIND_IDS) trackFind(find);
+  for (const id of DARE_IDS) trackDare(id, 3);
+  trackDare("creek-1", 3);
   trackHold("creek", 99);
   trackHold("creek", 0);
   expect(trackGame).toHaveBeenCalledTimes(
-    VALLEY_IDS.length * (MODES.length + 2) + FIND_IDS.length + 2
+    VALLEY_IDS.length * (MODES.length + 2) +
+      FIND_IDS.length +
+      DARE_IDS.length +
+      2
   );
   expect(trackGame).toHaveBeenCalledWith("fg_hold", {
     valley: "creek",

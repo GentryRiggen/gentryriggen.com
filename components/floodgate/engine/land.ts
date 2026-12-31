@@ -17,7 +17,7 @@ import {
 } from "three";
 import { HALF, N, worldOf } from "@/lib/floodgate/grid";
 import { KINDS } from "@/lib/floodgate/things";
-import type { Field, Session } from "@/lib/floodgate/types";
+import { STUFF, type Field, type Session } from "@/lib/floodgate/types";
 import { FIELD, type Shared } from "./glsl";
 
 /**
@@ -37,6 +37,8 @@ const SPRINGS = 3;
 /** Water squeezed or dropped by less than this stays smooth. */
 const PRESS = 2.2;
 const DROP = 0.42;
+/** How far round a place that wakes the land goes green at once. */
+const REACH = 27;
 
 const VERT = /* glsl */ `
 varying vec2 vP;
@@ -72,7 +74,16 @@ void main() {
     glow += smoothstep(0.05, 0.5, groundAt(vP + o * 3.0).z) * 0.4;
     glow += smoothstep(0.05, 0.5, groundAt(vP + o * 6.0).z) * 0.22;
   }
-  gl_FragColor = vec4(lit * lit * (3.0 - 2.0 * lit), 1.0 - clamp(hollow / 9.0, 0.0, 0.85), clamp(glow / 8.0, 0.0, 1.0), 1.0);
+  // The lie of the land: over 0.5 it stands out, under it lies low.
+  float open1 = 0.0;
+  for (int i = 0; i < 8; i += 1) {
+    float a = float(i) * 0.7854;
+    vec2 o = vec2(cos(a), sin(a));
+    open1 += clamp((h0 - top(vP + o * 2.2)) / 2.4, -1.0, 1.0) * 0.5;
+    open1 += clamp((h0 - top(vP + o * 11.0)) / 9.0, -1.0, 1.0) * 0.5;
+    open1 += clamp((h0 - top(vP + o * 21.0)) / 16.0, -1.0, 1.0) * 0.4;
+  }
+  gl_FragColor = vec4(lit * lit * (3.0 - 2.0 * lit), 1.0 - clamp(hollow / 9.0, 0.0, 0.85), clamp(glow / 8.0, 0.0, 1.0), clamp(0.5 + open1 / 13.0, 0.0, 1.0));
 }`;
 
 const FOAM_FRAG = /* glsl */ `${FIELD}
@@ -213,6 +224,9 @@ export class Land {
     }
     this.tFirst.needsUpdate = true;
     this.isFresh = true;
+    this.awake.clear();
+    this.woken.fill(0);
+    this.run = -1;
     this.take(f);
   }
 
@@ -254,9 +268,74 @@ export class Land {
     });
   }
 
+  /** Green that comes of a place waking, over what the damp brings. */
+  private readonly woken = new Float32Array(N * N);
+  /** For each cell, how far the waking has to run to get there. */
+  private readonly way = new Float32Array(N * N);
+  private readonly awake = new Set<string>();
+  /** How far it has run; under 0: nothing is running. */
+  private run = -1;
+  private reach = 0;
+
+  /** Colour runs out over the land from a place that wakes. */
+  wake(s: Session, dt: number): void {
+    const done = s.goals.filter((g) => g.isDone);
+    if (done.length < this.awake.size) {
+      this.awake.clear();
+      this.woken.fill(0);
+      this.run = -1;
+    }
+    for (const g of done) {
+      if (this.awake.has(g.goal.id)) continue;
+      if (this.run >= 0) this.colour(s, 1e9);
+      const isAll = this.awake.size + 1 === s.goals.length;
+      this.awake.add(g.goal.id);
+      this.reach = isAll ? 190 : REACH;
+      this.run = 0;
+      for (let i = 0; i < N * N; i += 1)
+        this.way[i] = Math.hypot(
+          worldOf(i % N) - g.goal.x,
+          worldOf(Math.floor(i / N)) - g.goal.z
+        );
+      // Woken on an earlier day: it is green already.
+      if (s.t < 0.5) this.colour(s, 1e9);
+    }
+    if (this.run < 0 || dt <= 0) return;
+    this.run += dt * (this.reach > REACH ? 30 : 11);
+    this.colour(s, this.run);
+  }
+
+  private colour(s: Session, run: number): void {
+    const { woken, way, reach } = this;
+    const { stuff } = s.field;
+    const isAll = reach > REACH;
+    for (let i = 0; i < N * N; i += 1) {
+      const far = way[i];
+      if (far > run || far > reach * 1.3) continue;
+      const kind = stuff[i];
+      const most =
+        kind === STUFF.grass
+          ? 0.95
+          : kind === STUFF.earth
+            ? isAll
+              ? 0.62
+              : 0.5
+            : kind === STUFF.sand
+              ? 0.3
+              : 0;
+      // Thinner towards its edge, or there would be a rim to it.
+      const edge = isAll
+        ? 1
+        : Math.min(1, Math.max(0, (reach * 1.3 - far) / (reach * 0.75)));
+      const now = Math.min(1, (run - far) / 9) * edge * most;
+      if (now > woken[i]) woken[i] = now;
+    }
+    if (run > reach * 1.3 + 9) this.run = -1;
+  }
+
   /** What the rules say now, into the pictures. */
   take(f: Field): void {
-    const { heights: h, matter: m, flow, inWay } = this;
+    const { heights: h, matter: m, flow, inWay, woken } = this;
     const { ground, water, lava, silt, stuff, damp, green, vx, vz } = f;
     for (let i = 0, j = 0; i < N * N; i += 1, j += 4) {
       const w = water[i];
@@ -266,7 +345,7 @@ export class Land {
       h[j + 3] = silt[i];
       m[j] = stuff[i];
       m[j + 1] = damp[i] * 255;
-      m[j + 2] = green[i] * 255;
+      m[j + 2] = Math.max(green[i], woken[i]) * 255;
       if (w <= 0.004) {
         m[j + 3] = 0;
         flow[j] = 128;

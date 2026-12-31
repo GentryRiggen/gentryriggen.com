@@ -1,3 +1,4 @@
+import type { Noise } from "./effects";
 import type { ValleyId } from "@/lib/floodgate/types";
 import {
   add,
@@ -55,15 +56,39 @@ function cricket(luck: Luck): Float32Array {
 }
 
 export const NATURE_VERSIONS = 6;
-export const NATURE: Record<
-  ValleyId,
-  { make: (luck: Luck) => Float32Array; level: number } | null
-> = {
-  creek: { make: bird, level: 0.05 },
-  canyon: { make: cricket, level: 0.022 },
-  volcano: null,
+const CALLS = { bird, cricket } as const;
+export type Call = keyof typeof CALLS;
+const LEVEL: Record<Call, number> = { bird: 0.05, cricket: 0.022 };
+
+export const renderCall = (call: Call, version: number) =>
+  CALLS[call](luckOf(700 + version * 19));
+
+/** The crabs keep it to themselves. */
+const HERD: Record<ValleyId, Noise | null> = {
+  creek: "sheep",
+  canyon: "goat",
+  volcano: "pig",
   beach: null,
 };
 
-export const renderNature = (valley: ValleyId, version: number) =>
-  NATURE[valley]?.make(luckOf(700 + version * 19)) ?? silence(0.1);
+/**
+ * Who calls next, if anybody. Dry ground is nearly silent; the birds come
+ * with the green, and a sheep once there is a field to stand in.
+ */
+export function callerIn(
+  valley: ValleyId,
+  green: number,
+  luck: () => number
+): { call: Call; level: number } | { noise: Noise } | null {
+  const isBySea = valley === "beach" || valley === "volcano";
+  if (isBySea && luck() < 0.35) return { noise: "gull" };
+  const herd = HERD[valley];
+  if (herd && green > 0.3 && luck() < 0.16) return { noise: herd };
+  const isBird = luck() < (valley === "creek" ? 0.4 : 0) + 0.6 * green;
+  if (isBird) return { call: "bird", level: LEVEL.bird * (0.7 + 0.5 * green) };
+  if (valley === "canyon") return { call: "cricket", level: LEVEL.cricket };
+  return null;
+}
+/** Seconds to the next call: greener is livelier. */
+export const callsAfter = (green: number, luck: () => number): number =>
+  (4 + 9 * luck()) * (1 - 0.5 * green);

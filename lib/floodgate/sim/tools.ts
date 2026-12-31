@@ -1,7 +1,8 @@
-import { CELL, HALF, N, worldOf } from "../grid";
+import { CELL, HALF, indexAt, N, worldOf } from "../grid";
 import { STUFF, type Field } from "../types";
 import {
   cut,
+  isSolid,
   lay,
   LOOSE_HARD,
   looseFrom,
@@ -31,6 +32,33 @@ function soft(d: number, flat: number): number {
   return k <= 0 ? 0 : k * k * (3 - 2 * k);
 }
 
+/** A spade leaves this much of a mark on rock, once, and that is all. */
+const SCRATCH = 0.1;
+
+/** What a spade takes off the top here; rock gives it a scratch. */
+function spade(field: Field, under: Under, i: number, much: number): number {
+  const { ground, first, hard } = field;
+  if (!isSolid(under, i)) {
+    const took = cut(field, under, i, much * (1 - 0.6 * hard[i]));
+    if (took > 0) under.dug[i] = 1;
+    return took;
+  }
+  const { firm, nat } = under;
+  const loose = ground[i] - firm[i];
+  if (loose > 0) return cut(field, under, i, Math.min(much, loose));
+  // The mark is no earth in the bucket, and nothing to take back.
+  if (firm[i] <= nat[i] && firm[i] > first[i] - SCRATCH)
+    cut(field, under, i, Math.min(much, SCRATCH / 2));
+  return 0;
+}
+
+/** Rock that a spade does nothing to: only a blast gets through. */
+export function isTooHard(field: Field, x: number, z: number): boolean {
+  const under = underOf(field);
+  const i = indexAt(x, z);
+  return isSolid(under, i) && field.ground[i] - under.firm[i] < 0.3;
+}
+
 export function brush(
   field: Field,
   tool: "dig" | "pile" | "stone",
@@ -40,7 +68,7 @@ export function brush(
   dt: number
 ): number {
   const under = underOf(field);
-  const { ground, first, hard, green, damp } = field;
+  const { ground, first, green, damp } = field;
   const x0 = low(x, r);
   const x1 = high(x, r);
   const z0 = low(z, r);
@@ -70,14 +98,13 @@ export function brush(
       const even = 1 + (isDig ? off : -off) * (tool === "pile" ? 0.5 : 0.8);
       let much = speed * s * Math.min(2, Math.max(0.1, even));
       if (isDig) {
-        much = cut(field, under, i, much * (1 - 0.55 * hard[i]));
-        if (much > 0) under.dug[i] = 1;
+        much = spade(field, under, i, much);
       } else {
         much = Math.min(much, first[i] + TALLEST - ground[i]);
         if (much <= 0) continue;
         if (tool === "stone")
           lay(field, under, i, much, STUFF.stone, STONE_HARD);
-        else lay(field, under, i, much, STUFF.heap, LOOSE_HARD);
+        else lay(field, under, i, much, STUFF.heap, under.heapHard);
         damp[i] *= 0.9;
       }
       if (much === 0) continue;
@@ -121,7 +148,7 @@ export function shapeTo(
   level: number
 ): number {
   const under = underOf(field);
-  const { ground, first, hard, green, damp } = field;
+  const { ground, first, green, damp } = field;
   const [x0, x1, z0, z1] = [low(x, r), high(x, r), low(z, r), high(z, r)];
   const isDig = tool === "dig";
   let moved = 0;
@@ -135,15 +162,13 @@ export function shapeTo(
       let much = (isDig ? ground[i] - level : level - ground[i]) * s;
       if (much <= 0) continue;
       if (isDig) {
-        // Rock gives way a bite at a time.
-        much = cut(field, under, i, much * (1 - 0.6 * hard[i]));
-        if (much > 0) under.dug[i] = 1;
+        much = spade(field, under, i, much);
       } else {
         much = Math.min(much, first[i] + TALLEST - ground[i]);
         if (much <= 0) continue;
         if (tool === "stone")
           lay(field, under, i, much, STUFF.stone, STONE_HARD);
-        else lay(field, under, i, much, STUFF.heap, LOOSE_HARD);
+        else lay(field, under, i, much, STUFF.heap, under.heapHard);
         damp[i] *= 0.9;
       }
       if (much === 0) continue;
@@ -170,10 +195,12 @@ function wakeRim(
 
 /** How far out thrown earth and water land, in blast widths. */
 const THROW = 1.8;
+/** How much of its bowl a blast clears: nearly all, in rock as in earth. */
+const GIVES = 0.9;
 
 export function blast(field: Field, x: number, z: number, r: number): void {
   const under = underOf(field);
-  const { ground, hard, stuff, water, lava, silt, green } = field;
+  const { ground, stuff, water, lava, silt, green } = field;
   const wide = r * THROW;
   const x0 = low(x, wide);
   const x1 = high(x, wide);
@@ -181,11 +208,7 @@ export function blast(field: Field, x: number, z: number, r: number): void {
   const z1 = high(z, wide);
   // Out of the hole. It is as deep below the middle as the blast is strong, so
   // a dam is cut right down and not only dented.
-  const middle =
-    ground[
-      Math.min(N - 1, Math.max(0, Math.floor((z + HALF) / CELL))) * N +
-        Math.min(N - 1, Math.max(0, Math.floor((x + HALF) / CELL)))
-    ];
+  const middle = ground[indexAt(x, z)];
   let earth = 0;
   let wet = 0;
   let mud = 0;
@@ -202,7 +225,7 @@ export function blast(field: Field, x: number, z: number, r: number): void {
       ring += land(d);
       if (d >= 1) continue;
       const bowl = middle - 0.75 * r * (1 - d * d);
-      const give = stuff[i] === STUFF.stone ? 0.85 : 1 - 0.7 * hard[i];
+      const give = stuff[i] === STUFF.stone ? 0.85 : GIVES;
       const was = stuff[i];
       const took = cut(field, under, i, Math.max(0, ground[i] - bowl) * give);
       if (took > 0.1) kind = looseFrom(was);
@@ -224,7 +247,7 @@ export function blast(field: Field, x: number, z: number, r: number): void {
       water[i] += wet * k;
       silt[i] += mud * k;
       // Some of the earth is dust in the wind, or the rim would dam the hole.
-      const much = earth * k * 0.6;
+      const much = earth * k * 0.35;
       if (much > 0.01 && lava[i] < 0.05) {
         lay(field, under, i, much, kind, LOOSE_HARD);
         green[i] = Math.max(0, green[i] - much * 4);

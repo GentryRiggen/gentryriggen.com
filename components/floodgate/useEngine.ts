@@ -3,11 +3,16 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Session, SessionEvent, Tool, ToyId } from "@/lib/floodgate/types";
 import type { Engine } from "./engine/Engine";
+import type { Frames, Taps } from "./ui/hud/frames";
 
 interface EngineOptions {
   canvas: RefObject<HTMLCanvasElement | null>;
   onEvents: (events: readonly SessionEvent[], s: Session) => void;
   onBeat: (s: Session) => void;
+  /** Work to do with each picture, without React. */
+  frames: Frames;
+  /** What stands over the land and can be tapped, while a swipe goes through. */
+  taps: Taps;
   /** It is there: open the first valley in it. */
   onReady: () => void;
   /** Kept as they are here. */
@@ -40,6 +45,16 @@ export function useEngine(options: EngineOptions) {
       made = new Make(node, {
         onEvents: (e, s) => latest.current.onEvents(e, s),
         onBeat: (s) => latest.current.onBeat(s),
+        onFrame: (dt) => {
+          if (made) for (const work of latest.current.frames) work(made, dt);
+        },
+        tapAt: (x, y) => {
+          for (const find of latest.current.taps) {
+            const press = find(x, y);
+            if (press) return press;
+          }
+          return null;
+        },
       });
       engine.current = made;
       latest.current.onReady();

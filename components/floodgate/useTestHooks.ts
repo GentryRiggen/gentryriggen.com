@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 import type { Progress } from "@/lib/floodgate/progress";
-import type { Gate, Mode, ValleyId } from "@/lib/floodgate/types";
+import type { DareId, Gate, Mode, ValleyId } from "@/lib/floodgate/types";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
 import type { Engine } from "./engine/Engine";
 import { readProgress } from "./progressStore";
 
 interface Calls {
   open: (valley: ValleyId, mode: Mode) => void;
+  openDare: (id: DareId) => void;
   setGate: (gate: Gate) => void;
 }
 
@@ -36,6 +37,7 @@ export function useTestHooks(
         engine: () => engine.current,
         open: (valley: ValleyId, mode: Mode) =>
           latest.current.open(valley, mode),
+        openDare: (id: DareId) => latest.current.openDare(id),
         setGate: (gate: Gate) => latest.current.setGate(gate),
         progress: readProgress,
       }),

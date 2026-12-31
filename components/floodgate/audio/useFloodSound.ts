@@ -7,7 +7,7 @@ import { createFloodSound } from "./floodSound";
 import { captionNow, onCaption } from "./speaker";
 import type { FloodSound } from "./types";
 
-export type { FloodSound, LineId, Mood, SoundId, World } from "./types";
+export type { Cue, FloodSound, Mood, SoundId, World } from "./types";
 
 export const floodChannels = createChannelSettings("floodgate", {
   voice: true,

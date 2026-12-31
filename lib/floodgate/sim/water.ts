@@ -59,6 +59,9 @@ const SAFE_HARD = 23;
 const SAFEST = 16;
 /** How much faster the water must be for each unit it has cut already. */
 const ARMOUR = 10;
+/** From this deep the late floods eat at walls, so fast at full fury. */
+const EATS_FROM = 0.12;
+const EATS = 5;
 /** Most mud a unit of water holds. */
 const MUDDIEST = 0.55;
 /** Slower than this it lets the mud go. */
@@ -72,8 +75,12 @@ const SQUARE = 16;
 const SQUARES = N / SQUARE;
 const BURST_AT = 2.2;
 const BURST_REST = 9;
+const DUG_COUNTS = 0.2;
 
 const WAVE_TIME = 1.3;
+
+/** Units a second that a flood has as it leaves the gate. */
+const JET = 14;
 
 interface Pour {
   readonly isLava: boolean;
@@ -134,6 +141,7 @@ export class Water {
   private readonly takenZ = new Float32Array(SQUARES * SQUARES);
   private readonly restUntil = new Float32Array(SQUARES * SQUARES);
 
+  private readonly jet: { x: number; z: number } | null = null;
   private turn = 0;
   private time = 0;
   private wakes: number;
@@ -144,8 +152,11 @@ export class Water {
   constructor(
     private readonly field: Field,
     sources: readonly Source[],
-    private readonly sea: Sea | null
+    private readonly sea: Sea | null,
+    /** Which way the gate sends it, radians: 0 is south. */
+    yaw: number | null = null
   ) {
+    if (yaw !== null) this.jet = { x: Math.sin(yaw), z: Math.cos(yaw) };
     this.under = underOf(field);
     this.wakes = this.under.wakes;
     this.pours = sources.map(pourOf);
@@ -174,7 +185,8 @@ export class Water {
     this.lavaFlow?.scan();
   }
 
-  step(gate: number, t: number): void {
+  /** `lava`: it may run at another rate than the water. */
+  step(gate: number, t: number, lava = gate): void {
     this.time = t;
     this.events.length = 0;
     if (this.turn === 0) {
@@ -186,7 +198,7 @@ export class Water {
       this.wakes = this.under.wakes;
       this.lookAgain();
     }
-    this.pour(gate);
+    this.pour(gate, lava);
     this.lavaFlow?.step();
     this.steam();
     this.spans();
@@ -203,16 +215,23 @@ export class Water {
     this.turn++;
   }
 
-  private pour(gate: number): void {
+  private pour(gate: number, lava: number): void {
     if (gate <= 0) return;
     const { water } = this.field;
+    const { jet, qx, qz } = this;
+    // More than a river comes out with a shove, down the valley.
+    const shove = jet && gate > 1 ? JET * (1 - 1 / gate) : 0;
     for (const pour of this.pours) {
       const { cells, much } = pour;
       for (let k = 0; k < cells.length; k++) {
         const i = cells[k];
-        if (pour.isLava) this.lavaFlow?.pour(i, much[k] * gate);
+        if (pour.isLava) this.lavaFlow?.pour(i, much[k] * lava);
         else {
           water[i] += much[k] * gate;
+          if (jet && shove > 0) {
+            qx[i] += much[k] * gate * shove * jet.x;
+            qz[i] += much[k] * gate * shove * jet.z;
+          }
           const x = i % N;
           const z = (i - x) / N;
           if (x < this.from[z]) this.from[z] = x;
@@ -616,7 +635,7 @@ export class Water {
   private wear(): void {
     const { field, under, left, right, taken, takenX, takenZ } = this;
     const { ground, water, silt, vx, vz, hard, stuff, green } = field;
-    const { firm, worn, dug } = under;
+    const { firm, nat, worn, dug, fury } = under;
     const dt = STEP * 2;
     const { sea } = this;
     const splash = sea
@@ -627,6 +646,7 @@ export class Water {
       for (let i = row + left[z], end = row + right[z]; i <= end; i++) {
         const deep = water[i];
         if (deep <= 0) continue;
+        if (fury > 0 && deep > EATS_FROM) this.eat(i, i - row, z, dt);
         const v2 = vx[i] * vx[i] + vz[i] * vz[i];
         const load = silt[i];
         if (load > 0 && v2 < DROPS_AT * DROPS_AT) {
@@ -637,7 +657,8 @@ export class Water {
           continue;
         }
         if (v2 < SAFE_SPEED * SAFE_SPEED || deep < 0.03) continue;
-        const h = hard[i];
+        let h = hard[i];
+        if (fury > 0 && ground[i] > nat[i]) h = h > fury ? h - fury : 0;
         if (h >= 1) continue;
         const isLoose = ground[i] > firm[i];
         const safe = SAFE_SPEED + SAFE_HARD * h;
@@ -674,11 +695,32 @@ export class Water {
         if (kind !== STUFF.heap && kind !== STUFF.stone && dug[i] === 0)
           continue;
         const b = ((z / SQUARE) | 0) * SQUARES + ((x / SQUARE) | 0);
-        const part = kind === STUFF.heap ? much : much * 0.5;
+        // A bank that was only dug into gives way far more quietly.
+        const part =
+          much *
+          (kind === STUFF.heap ? 1 : kind === STUFF.stone ? 0.5 : DUG_COUNTS);
         taken[b] += part;
         takenX[b] += part * x;
         takenZ[b] += part * z;
       }
+    }
+  }
+
+  /** The late floods of Hold it! eat into what was built beside them, from the
+   * wet side in, so that no wall stands for ever. */
+  private eat(i: number, x: number, z: number, dt: number): void {
+    const { field, under } = this;
+    const { ground, stuff } = field;
+    const much = under.fury * EATS * dt;
+    for (let side = 0; side < 4; side++) {
+      if (side === 0 ? x === 0 : side === 1 && x === N - 1) continue;
+      if (side === 2 ? z === 0 : side === 3 && z === N - 1) continue;
+      const j = side < 2 ? i + side * 2 - 1 : i + (side * 2 - 5) * N;
+      if (ground[j] <= under.nat[j] || ground[j] < ground[i] + 0.3) continue;
+      const isStone = stuff[j] === STUFF.stone;
+      field.silt[i] += wearOff(field, under, j, isStone ? much * 0.6 : much);
+      wakeSlide(under, j);
+      wakeAround(under, j % N, (j - (j % N)) / N);
     }
   }
 

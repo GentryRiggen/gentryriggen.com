@@ -1,8 +1,9 @@
 import type { Field } from "../types";
 import { sample } from "./state";
 
-export { createField, putBack } from "./state";
-export { blast, brush, shapeTo, surfaceOf } from "./tools";
+export { shapeAhead } from "./bare";
+export { createField, layLand, putBack, underOf, wakeSlide } from "./state";
+export { blast, brush, isTooHard, shapeTo, surfaceOf } from "./tools";
 export { Water, type WaterEvent } from "./water";
 
 /** The ground, smooth between cells. */

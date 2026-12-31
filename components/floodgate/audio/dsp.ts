@@ -273,9 +273,9 @@ export function thud(
 
 /**
  * Noise through a band that moves, as loud as `env` says. The band is cut
- * twice: once leaves a hiss over it.
+ * twice: once leaves a hiss over it. A long one can be put down half way.
  */
-export function hush(
+export function* hushing(
   out: Float32Array,
   at: number,
   seconds: number,
@@ -284,15 +284,20 @@ export function hush(
   pitch: (t: number) => number,
   q = 0.8,
   kind: keyof Swept = "band"
-) {
+): Slowly<void> {
   const once = swept();
   const twice = swept();
+  const from = Math.max(0, Math.round(at * RATE));
+  const to = Math.min(out.length, Math.round((at + seconds) * RATE));
   let f = 0;
-  let n = 0;
-  add(out, at, seconds, (t) => {
+  for (let n = 0; n < to - from; n += 1) {
+    if (n % 8192 === 8191) yield;
+    const t = n / RATE;
     if (n % 24 === 0) f = Math.max(30, pitch(t));
-    n += 1;
     const v = once(luck() * 2 - 1, f, q)[kind];
-    return 1.3 * env(t) * twice(v, f, q)[kind];
-  });
+    out[from + n] += 1.3 * env(t) * twice(v, f, q)[kind];
+  }
+}
+export function hush(...all: Parameters<typeof hushing>): void {
+  atOnce(hushing(...all));
 }

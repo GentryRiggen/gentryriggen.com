@@ -1,7 +1,7 @@
 import type { Gate, ValleyId } from "@/lib/floodgate/types";
-import type { LineId } from "@/lib/floodgate/voice/lines";
+import type { Cue } from "@/lib/floodgate/voice/lines";
 
-export type { LineId } from "@/lib/floodgate/voice/lines";
+export type { Cue } from "@/lib/floodgate/voice/lines";
 
 export const MOODS = [
   "title",
@@ -36,6 +36,28 @@ export const SOUND_IDS = [
   "no-earth",
   "quack",
   "piano",
+  // The edit.
+  "scratch",
+  "undo",
+  "pin",
+  "stop",
+  "drop-1",
+  "drop-2",
+  "drop-3",
+  "won",
+  "lost",
+  "offer",
+  "boon-cart",
+  "boon-masons",
+  "boon-sandbags",
+  "boon-clay",
+  "boon-pumps",
+  "boon-spade",
+  "surge",
+  "sheep",
+  "goat",
+  "pig",
+  "gull",
 ] as const;
 export type SoundId = (typeof SOUND_IDS)[number];
 
@@ -48,6 +70,12 @@ export interface World {
   readonly valley: ValleyId;
   /** How much lava is about, 0 to 1. */
   readonly lava: number;
+  /** `session.tank`: it creaks as it fills. */
+  readonly tank: number;
+  /** `session.surge`: how much of a let-go tank is still coming. */
+  readonly surge: number;
+  /** How green it has got, 0 to 1: birds, and leaves in the wind. */
+  readonly green: number;
 }
 
 export interface FloodSound {
@@ -55,9 +83,10 @@ export interface FloodSound {
   play: (id: SoundId, n?: number) => void;
   world: (w: World) => void;
   /**
-   * The narrator. It waits its turn, and says nothing that was said minutes
-   * ago; `useCaption()` has the words while they are said.
+   * The narrator. Asked by the `Ear` only: `voice/when.ts` knows when. One
+   * line at a time, none that was said minutes ago; `isBig` ones aren't pushed
+   * out of the queue. `useCaption()` has the words while they are said.
    */
-  say: (id: LineId) => void;
+  say: (cue: Cue, isBig?: boolean) => void;
   hush: () => void;
 }

@@ -1,90 +1,198 @@
+"use client";
+
 import type { ReactNode } from "react";
 import type { Progress } from "@/lib/floodgate/progress";
+import { VALLEY_IDS, type ValleyId } from "@/lib/floodgate/types";
+import { VALLEYS } from "@/lib/floodgate/valleys";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
-import { FIND_IDS, VALLEY_IDS } from "@/lib/floodgate/types";
-import { Chip, DISPLAY, Plate, Push } from "./kit";
-import { FindIcon } from "./placeIcons";
+import { useLatestKey } from "../useLatestKey";
+import {
+  CREAM,
+  DISPLAY,
+  DropIcon,
+  FOCUS,
+  GLASS,
+  LEGIBLE,
+  LineIcon,
+  PRESS,
+} from "./hud/kit";
+import { standingIn } from "./standing";
+import TitleLetters from "./TitleLetters";
+import { useSwipe, type Way } from "./useSwipe";
+import ValleyDots from "./ValleyDots";
 
 interface TitleProps {
   progress: Progress | null;
   isReady: boolean;
+  /** The one that stands there now. */
+  valley: ValleyId;
+  /** Something lies over it: out of the way, and deaf to keys. */
+  isCovered?: boolean;
+  onValley: (id: ValleyId, way: Way) => void;
   onPlay: () => void;
+  onDares: () => void;
   onHold: () => void;
-  onValleys: () => void;
-  onFinds: () => void;
-  /** Over the buttons: the one invitation to sign in. */
+  /** The one invitation to sign in. */
   children?: ReactNode;
 }
 
-/** The company's sign over a running valley, and one big thing to press. */
+export const valleyBeside = (id: ValleyId, way: Way): ValleyId =>
+  VALLEY_IDS[
+    (VALLEY_IDS.indexOf(id) + way + VALLEY_IDS.length) % VALLEY_IDS.length
+  ];
+
+/** The name over a running valley. A swipe brings the next one. */
 export default function Title({
   progress,
   isReady,
+  valley,
+  isCovered = false,
+  onValley,
   onPlay,
+  onDares,
   onHold,
-  onValleys,
-  onFinds,
   children,
 }: TitleProps) {
+  const go = (way: Way) => onValley(valleyBeside(valley, way), way);
+  const swipe = useSwipe(go);
+  useLatestKey((e) => {
+    if (isCovered) return;
+    if (e.key === "ArrowLeft") go(-1);
+    else if (e.key === "ArrowRight") go(1);
+  });
+  const now = progress && standingIn(progress, valley);
   return (
     <div
       data-testid="title"
-      className={`pointer-events-none absolute inset-0 flex flex-col items-start justify-between ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`absolute inset-0 transition-opacity duration-200 ${isCovered ? "invisible opacity-0" : ""}`}
     >
-      <Plate
-        hasScrews
-        className="mt-16 px-7 pt-5 pb-3.5 sm:mt-1 sm:px-9 sm:pt-7 sm:pb-5 short:mt-0 short:px-8 short:pt-4 short:pb-2"
+      {/* Only enough dark for the words to stand on. */}
+      <span
+        aria-hidden="true"
+        // safe-area-ok: a shade over the picture
+        className="pointer-events-none absolute inset-x-0 top-0 h-2/5 bg-[linear-gradient(180deg,rgba(8,10,12,.5),rgba(8,10,12,0))]"
+      />
+      <span
+        aria-hidden="true"
+        // safe-area-ok: a shade over the picture
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-[linear-gradient(0deg,rgba(8,10,12,.72),rgba(8,10,12,0))]"
+      />
+      <div
+        data-testid="title-swipe"
+        {...swipe}
+        // safe-area-ok: takes the swipe, shows nothing
+        className="absolute inset-0 touch-none"
+      />
+      <div
+        className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-between ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
-        <Chip className="-top-px -right-px h-6 w-8 -scale-x-100 sm:h-9 sm:w-12" />
-        <Chip className="-bottom-px left-[22%] h-4 w-6 rotate-180 sm:h-5 sm:w-8" />
-        {/* White glass above, and the water standing in the letters. */}
-        <p
-          aria-hidden="true"
-          className={`${DISPLAY} bg-[linear-gradient(180deg,#f8f4e7_0_61%,#8fd3f7_61%_65%,#4aa9e2_65%)] bg-clip-text text-[5.6rem] leading-[0.95] text-transparent sm:text-[8.5rem] short:text-[5rem]`}
-        >
-          Floodgate
-        </p>
-      </Plate>
-      <div className="flex w-full flex-col items-start gap-3">
-        {children}
-        <div className="flex w-full flex-wrap items-end gap-3 pb-1 sm:gap-4 sm:pb-4 short:pb-0">
-          <Push
-            tone="brass"
-            size="xl"
-            testId="play"
-            onClick={onPlay}
-            className={`w-full sm:mr-2 sm:min-h-28 sm:w-auto sm:min-w-72 sm:!text-7xl short:min-h-16 short:w-auto short:min-w-48 short:!text-5xl ${isReady ? "" : "opacity-70"}`}
+        {/* On a phone level with the menu's button, which it leaves room. */}
+        <TitleLetters
+          valley={valley}
+          className="mt-1 w-[56vw] max-w-60 sm:mt-6 sm:w-[66vw] sm:max-w-[42rem] short:mt-0 short:w-60"
+        />
+        <div className="flex w-full flex-col items-center gap-2 sm:gap-6 sm:pb-5 short:gap-0.5 short:pb-0">
+          {children}
+          <div
+            aria-live="polite"
+            className={`flex flex-col items-center gap-1.5 text-center text-[#f4eee0] sm:gap-2.5 short:flex-row short:items-baseline short:gap-3 ${LEGIBLE}`}
           >
-            <svg viewBox="0 0 24 24" className="h-[.62em]" aria-hidden="true">
-              <path d="M5 2l17 10L5 22z" fill="currentColor" />
-            </svg>
-            Play
-          </Push>
-          <Push
-            testId="hold-it"
-            onClick={onHold}
-            className="flex-1 !px-3 sm:min-h-16 sm:flex-none sm:!px-6"
-          >
-            Hold it!
-          </Push>
-          <Push
-            testId="valleys"
-            onClick={onValleys}
-            className="flex-1 !px-3 sm:min-h-16 sm:flex-none sm:!px-6"
-          >
-            {VALLEY_IDS.length} valleys
-          </Push>
-          <Push
-            testId="finds"
-            label={`Finds: ${progress?.finds.length ?? 0} of ${FIND_IDS.length}`}
-            onClick={onFinds}
-            className="flex-1 !gap-2 !px-3 sm:min-h-16 sm:flex-none sm:!px-6"
-          >
-            <FindIcon id="trex" className="size-7 text-[#ffd36b]" />
-            {progress?.finds.length ?? 0}/{FIND_IDS.length}
-          </Push>
+            <p
+              data-testid="title-valley"
+              className={`${DISPLAY} text-3xl sm:text-6xl short:text-2xl`}
+            >
+              {VALLEYS[valley].name}
+            </p>
+            <p className="min-h-5 text-base leading-tight font-semibold sm:text-lg short:text-sm">
+              {now &&
+                `${now.awake} of ${now.places} awake, ${now.found} of ${now.buried} dug up`}
+            </p>
+            <span className="short:hidden">
+              <ValleyDots valley={valley} />
+            </span>
+          </div>
+          <div className="pointer-events-auto relative grid w-full max-w-sm grid-cols-[1fr_auto_1fr] items-stretch sm:max-w-[34rem] sm:grid-cols-[1fr_1.15fr_1fr] sm:p-1.5 short:max-w-md short:grid-cols-[1fr_auto_1fr] short:p-0">
+            <span
+              aria-hidden="true"
+              // safe-area-ok: the glass under the three
+              className={`pointer-events-none absolute inset-0 hidden rounded-full sm:block short:hidden ${GLASS}`}
+            />
+            <Side
+              name="Dares"
+              testId="dares"
+              onClick={onDares}
+              label={now ? `Dares: ${now.drops} of ${now.allDrops} drops` : ""}
+            >
+              <DropIcon isFull={!!now?.drops} className="size-4" />
+              {now?.drops ?? 0} of {now?.allDrops ?? 18}
+            </Side>
+            <button
+              type="button"
+              data-testid="play"
+              onClick={onPlay}
+              className={`relative min-h-12 cursor-pointer rounded-full px-9 pt-0.5 text-3xl sm:min-h-[4.75rem] sm:px-0 sm:text-5xl short:min-h-11 short:px-9 short:text-2xl ${DISPLAY} ${CREAM} ${PRESS} ${FOCUS} ${isReady ? "" : "opacity-60"}`}
+            >
+              Play
+            </button>
+            <Side
+              name="Hold it!"
+              testId="hold-it"
+              onClick={onHold}
+              label={
+                now?.held
+                  ? `Hold it! Best: ${now.held} floods`
+                  : "Hold it! Not tried yet"
+              }
+            >
+              {now?.held ? `Best ${now.held}` : "Keep them dry"}
+            </Side>
+          </div>
         </div>
       </div>
+      {([-1, 1] as const).map((way) => (
+        <button
+          key={way}
+          type="button"
+          aria-label={way < 0 ? "Valley before" : "Next valley"}
+          data-testid={way < 0 ? "valley-before" : "valley-next"}
+          onClick={() => go(way)}
+          className={`absolute top-1/2 grid h-20 w-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-[#f4eee0] sm:h-24 sm:w-14 short:h-20 short:w-11 drop-shadow-[0_0_6px_rgba(8,10,12,.8)] ${way < 0 ? "left-[max(0.25rem,env(safe-area-inset-left))]" : "right-[max(0.25rem,env(safe-area-inset-right))]"} ${PRESS} ${FOCUS}`}
+        >
+          <LineIcon
+            is={way < 0 ? "back" : "next"}
+            className="size-7 sm:size-10 short:size-7"
+          />
+        </button>
+      ))}
     </div>
+  );
+}
+
+interface SideProps {
+  name: string;
+  label: string;
+  testId: string;
+  onClick: () => void;
+  children: ReactNode;
+}
+
+function Side({ name, label, testId, onClick, children }: SideProps) {
+  return (
+    <button
+      type="button"
+      aria-label={label || name}
+      data-testid={testId}
+      onClick={onClick}
+      className={`relative flex min-h-11 min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full px-1 text-[#f4eee0] sm:gap-1 ${PRESS} ${FOCUS}`}
+    >
+      <span
+        className={`${DISPLAY} ${LEGIBLE} text-xl sm:text-3xl short:text-xl`}
+      >
+        {name}
+      </span>
+      <span className="flex h-4 items-center gap-1 text-sm leading-none font-semibold whitespace-nowrap text-[#f4eee0]/85 sm:text-base short:text-sm">
+        {children}
+      </span>
+    </button>
   );
 }

@@ -3,6 +3,7 @@ import {
   holdBest,
   newProgress,
   wakeGoal,
+  wonDare,
   type Progress,
 } from "../progress";
 import {
@@ -19,6 +20,7 @@ const played: Progress = {
   goals: { creek: ["fountain", "mill"] },
   finds: ["trex", "anchor"],
   held: { canyon: 4 },
+  dares: { "creek-1": 3, "beach-6": 5 },
   last: "canyon",
 };
 
@@ -34,12 +36,14 @@ it("drops what it doesn't know, and keeps the rest", () => {
     goals: { creek: ["mill", "mill", 7, "NO!"], moon: ["x"], beach: "moat" },
     finds: ["anchor", "gold", "trex"],
     held: { creek: 2.8, canyon: -1, beach: "3" },
+    dares: { "creek-1": 0, "creek-2": -1, "creek-7": 2, "beach-6": "4" },
     last: "moon",
   };
   expect(parseSave(JSON.stringify(raw))).toEqual({
     goals: { creek: ["mill"] },
     finds: ["trex", "anchor"],
     held: { creek: 2 },
+    dares: { "creek-1": 0 },
     last: "creek",
   });
 });
@@ -54,10 +58,13 @@ it("joins another tab's save, and never makes it less", () => {
   saveProgress(localStorage, played);
   let here = wakeGoal(newProgress(), "creek", "pond");
   here = holdBest(addFind(here, "whale"), "canyon", 2);
+  here = wonDare(wonDare(here, "creek-1", 4), "beach-6", 2);
   expect(saveProgress(localStorage, here)).toEqual({
     goals: { creek: ["fountain", "mill", "pond"] },
     finds: ["trex", "anchor", "whale"],
     held: { canyon: 4 },
+    // The fewer swipes win.
+    dares: { "creek-1": 3, "beach-6": 2 },
     last: "creek",
   });
 });
@@ -66,6 +73,7 @@ it("gives back the same progress when there is no news", () => {
   expect(wakeGoal(played, "creek", "mill")).toBe(played);
   expect(addFind(played, "trex")).toBe(played);
   expect(holdBest(played, "canyon", 4)).toBe(played);
+  expect(wonDare(played, "creek-1", 3)).toBe(played);
 });
 
 it("never writes over a newer game's save", () => {

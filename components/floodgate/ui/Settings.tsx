@@ -1,6 +1,6 @@
 "use client";
 
-import { Captions, RotateCcw } from "lucide-react";
+import { Bone, Captions, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import {
   useChannelSwitches,
@@ -8,17 +8,25 @@ import {
 } from "@/components/game-kit/menu/channelSwitches";
 import GameMenuPanel from "@/components/game-kit/menu/GameMenuPanel";
 import { floodChannels } from "../audio/useFloodSound";
+import { FIND_IDS } from "@/lib/floodgate/types";
 import { FLOODGATE_MENU } from "../menuLook";
 import { captions } from "../options";
-import { Push } from "./kit";
+import { Press } from "./hud/kit";
 
 interface SettingsProps {
+  found: number;
+  onFinds: () => void;
   onStartOver: () => void;
   onClose: () => void;
 }
 
-/** The menu every game has, in this one's enamel. */
-export default function Settings({ onStartOver, onClose }: SettingsProps) {
+/** The menu every game has, in this one's glass. */
+export default function Settings({
+  found,
+  onFinds,
+  onStartOver,
+  onClose,
+}: SettingsProps) {
   const [isAsking, setIsAsking] = useState(false);
   const channels = useChannelSwitches(floodChannels);
   const voice = useVoiceSwitch(floodChannels.voice);
@@ -37,6 +45,15 @@ export default function Settings({ onStartOver, onClose }: SettingsProps) {
         },
       ]}
       account="floodgate"
+      actions={[
+        {
+          id: "finds",
+          icon: Bone,
+          label: "Finds",
+          value: `${found} of ${FIND_IDS.length}`,
+          onSelect: onFinds,
+        },
+      ]}
       danger={
         isAsking
           ? undefined
@@ -51,21 +68,25 @@ export default function Settings({ onStartOver, onClose }: SettingsProps) {
       onClose={onClose}
     >
       {isAsking && (
-        <div className="rounded-[10px] border-2 border-[#ffb3a3] bg-[#071a3d]/70 p-4">
-          <p className="mb-3 leading-tight">
-            Lose every find, every best and all your digging?
+        <div className="rounded-2xl bg-[#f4eee0]/[.06] p-4">
+          <p className="pb-3 leading-snug">
+            Every find, every drop, every best and all your digging: gone.
           </p>
-          <div className="flex gap-3">
-            <Push
-              tone="white"
+          <div className="flex gap-2">
+            <Press
+              tone="loud"
               onClick={() => setIsAsking(false)}
               testId="start-over-no"
             >
-              Keep it
-            </Push>
-            <Push tone="red" onClick={onStartOver} testId="start-over-yes">
+              Keep it all
+            </Press>
+            <Press
+              onClick={onStartOver}
+              testId="start-over-yes"
+              className="!text-[#f0a48f]"
+            >
               Start over
-            </Push>
+            </Press>
           </div>
         </div>
       )}

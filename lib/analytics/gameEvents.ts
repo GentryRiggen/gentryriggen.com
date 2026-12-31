@@ -340,6 +340,32 @@ const FLOODGATE_FINDS = [
   "whale",
   "bottle",
 ] as const;
+const FLOODGATE_DARES = [
+  "creek-1",
+  "creek-2",
+  "creek-3",
+  "creek-4",
+  "creek-5",
+  "creek-6",
+  "canyon-1",
+  "canyon-2",
+  "canyon-3",
+  "canyon-4",
+  "canyon-5",
+  "canyon-6",
+  "volcano-1",
+  "volcano-2",
+  "volcano-3",
+  "volcano-4",
+  "volcano-5",
+  "volcano-6",
+  "beach-1",
+  "beach-2",
+  "beach-3",
+  "beach-4",
+  "beach-5",
+  "beach-6",
+] as const;
 const VALLEY = { kind: "enum", values: FLOODGATE_VALLEYS } as const;
 
 /** The longest course is under 10 km; crash positions are 50 m buckets. */
@@ -561,7 +587,7 @@ export const GAME_EVENTS = {
     sample: 1,
     props: {
       valley: VALLEY,
-      mode: { kind: "enum", values: ["play", "hold"] },
+      mode: { kind: "enum", values: ["play", "hold", "dare"] },
     },
   },
   /** The water got to a goal; `n` is how many are awake there now. */
@@ -586,6 +612,15 @@ export const GAME_EVENTS = {
     site: "floodgate",
     sample: 1,
     props: { valley: VALLEY, held: { kind: "int", min: 0, max: 30 } },
+  },
+  /** A dare was won, with the drops it earned. */
+  fg_dare: {
+    site: "floodgate",
+    sample: 1,
+    props: {
+      dare: { kind: "enum", values: FLOODGATE_DARES },
+      drops: { kind: "int", min: 1, max: 3 },
+    },
   },
 } as const satisfies Record<
   string,

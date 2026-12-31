@@ -11,7 +11,11 @@
  */
 module.exports = [
   "lib/floodgate/__tests__/stroke.test.ts",
-  "lib/floodgate/__tests__/valleys.play.test.ts",
+  "lib/floodgate/__tests__/hold.play.test.ts",
+  "lib/floodgate/__tests__/valleysA.play.test.ts",
+  "lib/floodgate/__tests__/valleysB.play.test.ts",
+  "lib/floodgate/__tests__/daresA.play.test.ts",
+  "lib/floodgate/__tests__/daresB.play.test.ts",
   "lib/floodgate/sim/__tests__/water.test.ts",
   "lib/hardpoint/battle/__tests__/lookahead.sim.test.ts",
   "lib/hardpoint/battle/__tests__/sim.test.ts",

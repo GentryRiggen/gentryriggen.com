@@ -330,6 +330,8 @@ it("sums up Floodgate", () => {
     ev("fg_find", { find: "trex" }),
     ev("fg_hold", { valley: "beach", held: 3 }),
     ev("fg_hold", { valley: "creek", held: 6 }),
+    ev("fg_dare", { dare: "beach-2", drops: 3 }),
+    ev("fg_dare", { dare: "beach-2", drops: 1 }),
   ]);
   expect(summary.opens).toEqual([{ key: "creek · hold", views: 1 }]);
   expect(summary.goals).toEqual([{ key: "creek", views: 2 }]);
@@ -337,4 +339,7 @@ it("sums up Floodgate", () => {
   expect(summary.finds).toEqual([{ key: "trex", views: 1 }]);
   expect(summary.holds).toBe(2);
   expect(summary.averageHeld).toBe(4.5);
+  expect(summary.dares).toEqual([{ key: "beach-2", views: 2 }]);
+  expect(summary.daresWon).toBe(2);
+  expect(summary.threeDrops).toBe(1);
 });

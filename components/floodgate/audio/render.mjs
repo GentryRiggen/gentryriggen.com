@@ -35,14 +35,23 @@ const outDir = resolve(
 
 const VALLEYS = ["creek", "canyon", "volcano", "beach"];
 const NOISES =
-  "dig pile stone boom plop splash burst steam gate-up gate-down wave tap gone no-earth quack piano goal awake find held over best".split(
+  "dig pile stone boom plop splash burst steam gate-up gate-down wave tap gone no-earth quack piano goal awake find held over best scratch undo pin stop drop-1 won lost offer boon-cart boon-masons boon-sandbags boon-clay boon-pumps boon-spade surge sheep goat pig gull creak groan".split(
     " "
   );
 
 /** `world()` ten times a second; `at(t)` says what has changed by then. */
 const told = (seconds, at) =>
   Array.from({ length: Math.floor(seconds * 10) }, (_, i) => {
-    const w = { rush: 0, gate: 0, mood: "off", valley: "creek", lava: 0 };
+    const w = {
+      rush: 0,
+      gate: 0,
+      mood: "off",
+      valley: "creek",
+      lava: 0,
+      tank: 0,
+      surge: 0,
+      green: 0,
+    };
     return [0.02 + i / 10, "world", { ...w, ...at(i / 10) }];
   });
 const ramp = (t, from, to) =>
@@ -66,6 +75,7 @@ for (const valley of VALLEYS) {
       lava,
       mood: t < 14 ? "calm" : t < 38 || t > 62 ? "river" : "flood",
       gate: t < 14 ? 0 : t < 38 || t > 62 ? 1 : 2,
+      green: 0.7 * ramp(t, 24, 70),
       rush:
         0.42 * ramp(t, 14.5, 20) +
         0.55 * ramp(t, 38.5, 43) -
@@ -103,8 +113,13 @@ SCENES["water-surf"] = {
 };
 for (const id of NOISES)
   SCENES[`fx-${id}`] = {
-    seconds: 16,
-    events: [0, 1, 2, 3].map((i) => [0.1 + 4 * i, "play", id, i / 3]),
+    seconds: id === "surge" ? 40 : 16,
+    events: [0, 1, 2, 3].map((i) => [
+      0.1 + (id === "surge" ? 10 : 4) * i,
+      "play",
+      id,
+      i / 3,
+    ]),
   };
 {
   const reel = [];
@@ -146,6 +161,30 @@ for (const id of NOISES)
     ["over", 0.5, 3],
     ["awake", 0.5, 4.4],
     ["best", 0.5, 4.4],
+    ["scratch", 0.5, 0.4],
+    ["scratch", 0.5, 1],
+    ["undo", 0.5, 0.9],
+    ["stop", 0, 0.5],
+    ["stop", 0.5, 0.5],
+    ["stop", 1, 1],
+    ["pin", 0.5, 1],
+    ["drop-1", 1, 0.35],
+    ["drop-2", 1, 0.35],
+    ["drop-3", 1, 1.8],
+    ["won", 1, 2.6],
+    ["lost", 1, 1.6],
+    ["offer", 1, 1.6],
+    ["boon-cart", 1, 1.4],
+    ["boon-masons", 1, 1.4],
+    ["boon-sandbags", 1, 1.3],
+    ["boon-clay", 1, 1.1],
+    ["boon-pumps", 1, 1.6],
+    ["boon-spade", 1, 1.7],
+    ["sheep", 1, 2.2],
+    ["goat", 1, 1.8],
+    ["pig", 1, 1.8],
+    ["gull", 1, 2.4],
+    ["surge", 1, 9],
   ])
     add(id, n, wait);
   SCENES["effects-reel"] = { seconds: Math.ceil(t), events: reel };
@@ -171,9 +210,62 @@ SCENES["all-at-once"] = {
     ...[14, 14.3, 14.6, 17.5].map((t) => [t, "play", "splash", 1]),
     [18, "play", "goal", 1],
     [21, "play", "awake", 1],
-    [8, "say", "burst-1"],
-    [18.5, "say", "done-1"],
+    [8, "say", "burst"],
+    [18.5, "say", "done"],
     [25, "say", "awake-creek"],
+  ],
+};
+/**
+ * The tank fills for 25 seconds, stays full, and is let go: the surge of
+ * `size`, the flood after it, and a river at the end.
+ */
+const tankScene = (size, isRiverOnly) => {
+  const full = 1 + 25 * size;
+  const go = full + (size === 1 ? 8 : 0.5);
+  return {
+    seconds: Math.ceil(go + 24),
+    isWaterOnly: isRiverOnly,
+    events: [
+      ...told(go + 24, (t) => ({
+        valley: "creek",
+        mood: t < go ? "calm" : t < go + 15 ? "flood" : "river",
+        gate: t < go ? 0 : 2,
+        tank: t < go ? size * ramp(t, 1, full) : 0,
+        surge: t < go ? 0 : size * (1 - ramp(t, go + 0.5, go + 7)),
+        rush:
+          0.9 * ramp(t, go + 1.5, go + 3) -
+          0.2 * ramp(t, go + 8, go + 12) -
+          0.35 * ramp(t, go + 15, go + 19),
+        green: 0.4,
+      })),
+      [go, "play", "stop", 1],
+      [go + 0.05, "play", "surge", size],
+      [go + 5.5, "say", "surge", false],
+    ],
+  };
+};
+SCENES["tank-full-then-flood"] = tankScene(1, false);
+SCENES["tank-river-only"] = tankScene(1, true);
+SCENES["tank-a-little"] = tankScene(0.3, false);
+SCENES["dry-to-green"] = {
+  seconds: 70,
+  events: told(70, (t) => ({
+    valley: "creek",
+    mood: "calm",
+    gate: 1,
+    rush: 0.12 * ramp(t, 10, 20),
+    green: ramp(t, 15, 50),
+  })),
+};
+SCENES["dare-won"] = {
+  seconds: 12,
+  events: [
+    ...told(12, () => ({ mood: "river", valley: "creek", rush: 0.3 })),
+    [5, "play", "won", 1],
+    [5.35, "play", "drop-1", 1],
+    [5.7, "play", "drop-2", 1],
+    [6.05, "play", "drop-3", 1],
+    [6.9, "say", "three", true],
   ],
 };
 SCENES["voice-over"] = {
@@ -191,8 +283,8 @@ SCENES["voice-lines"] = {
     [0.6, "say", "hello-volcano"],
     [6, "say", "how-boom"],
     [10, "say", "find-mammoth"],
-    [15, "say", "burst-5"],
-    [19.5, "say", "hold-best"],
+    [15, "say", "burst"],
+    [19.5, "say", "held"],
   ],
 };
 

@@ -1,5 +1,6 @@
-import { CELL, HALF, N, worldOf } from "../grid";
+import { CELL, HALF, N } from "../grid";
 import { STUFF, type Field, type Sea, type Valley } from "../types";
+import { bareOf } from "./bare";
 
 /**
  * What a field remembers besides what everybody may read. The ground is in
@@ -22,6 +23,15 @@ export interface Under {
   readonly worn: Float32Array;
   /** 1 where the player dug or blasted. */
   readonly dug: Uint8Array;
+  /** 1 where the valley's own ground is rock through and through: a few stones
+   * in the grass are none, and a bit of earth in a crag is. */
+  readonly solid: Uint8Array;
+  /** How hard piled earth is (clay from the town is harder), and how much the
+   * floods of Hold it! wear down what was built: 0 as it says on it. */
+  heapHard: number;
+  fury: number;
+  /** The layers have been worked out since the land was laid. */
+  isRead: boolean;
   /** Water in the soil, 0 to 1. Reaches further than `damp` and feeds `green`. */
   readonly soil: Float32Array;
   /** Cells that may slide, a ring, each in it once. */
@@ -40,6 +50,39 @@ const unders = new WeakMap<Field, Under>();
 const isLoose = (stuff: number): boolean =>
   stuff !== STUFF.rock && stuff !== STUFF.basalt && stuff !== STUFF.stone;
 
+/** Cells to each side that say whether it is rock there. */
+const ROUND = 3;
+
+function solidOf(stuff: Uint8Array): Uint8Array {
+  const solid = new Uint8Array(N * N);
+  // Sums along the rows first, then down the columns.
+  const rows = new Uint8Array(N * N);
+  for (let z = 0; z < N; z++)
+    for (let x = 0; x < N; x++)
+      for (let k = Math.max(0, x - ROUND); k <= Math.min(N - 1, x + ROUND); k++)
+        if (!isLoose(stuff[z * N + k])) rows[z * N + x]++;
+  const most = (2 * ROUND + 1) ** 2;
+  for (let z = 0; z < N; z++)
+    for (let x = 0; x < N; x++) {
+      let sum = 0;
+      for (let k = z - ROUND; k <= z + ROUND; k++)
+        sum += rows[Math.min(N - 1, Math.max(0, k)) * N + x];
+      solid[z * N + x] = sum > most / 2 ? 1 : 0;
+    }
+  return solid;
+}
+
+/** Thinner cold lava than this breaks under the spade. */
+const CRUST = 0.4;
+
+/** Is the hard layer here more than a spade can cut? */
+export function isSolid(under: Under, i: number): boolean {
+  if (under.firm[i] <= under.nat[i]) return under.solid[i] === 1;
+  return (
+    under.firmStuff[i] === STUFF.stone || under.firm[i] - under.nat[i] > CRUST
+  );
+}
+
 function makeUnder(field: Field, sea: Sea | null): Under {
   const size = N * N;
   return {
@@ -53,6 +96,10 @@ function makeUnder(field: Field, sea: Sea | null): Under {
     firmHard: field.hard.slice(),
     worn: new Float32Array(size),
     dug: new Uint8Array(size),
+    solid: solidOf(field.stuff),
+    heapHard: LOOSE_HARD,
+    fury: 0,
+    isRead: false,
     soil: new Float32Array(size),
     slide: new Int32Array(size),
     isSliding: new Uint8Array(size),
@@ -106,12 +153,13 @@ function fillSea(field: Field, isSea: Uint8Array, sea: Sea): void {
 
 export function createField(shape: Valley["shape"], sea: Sea | null): Field {
   const size = N * N;
+  const { ground, bed, hard, stuff } = bareOf(shape);
   const field: Field = {
-    ground: new Float32Array(size),
-    first: new Float32Array(size),
-    bed: new Float32Array(size),
-    hard: new Float32Array(size),
-    stuff: new Uint8Array(size),
+    ground: ground.slice(),
+    first: ground.slice(),
+    bed: bed.slice(),
+    hard: hard.slice(),
+    stuff: stuff.slice(),
     water: new Float32Array(size),
     lava: new Float32Array(size),
     silt: new Float32Array(size),
@@ -120,15 +168,6 @@ export function createField(shape: Valley["shape"], sea: Sea | null): Field {
     damp: new Float32Array(size),
     green: new Float32Array(size),
   };
-  for (let z = 0; z < N; z++)
-    for (let x = 0; x < N; x++) {
-      const i = z * N + x;
-      const at = shape(worldOf(x), worldOf(z));
-      field.ground[i] = field.first[i] = at.ground;
-      field.bed[i] = Math.min(at.bed, at.ground);
-      field.hard[i] = at.hard;
-      field.stuff[i] = at.stuff;
-    }
   const under = makeUnder(field, sea);
   unders.set(field, under);
   if (sea) fillSea(field, under.isSea, sea);
@@ -160,6 +199,8 @@ export function putBack(field: Field): void {
     list.fill(0);
   under.slideFrom = under.slideCount = 0;
   under.kicks = [];
+  under.heapHard = LOOSE_HARD;
+  under.fury = 0;
   if (under.sea) fillSea(field, under.isSea, under.sea);
   under.wakes++;
 }
@@ -170,6 +211,8 @@ export function putBack(field: Field): void {
  */
 export function readLayers(field: Field): void {
   const under = underOf(field);
+  if (under.isRead) return;
+  under.isRead = true;
   const { nat, firm, firmStuff, firmHard, stuff0, hard0, sea } = under;
   const { ground, stuff, hard, bed, first, water } = field;
   if (!ground.some((g, i) => g !== first[i])) return;
@@ -193,6 +236,20 @@ export function readLayers(field: Field): void {
       firmHard[i] = hard0[i];
     }
   }
+}
+
+/** Lands a dare on the fresh valley: its lakes stay, the sea finds its level. */
+export function layLand(field: Field, lay: (field: Field) => void): void {
+  const { water } = field;
+  const sea = water.slice();
+  lay(field);
+  const lakes = water.slice();
+  const under = underOf(field);
+  under.isRead = false;
+  readLayers(field);
+  for (let i = 0; i < N * N; i++)
+    if (lakes[i] !== sea[i] && lakes[i] > water[i]) water[i] = lakes[i];
+  under.wakes++;
 }
 
 export function wakeSlide(under: Under, i: number): void {
@@ -270,6 +327,8 @@ export const looseFrom = (stuff: number): number =>
     ? stuff
     : STUFF.earth;
 export const LOOSE_HARD = 0.12;
+export const looseHard = (under: Under, stuff: number): number =>
+  stuff === STUFF.heap ? under.heapHard : LOOSE_HARD;
 
 const REST = new Float32Array(8);
 REST[STUFF.earth] = REST[STUFF.grass] = 0.85;
@@ -280,12 +339,15 @@ REST[STUFF.red] = 0.8;
 const HOLDS = 2.6;
 /** How much steeper than it was, step for step, before it goes. */
 const LEAN = 0.2;
+/** Dry sand runs back into a hole, down to this slope, slowly enough to see. */
+const SLUMP = 0.36;
+const SLUMPS = 0.08;
 const MOST_SLIDES = 2500;
 
 /** Loose ground that stands too steep slides down, a bit each step. */
 export function slideGround(field: Field, under: Under): void {
   const { ground, first, stuff, hard, water, green } = field;
-  const { slide, isSliding } = under;
+  const { slide, isSliding, dug } = under;
   let left = Math.min(under.slideCount, MOST_SLIDES);
   while (left-- > 0) {
     const i = slide[under.slideFrom];
@@ -311,6 +373,7 @@ export function slideGround(field: Field, under: Under): void {
     if (g > beside) rest -= Math.min(rest * 0.4, (g - beside) * 0.9);
     let most = 0;
     let to = -1;
+    let isSlump = false;
     let toX = 0;
     let toZ = 0;
     for (let dz = -1; dz <= 1; dz++) {
@@ -322,8 +385,15 @@ export function slideGround(field: Field, under: Under): void {
         // A slope that stood when the valley opened goes on standing.
         if (isWhole && first[i] - first[j] + LEAN > holds)
           holds = first[i] - first[j] + LEAN;
-        const over = g - ground[j] - holds;
+        const steep = g - ground[j];
+        let over = steep - holds;
+        let isRunning = false;
+        if (over <= 0 && kind === STUFF.sand && dug[j] === 1) {
+          over = steep - SLUMP * CELL * (dx !== 0 && dz !== 0 ? 1.414 : 1);
+          isRunning = true;
+        }
         if (over > most) {
+          isSlump = isRunning;
           most = over;
           to = j;
           toX = dx;
@@ -332,8 +402,15 @@ export function slideGround(field: Field, under: Under): void {
       }
     }
     if (to < 0 || most < 0.004) continue;
-    let moved = wearOff(field, under, i, Math.min(most * 0.35, 0.25));
+    let moved = wearOff(
+      field,
+      under,
+      i,
+      Math.min(most * (isSlump ? SLUMPS : 0.35), 0.25)
+    );
     if (moved === 0) continue;
+    // The rim gives way, and then what stood behind it.
+    if (isSlump) dug[i] = 1;
     // What stands higher to its left and right comes along a little.
     for (let side = -1; side <= 1; side += 2) {
       const sx = x - toZ * side;
@@ -345,7 +422,8 @@ export function slideGround(field: Field, under: Under): void {
       moved += wearOff(field, under, j, Math.min(higher * 0.3, 0.25));
       wakeSlide(under, j);
     }
-    lay(field, under, to, moved, looseFrom(kind), LOOSE_HARD);
+    const as = looseFrom(kind);
+    lay(field, under, to, moved, as, looseHard(under, as));
     if (moved > 0.02) green[i] = green[to] = 0;
     wakeSlide(under, i);
     wakeSlide(under, to);

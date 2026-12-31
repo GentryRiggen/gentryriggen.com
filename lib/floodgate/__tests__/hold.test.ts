@@ -1,12 +1,21 @@
+import { indexAt } from "../grid";
+import { FALLS, RUNS } from "../hold";
 import {
   goAgain,
   letItCome,
   newSessionOf,
   setGate,
   stepSession,
+  takeBoon,
   useTool as strokeWith,
 } from "../session";
-import type { Session, SessionEvent, Tool } from "../types";
+import {
+  BOON_IDS,
+  type BoonId,
+  type Session,
+  type SessionEvent,
+  type Tool,
+} from "../types";
 import { EARTH, HAD, madeUp } from "./fixtures";
 
 const run = (s: Session, seconds: number): SessionEvent[] => {
@@ -56,16 +65,92 @@ test("a wet town ends it, and again is a whole new start", () => {
   expect(run(s, 1).map((e) => e.kind)).toContain("flood");
 });
 
-test("a dry town goes on: held, the next one announced, and it comes", () => {
+test("a dry town goes on: held, help offered, and no clock till the next", () => {
   const s = newSessionOf(town(40), "hold", HAD);
   letItCome(s);
-  expect(kinds(run(s, 20.2))).toEqual(["flood", "held"]);
-  expect(s.hold).toMatchObject({ stage: "build", held: 1, flood: 2 });
-  expect(s.hold!.earthLeft).toBeGreaterThan(EARTH);
-  expect(kinds(run(s, 3))).toEqual(["flood"]);
-  run(s, 5);
-  expect(s.hold).toMatchObject({ stage: "flood", flood: 2 });
+  expect(kinds(run(s, RUNS + FALLS + 0.2))).toEqual(["flood", "held"]);
+  const hold = s.hold!;
+  expect(hold).toMatchObject({ stage: "build", held: 1, flood: 2 });
+  expect(hold.earthLeft).toBeGreaterThan(EARTH);
+  expect(new Set(hold.offer).size).toBe(3);
+  // Building, and the next flood, wait for the pick.
+  const { earthLeft } = hold;
+  work(s, "pile", 20, 0, 0.5);
+  letItCome(s);
+  expect(kinds(run(s, 30))).toEqual([]);
+  expect(hold.earthLeft).toBe(earthLeft);
+  const [first] = hold.offer!;
+  takeBoon(
+    s,
+    BOON_IDS.find((id) => !hold.offer!.includes(id))!
+  );
+  expect(hold.offer).not.toBeNull();
+  takeBoon(s, first);
+  expect(hold).toMatchObject({ offer: null, boons: [first], stage: "build" });
+  expect(kinds(run(s, 30))).toEqual([]);
+  letItCome(s);
+  run(s, 1);
+  expect(hold).toMatchObject({ stage: "flood", flood: 2 });
   expect(s.gate).toBe(2);
+});
+
+describe("help from the town", () => {
+  /** A town up on the bank that has held one flood and picked this. */
+  const helped = (id: BoonId) => {
+    const s = newSessionOf(town(40), "hold", HAD);
+    const hold = s.hold!;
+    work(s, "pile", 20, 0, 0.5);
+    letItCome(s);
+    run(s, RUNS + FALLS + 0.2);
+    hold.offer = [id];
+    const before = hold.earthLeft;
+    takeBoon(s, id);
+    return { s, hold, before };
+  };
+  const costOf = (s: Session, tool: Tool, x: number) => {
+    const before = s.hold!.earthLeft;
+    work(s, tool, x, 40, 0.3);
+    return before - s.hold!.earthLeft;
+  };
+
+  test("a cart brings earth", () => {
+    const { hold, before } = helped("cart");
+    expect(hold.earthLeft - before).toBeGreaterThan(EARTH * 0.3);
+  });
+  test("masons lay stone for the price of earth", () => {
+    const dear = costOf(helped("cart").s, "stone", 30);
+    expect(costOf(helped("masons").s, "stone", 30)).toBeCloseTo(dear / 3, 0);
+  });
+  test("the big spade gives twice the earth", () => {
+    const once = costOf(helped("cart").s, "dig", 30);
+    expect(once).toBeLessThan(0);
+    expect(costOf(helped("spade").s, "dig", 30)).toBeCloseTo(once * 2, 0);
+  });
+  test("clay makes harder what is piled, and what will be", () => {
+    const { s } = helped("clay");
+    work(s, "pile", 20, 40, 0.5);
+    for (const [x, z] of [
+      [20, 0],
+      [20, 40],
+    ])
+      expect(s.field.hard[indexAt(x, z)]).toBeCloseTo(0.5);
+  });
+  test("sandbags and pumps keep a town dry that was not", () => {
+    const s = newSessionOf(town(0), "hold", HAD);
+    const plain = newSessionOf(town(0), "hold", HAD);
+    s.hold!.boons.push("pumps", "sandbags");
+    letItCome(s);
+    letItCome(plain);
+    const lasts = (one: Session) => {
+      let t = 0;
+      while (one.hold!.stage === "flood" && t < 30) {
+        stepSession(one);
+        t += 1 / 60;
+      }
+      return t;
+    };
+    expect(lasts(s)).toBeGreaterThan(lasts(plain) + 3);
+  });
 });
 
 test("earth is paid for, stone costs more, and digging gives it back", () => {

@@ -18,7 +18,9 @@ export type Told =
   | "toy"
   | "hold"
   | "flood"
-  | "lava";
+  | "lava"
+  | "tank"
+  | "rock";
 
 export const told = createStoredSetting<readonly string[]>({
   key: "floodgate:ui:told",
@@ -26,6 +28,12 @@ export const told = createStoredSetting<readonly string[]>({
   serialize: (list) => (list.length ? list.join(",") : null),
   fallback: [],
 });
+
+/** The same, as the narrator asks for it. */
+export const memory = {
+  has: (what: Told): boolean => told.get().includes(what),
+  add: (what: Told): void => void isFirst(what),
+};
 
 /** True the first time only. */
 export function isFirst(what: Told): boolean {

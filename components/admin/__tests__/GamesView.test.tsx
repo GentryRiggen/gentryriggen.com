@@ -222,10 +222,15 @@ it("shows the Floodgate section", () => {
         ev("fg_find", { find: "submarine" }),
         ev("fg_hold", { valley: "creek", held: 4 }),
         ev("fg_hold", { valley: "creek", held: 7 }),
+        ev("fg_dare", { dare: "canyon-4", drops: 3 }),
+        ev("fg_dare", { dare: "canyon-5", drops: 2 }),
       ]}
     />
   );
   expect(screen.getByTestId("floodgate-awake")).toHaveTextContent("1");
   expect(screen.getByTestId("floodgate-held")).toHaveTextContent("5.5");
   expect(screen.getByText("submarine")).toBeInTheDocument();
+  expect(screen.getByTestId("floodgate-dares")).toHaveTextContent("2");
+  expect(screen.getByTestId("floodgate-three")).toHaveTextContent("1");
+  expect(screen.getByText("canyon-4")).toBeInTheDocument();
 });

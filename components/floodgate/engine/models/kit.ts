@@ -8,6 +8,7 @@ import {
   BufferGeometry,
 } from "three";
 import {
+  asMetal,
   dice,
   fbm,
   noise,
@@ -473,6 +474,12 @@ export function pitched(
   });
 }
 
+/** Glass that a light shows through: `finish` marks its corners `lit`. */
+export const lampGlass = (hex: number): Tint => {
+  const p = new Color(hex);
+  return asMetal((c) => c.copy(p));
+};
+
 /** A window in a wall that faces +z, its middle at `at`. */
 export function pane(
   s: Sculpt,
@@ -492,7 +499,9 @@ export function pane(
     const [lo, hi] = [new Color(glass), new Color(0xe8b878)];
     s.add(
       slab(w, h, 0.03),
-      (c, _x, y) => c.lerpColors(lo, hi, 0.1 + 0.5 * smooth(-h / 2, h / 2, y)),
+      asMetal((c, _x, y) =>
+        c.lerpColors(lo, hi, 0.1 + 0.5 * smooth(-h / 2, h / 2, y))
+      ),
       [0, 0, 0.04]
     );
     s.add(slab(0.045, h, 0.03), frame, [0, 0, 0.06]);
@@ -523,6 +532,12 @@ export function finish(
     shade: [0.4, 0.33, 0.34],
     ...rest,
   });
+  // The kit's mark for polished metal is this game's for glass with a light in.
+  const mark = g.getAttribute("shine");
+  const lit = new Float32Array(g.getAttribute("position").count);
+  if (mark)
+    for (let i = 0; i < lit.length; i += 1) lit[i] = +(mark.getX(i) > 0.9);
+  g.setAttribute("lit", new BufferAttribute(lit, 1));
   g.deleteAttribute("shine");
   if (drop) g.translate(0, -drop, 0);
   g.computeBoundingBox();

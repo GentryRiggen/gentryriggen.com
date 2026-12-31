@@ -9,17 +9,26 @@ import {
   Points,
   ShaderMaterial,
 } from "three";
-import { FLOOR, HALF, N, worldOf } from "@/lib/floodgate/grid";
-import { heightAt, levelAt, waterAt } from "@/lib/floodgate/sim";
-import type { Field, Sea } from "@/lib/floodgate/types";
+import { FLOOR, HALF, indexAt, N, worldOf } from "@/lib/floodgate/grid";
+import { levelAt, waterAt } from "@/lib/floodgate/sim";
+import type { Field, Session } from "@/lib/floodgate/types";
 import type { Shared } from "./glsl";
 import type { Land } from "./land";
 
 /** Spray, mist, dust, clods, steam, sparks: one draw for all of them. */
 
-const MOST = 1800;
+const MOST = 2000;
 export type Speck =
-  "mist" | "drop" | "clod" | "dust" | "spark" | "petal" | "steam";
+  | "mist"
+  | "drop"
+  | "clod"
+  | "dust"
+  | "spark"
+  | "petal"
+  | "steam"
+  | "fume"
+  | "spume"
+  | "ember";
 const SHAPE: Readonly<Record<Speck, number>> = {
   mist: 0,
   drop: 1,
@@ -28,6 +37,11 @@ const SHAPE: Readonly<Record<Speck, number>> = {
   spark: 4,
   petal: 5,
   steam: 6,
+  /** Steam off lava: lit from below. */
+  fume: 7,
+  /** A handful of thrown water: many small drops in one. */
+  spume: 8,
+  ember: 9,
 };
 
 interface Puff {
@@ -64,17 +78,17 @@ void main() {
   gl_Position = projectionMatrix * e;
   // Mist is as deep as it is wide: a bank just before its middle mustn't
   // slice it.
-  if (a.z < 0.5 || a.z > 5.5 || (a.z > 2.5 && a.z < 3.5)) {
-    vec4 q = projectionMatrix * vec4(e.xy, e.z + a.x * 0.9, 1.0);
+  bool isAir = a.z < 0.5 || (a.z > 5.5 && a.z < 7.5) || (a.z > 2.5 && a.z < 3.5);
+  if (isAir || a.z > 7.5 && a.z < 8.5) {
+    vec4 q = projectionMatrix * vec4(e.xy, e.z + a.x * (isAir ? 0.9 : 0.4), 1.0);
     gl_Position.z = q.z / q.w * gl_Position.w;
   }
   // Which way it flies on the screen, and how long a streak that makes.
   vec3 run = mat3(modelViewMatrix) * vel;
   float fast = length(run.xy);
-  vRun = vec3(fast > 0.01 ? run.xy / fast : vec2(0.0, 1.0), clamp(1.0 + fast * 0.22, 1.0, 3.6));
+  vRun = vec3(fast > 0.01 ? run.xy / fast : vec2(0.0, 1.0), clamp(1.5 + fast * 0.24, 1.5, 4.4));
   vNear = smoothstep(a.x * 0.6, a.x * 1.4 + 5.0, -e.z);
   gl_PointSize = a.y > 0.0 ? min(500.0, a.x * uPx.y * 0.55 * projectionMatrix[1][1] / max(1.0, -e.z)) : 0.0;
-
 }`;
 
 const FRAG = /* glsl */ `
@@ -95,38 +109,69 @@ void main() {
   float alpha = 0.0;
   float solid = 1.0;
   vec3 light = uSkyA * 0.85 + uSunC * 0.3;
+  int kind = int(vA.z + 0.5);
+  // Its own number, to be unlike the next.
+  float own = fract(vA.z + 0.5);
+  bool isAir = kind == 0 || kind == 3 || kind == 6 || kind == 7;
   // Mist is white whatever the lamp.
-  if (vA.z < 0.5 || vA.z > 5.5) light = mix(light, vec3(dot(light, vec3(0.3, 0.6, 0.1))), 0.75);
+  if (isAir && kind != 3) light = mix(light, vec3(dot(light, vec3(0.3, 0.6, 0.1))), 0.75);
   vec3 c = vC * light;
-  if (vA.z < 0.5 || vA.z > 5.5 || (vA.z > 2.5 && vA.z < 3.5)) {
-    // Billows, worn thin as they go, lit from above.
-    float puff = texture2D(tNoise, w * 0.1 + fract(vA.w * 0.11)).r;
-    float thin = 1.0 - vA.y;
-    float body = 1.0 - smoothstep(0.0, 0.95, r + (puff - 0.42) * (1.7 + thin));
-    float much = vA.z < 0.5 ? 0.15 : vA.z > 5.5 ? 0.05 : 0.32;
-    alpha = body * much * smoothstep(0.0, 0.75, vA.y) * smoothstep(1.0, 0.88, vA.y) * vNear;
-    c *= 0.95 - 0.28 * q.y + 0.6 * (puff - 0.5);
-  } else if (vA.z < 1.5) {
+  if (isAir) {
+    // Torn wisps, no two alike: two noises that slide past one another, seen
+    // through a window so soft that nobody finds its edge.
+    float age = 1.0 - vA.y;
+    float seed = own * 7.3;
+    vec2 at = w * vec2(0.075, 0.12);
+    float n1 = texture2D(tNoise, at + seed + vec2(age * 0.05, vA.w * 0.013)).r;
+    float n2 = texture2D(tNoise, at * 2.3 + (n1 - 0.5) * 0.22 - vec2(vA.w * 0.021, age * 0.07)).g;
+    float window = max(0.0, 1.0 - r * r);
+    window *= window;
+    float body = smoothstep(0.4 + 0.18 * age, 0.78, n1 * 0.58 + n2 * 0.42 + 0.2 * window) * window;
+    float much = kind == 3 ? 0.62 : kind == 0 ? 0.36 : kind == 7 ? 0.14 : 0.085;
+    alpha = body * much * smoothstep(0.0, 0.7, vA.y) * smoothstep(1.0, 0.82, vA.y) * vNear;
+    c *= 0.92 - 0.22 * q.y + 0.8 * (n2 - 0.5);
+    // The lava under it shines up into it while it is young.
+    if (kind == 7) c = c * 0.62 + vec3(1.3, 0.3, 0.04) * pow(vA.y, 2.2) * (0.6 + 0.5 * q.y) * (0.4 + n1);
+  } else if (kind == 1) {
     // A drop is a short streak, thin across the way it flies.
     vec2 d = vec2(dot(q, vec2(vRun.x, -vRun.y)), dot(q, vec2(vRun.y, vRun.x)) * vRun.z);
     float l = length(d);
-    alpha = (1.0 - smoothstep(0.3, 1.0, l)) * smoothstep(0.0, 0.25, vA.y) * 0.8;
-    c += uSunC * 0.3 * (1.0 - smoothstep(0.0, 0.5, l));
-  } else if (vA.z < 2.5) {
+    alpha = (1.0 - smoothstep(0.25, 0.9, l)) * smoothstep(0.0, 0.3, vA.y) * 0.75;
+    c += uSunC * 0.22 * (1.0 - smoothstep(0.0, 0.45, l));
+  } else if (kind == 8) {
+    // Thrown water: a torn rag of it with loose grains, pulled the way it
+    // flies. Its shape comes from the noise alone, never from its square.
+    vec2 d = vec2(dot(q, vec2(vRun.x, -vRun.y)), dot(q, vec2(vRun.y, vRun.x)) * min(vRun.z, 2.4));
+    vec2 seed = vec2(own * 5.3, own * 3.7);
+    float g1 = texture2D(tNoise, d * vec2(0.06, 0.1) + seed).b;
+    float g2 = texture2D(tNoise, d * vec2(0.035, 0.06) + seed.yx + 0.3).r;
+    float window = max(0.0, 1.0 - dot(d, d));
+    float age = 1.0 - vA.y;
+    float body = smoothstep(0.5, 0.62, g2 * 0.72 + g1 * 0.28 + 0.2 * window - 0.13 - 0.1 * age);
+    alpha = body * smoothstep(0.0, 0.5, window) * smoothstep(0.0, 0.4, vA.y) * smoothstep(1.0, 0.9, vA.y) * 0.7;
+    c *= 0.75 + 0.6 * g1;
+    c += uSunC * 0.08;
+  } else if (kind == 2) {
     // A lump of earth, turning over: flat sides, one lit.
     vec2 b = abs(w);
     float lump = max(max(b.x * 0.92 + b.y * 0.5, b.y), abs(w.x - w.y * 0.6) * 0.95);
     alpha = 1.0 - smoothstep(0.72, 0.84, lump);
     c = vC * (uSkyA * 0.8 + uSunC * (q.y < -0.1 + w.x * 0.5 ? 0.55 : 0.12));
-  } else if (vA.z < 4.5) {
+  } else if (kind == 4) {
     float ray = max(0.0, 1.0 - abs(q.x) * 9.0) * max(0.0, 1.0 - abs(q.y)) + max(0.0, 1.0 - abs(q.y) * 9.0) * max(0.0, 1.0 - abs(q.x));
     alpha = clamp(ray + 0.8 * (1.0 - smoothstep(0.0, 0.32, r)), 0.0, 1.0) * smoothstep(0.0, 0.5, vA.y) * smoothstep(1.0, 0.85, vA.y);
     c = vC * 2.4;
     solid = 0.25;
+  } else if (kind == 9) {
+    // A spit of fire: a short hot streak that dulls to red.
+    float l = length(vec2(dot(q, vec2(vRun.x, -vRun.y)), dot(q, vec2(vRun.y, vRun.x)) * vRun.z));
+    alpha = (1.0 - smoothstep(0.1, 0.9, l)) * smoothstep(0.0, 0.35, vA.y);
+    c = mix(vec3(0.9, 0.05, 0.0), vec3(3.4, 1.25, 0.2), vA.y * vA.y * (1.0 - 0.5 * l));
+    solid = 0.3;
   } else {
     alpha = (1.0 - smoothstep(0.75, 0.9, length(vec2(w.x, w.y / (0.18 + 0.5 * abs(cos(vA.w * 2.1))))))) * smoothstep(0.0, 0.2, vA.y);
   }
-  if (alpha < 0.008) discard;
+  if (alpha < 0.006) discard;
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -152,7 +197,8 @@ export class Fx {
   private readonly white = new Color(0.94, 0.97, 1);
   private readonly steamy = new Color(0.86, 0.86, 0.88);
   private readonly gold = new Color(1, 0.78, 0.36);
-  private readonly ember = new Color(1.6, 0.4, 0.04);
+  private readonly smoke = new Color(0.2, 0.18, 0.19);
+  private readonly ash = new Color(0.13, 0.12, 0.13);
   private readonly blue = new Color(0.45, 0.85, 1);
   private readonly earth = new Color();
   private readonly dusty = new Color();
@@ -202,7 +248,9 @@ export class Fx {
     this.at = (i + 1) % MOST;
     this.p.set([q.x, q.y, q.z], i * 3);
     this.v.set([q.vx ?? 0, q.vy ?? 0, q.vz ?? 0], i * 3);
-    this.a.set([q.size, 1, SHAPE[q.kind], Math.random() * 6.3], i * 4);
+    // The kind, and in its fraction a number of its own.
+    const kind = SHAPE[q.kind] + Math.random() * 0.8 - 0.4;
+    this.a.set([q.size, 1, kind, Math.random() * 6.3], i * 4);
     q.color.toArray(this.c, i * 3);
     this.more.set(
       [1 / q.life, q.fall ?? 0, q.size * (q.grow ?? 0), q.drag ?? 0],
@@ -342,47 +390,29 @@ export class Fx {
   burstDam(f: Field, x: number, z: number, size: number): void {
     const y = levelAt(f, x, z);
     const n = 0.35 + size;
+    const at = { x, y: y + 0.2, z };
+    this.throwWater(at, 26 * n, 9 + 8 * size, 8 + 8 * size, 3, 1.5);
     this.burst(
-      50 * n,
-      {
-        kind: "drop",
-        x,
-        y,
-        z,
-        size: 0.4,
-        life: 1.1,
-        color: this.white,
-        fall: 20,
-      },
-      8 + 8 * size,
-      9 + 9 * size,
-      3
-    );
-    this.burst(
-      9 * n,
+      5 * n,
       {
         kind: "mist",
-        x,
-        y,
-        z,
-        size: 4.5,
+        ...at,
+        size: 5,
         life: 1.8,
         color: this.white,
         grow: 1,
         drag: 1.6,
       },
       8,
-      5,
+      4,
       3
     );
     this.burst(
       16 * n,
       {
         kind: "clod",
-        x,
-        y,
-        z,
-        size: 0.5,
+        ...at,
+        size: 0.42,
         life: 1.3,
         color: this.earth,
         fall: 22,
@@ -393,62 +423,114 @@ export class Fx {
     );
   }
 
-  splash(f: Field, x: number, z: number, size: number): void {
-    const y = levelAt(f, x, z);
+  /** Water flung up: sheets of it, and loose drops that fly further. */
+  private throwWater(
+    at: { x: number; y: number; z: number },
+    n: number,
+    out: number,
+    up: number,
+    spread: number,
+    size: number
+  ): void {
     this.burst(
-      24 * size,
+      n * 0.5,
       {
-        kind: "drop",
-        x,
-        y,
-        z,
-        size: 0.3,
-        life: 0.9,
+        kind: "spume",
+        ...at,
+        size,
+        life: 0.75,
         color: this.white,
         fall: 20,
+        grow: 0.9,
       },
-      4 * size,
-      9 * Math.sqrt(size),
-      0.9 * size
+      out * 0.7,
+      up,
+      spread
     );
     this.burst(
-      3 * size,
-      {
-        kind: "mist",
-        x,
-        y: y + 0.3,
-        z,
-        size: 2.4,
-        life: 1,
-        color: this.white,
-        grow: 0.8,
-        drag: 2,
-      },
-      3,
-      3,
-      1
+      n,
+      { kind: "drop", ...at, size: 0.24, life: 1, color: this.white, fall: 20 },
+      out,
+      up * 1.15,
+      spread
     );
   }
 
+  /** Something falls in: a crown, then a spout out of its middle. */
+  splash(f: Field, x: number, z: number, size: number): void {
+    const y = levelAt(f, x, z) + 0.1;
+    const n = Math.ceil(13 * size * (this.isCalm ? 0.4 : 1));
+    const turn = Math.random() * 6.3;
+    for (let i = 0; i < n; i += 1) {
+      const a = turn + ((i + rnd(-0.3, 0.3)) / n) * Math.PI * 2;
+      const out = 3.4 * Math.sqrt(size) * rnd(0.8, 1.2);
+      const r = 0.7 * size;
+      const from = {
+        x: x + Math.cos(a) * r,
+        y,
+        z: z + Math.sin(a) * r,
+        vx: Math.cos(a) * out,
+        vz: Math.sin(a) * out,
+        color: this.white,
+        fall: 20,
+      };
+      const up = 6 * Math.sqrt(size);
+      this.add({
+        ...from,
+        kind: "spume",
+        vy: up * rnd(0.75, 1.05),
+        size: rnd(0.8, 1.2) * Math.sqrt(size),
+        life: 0.62,
+        grow: 0.8,
+      });
+      this.add({
+        ...from,
+        kind: "drop",
+        vy: up * rnd(0.9, 1.4),
+        size: rnd(0.14, 0.28),
+        life: 0.95,
+      });
+    }
+    this.throwWater({ x, y, z }, 7 * size, 1, 9.5 * Math.sqrt(size), 0.3, 0.9);
+  }
+
+  /** Where lava meets water. */
   steam(f: Field, x: number, z: number, much = 1): void {
     const y = levelAt(f, x, z);
     this.burst(
       3 * much,
       {
-        kind: "steam",
+        kind: "fume",
         x,
         y: y + 0.3,
         z,
-        size: 4,
-        life: 3.4,
+        size: 3.4,
+        life: 3.8,
         color: this.steamy,
-        grow: 1.6,
-        drag: 0.7,
-        fall: -1,
+        grow: 2.4,
+        drag: 0.6,
+        fall: -1.4,
       },
-      2.2,
-      4.5,
-      3.4
+      1.6,
+      4.6,
+      3
+    );
+    // It spits.
+    this.burst(
+      2 * much,
+      {
+        kind: "drop",
+        x,
+        y,
+        z,
+        size: 0.18,
+        life: 0.7,
+        color: this.white,
+        fall: 18,
+      },
+      2.5,
+      7,
+      1.5
     );
   }
 
@@ -520,60 +602,174 @@ export class Fx {
     }
   }
 
+  /** Cells where a wave breaks, looked for an eighth of the map at a time. */
+  private readonly lips: number[][] = Array.from({ length: 8 }, () => []);
+  private turn = 0;
+  private findLips(f: Field): void {
+    this.turn = (this.turn + 1) % 8;
+    const list = this.lips[this.turn];
+    list.length = 0;
+    const { water, ground, vx, vz } = f;
+    for (let z = 3 + this.turn; z < N - 3; z += 8)
+      for (let x = 3; x < N - 3; x += 1) {
+        const i = z * N + x;
+        if (water[i] < 0.35) continue;
+        const [u, v] = [vx[i], vz[i]];
+        const fast = u * u + v * v;
+        if (fast < 16) continue;
+        // Two cells on, the way it runs, the water stands much lower.
+        const s = Math.sqrt(fast);
+        const to = i + Math.round((u / s) * 2) + Math.round((v / s) * 2) * N;
+        const drop = ground[i] + water[i] - ground[to] - water[to];
+        const step = Math.max(0, ground[i] - ground[to]);
+        if (drop - step * 0.6 > 0.5) list.push(i);
+      }
+  }
+
+  /** What is thrown from the lip of a wave, and over a step. */
+  private spray(f: Field): void {
+    this.findLips(f);
+    const { water, ground, vx, vz } = f;
+    let all = 0;
+    for (const list of this.lips) all += list.length;
+    if (!all) return;
+    const n = Math.min(9, Math.ceil(all / 12)) * (this.isCalm ? 0.3 : 1);
+    for (let k = 0; k < n; k += 1) {
+      const list = this.lips[Math.floor(Math.random() * 8)];
+      if (!list.length) continue;
+      const i = list[Math.floor(Math.random() * list.length)];
+      const s = Math.hypot(vx[i], vz[i]);
+      const isSpume = Math.random() < 0.45;
+      this.add({
+        kind: isSpume ? "spume" : "drop",
+        x: worldOf(i % N) + rnd(-0.3, 0.3),
+        y: ground[i] + water[i] + 0.15,
+        z: worldOf(Math.floor(i / N)) + rnd(-0.3, 0.3),
+        vx: vx[i] * rnd(0.7, 1.15) + rnd(-1.4, 1.4),
+        vy: rnd(1.5, 2.5 + s * 0.35),
+        vz: vz[i] * rnd(0.7, 1.15) + rnd(-1.4, 1.4),
+        size: isSpume ? rnd(0.5, 1.1) : rnd(0.12, 0.24),
+        life: isSpume ? rnd(0.35, 0.6) : rnd(0.5, 0.9),
+        color: this.waterOf(f, i),
+        fall: 17,
+        grow: isSpume ? 0.7 : 0,
+      });
+    }
+  }
+
+  private readonly mix = new Color();
+  /** Drops are the colour of what they come from, but paler. */
+  private waterOf(f: Field, i: number): Color {
+    const mud = f.water[i] > 0 ? f.silt[i] / f.water[i] : 0;
+    return this.mix
+      .copy(this.white)
+      .lerp(this.muddy, Math.min(0.62, mud * 12 + (this.isFlood ? 0.45 : 0)));
+  }
+  private isFlood = false;
+
   /** What the water and the lava do by themselves: a few places a frame. */
-  private wild(f: Field, sea: Sea | null, land: Land): void {
-    const { water, vx, vz, ground, lava, silt } = f;
+  private wild(s: Session, land: Land): void {
+    const f = s.field;
+    const { water, vx, vz, ground, lava } = f;
+    this.isFlood = land.isFlood;
+    this.spray(f);
     // A flood throws it about.
     const tries = (land.isFlood ? 420 : 160) * (this.isCalm ? 0.3 : 1);
     for (let n = 0; n < tries; n += 1) {
       const i = Math.floor(Math.random() * N * N);
-      const cx = i % N;
-      const cz = Math.floor(i / N);
-      const x = worldOf(cx);
-      const z = worldOf(cz);
+      const x = worldOf(i % N);
+      const z = worldOf(Math.floor(i / N));
       const w = water[i];
       if (w > 0.12) {
         // Only where it breaks: a river that runs smooth throws no spray.
-        const s = Math.hypot(vx[i], vz[i]);
-        const rough = land.isFlood
-          ? Math.max(land.rough(i), (s - 6) / 14)
-          : land.rough(i) * 0.5;
+        const speed = Math.hypot(vx[i], vz[i]);
+        const rough = land.rough(i) * (land.isFlood ? 1 : 0.5);
         if (rough < 0.15 || Math.random() > rough) continue;
-        const y = ground[i] + w;
-        const isMud = silt[i] / w > 0.03 || land.isFlood;
-        const color = isMud ? this.muddy : this.white;
+        const isSpume = Math.random() < 0.4;
         this.add({
-          kind: "drop",
+          kind: isSpume ? "spume" : "drop",
           x,
-          y: y + 0.1,
+          y: ground[i] + w + 0.1,
           z,
           vx: vx[i] * 0.55 + rnd(-1, 1),
-          vy: rnd(1.5, 3 + s * 0.3),
+          vy: rnd(1.2, 2.4 + speed * 0.25),
           vz: vz[i] * 0.55 + rnd(-1, 1),
-          size: rnd(0.12, 0.28),
-          life: rnd(0.35, 0.8),
-          color,
-          fall: 14,
+          size: isSpume ? rnd(0.5, 1) : rnd(0.1, 0.22),
+          life: rnd(0.35, 0.7),
+          color: this.waterOf(f, i),
+          fall: 15,
           grow: 0.5,
         });
-      } else if (lava[i] > 0.12 && Math.random() < 0.035) {
-        this.add({
-          kind: "spark",
-          x,
-          y: ground[i] + lava[i],
-          z,
-          vx: rnd(-1, 1),
-          vy: rnd(2, 6),
-          vz: rnd(-1, 1),
-          size: rnd(0.2, 0.42),
-          life: rnd(0.6, 1.4),
-          color: this.ember,
-          fall: 3,
-        });
+      } else if (lava[i] > 0.12 && Math.random() < 0.05) {
+        this.ember(x, ground[i] + lava[i], z, 1);
       }
     }
-    // Where it goes over the edge, mist comes up from below.
-    const edges = this.isCalm ? 3 : 8;
+    for (const q of s.valley.sources)
+      if (q.kind === "lava") this.vent(f, q.x, q.z, q.r);
+    this.underFalls(s);
+  }
+
+  private ember(x: number, y: number, z: number, up: number): void {
+    this.add({
+      kind: "ember",
+      x,
+      y,
+      z,
+      vx: rnd(-1, 1),
+      vy: rnd(2, 6) * up,
+      vz: rnd(-1, 1),
+      size: rnd(0.14, 0.32),
+      life: rnd(0.6, 1.3) * up,
+      color: this.gold,
+      fall: 3,
+      drag: 0.4,
+    });
+  }
+
+  /** The mountain breathes: a thin leaning smoke, embers and flakes of ash. */
+  private vent(f: Field, x: number, z: number, r: number): void {
+    const y = levelAt(f, x, z);
+    const near = () => rnd(-r, r) * 1.1;
+    const calm = this.isCalm ? 0.4 : 1;
+    if (Math.random() < 0.16 * calm)
+      this.add({
+        kind: "fume",
+        x: x + near(),
+        y: y + 0.6,
+        z: z + near(),
+        vx: rnd(0.4, 1.4),
+        vy: rnd(3, 4.6),
+        vz: rnd(-0.6, 0.6),
+        size: rnd(4, 6),
+        life: rnd(4, 6),
+        color: this.smoke,
+        grow: 2,
+        drag: 0.12,
+      });
+    if (Math.random() < 0.35 * calm) this.ember(x + near(), y, z + near(), 2);
+    if (Math.random() < 0.22 * calm)
+      this.add({
+        kind: "petal",
+        x: x + near() * 1.4,
+        y: y + rnd(4, 14),
+        z: z + near() * 1.4,
+        vx: rnd(0.5, 3),
+        vy: rnd(-0.6, 1.4),
+        vz: rnd(-1.4, 1.4),
+        size: rnd(0.1, 0.2),
+        life: rnd(3, 5),
+        color: this.ash,
+        fall: 0.35,
+        drag: 0.2,
+      });
+  }
+
+  /** Where it goes over the edge, mist drifts up from below. */
+  private underFalls(s: Session): void {
+    const f = s.field;
+    const { sea } = s.valley;
+    const { water, vx, vz } = f;
+    const edges = this.isCalm ? 5 : 14;
     for (let n = 0; n < edges; n += 1) {
       const side = Math.floor(Math.random() * 4);
       const name = (["north", "south", "west", "east"] as const)[side];
@@ -583,65 +779,94 @@ export class Fx {
         side < 2 ? [k, side ? N - 1 : 0] : [side === 3 ? N - 1 : 0, k];
       const i = cz * N + cx;
       if (sea && f.first[i] < sea.level - 0.15) continue;
-      // As much mist as there is water going over.
+      // As much of it as there is water going over.
       if (water[i] < 0.1 || Math.random() > water[i] * 1.6) continue;
       const [wx, wz] = [
         side === 2 ? -1 : side === 3 ? 1 : 0,
         side === 0 ? -1 : side === 1 ? 1 : 0,
       ];
       const speed = Math.max(0, vx[i] * wx + vz[i] * wz);
-      const push = 1.2 + speed * 0.8;
-      // Thin and wide, and it drifts off along the foot of the block.
+      const push = 1 + speed * 0.7;
+      const x = worldOf(cx);
+      const z = worldOf(cz);
+      if (Math.random() < 0.5) {
+        this.add({
+          kind: "steam",
+          x: x + wx * push + rnd(-4, 4),
+          y: FLOOR + rnd(-0.5, 2),
+          z: z + wz * push + rnd(-4, 4),
+          vx: wx * rnd(0.5, 2) + wz * rnd(-3, 3),
+          vy: rnd(0.4, 1.6),
+          vz: wz * rnd(0.5, 2) + wx * rnd(-3, 3),
+          size: rnd(5, 9),
+          life: rnd(2, 3.8),
+          color: this.white,
+          grow: 1.3,
+          drag: 0.5,
+        });
+        continue;
+      }
+      // Drops that leave the sheet on the way down.
+      const t = rnd(0.2, 0.9);
       this.add({
-        kind: "steam",
-        x: worldOf(cx) + wx * push + rnd(-3, 3),
-        y: FLOOR + rnd(-0.5, 3),
-        z: worldOf(cz) + wz * push + rnd(-3, 3),
-        vx: wx * rnd(0.5, 2.4) + wz * rnd(-2.6, 2.6),
-        vy: rnd(0.2, 1.2),
-        vz: wz * rnd(0.5, 2.4) + wx * rnd(-2.6, 2.6),
-        size: rnd(6, 12),
-        life: rnd(2, 3.6),
-        color: this.white,
-        grow: 1,
-        drag: 0.6,
+        kind: Math.random() < 0.4 ? "spume" : "drop",
+        x: x + wx * push * t + rnd(-0.4, 0.4),
+        y: f.ground[i] + water[i] - 7.5 * t * t,
+        z: z + wz * push * t + rnd(-0.4, 0.4),
+        vx: wx * push + rnd(-0.8, 0.8),
+        vy: -15 * t,
+        vz: wz * push + rnd(-0.8, 0.8),
+        size: rnd(0.18, 0.7),
+        life: rnd(0.5, 0.9),
+        color: this.waterOf(f, i),
+        fall: 15,
       });
     }
   }
 
-  update(dt: number, f: Field, sea: Sea | null, land: Land): void {
+  update(dt: number, s: Session, land: Land): void {
     if (dt <= 0) return;
-    this.wild(f, sea, land);
+    const f = s.field;
+    this.wild(s, land);
     const { p, v, a, more } = this;
     for (let i = 0; i < MOST; i += 1) {
       const j = i * 3;
       const k = i * 4;
       if (a[k + 1] <= 0) continue;
+      const kind = Math.round(a[k + 2]);
       a[k + 1] = Math.max(0, a[k + 1] - more[k] * dt);
       a[k] += more[k + 2] * dt * more[k];
-      a[k + 3] += dt * (a[k + 2] === 2 || a[k + 2] === 5 ? 5 : 0.3);
+      a[k + 3] += dt * (kind === 2 || kind === 5 ? 5 : 0.3);
       v[j + 1] -= more[k + 1] * dt;
       const slow = Math.exp(-more[k + 3] * dt);
       v[j] *= slow;
       v[j + 1] *= slow;
       v[j + 2] *= slow;
+      // Steam and smoke turn about themselves as they go up.
+      if (kind >= 6 && kind <= 7 && !this.isCalm) {
+        const w = p[j + 1] * 0.35 + a[k + 2] * 9;
+        v[j] += Math.sin(w) * 1.5 * dt;
+        v[j + 2] += Math.cos(w * 0.8) * 1.5 * dt;
+      }
       p[j] += v[j] * dt;
       p[j + 1] += v[j + 1] * dt;
       p[j + 2] += v[j + 2] * dt;
-      // Clods come to rest where they land.
-      if (
-        a[k + 2] === 2 &&
-        v[j + 1] < 0 &&
-        Math.abs(p[j]) < HALF &&
-        Math.abs(p[j + 2]) < HALF &&
-        p[j + 1] < heightAt(f, p[j], p[j + 2]) + 0.05
-      ) {
-        v[j] = 0;
-        v[j + 1] = 0;
-        v[j + 2] = 0;
-        more[k + 1] = 0;
-        a[k + 3] -= dt * 5;
+      if (v[j + 1] >= 0 || (kind !== 1 && kind !== 2 && kind !== 8)) continue;
+      const [x, z] = [p[j], p[j + 2]];
+      if (Math.abs(x) >= HALF || Math.abs(z) >= HALF) continue;
+      const at = indexAt(x, z);
+      if (p[j + 1] > f.ground[at] + 0.05 + (kind === 2 ? 0 : f.water[at]))
+        continue;
+      // Spray lands and is gone. Clods come to rest.
+      if (kind !== 2) {
+        a[k + 1] = 0;
+        continue;
       }
+      v[j] = 0;
+      v[j + 1] = 0;
+      v[j + 2] = 0;
+      more[k + 1] = 0;
+      a[k + 3] -= dt * 5;
     }
     for (const name of ["position", "a", "tint", "vel"])
       this.g.getAttribute(name).needsUpdate = true;

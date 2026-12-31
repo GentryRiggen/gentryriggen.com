@@ -2,11 +2,10 @@
 
 import { useState } from "react";
 import type { Tool, ToyId } from "@/lib/floodgate/types";
-import type { FloodSound } from "./audio/useFloodSound";
-import { isFirst } from "./options";
+import type { Ear } from "./audio/ear";
 
 /** What the finger does, the toy it drops, and the tray they lie in. */
-export function useHand(a: FloodSound) {
+export function useHand(ear: Ear) {
   const [tool, setTool] = useState<Tool>("dig");
   const [toy, setToy] = useState<ToyId>("duck");
   const [isTrayOpen, setIsTrayOpen] = useState(false);
@@ -21,14 +20,13 @@ export function useHand(a: FloodSound) {
       setIsTrayOpen(false);
     },
     take: (next: Tool) => {
-      a.play("tap");
       // Toy, pressed again.
       setIsTrayOpen(next === "toy" && tool === "toy" && !isTrayOpen);
       setTool(next);
-      if (isFirst(next)) a.say(`how-${next}`);
+      ear.tool(next);
     },
     takeToy: (next: ToyId) => {
-      a.play(next === "duck" ? "quack" : next === "piano" ? "piano" : "tap");
+      ear.toy(next);
       setToy(next);
       setIsTrayOpen(false);
     },

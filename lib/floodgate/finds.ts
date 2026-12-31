@@ -2,7 +2,7 @@
 import { heightAt } from "./sim";
 import type { Field, Find, FindNow, SessionEvent } from "./types";
 
-const FOUND_AT = 0.55;
+export const FOUND_AT = 0.55;
 /** Earth this thin over it still shows its shape. */
 const THIN = 0.1;
 

@@ -32,11 +32,16 @@ describe("the narrator", () => {
 
   test.each(LINE_IDS)("%s is recorded, and short", (id) => {
     const { say, caption } = LINES[id];
-    expect(existsSync(join(folder, clipOf(id) ?? "nowhere"))).toBe(true);
     for (const words of [say, caption]) {
       expect(words.split(" ").length).toBeGreaterThanOrEqual(3);
-      expect(words.split(" ").length).toBeLessThanOrEqual(12);
+      // A dare may need a few more to say what it wants.
+      expect(words.split(" ").length).toBeLessThanOrEqual(
+        id.startsWith("dare-") ? 14 : 9
+      );
+      expect(words).not.toContain("!");
     }
+    // Nothing: say it to the recorder (see script.ts).
+    expect(existsSync(join(folder, clipOf(id) ?? "nowhere"))).toBe(true);
   });
 
   test("no recording is left over", () => {
@@ -45,19 +50,27 @@ describe("the narrator", () => {
     );
   });
 
-  test("another of its kind stands in for a line heard just now", () => {
+  test("what is heard often has many versions, all heard before one comes again", () => {
+    for (const cue of ["burst", "edge", "done", "held", "over", "surge"])
+      expect(
+        LINE_IDS.filter((id) => new RegExp(`^${cue}-\\d+$`).test(id)).length
+      ).toBeGreaterThanOrEqual(8);
     const heard = new Map<LineId, number>();
-    const said: (LineId | null)[] = [];
-    for (let i = 0; i < 6; i += 1) {
-      const id = lineToSay("burst-1", heard, 1000 + i);
-      if (id) heard.set(id, 1000 + i);
-      said.push(id);
+    const said = new Set<LineId>();
+    let i = 0;
+    for (; ; i += 1) {
+      const id = lineToSay("burst", heard, 1000 + i);
+      if (!id) break;
+      expect(said.has(id)).toBe(false);
+      said.add(id);
+      heard.set(id, 1000 + i);
     }
-    expect(new Set(said.slice(0, 5)).size).toBe(5);
-    expect(said[5]).toBeNull();
-    expect(lineToSay("burst-1", heard, 1000 + AGAIN_MS)).toBe("burst-1");
+    expect(said.size).toBe(i);
+    expect(lineToSay("burst", heard, 1000 + AGAIN_MS)).toBe("burst-1");
   });
 });
+
+const DRY = { rush: 0, lava: 0, isBeach: false, tank: 0, surge: 0, green: 0 };
 
 describe("the noises", () => {
   test.each(SOUND_IDS)("%s can be played, every version of it", (id) => {
@@ -82,13 +95,20 @@ describe("the noises", () => {
       peakOf((isDrum(voice) ? renderHit(voice) : renderTone(voice, midi)).data);
   });
 
+  test.each(["creak", "groan"] as const)("the gate can %s", (id) => {
+    for (let v = 0; v < RECIPES[id].versions; v += 1)
+      expect(peakOf(renderNoise(id, v))).toBeGreaterThan(0.5);
+  });
+
   test("the river's loops are sound, and none is on when it is dry", () => {
     for (const bed of BEDS)
       for (const side of atOnce(renderBed(bed))) {
         expect(peakOf(side)).toBeGreaterThan(0.05);
         expect(peakOf(side)).toBeLessThan(1);
       }
-    expect(Object.values(bedsAt(0, 0, false))).toEqual(BEDS.map(() => 0));
+    expect(Object.values(bedsAt(DRY))).toEqual(
+      BEDS.map((bed) => (bed === "wind" ? expect.any(Number) : 0))
+    );
   });
 });
 

@@ -61,6 +61,8 @@ interface Body {
   tumble: number;
   isOver: boolean;
   wasIn: boolean;
+  /** Where it stood when the player, not the water, brought it down. */
+  felled: { readonly x: number; readonly z: number } | null;
 }
 
 const clamp = (v: number, low: number, high: number) =>
@@ -104,6 +106,42 @@ export class Toys {
       if (b.thing.state !== "fixed") continue;
       b.base = this.standing(b.thing);
       b.thing.y = b.base;
+      // What is put on a lake swims from the start.
+      const { grip, floatsAt } = KINDS[b.thing.kind];
+      const level = levelAt(this.field, b.thing.x, b.thing.z);
+      if (grip > 0 || level - b.base < floatsAt) continue;
+      b.thing.y = level - floatsAt * 0.8;
+      b.thing.state = "loose";
+      b.wasIn = true;
+    }
+  }
+
+  /** The thing that stands for this one of the `puts`. */
+  thingOf(put: ThingPut): Thing | undefined {
+    return this.bodies.find((b) => b.put === put)?.thing;
+  }
+
+  /** The ground is back as it was: what fell with it stands again. */
+  standAgain(isThere: (x: number, z: number) => boolean): void {
+    for (const b of this.bodies) {
+      if (!b.put || !b.felled || !isThere(b.felled.x, b.felled.z)) continue;
+      const { x, z } = b.felled;
+      Object.assign(b.thing, {
+        x,
+        z,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        yaw: b.put.yaw ?? 0,
+        pitch: 0,
+        roll: 0,
+        spin: 0,
+        state: "fixed",
+      });
+      b.felled = null;
+      b.isOver = b.wasIn = false;
+      b.strain = b.tumble = 0;
+      b.thing.y = b.base = this.standing(b.thing);
     }
   }
 
@@ -129,7 +167,7 @@ export class Toys {
       const far = Math.hypot(dx, dz);
       if (far > reach) continue;
       if (o.state === "fixed" && far > r) continue;
-      if (o.state === "fixed") this.free(b);
+      if (o.state === "fixed") this.fell(b);
       const push = 1 - far / reach;
       const way = far > 0.1 ? Math.atan2(dz, dx) : this.dice() * Math.PI * 2;
       const heavy = KINDS[o.kind].buoyancy < 0.3 ? 0.75 : 1;
@@ -197,6 +235,7 @@ export class Toys {
       tumble: 0,
       isOver: false,
       wasIn: false,
+      felled: null,
     };
     this.things.push(thing);
     this.bodies.push(body);
@@ -206,6 +245,11 @@ export class Toys {
   private remove(b: Body): void {
     this.bodies.splice(this.bodies.indexOf(b), 1);
     this.things.splice(this.things.indexOf(b.thing), 1);
+  }
+
+  private fell(b: Body): void {
+    b.felled = { x: b.thing.x, z: b.thing.z };
+    this.free(b);
   }
 
   private free(b: Body): void {
@@ -233,7 +277,7 @@ export class Toys {
     const kind = KINDS[o.kind];
     const stand = this.standing(o);
     if (b.base - stand > SAG) {
-      this.free(b);
+      this.fell(b);
       return;
     }
     // It settles with the ground, and rises when earth is piled under it.

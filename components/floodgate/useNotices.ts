@@ -1,26 +1,37 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { HoldEnd } from "./ui/HoldCards";
-import type { Item } from "./ui/News";
+import type { Drops } from "@/lib/floodgate/types";
+import type { Item } from "./ui/hud/NewsLine";
 
-const NEWS_MS = 3600;
-/** How long the plate that says where to go next hangs there. */
+/** As long as `fg-news` in globals.css. */
+const NEWS_MS = 3200;
+/** How long the bar that says where to go next stays. */
 const OFFER_MS = 25_000;
-/** A look at the wet town before the card. */
+/** A look at what happened before the bar comes. */
 const END_MS = 1400;
 
-/** The plates that come by themselves, and most of them go so too. */
+export type End =
+  | {
+      readonly kind: "hold";
+      readonly held: number;
+      readonly best: number;
+      readonly isBest: boolean;
+    }
+  | { readonly kind: "won"; readonly swipes: number; readonly drops: Drops }
+  | { readonly kind: "lost"; readonly why: string };
+
+/** The lines and bars that come by themselves; most of them go so too. */
 export function useNotices() {
   const [news, setNews] = useState<(Item & { n: number }) | null>(null);
   const [isAwake, setIsAwake] = useState(false);
-  const [end, setEnd] = useState<HoldEnd | null>(null);
+  const [end, setEnd] = useState<End | null>(null);
   const count = useRef(0);
   const newsTimer = useRef(0);
-  const cardTimer = useRef(0);
+  const barTimer = useRef(0);
   const later = (ms: number, work: () => void) => {
-    window.clearTimeout(cardTimer.current);
-    cardTimer.current = window.setTimeout(work, ms);
+    window.clearTimeout(barTimer.current);
+    barTimer.current = window.setTimeout(work, ms);
   };
   return {
     news,
@@ -39,14 +50,14 @@ export function useNotices() {
         later(OFFER_MS, () => setIsAwake(false));
       }),
     stay: () => setIsAwake(false),
-    showEnd: (card: HoldEnd, onShown: () => void) =>
+    showEnd: (what: End, onShown?: () => void) =>
       later(END_MS, () => {
-        setEnd(card);
-        onShown();
+        setEnd(what);
+        onShown?.();
       }),
     clear: () => {
       window.clearTimeout(newsTimer.current);
-      window.clearTimeout(cardTimer.current);
+      window.clearTimeout(barTimer.current);
       setNews(null);
       setIsAwake(false);
       setEnd(null);

@@ -1,6 +1,6 @@
 /** The thirsty places: water that stays there wakes them. */
 import { CELL, N, worldOf } from "./grid";
-import type { Field, Goal, GoalNow, SessionEvent } from "./types";
+import type { Field, Goal, GoalNow, SessionEvent, Spot } from "./types";
 
 /** Seconds of enough water that wake a place, and to dry out again. */
 const FILLS_IN = 1.5;
@@ -13,16 +13,15 @@ export interface GoalWatch {
   readonly from: number;
 }
 
-function average(list: Float32Array, cells: readonly number[]): number {
+export function average(list: Float32Array, cells: readonly number[]): number {
   let sum = 0;
   for (const i of cells) sum += list[i];
   return cells.length ? sum / cells.length : 0;
 }
 
-/** Every cell in the circle; only the outer ring of a moat, round its castle. */
-function cellsIn({ x, z, r, drawn }: Goal): number[] {
+/** Every cell in the circle, or in the ring outside `inner`. */
+export function cellsIn({ x, z, r }: Spot, inner = 0): number[] {
   const cells: number[] = [];
-  const inner = drawn === "moat" ? r * 0.7 : 0;
   const reach = Math.max(r, CELL);
   for (let j = 0; j < N; j++) {
     const dz = worldOf(j) - z;
@@ -41,7 +40,8 @@ export function watchGoal(
   goal: Goal,
   isDone: boolean
 ): GoalWatch {
-  const cells = cellsIn(goal);
+  // Only the outer ring of a moat, round its castle.
+  const cells = cellsIn(goal, goal.drawn === "moat" ? goal.r * 0.7 : 0);
   return {
     now: { goal, part: isDone ? 1 : 0, isDone },
     cells,
@@ -71,7 +71,7 @@ export function stepGoals(
       const part = (high - from) / Math.max(goal.need - from, 0.01);
       now.part = Math.min(1, Math.max(0, part));
     } else if (average(field.water, cells) > goal.need) {
-      now.part = Math.min(1, now.part + dt / FILLS_IN);
+      now.part = Math.min(1, now.part + dt / (goal.takes ?? FILLS_IN));
     } else {
       now.part = Math.max(0, now.part - dt / DRAINS_IN);
     }

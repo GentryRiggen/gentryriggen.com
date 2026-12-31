@@ -1,57 +1,33 @@
 import type { GameMenuLook } from "@/components/game-kit/menu/types";
 import { FLOODGATE_VERSION } from "@/lib/floodgate/version";
 import { floodDisplay, floodText } from "./fonts";
-import { Screw } from "./ui/kit";
+import { CREAM, DISPLAY, FOCUS, GLASS, PRESS } from "./ui/hud/kit/look";
 
-/** The picture is screwed down behind a white line, like a station sign. */
-function Fixings() {
-  return (
-    <>
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-2 top-[calc(env(safe-area-inset-top)+0.5rem)] bottom-2 rounded-lg border-2 border-[#f8f4e7]/90"
-      />
-      <Screw className="bottom-4 left-4 !size-3" />
-      <Screw className="right-4 bottom-4 !size-3" />
-    </>
-  );
-}
-
-const LETTERS =
-  "font-[family-name:var(--font-flood-display),Impact,sans-serif] uppercase tracking-[0.04em]";
-const LINE = "border-2 border-[#f8f4e7]/85";
-
-/** One tall enamel sign of the water company: blue glass, white capitals. */
+/** The site's menu in smoked glass: cream words, thin lines, a little brass. */
 export const FLOODGATE_MENU: GameMenuLook = {
   slug: "floodgate",
   version: FLOODGATE_VERSION,
   fonts: `${floodDisplay.variable} ${floodText.variable}`,
-  page: "bg-[linear-gradient(200deg,#2560b8_0%,#164592_22%,#103575_60%,#0b2759_100%)] font-[family-name:var(--font-flood-text),system-ui,sans-serif] text-xl font-semibold text-[#f8f4e7]",
-  panel:
-    "shadow-[inset_3px_0_0_#f8f4e7,inset_6px_0_0_#12397f,-14px_0_34px_rgba(4,12,28,.55)]",
-  backdrop: "bg-[#061226]/60",
-  fade: "bg-[linear-gradient(to_top,rgba(11,39,89,.92),rgba(11,39,89,.1)_70%)]",
-  title: `pb-2 pl-5 text-6xl text-[#f8f4e7] short:text-5xl ${LETTERS}`,
-  release: `text-4xl leading-none text-[#f8f4e7] ${LETTERS}`,
-  trigger:
-    "size-14 rounded-[10px] border-2 border-[#f8f4e7]/90 bg-[linear-gradient(165deg,#3a78cf,#12397f_60%,#0d2c66)] text-[#f8f4e7] shadow-[0_0_0_3px_#12397f,0_4px_10px_3px_rgba(4,12,28,.45)] active:scale-95 pointer-events-auto",
-  close:
-    "rounded-[10px] border-2 border-[#12397f] bg-[#f8f4e7] text-[#12397f] active:scale-95",
-  label: `text-3xl text-[#ffd36b] ${LETTERS}`,
-  group: `rounded-[10px] ${LINE} bg-[#0c2c66]/70`,
-  row: "min-h-16 [&:not(:last-child)]:border-b-2 [&:not(:last-child)]:border-[#f8f4e7]/25",
-  icon: "text-[#9fd6f5]",
-  small: "text-base font-semibold text-[#b9d2ee]",
-  trackOn:
-    "rounded-[8px] bg-[#e0a63a] shadow-[inset_0_1px_3px_rgba(4,12,28,.5)]",
-  trackOff:
-    "rounded-[8px] bg-[#081d44] shadow-[inset_0_1px_3px_rgba(4,12,28,.7)]",
-  knobOn: "rounded-[5px] bg-[#f8f4e7] shadow",
-  knobOff: "rounded-[5px] bg-[#8ea6c9] shadow",
-  cover: `overflow-hidden rounded-[10px] ${LINE} bg-[#0c2c66] active:scale-95`,
-  home: "text-base text-[#b9d2ee]",
-  danger: "text-[#ffb3a3]",
-  focus:
-    "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#ffd36b]",
-  ornament: <Fixings />,
+  page: "bg-[linear-gradient(180deg,#1c2124,#121517)] font-[family-name:var(--font-flood-text),system-ui,sans-serif] text-lg font-semibold text-[#f4eee0]",
+  panel: "shadow-[inset_1px_0_0_rgba(255,255,255,.12)]",
+  backdrop: "bg-[#080a0c]/55",
+  fade: "bg-[linear-gradient(to_top,#1c2124,rgba(28,33,36,0)_75%)]",
+  title: `pb-1 text-5xl text-[#f4eee0] short:text-4xl ${DISPLAY}`,
+  release: `text-3xl text-[#f4eee0] ${DISPLAY}`,
+  // On a phone it is drawn smaller than the finger's room for it.
+  trigger: `pointer-events-auto size-11 rounded-full border-4 border-transparent bg-clip-padding sm:size-12 sm:border-0 short:size-11 short:border-4 ${GLASS} ${PRESS}`,
+  close: `rounded-full ${CREAM} ${PRESS}`,
+  label: "px-1 text-base text-[#f4eee0]/65",
+  group: "overflow-hidden rounded-2xl bg-[#f4eee0]/[.06]",
+  row: "min-h-14 [&:not(:last-child)]:border-b [&:not(:last-child)]:border-[#f4eee0]/10 active:bg-[#f4eee0]/10",
+  icon: "text-[#f4eee0]/75",
+  small: "text-base text-[#f4eee0]/65",
+  trackOn: "rounded-full bg-[#d9ab52]",
+  trackOff: "rounded-full bg-[#f4eee0]/20",
+  knobOn: "rounded-full bg-[#15181a]",
+  knobOff: "rounded-full bg-[#f4eee0]",
+  cover: "overflow-hidden rounded-xl bg-[#f4eee0]/[.06]",
+  home: "text-base text-[#f4eee0]/65",
+  danger: "text-[#f0a48f]",
+  focus: FOCUS,
 };

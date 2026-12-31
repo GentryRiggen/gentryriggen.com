@@ -22,19 +22,47 @@ test.use({
 // Software WebGL renders slowly.
 test.setTimeout(150_000);
 
-const main = (page: Page) => page.getByTestId("floodgate");
+const IPAD = { width: 1133, height: 744 };
 const SLOW = { timeout: 60_000 };
 
-async function open(page: Page) {
+const main = (page: Page) => page.getByTestId("floodgate");
+
+async function open(page: Page, size = IPAD) {
+  await page.setViewportSize(size);
   await page.goto("/floodgate");
   await expect(main(page)).toHaveAttribute("data-ready", "true", SLOW);
 }
 
+async function isOn(page: Page, screen: string) {
+  await expect(main(page)).toHaveAttribute("data-screen", screen, SLOW);
+}
+
 async function play(page: Page) {
   await page.getByTestId("play").click();
-  await expect(main(page)).toHaveAttribute("data-screen", "play", SLOW);
+  await isOn(page, "play");
   await expect(page.getByTestId("lever")).toBeVisible();
 }
+
+/** Pulls the gate's handle all the way down: to Flood. */
+async function pullDown(page: Page) {
+  const box = (await page.getByTestId("lever").boundingBox())!;
+  const x = box.x + box.width / 2;
+  await page.mouse.move(x, box.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(x, box.y + box.height - 12, { steps: 8 });
+  await page.mouse.up();
+}
+
+/** Seconds of the game, without waiting for them to be drawn. */
+const skip = (page: Page, seconds: number) =>
+  page.evaluate((s) => window.__floodgate!.engine()!.skip(s), seconds);
+
+/** Where a place in the valley is on the screen. */
+const placeOf = (page: Page, x: number, z: number) =>
+  page.evaluate(
+    ([px, pz]) => window.__floodgate!.engine()!.screenOf(px, pz),
+    [x, z]
+  );
 
 /** All the water there is, in cubic units or so. */
 const water = (page: Page) =>
@@ -55,7 +83,44 @@ const dug = (page: Page) =>
     return sum;
   });
 
-test("pull the lever, dig, and find the land as it was left", async ({
+/** One swipe over the middle of the valley. */
+async function swipe(page: Page, down: number) {
+  const { width, height } = page.viewportSize()!;
+  await page.mouse.move(width * 0.42, height * down);
+  await page.mouse.down();
+  await page.mouse.move(width * 0.58, height * (down + 0.08), { steps: 12 });
+  await page.mouse.up();
+}
+
+test("the title: arrows and a swipe change the valley", async ({ page }) => {
+  await open(page);
+  const valley = main(page);
+  await expect(valley).toHaveAttribute("data-valley", "creek");
+  await page.getByTestId("valley-next").click();
+  await expect(valley).toHaveAttribute("data-valley", "canyon");
+  await expect(page.getByTestId("title-valley")).toContainText("Red Canyon");
+  await page.getByTestId("valley-before").click();
+  await expect(valley).toHaveAttribute("data-valley", "creek");
+
+  await page.mouse.move(700, 360);
+  await page.mouse.down();
+  await page.mouse.move(420, 370, { steps: 6 });
+  await page.mouse.up();
+  await expect(valley).toHaveAttribute("data-valley", "canyon");
+
+  // What is on the title is what Play opens.
+  await play(page);
+  await expect(valley).toHaveAttribute("data-valley", "canyon");
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => window.__floodgate!.engine()!.session.valley.id),
+      SLOW
+    )
+    .toBe("canyon");
+});
+
+test("a river, a ditch, undo, and the land as it was left", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -63,30 +128,28 @@ test("pull the lever, dig, and find the land as it was left", async ({
   await open(page);
   await play(page);
 
-  // Dry, with an arrow at the lever; one pull and there is a river.
-  await expect(page.getByTestId("lever-arrow")).toBeVisible();
+  // Two swipes, while no water can dig too; the second is taken back.
   expect(await water(page)).toBeLessThan(1);
-  const lever = (await page.getByTestId("lever").boundingBox())!;
-  await page.mouse.move(lever.x + 24, lever.y + lever.height / 6);
-  await page.mouse.down();
-  await page.mouse.move(lever.x + 24, lever.y + lever.height / 2, { steps: 4 });
-  await page.mouse.up();
-  await expect(page.getByTestId("lever")).toHaveAttribute("data-gate", "1");
-  await expect(page.getByTestId("lever-arrow")).toBeHidden();
-  await expect.poll(() => water(page), SLOW).toBeGreaterThan(5);
-
-  // A drag across the valley leaves a ditch.
-  const { width, height } = page.viewportSize()!;
   await page.getByTestId("tool-dig").click();
-  await page.mouse.move(width * 0.42, height * 0.45);
-  await page.mouse.down();
-  await page.mouse.move(width * 0.58, height * 0.55, { steps: 12 });
+  await swipe(page, 0.42);
   await expect.poll(() => dug(page), SLOW).toBeGreaterThan(2);
-  await page.mouse.up();
+  const one = await dug(page);
+  await swipe(page, 0.62);
+  await expect.poll(() => dug(page), SLOW).toBeGreaterThan(one + 1);
+  await page.getByTestId("undo").click();
+  await expect.poll(() => dug(page), SLOW).toBeLessThan(one + 0.5);
+  expect(await dug(page)).toBeGreaterThan(one - 0.5);
 
-  // Something found, then the ditch and the find are there tomorrow.
-  await page.getByTestId("back").click();
-  await expect(main(page)).toHaveAttribute("data-screen", "title", SLOW);
+  // The gate goes down and there is a river.
+  await pullDown(page);
+  await expect(page.getByTestId("lever")).toHaveAttribute("data-gate", "2");
+  await skip(page, 5);
+  expect(await water(page)).toBeGreaterThan(5);
+
+  // Back to the title; tomorrow the ditch is there, and so is what was found.
+  await page.getByTestId("valley-sheet-open").click();
+  await page.getByTestId("change-valley").click();
+  await isOn(page, "title");
   await page.evaluate(() => {
     const key = "floodgate:v1";
     const save = JSON.parse(localStorage.getItem(key)!);
@@ -95,61 +158,188 @@ test("pull the lever, dig, and find the land as it was left", async ({
   await open(page);
   await play(page);
   expect(await dug(page)).toBeGreaterThan(1);
-  expect(
-    await page.evaluate(() => window.__floodgate!.progress().finds)
-  ).toEqual(["trex"]);
-  await page.getByTestId("open-finds").click();
+  await page.getByTestId("valley-sheet-open").click();
   await expect(page.getByTestId("find-trex")).toHaveAttribute(
     "data-found",
     "true"
   );
-  await page.getByTestId("finds-page-close").click();
 
   // Put back: the ditch has gone, the find hasn't.
   await page.getByTestId("put-back").click();
   await page.getByTestId("put-back-yes").click();
   await expect.poll(() => dug(page), SLOW).toBeLessThan(1);
+  expect(
+    await page.evaluate(() => window.__floodgate!.progress().finds)
+  ).toEqual(["trex"]);
   expect(errors).toEqual([]);
 });
 
-test("Hold it!: a flood comes down, and once is one tap from again", async ({
+test("a dare: won, once more, and on to the next", async ({ page }) => {
+  await open(page);
+  await page.getByTestId("dares").click();
+  await expect(page.getByTestId("dares-page")).toBeVisible();
+  // The second of them: a duck on a lake behind a dam, and one bang.
+  await page.getByTestId("dare-creek-2").click();
+  await isOn(page, "dare");
+  await expect(page.getByTestId("dare-ask")).toBeVisible();
+
+  const win = async () => {
+    // Close by, as soon as the view has settled there.
+    await expect
+      .poll(async () => {
+        const was = await placeOf(page, 4, -9);
+        await page.waitForTimeout(250);
+        const now = await placeOf(page, 4, -9);
+        return Math.hypot(now.x - was.x, now.y - was.y);
+      }, SLOW)
+      .toBeLessThan(1);
+    const dam = await placeOf(page, 4, -9);
+    await page.mouse.click(dam.x, dam.y);
+    await expect
+      .poll(async () => {
+        await skip(page, 5);
+        return page.getByTestId("dare-won").isVisible();
+      }, SLOW)
+      .toBe(true);
+  };
+  await win();
+  const best = () =>
+    page.evaluate(() => window.__floodgate!.progress().dares["creek-2"]);
+  expect(await best()).toBe(1);
+
+  await page.getByTestId("dare-again").click();
+  await expect(page.getByTestId("dare-won")).toBeHidden();
+  await win();
+  expect(await best()).toBe(1);
+
+  await page.getByTestId("dare-next").click();
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () => window.__floodgate!.engine()!.session.dare?.dare.id
+        ),
+      SLOW
+    )
+    .toBe("creek-3");
+
+  // The drops are on the list, and still there after a reload.
+  await open(page);
+  await page.getByTestId("dares").click();
+  await expect(page.getByTestId("dare-creek-2")).toHaveAttribute(
+    "data-drops",
+    "3"
+  );
+});
+
+test("Hold it!: a flood held, a help picked, then the town gets wet", async ({
   page,
 }) => {
   await open(page);
   await page.getByTestId("hold-it").click();
-  await page.getByTestId("hold-start").click();
-  await page.getByTestId("let-it-come").click();
-  await expect(page.getByTestId("flood-now")).toBeVisible(SLOW);
-  // The town gets wet at once.
+  await isOn(page, "hold");
+  const run = () =>
+    page.evaluate(() => {
+      const { stage, held, boons } =
+        window.__floodgate!.engine()!.session.hold!;
+      return { stage, held, boons: boons.length };
+    });
+
+  await pullDown(page);
+  await expect.poll(async () => (await run()).stage, SLOW).toBe("flood");
+  // Kept dry by hand: this is about what comes after.
   await page.evaluate(() => {
-    const { field } = window.__floodgate!.engine()!.session;
-    const flood = () => field.water.fill(3);
-    flood();
-    window.setInterval(flood, 30);
+    const engine = window.__floodgate!.engine()!;
+    for (let i = 0; i < 80 && !engine.session.hold!.offer; i += 1) {
+      engine.session.field.water.fill(0);
+      engine.skip(0.25);
+    }
+  });
+  await expect(page.getByTestId("helps")).toBeVisible(SLOW);
+  const helps = page.locator('[data-testid^="help-"]');
+  await expect(helps).toHaveCount(3);
+  await helps.first().click();
+  await expect(page.getByTestId("helps")).toBeHidden();
+  expect(await run()).toEqual({ stage: "build", held: 1, boons: 1 });
+
+  await pullDown(page);
+  await expect.poll(async () => (await run()).stage, SLOW).toBe("flood");
+  await page.evaluate(() => {
+    const engine = window.__floodgate!.engine()!;
+    for (let i = 0; i < 80 && engine.session.hold!.stage === "flood"; i += 1) {
+      engine.session.field.water.fill(3);
+      engine.skip(0.25);
+    }
   });
   await expect(page.getByTestId("hold-over")).toBeVisible(SLOW);
-  await expect(page.getByTestId("hold-again")).toBeVisible();
+  expect(
+    await page.evaluate(() => window.__floodgate!.progress().held.creek)
+  ).toBe(1);
+  await page.getByTestId("hold-again").click();
+  await expect(page.getByTestId("hold-over")).toBeHidden();
+  expect(await run()).toEqual({ stage: "build", held: 0, boons: 0 });
 });
 
+const SCREENS = [
+  { width: 1133, height: 744 },
+  { width: 744, height: 1133 },
+  { width: 844, height: 390 },
+  { width: 390, height: 844 },
+  { width: 667, height: 375 },
+  { width: 375, height: 667 },
+  { width: 320, height: 568 },
+];
+
+/** Buttons too small for a thumb, or not wholly on the screen. */
+const badButtons = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("button, [role=slider]")]
+      .filter((b) => getComputedStyle(b).visibility !== "hidden")
+      // A list that scrolls may have more of itself out of sight.
+      .filter((b) => !b.closest(".overflow-y-auto"))
+      .map((b) => ({ name: b.dataset.testid, box: b.getBoundingClientRect() }))
+      .filter(({ box }) => box.width > 0)
+      .filter(
+        ({ box }) =>
+          box.width < 43.5 ||
+          box.height < 43.5 ||
+          box.left < -1 ||
+          box.top < -1 ||
+          box.right > window.innerWidth + 1 ||
+          box.bottom > window.innerHeight + 1
+      )
+      .map(
+        ({ name, box }) =>
+          `${name} ${Math.round(box.width)}x${Math.round(box.height)} at ${Math.round(box.left)},${Math.round(box.top)}`
+      )
+  );
+
 test(
-  "fits every screen, and nothing scrolls sideways",
-  {
-    tag: "@smoke",
-  },
+  "fits every screen, with every button big enough for a thumb",
+  { tag: "@smoke" },
   async ({ page }) => {
     await open(page);
+    const fits = async (what: string) => {
+      for (const size of SCREENS) {
+        await page.setViewportSize(size);
+        const at = `${what} at ${size.width}x${size.height}`;
+        await expect.poll(() => badButtons(page), { message: at }).toEqual([]);
+        const sideways = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth
+        );
+        expect(sideways, at).toBeLessThanOrEqual(0);
+      }
+      await page.setViewportSize(IPAD);
+    };
+    await fits("title");
+    await page.getByTestId("dares").click();
+    await fits("dares");
+    await page.getByTestId("dares-page-close").click();
     await play(page);
-    for (const id of ["dig", "pile", "stone", "boom", "toy"]) {
-      const box = (await page.getByTestId(`tool-${id}`).boundingBox())!;
-      expect(box.width).toBeGreaterThanOrEqual(63);
-      expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-    }
-    const sideways = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth
-    );
-    expect(sideways).toBeLessThanOrEqual(0);
+    await fits("play");
+    await page.getByTestId("valley-sheet-open").click();
+    await fits("valley");
   }
 );

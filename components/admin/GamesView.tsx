@@ -275,7 +275,7 @@ export default function GamesView({ events }: GamesViewProps) {
       </Section>
 
       <Section title="Floodgate">
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {[
             {
               id: "awake",
@@ -287,6 +287,12 @@ export default function GamesView({ events }: GamesViewProps) {
               id: "held",
               label: "Floods held on average",
               value: Math.round((flood.averageHeld ?? 0) * 10) / 10,
+            },
+            { id: "dares", label: "Dares won", value: flood.daresWon },
+            {
+              id: "three",
+              label: "With all three drops",
+              value: flood.threeDrops,
             },
           ].map((tile) => (
             <div
@@ -312,15 +318,16 @@ export default function GamesView({ events }: GamesViewProps) {
             unit="visits"
           />
           <BreakdownList
-            title="Goals reached"
+            title="Places woken"
             rows={flood.goals}
-            unit="goals"
+            unit="places"
           />
           <BreakdownList
             title="Things dug up"
             rows={flood.finds}
             unit="finds"
           />
+          <BreakdownList title="Dares won" rows={flood.dares} unit="wins" />
         </div>
       </Section>
 

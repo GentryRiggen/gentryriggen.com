@@ -1,17 +1,18 @@
 /** What the signs need to know of a session, rounded so that they are only
  *  drawn again when there is something new to see. */
-import { FALLS, RUNS } from "@/lib/floodgate/hold";
 import { goalsIn, type Progress } from "@/lib/floodgate/progress";
 import {
   VALLEY_IDS,
+  type DareNow,
+  type FindId,
+  type Goal,
+  type Hold,
   type Mode,
   type Session,
   type ValleyId,
 } from "@/lib/floodgate/types";
 import { VALLEYS } from "@/lib/floodgate/valleys";
 import type { Mood } from "../audio/useFloodSound";
-import type { HoldView } from "./HoldHud";
-import type { PlacesView } from "./Places";
 
 export type Screen = "title" | Mode;
 
@@ -32,9 +33,36 @@ export function valleyAfter(p: Progress, now: ValleyId): ValleyId {
   return round.find((id) => !isAllAwake(p, id)) ?? round[0];
 }
 
+/** What the beat sees of the goals and the finds. */
+export interface PlacesView {
+  /** `part`: in twentieths, so nothing is drawn again every beat. */
+  readonly goals: readonly { readonly goal: Goal; readonly part: number }[];
+  readonly finds: readonly { readonly id: FindId; readonly isFound: boolean }[];
+}
+
+export interface HoldView {
+  readonly stage: Hold["stage"];
+  /** What is left of the first cartload; over 1 if gathered. */
+  readonly earth: number;
+  readonly flood: number;
+  readonly held: number;
+  readonly offer: Hold["offer"];
+}
+
+export interface DareView {
+  readonly ask: string;
+  readonly stage: DareNow["stage"];
+  readonly swipes: number;
+  readonly par: number;
+  readonly why: string | null;
+  readonly isGateFixed: boolean;
+}
+
 export interface View {
   readonly places: PlacesView;
+  readonly undos: number;
   readonly hold: HoldView | null;
+  readonly dare: DareView | null;
 }
 
 const inTwentieths = (part: number) => Math.ceil(part * 20) / 20;
@@ -49,14 +77,21 @@ export function viewOf(s: Session): View {
       })),
       finds: s.finds.map(({ find, isFound }) => ({ id: find.id, isFound })),
     },
+    undos: s.undos,
     hold: hold && {
       stage: hold.stage,
-      earth: inTwentieths(hold.earthLeft / s.valley.hold.earth),
+      earth: Math.ceil((hold.earthLeft / s.valley.hold.earth) * 50) / 50,
       flood: hold.flood,
       held: hold.held,
-      left:
-        hold.stage === "flood" ? inTwentieths(hold.left / (RUNS + FALLS)) : 0,
-      soon: hold.stage === "build" ? Math.ceil(hold.left) : 0,
+      offer: hold.offer,
+    },
+    dare: s.dare && {
+      ask: s.dare.dare.ask,
+      stage: s.dare.stage,
+      swipes: s.dare.swipes,
+      par: s.dare.dare.par,
+      why: s.dare.why,
+      isGateFixed: s.dare.dare.isGateFixed === true,
     },
   };
 }

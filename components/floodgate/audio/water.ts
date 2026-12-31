@@ -25,6 +25,11 @@ export const BEDS = [
   "roar",
   "lava",
   "surf",
+  // The river leaning on the shut gate.
+  "press",
+  // Over dry ground, and later through what has grown on it.
+  "wind",
+  "leaves",
 ] as const;
 export type Bed = (typeof BEDS)[number];
 
@@ -35,6 +40,9 @@ const SECONDS: Record<Bed, number> = {
   roar: 10,
   lava: 11,
   surf: 19,
+  press: 9,
+  wind: 13,
+  leaves: 11,
 };
 
 interface Brook {
@@ -252,6 +260,57 @@ const RENDERS: Record<Bed, (seconds: number) => Slowly<Float32Array[]>> = {
         );
     return levelled(sides, 0.1);
   },
+  *press(seconds) {
+    const sides = [silence(seconds), silence(seconds)];
+    // Hollow, as heard through planks; a leak or two spits through them.
+    const hollows = [
+      [215, 0.12, 1.3],
+      [325, 0.15, 1],
+      [505, 0.2, 0.45],
+    ] as const;
+    for (const i of [0, 1])
+      mixInto(sides[i], yield* current(81 + i, seconds, hollows, 5, 0.6), 1);
+    yield* brook(sides, 83, { many: 14, from: 600, to: 2000, flurry: 1.2 });
+    return levelled(sides, 0.12);
+  },
+  *wind(seconds) {
+    const sides = [silence(seconds), silence(seconds)];
+    const hollows = [
+      [360, 0.7, 1],
+      [760, 0.6, 0.35],
+    ] as const;
+    for (const i of [0, 1])
+      mixInto(sides[i], yield* current(91 + i, seconds, hollows, 2.6, 0.9), 1);
+    return levelled(sides, 0.1);
+  },
+  *leaves(seconds) {
+    const sides = [silence(seconds), silence(seconds)];
+    // Many small dry touches; more of them when the wind leans in.
+    const luck = luckOf(95);
+    const gust = wander(96, seconds, 0.5);
+    for (let i = 0; i < seconds * 420; i += 1) {
+      if (i % 200 === 199) yield;
+      const at = luck() * seconds;
+      if (luck() > 0.45 + 0.5 * gust(at)) continue;
+      const tau = 0.002 + 0.006 * luck();
+      const f = between(luck, 900, 2600);
+      const level = 0.5 * luck() ** 2;
+      const side = sides[luck() < 0.5 ? 0 : 1];
+      const from = Math.floor(at * RATE);
+      const filter = swept();
+      for (let n = 0; n < tau * 6 * RATE; n += 1)
+        side[(from + n) % side.length] +=
+          level *
+          filter((luck() * 2 - 1) * hit(n / RATE, tau, 0.001), f, 1.4).band;
+    }
+    for (const i of [0, 1])
+      mixInto(
+        sides[i],
+        yield* current(97 + i, seconds, [[620, 0.5, 1]], 1, 0.8),
+        0.06
+      );
+    return levelled(sides, 0.08);
+  },
 };
 
 /** Takes a while: a little at each tick. */
@@ -263,12 +322,21 @@ const smooth = (from: number, to: number, x: number) => {
   return k * k * (3 - 2 * k);
 };
 
+export interface Weather {
+  readonly rush: number;
+  readonly lava: number;
+  readonly isBeach: boolean;
+  readonly tank: number;
+  readonly surge: number;
+  readonly green: number;
+}
+
 /** How loud each bed is when the water runs this hard. */
-export function bedsAt(
-  rush: number,
-  lava: number,
-  isBeach: boolean
-): Record<Bed, number> {
+export function bedsAt(w: Weather): Record<Bed, number> {
+  const { lava, isBeach, tank, surge, green } = w;
+  const rush = Math.max(w.rush, 0.95 * smooth(0, 0.5, surge));
+  // Nobody hears a breeze by a river in flood.
+  const air = 1 - 0.85 * smooth(0.25, 0.6, rush);
   return {
     trickle: smooth(0.01, 0.1, rush) * (1 - 0.75 * smooth(0.3, 0.6, rush)),
     babble:
@@ -277,6 +345,9 @@ export function bedsAt(
     roar: 1.3 * smooth(0.55, 1, rush),
     lava: 1.1 * Math.sqrt(Math.min(1, Math.max(0, lava))),
     surf: isBeach ? 1 - 0.4 * smooth(0.5, 1, rush) : 0,
+    press: 0.9 * tank ** 1.6,
+    wind: isBeach ? 0 : 0.34 * (1 - 0.8 * green) * air,
+    leaves: 0.4 * smooth(0.15, 0.8, green) * air,
   };
 }
 

@@ -2,7 +2,8 @@ import type { BufferGeometry } from "three";
 import { KINDS } from "@/lib/floodgate/things";
 import type { FindId, Goal, ThingId } from "@/lib/floodgate/types";
 import { mammoth, trex, whale } from "./bones";
-import * as built from "./buildings";
+import { ALIVE, type Alive } from "./alive";
+import * as buildings from "./buildings";
 import * as finds from "./finds";
 import { buildGate, type GateModel } from "./gate";
 import { GOALS, type GoalModel } from "./goals";
@@ -14,8 +15,9 @@ import * as toys from "./toys";
  * wears its colours on its corners, so one material draws the lot. Fronts face
  * +z and long things lie along x when nothing is turned.
  */
-export type { GateModel, GoalModel };
+export type { Alive, GateModel, GoalModel };
 
+const { HUB, SAILS, SAIL_TOP, ...built } = buildings;
 const THINGS: Record<ThingId, () => BufferGeometry> = {
   ...built,
   ...grown,
@@ -66,4 +68,14 @@ export const find = (id: FindId): BufferGeometry =>
   once(`find:${id}`, FINDS[id]);
 export const goal = (drawn: Goal["drawn"]): GoalModel =>
   once(`goal:${drawn}`, GOALS[drawn]);
+/** What comes to it once it is awake. */
+export const alive = (drawn: Goal["drawn"]): Alive =>
+  once(`alive:${drawn}`, ALIVE[drawn]);
+/** The windmill's sails, and where they turn, as big as the mill is drawn. */
+export const sails = () =>
+  once("sails", () => {
+    const k = KINDS.windmill.h / SAIL_TOP;
+    const g = SAILS().scale(k, k, k);
+    return { g, at: HUB.map((n) => n * k) as [number, number, number] };
+  });
 export const gate = (): GateModel => once("gate", buildGate);

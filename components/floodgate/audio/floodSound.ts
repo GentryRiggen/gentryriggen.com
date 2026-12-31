@@ -21,9 +21,10 @@ import {
   panned,
   sound,
 } from "./ensemble";
-import { NATURE, NATURE_VERSIONS, renderNature } from "./nature";
+import { callerIn, callsAfter, NATURE_VERSIONS, renderCall } from "./nature";
 import type { Force } from "./score";
 import { createSpeaker } from "./speaker";
+import { MADE_AT, TUNED } from "./smallNoises";
 import { homeOf, isSting, type Sting, STINGS } from "./stings";
 import type { PieceId } from "./tunes";
 import type { FloodSound, Mood, SoundId, World } from "./types";
@@ -49,7 +50,18 @@ const STING_S: Record<Sting, number> = {
   held: 1.6,
   over: 2,
   best: 3.2,
+  won: 1.8,
+  lost: 0.9,
 };
+/** The band keeps out of the way for this long when a tank is let go. */
+const SURGE_S = [2.5, 6] as const;
+/** Before the front of it arrives, the whole valley holds its breath. */
+const BREATH_S = 1.45;
+const UNDER_BREATH = 0.25;
+/** A tank that rises no more isn't news for long: it creaks on, but seldom. */
+const CALMS_S = 10;
+/** Always heard, however much is going on. */
+const BIG: ReadonlySet<Noise> = new Set(["burst", "boom", "surge"]);
 
 const FORCE: Record<Exclude<Mood, "off">, Force> = {
   title: 1,
@@ -65,7 +77,11 @@ const STILL: World = {
   mood: "off",
   valley: "creek",
   lava: 0,
+  tank: 0,
+  surge: 0,
+  green: 0,
 };
+const share = (v: number): number => Math.min(1, Math.max(0, v || 0));
 
 const pieceOf = ({ mood, valley }: World): PieceId | null =>
   mood === "off" ? null : mood === "title" || mood === "build" ? mood : valley;
@@ -86,6 +102,7 @@ interface Rig {
   band: Band | null;
   atOnce: number;
   natureAt: number;
+  creakAt: number;
   /** Where each fader was last sent. */
   told: Record<string, number>;
 }
@@ -99,11 +116,14 @@ export interface FloodEngine extends FloodSound {
   close: () => void;
 }
 
+/** Runs faster as the water does. */
+const FLOWS: ReadonlySet<Bed> = new Set(["trickle", "babble", "rush", "roar"]);
+
 /** Something to work out ahead of time, at once or a little at a time. */
 type Job = () => Generator | void;
 
 const bedKey = (bed: Bed) => `bed:${bed}`;
-const noiseKey = (id: SoundId, version: number) => `noise:${id}${version}`;
+const noiseKey = (id: Noise, version: number) => `noise:${id}${version}`;
 
 function* oneSided(id: Noise, version: number): Slowly<Float32Array[]> {
   return [yield* makeNoise(id, version)];
@@ -130,11 +150,15 @@ export function createFloodSound(
   let now_: World = STILL;
   let toldAt = -Infinity;
   let stingUntil = 0;
+  let surgeUntil = 0;
+  let breathUntil = 0;
+  /** How far the tank last rose, and when. */
+  let rose = { to: 0, at: 0 };
   let work: Job[] = [];
   /** The one that was put down at the last tick. */
   let unfinished: Generator | null = null;
   let workFor: PieceId | null | undefined;
-  const playedAt = new Map<SoundId, number>();
+  const playedAt = new Map<SoundId | Noise, number>();
   const last = new Map<string, number>();
 
   const speaker = createSpeaker(
@@ -225,10 +249,14 @@ export function createFloodSound(
       band: null,
       atOnce: 0,
       natureAt: ctx.currentTime + 4,
+      creakAt: 0,
       told: {},
     };
     playedAt.clear();
     stingUntil = 0;
+    surgeUntil = 0;
+    breathUntil = 0;
+    rose = { to: 0, at: 0 };
     workFor = undefined;
     if (isVoiceOn) speaker.loadAll();
     return rig;
@@ -261,7 +289,7 @@ export function createFloodSound(
     const own = now_.valley === "volcano" ? "lava" : "surf";
     const isOwn = (id: Bed) =>
       id === own && (id === "lava" || now_.valley === "beach");
-    const soon: Noise[] = ["tap", "gate-up", "dig", "pile"];
+    const soon: Noise[] = ["tap", "stop", "gate-up", "dig", "creak", "surge"];
     const later = NOISES.filter((id) => !soon.includes(id));
     work = [
       ...tones.slice(0, FIRST_TONES).map(tone),
@@ -269,7 +297,7 @@ export function createFloodSound(
       ...BEDS.filter(isOwn).map(bed),
       ...(["trickle", "babble"] as const).map(bed),
       ...tones.slice(FIRST_TONES).map(tone),
-      ...(["rush", "roar"] as const).map(bed),
+      ...(["press", "rush", "roar", "wind", "leaves"] as const).map(bed),
       ...later.map((id) => noise(id, 0)),
       ...NOISES.flatMap((id) =>
         Array.from({ length: RECIPES[id].versions }, (_, v) => noise(id, v))
@@ -294,20 +322,41 @@ export function createFloodSound(
     const { ctx } = r.engine;
     const now = ctx.currentTime;
     const isIdle = Date.now() - toldAt > FORGOTTEN_S * 1000;
-    const { rush, lava, valley, mood } = now_;
+    const { rush, valley, mood } = now_;
     const isOff = isIdle || mood === "off";
-    const levels = bedsAt(
-      isOff ? 0 : rush,
-      isOff ? 0 : lava,
-      !isOff && valley === "beach"
-    );
+    const levels = bedsAt({
+      ...(isOff ? STILL : now_),
+      isBeach: !isOff && valley === "beach",
+    });
+    if (isOff || mood === "title" || mood === "build") levels.wind = 0;
+    const isBreath = now < breathUntil;
+    if (isBreath) {
+      for (const bed of FLOWS) levels[bed] *= UNDER_BREATH;
+      levels.press = 0;
+    }
+    // It calms down once there is nothing new to say.
+    if (now - rose.at > CALMS_S) levels.press *= 0.4;
     toward(r, "bright", r.bright.frequency, brightAt(rush), 0.4);
     for (const bed of BEDS) {
       const level = levels[bed];
       const running = r.beds[bed];
       if (running) {
-        toward(r, bed, running.level.gain, level, level ? 0.3 : 0.7);
-        if (bed !== "lava" && bed !== "surf")
+        toward(
+          r,
+          bed,
+          running.level.gain,
+          level,
+          isBreath ? 0.12 : level ? 0.3 : 0.7
+        );
+        if (bed === "press")
+          toward(
+            r,
+            "press pace",
+            running.source.playbackRate,
+            0.8 + 0.38 * now_.tank,
+            0.4
+          );
+        else if (FLOWS.has(bed))
           toward(
             r,
             `${bed} pace`,
@@ -356,22 +405,64 @@ export function createFloodSound(
   }
 
   function runNature(r: Rig, now: number) {
-    const lives = NATURE[now_.valley];
     if (now < r.natureAt || !isEffectsOn) return;
-    r.natureAt = now + 4 + 9 * Math.random();
-    const { mood, valley, rush } = now_;
-    if (!lives || rush > 0.4 || (mood !== "calm" && mood !== "river")) return;
+    const { mood, valley, rush, green, tank } = now_;
+    r.natureAt = now + callsAfter(green, Math.random);
+    const isQuiet = rush < 0.4 && tank < 0.7;
+    if (!isQuiet || (mood !== "calm" && mood !== "river")) return;
+    const who = callerIn(valley, green, Math.random);
+    if (!who) return;
+    if ("noise" in who) return playNoise(r, who.noise, Math.random(), 1.2);
     const version = another("nature", NATURE_VERSIONS);
-    const buffer = kept(r.engine.ctx, `nature:${valley}${version}`, () => ({
-      data: [renderNature(valley, version)],
+    const buffer = kept(r.engine.ctx, `nature:${who.call}${version}`, () => ({
+      data: [renderCall(who.call, version)],
       rate: RATE,
     }));
     playBuffer(
       r,
       buffer,
-      lives.level * (0.5 + 0.5 * Math.random()),
+      who.level * (0.5 + 0.5 * Math.random()),
       0.94 + 0.12 * Math.random(),
       1.2 * Math.random() - 0.6
+    );
+  }
+
+  /** The gate creaks more and more often, and groans when it is near full. */
+  function runTank(r: Rig, now: number) {
+    const { tank, mood } = now_;
+    if (tank < rose.to - 0.02 || tank > rose.to + 0.01)
+      rose = { to: tank, at: now };
+    if (tank < 0.12 || mood === "off" || Date.now() - toldAt > 1000) {
+      r.creakAt = Math.max(r.creakAt, now + 0.6);
+      return;
+    }
+    if (now < r.creakAt || !isEffectsOn) return;
+    const isOld = now - rose.at > CALMS_S;
+    const wait = isOld ? 16 : 4.6 - 3 * tank;
+    r.creakAt = now + wait * (0.65 + 0.7 * Math.random());
+    // A narrator, or a tune, has the floor.
+    if (isTalking || stingUntil) return;
+    const isGroan = tank > 0.78 && Math.random() < 0.5;
+    const size = isOld ? 0 : isGroan ? (tank - 0.78) / 0.22 : tank;
+    playNoise(r, isGroan ? "groan" : "creak", size, 0.5);
+  }
+
+  function playNoise(r: Rig, id: Noise, size: number, wide = 0.36) {
+    const { level, speed } = RECIPES[id];
+    const step = TUNED[id];
+    // In the key of the band, or nearly where it was last time.
+    const pace =
+      step === undefined
+        ? speed[0] *
+          (speed[1] / speed[0]) ** size *
+          (0.96 + 0.08 * Math.random())
+        : 2 ** ((homeOf(pieceOf(now_) ?? "title") + step - MADE_AT) / 12);
+    playBuffer(
+      r,
+      noiseBuffer(r.engine.ctx, id),
+      (level[0] + (level[1] - level[0]) * size) * (0.9 + 0.2 * Math.random()),
+      pace,
+      wide * (Math.random() - 0.5)
     );
   }
 
@@ -411,24 +502,22 @@ export function createFloodSound(
       // The friendly flop has a real one under it.
       const noise = id === "over" ? "splash" : id;
       if (!isNoise(noise)) return;
-      const isBig = noise === "burst" || noise === "boom";
+      const isBig = BIG.has(noise);
       if (r.atOnce >= MOST_AT_ONCE && !isBig) return;
-      const { level, speed } = RECIPES[noise];
-      const loud = level[0] + (level[1] - level[0]) * size;
-      const pace = speed[0] * (speed[1] / speed[0]) ** size;
-      playBuffer(
-        r,
-        noiseBuffer(ctx, noise),
-        loud * (0.9 + 0.2 * Math.random()),
-        pace * (0.96 + 0.08 * Math.random()),
-        isBig ? 0 : 0.36 * Math.random() - 0.18
-      );
+      playNoise(r, noise, size, isBig ? 0 : 0.36);
+      if (id !== "surge") return;
+      breathUntil = now + BREATH_S;
+      surgeUntil = now + SURGE_S[0] + (SURGE_S[1] - SURGE_S[0]) * size;
+      r.band?.dip("surge", true);
     },
     world(w) {
       now_ = {
         ...w,
-        rush: Math.min(1, Math.max(0, w.rush || 0)),
-        lava: Math.min(1, Math.max(0, w.lava || 0)),
+        rush: share(w.rush),
+        lava: share(w.lava),
+        tank: share(w.tank),
+        surge: share(w.surge),
+        green: share(w.green),
       };
       toldAt = Date.now();
     },
@@ -475,6 +564,10 @@ export function createFloodSound(
         stingUntil = 0;
         r.band?.dip("sting", false);
       }
+      if (surgeUntil && now > surgeUntil) {
+        surgeUntil = 0;
+        r.band?.dip("surge", false);
+      }
       r.band?.play(
         piece,
         now_.mood === "off" ? 0 : FORCE[now_.mood],
@@ -483,6 +576,7 @@ export function createFloodSound(
       r.band?.tick(now);
       runWater(r);
       runNature(r, now);
+      runTank(r, now);
     },
     close() {
       speaker.hush();

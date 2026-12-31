@@ -4,14 +4,16 @@
  * as where it began, whatever it goes through. A piled one never dips: its top
  * stays level across a river bed, so one stroke is a dam.
  */
-import { N } from "./grid";
+import { indexAt, N } from "./grid";
 import { shapeTo, surfaceOf } from "./sim";
-import type { Field } from "./types";
+import { STUFF, type Field } from "./types";
 
 type Shaping = "dig" | "pile" | "stone";
 
 /** How deep a trench is, or how high a wall, on level ground. */
 const BITE: Record<Shaping, number> = { dig: 1.7, pile: 1.9, stone: 1.7 };
+/** Sand digs this much deeper, and then runs back in. */
+const IN_SAND = 1.6;
 /** The most one stroke cuts down, or builds up, in one place. */
 const MOST: Record<Shaping, number> = { dig: 6.5, pile: 4, stone: 4 };
 /** How a trench falls and a wall comes down along the way, per unit. */
@@ -32,6 +34,11 @@ export const newStroke = (): Stroke => ({
   x: 0,
   z: 0,
 });
+
+const biteAt = (field: Field, tool: Shaping, x: number, z: number): number =>
+  tool === "dig" && field.stuff[indexAt(x, z)] === STUFF.sand
+    ? BITE.dig * IN_SAND
+    : BITE[tool];
 
 /** The lowest ground close to the finger: near enough to the river is in it. */
 function lowestBy(before: Float32Array, x: number, z: number, r: number) {
@@ -65,7 +72,10 @@ export function startStroke(
   }
   // From a river bed or a trench it goes on at that depth, no pit in it.
   const lowest = lowestBy(s.before, x, z, r * 1.15);
-  s.level = Math.max(here - MOST.dig, Math.min(here - BITE.dig, lowest));
+  s.level = Math.max(
+    here - MOST.dig,
+    Math.min(here - biteAt(field, tool, x, z), lowest)
+  );
   if (here - lowest < 0.7 && isWet(field, x, z)) s.level = lowest - 0.3;
 }
 
@@ -86,7 +96,8 @@ export function strokeTo(
   s.level -= gone * FALL[tool];
   const here = surfaceOf(s.before, x, z, r * 0.5);
   if (tool === "dig") {
-    if (!isWet(field, x, z)) s.level = Math.min(s.level, here - BITE.dig);
+    if (!isWet(field, x, z))
+      s.level = Math.min(s.level, here - biteAt(field, tool, x, z));
     return shapeTo(field, tool, x, z, r, Math.max(s.level, here - MOST.dig));
   }
   s.level = Math.max(s.level, here + BITE[tool]);

@@ -56,6 +56,10 @@ export function makeShared() {
     /** The valley waking: from where, how far it has got, how strong. */
     uWave: v(new Vector4(0, 0, 0, 0)),
     uPx: v(new Vector2(1, 1)),
+    /** How much a flood clouds all water on land, and where the sea lies. */
+    uCloud: v(new Vector2(0, -999)),
+    /** 0 all asleep under the dust, 1 all awake in golden light. */
+    uDawn: v(0.6),
   };
 }
 export type Shared = ReturnType<typeof makeShared>;
@@ -104,8 +108,9 @@ export function dress(u: Shared, look: Look): void {
     const pale = c.r * 0.25 + c.g * 0.65 + c.b * 0.1;
     c.multiplyScalar(Math.min(1, 0.33 / Math.max(0.05, pale)));
   }
-  u.uShallow.value.set(look.shallow);
-  u.uDeep.value.set(look.deep);
+  // Clear water has hardly a colour of its own; only the deep has.
+  calm(u.uShallow.value.set(look.shallow), 0.28);
+  calm(u.uDeep.value.set(look.deep), 0.08);
   u.uBounce.value
     .set(look.earth)
     .lerp(new Color(look.dry), 0.5)
@@ -219,25 +224,101 @@ vec3 skySeen(vec3 r) {
   return c + uSkyLow * 0.2 * hump((a.x + 0.9) * 0.8) * hump(a.y * 0.35);
 }
 
-/** How brown the water is: its own silt, and what a flood brings. */
-float murkAt(vec2 p, float silt) { return clamp(max(silt, smoothstep(0.02, 0.5, texture2D(tFoam, onMap(p)).g)), 0.0, 1.0); }
+uniform vec2 uCloud;
+/** How brown the water is: its own silt, and what a flood brings. The two
+    waters mix in wisps: looked up a little to all sides, and askew. */
+float murkAt(vec2 p) {
+  vec4 here = textureLod(tFoam, onMap(p), 0.0);
+  if (here.a < 0.004) return 0.0;
+  vec4 h = groundAt(p);
+  // A stream that wears its bed a little stays clear enough to see it.
+  float silt = smoothstep(0.02, 0.24, h.w / max(h.y, 0.06)) * smoothstep(0.02, 0.1, h.y);
+  vec2 w = (textureLod(tNoise, p * 0.043 + uTime * 0.003, 1.0).rg - 0.5) * 7.0;
+  vec2 q = p + w * 0.6;
+  float r = 2.1;
+  float g = here.g * 0.8;
+  float n = 0.8;
+  for (int i = 0; i < 4; i += 1) {
+    vec2 o = vec2(float((i & 1) * 2 - 1), float((i >> 1) * 2 - 1)) * r + w * 0.25;
+    vec4 t = textureLod(tFoam, onMap(q + o), 0.0);
+    // Dry ground beside it says nothing about the water.
+    float k = smoothstep(0.1, 0.6, t.a);
+    g += t.g * k;
+    n += k;
+  }
+  float cloud = uCloud.x * 0.42 * smoothstep(-0.2, 0.4, h.x - uCloud.y);
+  return clamp(max(max(silt, cloud), smoothstep(0.0, 0.46, g / n)), 0.0, 1.0);
+}
 
 /** What is lost of each colour going down through the water. */
 vec3 through(float depth, float murk) {
-  vec3 clear = (vec3(1.0) - uShallow * 0.92) * vec3(1.15, 0.22, 0.2) + vec3(0.12, 0.01, 0.015);
+  vec3 clear = vec3(0.34, 0.1, 0.13) + (vec3(1.0) - uShallow) * vec3(0.16, 0.06, 0.06);
   vec3 mud = vec3(0.9, 1.5, 2.4);
-  return exp(-depth * mix(clear, mud, murk) - depth * depth * 0.1);
+  return exp(-depth * mix(clear, mud, murk) - depth * depth * 0.05);
 }
 vec3 murkColor() { return mix(uEarth, uSand, 0.42) * 0.62; }
 
 /** Light bent into a net by the water over it. */
 float caustic(vec2 p, float depth) {
-  vec2 q = p * 0.16;
-  float a = texture2D(tNoise, q + vec2(uTime * 0.021, uTime * 0.013)).a;
-  float b = texture2D(tNoise, q * 1.27 - vec2(uTime * 0.017, uTime * -0.02) + 0.37).a;
+  vec2 q = p * 0.13;
+  vec2 bend = (texture2D(tNoise, p * 0.05 + uTime * 0.012).rg - 0.5) * 0.16;
+  float a = texture2D(tNoise, q + bend + vec2(uTime * 0.024, uTime * 0.015)).a;
+  float b = texture2D(tNoise, q * 1.31 - bend + vec2(-uTime * 0.019, uTime * 0.022) + 0.37).a;
+  // Bright only where the two nets cross or run together.
   float net = min(a, b);
-  float patch1 = texture2D(tNoise, p * 0.021 + uTime * 0.003).r;
-  return net * net * 2.3 * smoothstep(0.3, 0.65, patch1) * smoothstep(0.03, 0.3, depth) * exp(-depth * 0.4);
+  net = net * net * 2.1 + a * b * 0.16;
+  // Here more, there less, as the swells over it have it.
+  float some = smoothstep(0.36, 0.62, texture2D(tNoise, p * 0.027 - uTime * 0.006).r);
+  return net * (0.18 + 0.82 * some) * smoothstep(0.03, 0.5, depth) * exp(-depth * 0.4);
+}
+
+/**
+ * Lava at a place: a dark skin that cracks as it is dragged along, bright
+ * where it runs. "deep" is how thick it lies.
+ */
+vec3 lavaSkin(vec2 p, vec3 n0, float deep, vec3 light) {
+  vec2 way = n0.xz / max(0.25, n0.y);
+  float slope = length(way);
+  float fast = clamp(slope * 1.9, 0.0, 1.0) * smoothstep(0.05, 0.6, deep);
+  vec2 along = slope > 0.001 ? way / slope : vec2(1.0, 0.0);
+  vec4 big = texture2D(tNoise, p * 0.021);
+  // Each place lets its picture go at its own time: no beat to be seen.
+  float t1 = fract(uTime * 0.09 + big.r * 2.0);
+  float t2 = fract(t1 + 0.5);
+  float k = abs(t1 * 2.0 - 1.0);
+  vec2 run = along * (0.5 + 5.0 * fast);
+  vec2 warp = (big.gr - 0.5) * 2.4;
+  vec2 q1 = p + warp - run * (t1 - 0.5);
+  vec2 q2 = p + warp - run * (t2 - 0.5) + 5.3;
+  vec4 a = mix(texture2D(tNoise, q1 * 0.052), texture2D(tNoise, q2 * 0.052), k);
+  vec4 b = mix(texture2D(tNoise, q1 * 0.17), texture2D(tNoise, q2 * 0.17), k);
+  // Drawn out along the way it runs, so the bright parts are streams.
+  float drag = 0.0;
+  for (int i = 0; i < 4; i += 1) {
+    vec2 o = along * (float(i) - 1.5) * 1.3;
+    drag += mix(texture2D(tNoise, (q1 + o) * 0.085).g, texture2D(tNoise, (q2 + o) * 0.085).g, k) * 0.25;
+  }
+  drag = clamp((drag - 0.5) * 2.6 + 0.5, 0.0, 1.0);
+  // Where the skin is torn open: most in the fast middle, shut at the rim.
+  // Rafts of it ride along even there.
+  float mid = smoothstep(0.05, 0.75, deep);
+  float open1 = smoothstep(0.62 - 0.26 * fast, 0.8 - 0.14 * fast, drag * 0.65 + a.r * 0.35) * mid;
+  // Cracks: none straight, some gone cold, wider near what is open.
+  float crack = smoothstep(0.78 - 0.12 * fast, 1.0, a.a + (b.r - 0.5) * 0.3);
+  float fine1 = smoothstep(0.86, 1.0, b.a) * 0.45;
+  float live = smoothstep(0.42, 0.66, a.g * 0.65 + drag * 0.35 + 0.1 * fast);
+  float beat = 0.86 + 0.14 * sin(uTime * 1.1 + a.g * 14.0 + p.x * 0.2);
+  // Hottest in streaks; most of what is open is a deep orange.
+  float vein = smoothstep(0.46, 0.72, b.g * 0.6 + drag * 0.4);
+  float heat = max(open1 * (0.24 + 0.2 * b.r + 0.6 * vein * (0.35 + 0.65 * fast)), (crack * 0.8 + fine1) * live) * beat;
+  heat *= smoothstep(0.02, 0.3, deep);
+  // The skin: ropy, grey where it is oldest, warm from below.
+  float ropes = b.r * 0.6 + 0.4 * sin(dot(p, along) * 2.6 + a.r * 22.0) * 0.5 + 0.2;
+  vec3 skin = mix(vec3(0.035, 0.028, 0.028), vec3(0.11, 0.095, 0.09), clamp(ropes * a.r * 1.5, 0.0, 1.0)) * light;
+  skin += vec3(0.24, 0.022, 0.002) * smoothstep(0.4, 0.75, drag) * mid * (0.3 + fast);
+  vec3 hot = mix(vec3(0.34, 0.012, 0.0), vec3(1.05, 0.15, 0.004), smoothstep(0.08, 0.5, heat));
+  hot = mix(hot, vec3(1.9, 0.74, 0.06), smoothstep(0.55, 1.05, heat));
+  return mix(skin, hot, smoothstep(0.02, 0.32, heat));
 }
 
 /** The ring under the finger and round the thirsty places. */
