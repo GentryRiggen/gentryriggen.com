@@ -606,6 +606,7 @@ export function stepSession(s: Session, input: SessionInput): SessionEvent[] {
   if (!isWaiting) ping(s, input.isPing === true, events);
   if (!run) {
     if (!w.isCanyon) roam(s, events);
+    if (s.play) s.play.wonky = s.wonk !== null;
     if (s.play)
       events.push(
         ...stepPlay(

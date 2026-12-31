@@ -8,6 +8,13 @@ import {
   type DriveEvent,
   type Stats,
 } from "./drive";
+import {
+  newHappen,
+  stepHappen,
+  type HappenEvent,
+  type Happening,
+  type HappeningId,
+} from "./happen";
 import type { SeaId } from "./ids";
 import { clamp, shuffled, TURN, turnTo, type Dice } from "./math";
 import type { OpenBits } from "./open";
@@ -107,11 +114,18 @@ export interface Play {
   regionT: number;
   atBoard: SeaId | null;
   gotT: number;
+  /** What is happening by itself just now, seconds to the next, and which. */
+  happen: Happening | null;
+  happenT: number;
+  happenBag: HappeningId[];
+  /** She is no ordinary car at the moment. */
+  wonky: boolean;
   roll: Dice;
 }
 
 export type PlayEvent =
   | ToyEvent
+  | HappenEvent
   | { kind: "surprise"; id: SurpriseId; x: number; y: number; z: number }
   | { kind: "surpriseover"; id: SurpriseId }
   | { kind: "present"; x: number; z: number }
@@ -144,6 +158,7 @@ export function newPlay(w: World, o: OpenBits, roll: Dice): Play {
     regionT: 0,
     atBoard: null,
     gotT: 0,
+    ...newHappen(),
     roll,
   };
 }
@@ -402,6 +417,8 @@ export function stepPlay(
       events.push({ kind: "surpriseover", id: now.id });
     }
   }
+
+  stepHappen({ w, p, d, size, isHonk, driven, steer }, events as HappenEvent[]);
 
   // ---- Everybody else
   const heavy = size > 1.5 ? 3 : size < 0.7 ? 0.55 : 1;
