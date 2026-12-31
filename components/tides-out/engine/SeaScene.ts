@@ -11,10 +11,13 @@ import {
   FogExp2,
   Group,
   HemisphereLight,
+  InstancedMesh,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
+  Quaternion,
   RingGeometry,
   Scene,
   ShaderMaterial,
@@ -23,8 +26,8 @@ import {
   SRGBColorSpace,
   Vector3,
   Vector4,
+  type DataTexture,
   type Object3D,
-  type Texture,
   type WebGLRenderer,
 } from "three";
 import { Zoo, type Creature } from "@/components/shipwreck/unplug/creatures";
@@ -42,6 +45,7 @@ import {
 } from "@/lib/tides-out/session";
 import type { World } from "@/lib/tides-out/world";
 import { canyonFloor, canyonMid } from "@/lib/tides-out/world";
+import { AIR, shadeMaterial } from "./air";
 import { SHIP } from "@/lib/tides-out/titanic/ship";
 import { Pose } from "./pose";
 import { Park } from "./park";
@@ -59,6 +63,7 @@ import {
   type ItemId,
   type Model,
 } from "./models";
+import { Scatter } from "./scatter";
 import { makeSky, type Sky } from "./sky";
 import type { Stock } from "./stock";
 import { makeSeaWater, makeWave, WAVE_H, type Sea, type Wave } from "./water";
@@ -72,6 +77,8 @@ const YELLOW = new Color(0xffc642);
 const PALE = new Color(0xfff3dc);
 
 const WANT = new Float32Array(REGIONS);
+/** Dots across the sun's shadow. */
+const SHADE = 2048;
 
 interface Beam {
   mesh: Mesh;
@@ -104,6 +111,7 @@ export class SeaScene {
   private readonly fish: Shoal[];
   private readonly ponds: Shoal;
   private readonly patches: Shoal;
+  private readonly scatter: Scatter;
   private readonly buoys: Shoal[];
   private readonly rings: Shoal[];
   private readonly posts = new Map<
@@ -131,7 +139,7 @@ export class SeaScene {
     readonly world: World,
     private readonly stock: Stock,
     private readonly specks: Specks,
-    noise: Texture,
+    noise: DataTexture,
     renderer: WebGLRenderer,
     font: string
   ) {
@@ -148,13 +156,14 @@ export class SeaScene {
     this.sky = makeSky(mood, noise, renderer);
     scene.add(this.sky.mesh);
     scene.environment = this.sky.env;
-    scene.environmentIntensity = 0.5;
+    scene.environmentIntensity = 0.75;
     scene.fog = new FogExp2(look.horizon, look.haze);
     this.fill = new HemisphereLight(look.sky, look.floor, look.skyPower);
     scene.add(this.fill);
     this.sun = new DirectionalLight(look.sun, look.sunPower);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(1536, 1536);
+    this.sun.shadow.mapSize.set(SHADE, SHADE);
+    this.sun.shadow.radius = 2.4;
     const c = this.sun.shadow.camera;
     c.left = c.bottom = -88;
     c.right = c.top = 88;
@@ -176,6 +185,15 @@ export class SeaScene {
       this.uniforms
     );
     scene.add(this.land.group);
+    this.scatter = this.keep(
+      new Scatter(
+        world,
+        open ? REGION_IDS.map((id) => LOOKS[id]) : [look],
+        noise,
+        stock.near
+      )
+    );
+    scene.add(this.scatter.group);
     const shared = {
       noise,
       map: this.land.map,
@@ -238,6 +256,33 @@ export class SeaScene {
         isWeed ? stock.weedGlow : stock.glow
       );
     }
+    const shade = new InstancedMesh(
+      this.keep(new PlaneGeometry(2, 2).rotateX(-Math.PI / 2)),
+      this.keep(shadeMaterial()),
+      world.props.length
+    );
+    world.props.forEach((p, i) => {
+      const { body } = stock.get(p.id, buildProp[p.id]);
+      if (!body.boundingBox) body.computeBoundingBox();
+      const { min, max } = body.boundingBox!;
+      const wide = Math.min(max.x - min.x, max.z - min.z) * 0.5 * p.size;
+      const g = (x: number, z: number) => world.ground(p.x + x, p.z + z);
+      const up = new Vector3(g(-1, 0) - g(1, 0), 2, g(0, -1) - g(0, 1));
+      shade.setMatrixAt(
+        i,
+        new Matrix4().compose(
+          new Vector3(p.x, g(0, 0) + 0.06, p.z),
+          new Quaternion().setFromUnitVectors(
+            new Vector3(0, 1, 0),
+            up.normalize()
+          ),
+          new Vector3().setScalar(Math.min(9, 0.7 + wide * 1.25))
+        )
+      );
+    });
+    shade.frustumCulled = false;
+    shade.renderOrder = 1;
+    scene.add(this.keep(shade));
     for (const isSteep of [false, true]) {
       const list = world.kickers.filter((k) => k.isSteep === isSteep);
       const id = isSteep ? "kicker" : "driftramp";
@@ -517,6 +562,9 @@ export class SeaScene {
     u.uTime.value = t;
     u.uLevel.value = s.level;
     this.light(dt, t, s, d);
+    AIR.uAirSun.value.copy(this.mood.sunWay);
+    AIR.uAirHue.value.copy(this.mood.sun);
+    AIR.uAirHot.value = 1 - 0.6 * this.mood.night;
     this.sky.update(t, eye);
     this.sea?.set(t, s.level, this.whirl);
     if (this.wave && run) {
@@ -563,7 +611,7 @@ export class SeaScene {
     }
 
     // The sun's shadow goes where she goes.
-    const snap = 176 / 1536;
+    const snap = 176 / SHADE;
     const sx = Math.round((d.x + Math.cos(d.yaw) * 26) / snap) * snap;
     const sz = Math.round((d.z + Math.sin(d.yaw) * 26) / snap) * snap;
     this.sun.target.position.set(sx, d.y, sz);
@@ -580,6 +628,7 @@ export class SeaScene {
     }
 
     this.under(s);
+    this.scatter.update(eye.x + way.x * 40, eye.z + way.z * 40);
     this.drawItems(s, t, eye, way);
     this.drawRun(s, t, dt);
     for (const [, q] of this.posts) {

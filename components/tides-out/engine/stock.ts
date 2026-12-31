@@ -1,12 +1,18 @@
 import {
   BufferGeometry,
   Color,
+  DoubleSide,
   MeshBasicMaterial,
   MeshStandardMaterial,
   Vector3,
   type Material,
 } from "three";
+import { inAir, worn } from "./air";
 import type { Model } from "./models";
+import { SCATTER_R } from "./scatter";
+
+/** Lights are brighter than anything that is only lit: they glow. */
+const BRIGHT = new Color(1.5, 1.5, 1.5);
 
 /** Shapes and stuffs shared by everything on the sea bed. */
 export class Stock {
@@ -16,41 +22,53 @@ export class Stock {
   readonly time = { value: 0 };
   /** The sand where she is, for whatever is made of it. */
   readonly sand = new Color(0xe0bf8c);
-  readonly dull = new MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.82,
-  });
+  readonly dull = this.real(
+    new MeshStandardMaterial({ vertexColors: true, roughness: 0.84 }),
+    0.5,
+    0.4
+  );
   /** Toys and the fair: clean, with a bit of a shine. */
-  readonly satin = new MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.5,
-    metalness: 0.02,
-    envMapIntensity: 1.1,
-  });
-  readonly track = new MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.42,
-    envMapIntensity: 1.15,
-  });
-  readonly shiny = new MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.3,
-    metalness: 0.1,
-    envMapIntensity: 1.3,
-  });
+  readonly satin = this.real(
+    new MeshStandardMaterial({ vertexColors: true, roughness: 0.42 }),
+    0.16,
+    0.25
+  );
+  readonly track = this.real(
+    new MeshStandardMaterial({ vertexColors: true, roughness: 0.34 }),
+    0.2,
+    0
+  );
+  readonly shiny = this.real(
+    new MeshStandardMaterial({ vertexColors: true, roughness: 0.24 }),
+    0.1,
+    0.15
+  );
   readonly gold = new MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.24,
-    metalness: 0.75,
-    envMapIntensity: 1.7,
-    emissive: new Color(0x5a3000),
-    emissiveIntensity: 0.55,
+    roughness: 0.2,
+    metalness: 0.85,
+    emissive: new Color(0x6a3600),
+    emissiveIntensity: 0.7,
   });
-  readonly glow = new MeshBasicMaterial({ vertexColors: true });
+  readonly glow = new MeshBasicMaterial({
+    vertexColors: true,
+    color: BRIGHT,
+  });
   readonly weed = this.sway(
     new MeshStandardMaterial({ vertexColors: true, roughness: 0.7 })
   );
-  readonly weedGlow = this.sway(new MeshBasicMaterial({ vertexColors: true }));
+  readonly weedGlow = this.sway(
+    new MeshBasicMaterial({ vertexColors: true, color: BRIGHT })
+  );
+  /** Tufts and stones, only near her (scatter.ts). */
+  readonly near = this.sway(
+    new MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.8,
+      side: DoubleSide,
+    }),
+    true
+  );
 
   get(key: string, make: () => Model): Model {
     let m = this.models.get(key);
@@ -61,10 +79,25 @@ export class Stock {
     return m;
   }
 
-  private sway<T extends Material>(m: T): T {
+  private real(
+    m: MeshStandardMaterial,
+    grain: number,
+    foot: number
+  ): MeshStandardMaterial {
+    m.onBeforeCompile = (s) => {
+      worn(s, { grain, foot });
+      inAir(s);
+    };
+    m.customProgramCacheKey = () => `real-${grain}-${foot}`;
+    return m;
+  }
+
+  private sway<T extends Material>(m: T, isNear = false): T {
+    if (isNear) m.defines = { ...m.defines, NEAR: "" };
     m.onBeforeCompile = (s) => {
       s.uniforms.uCar = this.car;
       s.uniforms.uTime = this.time;
+      if (m instanceof MeshStandardMaterial) inAir(s);
       s.vertexShader = s.vertexShader
         .replace(
           "#include <common>",
@@ -79,6 +112,9 @@ export class Stock {
   float size = length(instanceMatrix[0].xyz);
   float up = max(0.0, position.y);
   vec2 way = foot.xz - uCar.xy;
+#ifdef NEAR
+  transformed *= 1.0 - smoothstep(${(SCATTER_R * 0.72).toFixed(1)}, ${SCATTER_R.toFixed(1)}, distance(foot.xz, cameraPosition.xz) - 22.0);
+#endif
   float near = exp(-dot(way, way) / 70.0);
   vec2 push = way / max(1.0, length(way)) * near * uCar.z * 1.1;
   push += vec2(sin(uTime * 1.1 + foot.x * 0.13 + up * 0.22), cos(uTime * 0.9 + foot.z * 0.11 + up * 0.2)) * 0.13;
@@ -107,6 +143,7 @@ export class Stock {
       this.glow,
       this.weed,
       this.weedGlow,
+      this.near,
     ])
       m.dispose();
   }

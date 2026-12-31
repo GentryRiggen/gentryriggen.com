@@ -26,7 +26,12 @@ it("has every part the garage offers", () => {
 });
 
 it.each([
-  ...rows("wheel", buildWheel, 2150),
+  // The one she comes with has a chrome rim and cap, and is the most seen.
+  ...rows("wheel", buildWheel, 2150).map(([id, build, most]): Row => [
+    id,
+    build,
+    id === "wheel:beach" ? 2500 : most,
+  ]),
   ...rows("back", buildBack, 5200),
   ...rows("nose", buildNose, 5200),
   ...rows("who", { shark, robot, spaceman, dino }, 4000),
@@ -39,11 +44,11 @@ it.each([
     ).toBeLessThanOrEqual(most);
     for (const g of [m.body, m.glow, m.spin?.body]) {
       if (!g) continue;
-      expect(Object.keys(g.attributes).sort()).toEqual([
-        "color",
-        "normal",
-        "position",
-      ]);
+      expect(
+        Object.keys(g.attributes)
+          .filter((n) => n !== "shine")
+          .sort()
+      ).toEqual(["color", "normal", "position"]);
       for (const name of Object.keys(g.attributes))
         expect(g.getAttribute(name).array.every(Number.isFinite)).toBe(true);
       // Anything near a paint colour (none of one light in it) is exactly it.

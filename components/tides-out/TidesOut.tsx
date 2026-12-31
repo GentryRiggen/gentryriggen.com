@@ -100,7 +100,8 @@ import Controls from "./ui/Controls";
 import EndCard, { type Ended } from "./ui/EndCard";
 import Garage from "./ui/Garage";
 import JobCard from "./ui/JobCard";
-import { DISPLAY, FOCUS, Pearl, Push, Star } from "./ui/kit";
+import MiniMap from "./ui/MiniMap";
+import { DISPLAY, FOCUS, GLASS, Pearl, Push, Star } from "./ui/kit";
 import {
   Flag,
   GoldGnome,
@@ -205,7 +206,7 @@ export default function TidesOut() {
 
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | null>(null);
-  const tank = useRef<HTMLSpanElement>(null);
+  const tank = useRef<SVGCircleElement>(null);
   const mirror = useRef<HTMLDivElement>(null);
   const wonkLeft = useRef<HTMLSpanElement>(null);
   /** Which of a wonky car's lines comes next. */
@@ -516,7 +517,19 @@ export default function TidesOut() {
     hum(a, s, engine.current!.wearing.car, tune, now, isStill);
     if (s.run?.phase !== "over" && !(s.land && s.land.wonT >= 0))
       a.music(page || card ? "garage" : moodOf(now, s), seaNow(s));
-    tank.current?.style.setProperty("transform", `scaleY(${s.drive.tank})`);
+    const gauge = tank.current;
+    if (gauge) {
+      const { tank: left, isAir, ride } = s.drive;
+      gauge.style.setProperty("stroke-dashoffset", String(100 - left * 100));
+      const { dataset } = gauge.closest("button")!;
+      const flag = (name: string, isOn: boolean) => {
+        if (isOn) dataset[name] = "";
+        else delete dataset[name];
+      };
+      flag("low", left < 0.12);
+      // Up there it does something else.
+      flag("air", isAir && !ride && !s.wonk);
+    }
     const w = s.wonk;
     setWonk((was) =>
       was?.id === w?.id && was?.hasEnd === (w ? w.lasts < 1e6 : undefined)
@@ -878,11 +891,12 @@ export default function TidesOut() {
     []
   );
 
+  const hasAny =
+    progress !== null && (starsOf(progress) > 0 || progress.earned > 0);
   const isDriving =
     stage === "drive" && !ended && !won && !card && !page && isReady;
   const inLevel = place?.level ?? null;
-  const TOP =
-    "pointer-events-auto grid size-14 shrink-0 touch-manipulation place-items-center rounded-full border-4 border-[#12343b] bg-[#fff3dc] text-[#12343b] active:scale-95";
+  const TOP = `pointer-events-auto grid size-14 shrink-0 touch-manipulation place-items-center rounded-full ${GLASS} active:scale-95`;
 
   return (
     <GameShell
@@ -919,34 +933,6 @@ export default function TidesOut() {
             }}
           />
         )}
-        {isDriving && board && !run && (
-          <div
-            className={`to-rise pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-start sm:justify-center ${SAFE_BOTTOM} ${SAFE_SIDES}`}
-          >
-            <Push
-              tone="gold"
-              testId="board-jobs"
-              onClick={() => show("jobs")}
-              className="mb-4"
-            >
-              <List className="size-7" strokeWidth={3} aria-hidden="true" />
-              Jobs here!
-            </Push>
-          </div>
-        )}
-        {isDriving && ship && !run && !board && (
-          <TitanicButtons
-            now={ship}
-            onBoard={() => engine.current?.boardShip()}
-            onLeave={() => engine.current?.leaveShip()}
-            onAgain={() => {
-              const p = readProgress();
-              writeProgress({ ...p, titanic: takenApart(p.titanic) });
-              a.play("smash", 1);
-              tell(TITANIC_WORDS.again);
-            }}
-          />
-        )}
         {stage === "drain" && (
           <button
             type="button"
@@ -967,25 +953,32 @@ export default function TidesOut() {
           <div className="flex min-w-14 gap-2">
             {isDriving && !run && !inLevel && (
               <>
-                <button
-                  type="button"
-                  aria-label="Map, jobs and lost things"
-                  data-testid="open-map"
-                  onClick={() => show(place ? "lands" : "map")}
-                  className={`${TOP} ${FOCUS}`}
-                >
-                  <MapIcon
-                    className="size-7"
-                    strokeWidth={2.75}
-                    aria-hidden="true"
+                {place ? (
+                  <button
+                    type="button"
+                    aria-label="Map of the lands"
+                    data-testid="open-map"
+                    onClick={() => show("lands")}
+                    className={`${TOP} ${FOCUS}`}
+                  >
+                    <MapIcon
+                      className="size-7"
+                      strokeWidth={2.75}
+                      aria-hidden="true"
+                    />
+                  </button>
+                ) : (
+                  <MiniMap
+                    where={() => engine.current?.session?.drive}
+                    onOpen={() => show("map")}
                   />
-                </button>
+                )}
                 <button
                   type="button"
                   aria-label="Garage"
                   data-testid="open-garage"
                   onClick={() => garage(true)}
-                  className={`${TOP} ${FOCUS} !bg-[#ffb52e]`}
+                  className={`${TOP} ${FOCUS} !border-[#fff3dc] !bg-[#ffb52e] !text-[#12343b]`}
                 >
                   <CarFront
                     className="size-8"
@@ -1037,31 +1030,43 @@ export default function TidesOut() {
         <div
           className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col items-center gap-2 ${SAFE_TOP} ${SAFE_SIDES}`}
         >
-          {isDriving && place && !inLevel && progress && (
-            <p
-              className="mt-16 flex items-center gap-2 rounded-full border-4 border-[#12343b] bg-[#fff3dc] px-4 py-0.5 text-xl font-extrabold tabular-nums sm:mt-1.5"
-              aria-label={`${flagsIn(progress, place.id)} flags, ${gnomesIn(progress, place.id)} golden gnomes`}
-              data-testid="land-score"
-            >
-              <Flag isOn className="size-7" />
-              {flagsIn(progress, place.id)}
-              <GoldGnome isOn className="ml-2 size-7" />
-              {gnomesIn(progress, place.id)}
-            </p>
+          {isDriving && !run && !inLevel && (
+            <div className="mt-28 flex flex-col items-center gap-2 sm:mt-1.5 short:mt-1.5">
+              {place && progress && (
+                <p
+                  className={`flex items-center gap-2 rounded-full px-4 py-1 text-xl font-extrabold tabular-nums ${GLASS}`}
+                  aria-label={`${flagsIn(progress, place.id)} flags, ${gnomesIn(progress, place.id)} golden gnomes`}
+                  data-testid="land-score"
+                >
+                  <Flag isOn className="size-7" />
+                  {flagsIn(progress, place.id)}
+                  <GoldGnome isOn className="ml-2 size-7" />
+                  {gnomesIn(progress, place.id)}
+                </p>
+              )}
+              {!place && progress && hasAny && (
+                <p
+                  className={`flex items-center gap-2.5 rounded-full px-4 py-1 text-xl font-extrabold tabular-nums ${GLASS}`}
+                  aria-label={`${starsOf(progress)} stars, ${progress.earned} pearls`}
+                  data-testid="score"
+                >
+                  <Star isOn className="size-7" />
+                  {starsOf(progress)}
+                  <Pearl className="ml-1 size-6" />
+                  {progress.earned}
+                </p>
+              )}
+              {ship && <TitanicChip now={ship} />}
+              {wonk && (
+                <WonkPill
+                  name={WONKS[wonk.id].name}
+                  hasEnd={wonk.hasEnd}
+                  left={wonkLeft}
+                  onOff={() => engine.current?.wonk(null)}
+                />
+              )}
+            </div>
           )}
-          {isDriving && !run && !place && progress && (
-            <p
-              className="mt-16 flex items-center gap-3 rounded-full border-4 border-[#12343b] bg-[#fff3dc] px-4 py-0.5 text-xl font-extrabold tabular-nums sm:mt-1.5"
-              aria-label={`${starsOf(progress)} stars, ${progress.earned} pearls`}
-              data-testid="score"
-            >
-              <Star isOn className="size-7" />
-              {starsOf(progress)}
-              <Pearl className="size-6" />
-              {progress.earned}
-            </p>
-          )}
-          {isDriving && !run && ship && <TitanicChip now={ship} />}
           {run && !ended && stage === "drive" && (
             <div className="mt-16 sm:mx-20 sm:mt-0">
               <RunHud view={run} />
@@ -1072,28 +1077,54 @@ export default function TidesOut() {
               ref={mirror}
               data-testid="mirror"
               aria-hidden="true"
-              className="aspect-[2.6] w-[min(46vw,17rem)] rounded-2xl short:w-36 shadow-[0_0_0_5px_#12343b,0_0_0_9px_#fff3dc,0_0_0_13px_#12343b]"
+              className="aspect-[2.6] w-[min(46vw,17rem)] rounded-2xl short:w-36 shadow-[0_0_0_4px_#dfe6ea,0_0_0_7px_#0c2b34,0_8px_22px_6px_rgba(6,20,26,.45)]"
             />
           )}
-          {isDriving && !run && !inLevel && wonk && (
-            <WonkPill
-              name={WONKS[wonk.id].name}
-              hasEnd={wonk.hasEnd}
-              left={wonkLeft}
-              onOff={() => engine.current?.wonk(null)}
-            />
-          )}
-          <p
-            aria-live="polite"
-            data-testid="words"
-            className={
-              words && !card && !ended && !won && !page && stage !== "garage"
-                ? `max-w-xl rounded-2xl border-4 border-[#12343b] bg-[#fff3dc] px-4 py-2 text-center text-xl leading-snug font-bold text-balance sm:text-2xl short:text-lg ${inLevel ? "mt-16 sm:mt-0" : ""}`
-                : "sr-only"
-            }
-          >
-            {words}
-          </p>
+        </div>
+
+        {/* What is said, along the bottom, where only sand is. On a tall
+            screen the thumbs are there, so it goes over them. */}
+        <div
+          className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+        >
+          <div className="mb-64 flex flex-col items-center gap-3 landscape:mb-5 short:mb-1">
+            {isDriving && ship && !run && !board && (
+              <TitanicButtons
+                now={ship}
+                onBoard={() => engine.current?.boardShip()}
+                onLeave={() => engine.current?.leaveShip()}
+                onAgain={() => {
+                  const p = readProgress();
+                  writeProgress({ ...p, titanic: takenApart(p.titanic) });
+                  a.play("smash", 1);
+                  tell(TITANIC_WORDS.again);
+                }}
+              />
+            )}
+            {isDriving && board && !run && (
+              <div className="to-rise">
+                <Push
+                  tone="gold"
+                  testId="board-jobs"
+                  onClick={() => show("jobs")}
+                >
+                  <List className="size-7" strokeWidth={3} aria-hidden="true" />
+                  Jobs here!
+                </Push>
+              </div>
+            )}
+            <p
+              aria-live="polite"
+              data-testid="words"
+              className={
+                words && !card && !ended && !won && !page && stage !== "garage"
+                  ? "max-w-[26rem] rounded-2xl bg-[#0c2b34]/85 px-5 py-2.5 text-center text-xl leading-snug font-bold text-balance text-[#fff3dc] shadow-[0_3px_14px_rgba(6,20,26,.35)] sm:max-w-[34rem] sm:text-2xl short:max-w-[24rem] short:text-lg"
+                  : "sr-only"
+              }
+            >
+              {words}
+            </p>
+          </div>
         </div>
 
         {shout && !card && !ended && !won && !page && !titled && (
@@ -1101,16 +1132,16 @@ export default function TidesOut() {
             key={shout.n}
             aria-hidden="true"
             data-testid="shout"
-            className="to-shout pointer-events-none absolute inset-x-0 top-[34%] flex flex-col items-center text-center"
+            className="to-shout pointer-events-none absolute inset-x-0 top-[31%] sm:top-[17%] short:top-[24%] flex flex-col items-center text-center"
           >
             <span
-              className={`${DISPLAY} px-6 text-6xl leading-none text-[#fff3dc] [-webkit-text-stroke:10px_#12343b] [paint-order:stroke_fill] sm:text-7xl short:text-5xl`}
+              className={`${DISPLAY} px-6 text-5xl leading-none text-[#fff3dc] drop-shadow-[0_4px_10px_rgba(6,20,26,.4)] [-webkit-text-stroke:7px_#12343b] [paint-order:stroke_fill] sm:text-6xl short:text-4xl`}
             >
               {shout.text}
             </span>
             {shout.more && (
               <span
-                className={`${DISPLAY} mt-2 text-4xl leading-none text-[#ffb52e] [-webkit-text-stroke:8px_#12343b] [paint-order:stroke_fill] sm:text-5xl`}
+                className={`${DISPLAY} mt-2 text-3xl leading-none text-[#ffb52e] [-webkit-text-stroke:6px_#12343b] [paint-order:stroke_fill] sm:text-4xl short:text-2xl`}
               >
                 {shout.more}
               </span>

@@ -4,6 +4,9 @@ export const DISPLAY =
   "font-[family-name:var(--font-tide-display),Georgia,serif]";
 export const FOCUS =
   "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#1a7fd0]";
+/** What lies over the driving: smoked glass, so the sea bed shows round it. */
+export const GLASS =
+  "border-2 border-[#fff3dc]/40 bg-[#0c2b34]/85 text-[#fff3dc] shadow-[0_3px_14px_rgba(6,20,26,.35)]";
 /** A sheet of the poster. */
 export const PAPER = "bg-[#fff3dc] text-[#12343b]";
 

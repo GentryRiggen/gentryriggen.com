@@ -13,10 +13,12 @@ class Boards {
   private readonly p: number[] = [];
   private readonly n: number[] = [];
   private readonly c: number[] = [];
+  private readonly shine: number[] = [];
   private readonly color = new Color();
 
-  /** Corners round it, either way; `toward`: the side it is seen from. */
-  quad(a: V, b: V, c: V, d: V, hex: number, toward: V): void {
+  /** Corners round it, either way; `toward`: the side it is seen from;
+   *  `shine` 1: bare metal. */
+  quad(a: V, b: V, c: V, d: V, hex: number, toward: V, shine = 0): void {
     const ux = b[0] - a[0];
     const uy = b[1] - a[1];
     const uz = b[2] - a[2];
@@ -36,6 +38,7 @@ class Boards {
       this.p.push(q[0], q[1], q[2]);
       this.n.push(nx, ny, nz);
       this.c.push(this.color.r, this.color.g, this.color.b);
+      this.shine.push(shine);
     }
   }
   /** A post from `top` down to `foot`, `r` thick. */
@@ -81,11 +84,12 @@ class Boards {
   }
   geometry(): BufferGeometry {
     const g = new BufferGeometry();
-    const set = (name: string, list: number[]) =>
-      g.setAttribute(name, new BufferAttribute(new Float32Array(list), 3));
+    const set = (name: string, list: number[], n = 3) =>
+      g.setAttribute(name, new BufferAttribute(new Float32Array(list), n));
     set("position", this.p);
     set("normal", this.n);
     set("color", this.c);
+    set("shine", this.shine, 1);
     g.computeBoundingSphere();
     return g;
   }
@@ -99,6 +103,8 @@ const COATS = [
   [0x6b3fa0, 0xffd23a, 0xef4c8b],
   [0x2f9e5b, 0xfff3dc, 0xf2571a],
 ] as const;
+const STEEL = 0xaab4bc;
+const DARK = 0x4a4038;
 const NIGHT = [0x16203c, 0x2b3a66, 0x0b1020] as const;
 const NEON = [0x39f0d8, 0xff4fa8, 0xffd84a] as const;
 
@@ -149,7 +155,8 @@ export function rideModel(
       u2: number,
       v2: number,
       color: number,
-      toward: V
+      toward: V,
+      shine = 0
     ) =>
       into.quad(
         at(a, u, v),
@@ -157,7 +164,8 @@ export function rideModel(
         at(b, u2, v2),
         at(a, u2, v2),
         color,
-        toward
+        toward,
+        shine
       );
     for (let i = 0; i < lanes.length - 1; i += 1) {
       const isEdge = i === 0 || i === lanes.length - 2;
@@ -174,7 +182,7 @@ export function rideModel(
       const x = s * wide;
       const y = s * (wide + 0.55);
       strip(out, x, 0.1, x, wall, rail, way(-s, 0));
-      strip(out, x, wall, y, wall, rail, up);
+      strip(out, x, wall, y, wall, STEEL, up, 1);
       strip(out, y, wall, y, -0.75, rail, way(s, 0));
       if (!r.isNight) continue;
       const c = NEON[Math.floor(n / 3) % 3];
@@ -183,7 +191,34 @@ export function rideModel(
       strip(lit, w, wall + 0.05, w, wall - 0.4, c, way(s, 0));
     }
     if (r.isNight && dash) strip(lit, -0.35, 0.14, 0.35, 0.14, NEON[0], up);
-    strip(out, wide + 0.55, -0.75, -wide - 0.55, -0.75, rail, way(0, -1));
+    // Beneath: boards on two steel beams, with a rib every so often.
+    const under = way(0, -1);
+    strip(out, wide + 0.55, -0.75, -wide - 0.55, -0.75, DARK, under);
+    for (const u of [-0.55, 0.55].map((q) => q * wide)) {
+      strip(out, u - 0.45, -1.5, u + 0.45, -1.5, STEEL, under, 1);
+      for (const q of [-1, 1])
+        strip(out, u + q * 0.45, -0.75, u + q * 0.45, -1.5, rail, way(q, 0));
+    }
+    if (n % 3 === 0) {
+      const w = wide + 0.62;
+      out.quad(
+        at(a, -w, -1.15),
+        at(a, w, -1.15),
+        at(a, w, 0.2),
+        at(a, -w, 0.2),
+        rail,
+        [-p.way[a * 3], -p.way[a * 3 + 1], -p.way[a * 3 + 2]]
+      );
+      const c2 = Math.min(p.n - 1, a + Math.max(1, stride >> 1));
+      out.quad(
+        at(a, -w, -1.15),
+        at(a, w, -1.15),
+        at(c2, w, -1.15),
+        at(c2, -w, -1.15),
+        rail,
+        under
+      );
+    }
     since += stride * p.step;
     const [x, y, z] = at(a, 0, -0.8);
     const foot = ground(x, z);

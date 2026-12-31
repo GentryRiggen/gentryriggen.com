@@ -3,7 +3,6 @@ import type { Session } from "@/lib/tides-out/session";
 import { ringOf } from "@/lib/tides-out/titanic/dock";
 import { isMended } from "@/lib/tides-out/titanic/hunt";
 import { PARTS, type PartId } from "@/lib/tides-out/titanic/parts";
-import { SAFE_BOTTOM, SAFE_SIDES } from "@/lib/game-kit/safeArea";
 import { Push } from "../ui/kit";
 import PartIcon from "./PartIcon";
 
@@ -37,7 +36,7 @@ export function TitanicChip({ now }: { now: TitanicNow }) {
     <p
       data-testid="titanic-chip"
       aria-label={`${now.n} of ${PARTS} parts of the Titanic are home`}
-      className="to-rise flex items-center gap-2 rounded-full border-4 border-[#12343b] bg-[#ffb52e] px-4 py-0.5 text-xl font-extrabold tabular-nums"
+      className="to-rise flex items-center gap-2 rounded-full border-2 border-[#fff3dc] bg-[#ffb52e] px-4 py-1 text-xl shadow-[0_3px_14px_rgba(6,20,26,.35)] font-extrabold tabular-nums"
     >
       {now.tow ? (
         <PartIcon id={now.tow} className="size-7" />
@@ -64,41 +63,33 @@ export function TitanicButtons({
 }: TitanicButtonsProps) {
   if (!now.isAboard && !(now.isMended && now.isNear)) return null;
   return (
-    <div
-      className={`to-rise pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-start sm:justify-center ${SAFE_BOTTOM} ${SAFE_SIDES}`}
-    >
-      <div className="mb-4 flex flex-col items-start gap-3 sm:items-center">
-        {now.isAboard ? (
-          <Push testId="titanic-leave" onClick={onLeave}>
-            <CarFront
-              className="size-7"
+    <div className="to-rise flex flex-col items-center gap-3">
+      {now.isAboard ? (
+        <Push testId="titanic-leave" onClick={onLeave}>
+          <CarFront className="size-7" strokeWidth={2.75} aria-hidden="true" />
+          Back to my car
+        </Push>
+      ) : (
+        <>
+          <Push size="sm" testId="titanic-again" onClick={onAgain}>
+            <RotateCcw
+              className="size-6"
               strokeWidth={2.75}
               aria-hidden="true"
             />
-            Back to my car
+            I&apos;d like another go
           </Push>
-        ) : (
-          <>
-            <Push size="sm" testId="titanic-again" onClick={onAgain}>
-              <RotateCcw
-                className="size-6"
-                strokeWidth={2.75}
-                aria-hidden="true"
-              />
-              I&apos;d like another go
-            </Push>
-            <Push
-              tone="gold"
-              testId="titanic-board"
-              onClick={onBoard}
-              className="max-sm:!px-3 max-sm:!text-lg"
-            >
-              <Ship className="size-7" strokeWidth={2.75} aria-hidden="true" />
-              Drive the Titanic!
-            </Push>
-          </>
-        )}
-      </div>
+          <Push
+            tone="gold"
+            testId="titanic-board"
+            onClick={onBoard}
+            className="max-sm:!px-3 max-sm:!text-lg"
+          >
+            <Ship className="size-7" strokeWidth={2.75} aria-hidden="true" />
+            Drive the Titanic!
+          </Push>
+        </>
+      )}
     </div>
   );
 }

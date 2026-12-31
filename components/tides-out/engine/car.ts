@@ -1,4 +1,5 @@
 import {
+  AdditiveBlending,
   BufferAttribute,
   Color,
   CylinderGeometry,
@@ -36,6 +37,7 @@ import {
 } from "@/lib/tides-out/custom";
 import { clamp, ease } from "@/lib/tides-out/math";
 import type { Path } from "@/lib/tides-out/rides";
+import { lampMaterial } from "./air";
 import { BUGGY, surfboard } from "./cars/buggy";
 import { CAR_SPECS, type CarModel, type CarSpec } from "./cars";
 import { buildDriver, buildTopper, type Model } from "./models";
@@ -79,8 +81,11 @@ export class CarView {
   private readonly shell = new Group();
   readonly pose = new Pose();
   private readonly paint = new Paint();
-  private readonly lit = new MeshBasicMaterial({ vertexColors: true });
-  private readonly bulbs = new MeshBasicMaterial({ color: 0xffffff });
+  private readonly lit = new MeshBasicMaterial({
+    vertexColors: true,
+    color: new Color(1.45, 1.45, 1.45),
+  });
+  private readonly bulbs = lampMaterial(false);
   /** Headlamps in a shape of their own; the shop's colour goes over them. */
   private readonly headM = new MeshBasicMaterial({ vertexColors: true });
   /** Tinted, so the driver can still be seen. */
@@ -94,7 +99,10 @@ export class CarView {
     depthWrite: false,
   });
   private readonly fireM = new MeshBasicMaterial({
-    color: 0x86e4ff,
+    // Blue hot.
+    color: new Color(0.9, 2.4, 4.6),
+    blending: AdditiveBlending,
+    depthWrite: false,
     transparent: true,
     opacity: 0.85,
   });
@@ -456,6 +464,7 @@ export class CarView {
   private light(): void {
     this.headM.color.set(0xffffff);
     if (this.hasLamps) this.headM.color.copy(this.lampColor);
+    this.headM.color.multiplyScalar(1.4);
     if (!this.lights) return;
     for (let i = 0; i < this.lights.count; i += 1)
       this.lights.setColorAt(i, this.lampColor);
@@ -570,7 +579,8 @@ export class CarView {
     const isPop = this.popT > 0 && Math.floor(this.popT * 16) % 2 === 0;
     for (const f of this.fires) {
       f.visible = (isOn || isPop) && hasBody;
-      f.scale.set((isOn ? 0.8 : 0.35) + 0.5 * Math.random(), 1, 1);
+      const k = (isOn ? 0.85 : 0.5) + 0.3 * Math.random();
+      f.scale.set((isOn ? 0.9 : 0.35) + 0.6 * Math.random(), k, k);
     }
     if (this.glowing.neon) {
       cycled(this.neonM.color, this.t);

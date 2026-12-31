@@ -9,7 +9,7 @@ const AT = new Vector3();
 const any = (list: readonly Color[]) =>
   list[Math.floor(Math.random() * list.length)];
 const hex = (...list: number[]) => list.map((c) => new Color(c));
-const FIRE = hex(0xffd23a, 0xff9a1f, 0xff5a1f, 0xff3010);
+const FIRE = new Color(0xff9a1f);
 const BUBBLE = hex(0xe9fbff, 0xbdf0ff);
 const STAR = hex(0xffe27a, 0xfff6d8, 0xffc642);
 const HEART = hex(0xff4f8b, 0xff86b4, 0xe8204a);
@@ -19,7 +19,7 @@ const PAPER = hex(0xfffdf6, 0xf3eee0);
 
 /** Puffs a second, going along and flat out. */
 const MANY: Readonly<Record<TrailId, readonly [number, number]>> = {
-  fire: [16, 70],
+  fire: [18, 95],
   bubbles: [9, 34],
   stars: [10, 40],
   rainbow: [44, 74],
@@ -53,12 +53,12 @@ export function puff(
     if (id === "fire")
       specks.add({
         ...from,
-        kind: "blob",
-        vy: 5 + 5 * Math.random(),
-        size: 2.3 * big,
+        kind: "flame",
+        vy: 1.5 + 3 * Math.random(),
+        size: 2.1 * big,
         life: 0.42,
-        grow: -0.7,
-        color: any(FIRE),
+        grow: -0.35,
+        color: FIRE,
       });
     else if (id === "bubbles")
       specks.add({

@@ -20,6 +20,7 @@ import {
 import { smooth } from "@/lib/tides-out/math";
 import { REGIONS, VOLCANO, zoneAt } from "@/lib/tides-out/regions";
 import type { World } from "@/lib/tides-out/world";
+import { inAir } from "./air";
 import type { SeaLook } from "./look";
 
 /** The bottom of the sea, in squares so that what is behind costs nothing. */
@@ -55,6 +56,33 @@ export function makeLand(
   const material = landMaterial(looks, uniforms);
   bin.push(material);
 
+  // The dark at the foot of what stands on it.
+  const dark = new Float32Array(nx * nz);
+  const stood = new Set<Parameters<typeof shadeFoot>[0]>();
+  for (let x = x0; x < x0 + nx * cell; x += 40)
+    for (let z = z0; z < z0 + nz * cell; z += 40)
+      for (const o of world.solidsNear(x, z)) stood.add(o);
+  const shadeFoot = (o: { x: number; z: number; r: number; h: number }) => {
+    const out = o.r + Math.min(9, 3 + o.h * 0.3);
+    const lo = (v: number, v0: number) => Math.ceil((v - out - v0) / cell);
+    const hi = (v: number, v0: number) => Math.floor((v + out - v0) / cell);
+    for (
+      let j = Math.max(0, lo(o.z, z0));
+      j <= Math.min(nz - 1, hi(o.z, z0));
+      j += 1
+    )
+      for (
+        let i = Math.max(0, lo(o.x, x0));
+        i <= Math.min(nx - 1, hi(o.x, x0));
+        i += 1
+      ) {
+        const far = Math.hypot(x0 + i * cell - o.x, z0 + j * cell - o.z);
+        const k = j * nx + i;
+        dark[k] = Math.max(dark[k], 0.55 * smooth(out, o.r * 0.7, far));
+      }
+  };
+  stood.forEach(shadeFoot);
+
   // Slopes and slippery bits, once for the whole grid.
   const normals = new Float32Array(nx * nz * 3);
   const ice = new Float32Array(nx * nz);
@@ -78,7 +106,7 @@ export function makeLand(
       const l = Math.min(SIDE, nz - 1 - b) + 1;
       const p = new Float32Array(w * l * 3);
       const q = new Float32Array(w * l * 3);
-      const s = new Float32Array(w * l * 2);
+      const s = new Float32Array(w * l * 3);
       const zones = isMixed ? new Float32Array(w * l * REGIONS) : null;
       let low = 1e9;
       let high = -1e9;
@@ -90,14 +118,15 @@ export function makeLand(
           p[to * 3 + 1] = h[from];
           p[to * 3 + 2] = z0 + (b + j) * cell;
           q.set(normals.subarray(from * 3, from * 3 + 3), to * 3);
-          s[to * 2] = ice[from];
+          s[to * 3] = ice[from];
+          s[to * 3 + 2] = dark[from];
           if (zones) {
             const x = p[to * 3];
             const z = p[to * 3 + 2];
             zoneAt(x, z, SHARE);
             zones.set(SHARE, to * REGIONS);
             // Red hot down inside the volcano.
-            s[to * 2 + 1] =
+            s[to * 3 + 1] =
               1.6 *
               smooth(
                 VOLCANO.rim - 2,
@@ -117,7 +146,7 @@ export function makeLand(
       const g = new BufferGeometry();
       g.setAttribute("position", new BufferAttribute(p, 3));
       g.setAttribute("normal", new BufferAttribute(q, 3));
-      g.setAttribute("ice", new BufferAttribute(s, 2));
+      g.setAttribute("ice", new BufferAttribute(s, 3));
       if (zones) {
         const all = new InterleavedBuffer(zones, REGIONS);
         g.setAttribute("zoneA", new InterleavedBufferAttribute(all, 3, 0));
@@ -159,7 +188,7 @@ const SHARE = new Float32Array(REGIONS);
 
 const VARYINGS = /* glsl */ `
 varying vec4 vLand;
-varying vec2 vIce;
+varying vec3 vIce;
 #ifdef MIXED
 varying vec4 vC0;
 varying vec4 vC1;
@@ -209,7 +238,7 @@ function landMaterial(
       .replace(
         "#include <common>",
         `#include <common>
-attribute vec2 ice;${VARYINGS}
+attribute vec3 ice;${VARYINGS}
 #ifdef MIXED
 attribute vec3 zoneA;
 attribute vec3 zoneB;
@@ -244,7 +273,8 @@ uniform vec4 uPing;
 ${isMixed ? "" : DECLARE}
 vec3 gGlow;
 float gWet;
-vec3 gBump;`
+vec3 gBump;
+float gGlint = 0.0;`
       )
       .replace(
         "#include <color_fragment>",
@@ -259,50 +289,94 @@ vec3 gBump;`
 #endif
   float vUp = vLand.w;
   vec2 p = vLand.xz;
+  vec3 N = inverseTransformDirection(normalize(vNormal), viewMatrix);
   float away = distance(cameraPosition, vLand.xyz);
-  float near = 1.0 - smoothstep(40.0, 190.0, away);
-  vec4 big = texture2D(uNoise, p * 0.0021);
-  vec4 mid = texture2D(uNoise, p * 0.0113 + 0.37);
-  vec4 fine = texture2D(uNoise, p * 0.061);
+  float near = 1.0 - smoothstep(30.0, 170.0, away);
+  vec4 big = texture2D(uNoise, p * 0.0017);
+  vec4 mid = texture2D(uNoise, p * 0.0093 + 0.37);
+  vec4 fine = texture2D(uNoise, p * 0.071);
   float steep = 1.0 - clamp(vUp, 0.0, 1.0);
 
-  // Sand, blown into ripples.
-  float wind = dot(p, vec2(0.92, 0.39)) * 0.98 + 9.0 * mid.g;
-  float ripple = sin(wind) * 0.5 + 0.5;
-  float rip = near * (1.0 - smoothstep(0.03, 0.1, steep)) * (0.45 + 0.55 * big.g);
-  vec3 col = mix(uSandLow, uSandHigh, smoothstep(0.32, 0.68, big.r * 0.6 + mid.r * 0.4));
-  col *= 0.86 + 0.24 * fine.b + 0.1 * (ripple - 0.5) * rip;
-  gBump = vec3(0.92, 0.0, 0.39) * cos(wind) * 0.16 * rip + vec3(fine.r - 0.5, 0.0, fine.g - 0.5) * 0.5 * near;
+  // Sand: broad soft drifts of two colours, and the wind's ripples, which
+  // are only slopes: the light draws them.
+  float bend = mid.g * 7.0 + big.r * 16.0;
+  float w1 = dot(p, vec2(0.92, 0.39)) * 2.5 + bend * 2.2;
+  float w2 = dot(p, vec2(0.80, 0.60)) * 0.42 + bend;
+  float flat01 = 1.0 - smoothstep(0.03, 0.12, steep);
+  // Finer than a dot, they are gone (or they would crawl).
+  float r1 = flat01 * (1.0 - smoothstep(0.35, 1.3, fwidth(w1))) * smoothstep(0.3, 0.62, mid.r + 0.2 * big.g);
+  float r2 = flat01 * (1.0 - smoothstep(0.3, 1.2, fwidth(w2)));
+  float crest = sin(w1 + 0.7 * sin(w1)) * 0.5 + 0.5;
+  vec3 col = mix(uSandLow, uSandHigh, smoothstep(0.28, 0.66, big.r * 0.7 + mid.r * 0.3));
+  col *= 1.0 + 0.16 * (fine.b - 0.5) * near + 0.09 * (crest - 0.5) * r1 + 0.05 * sin(w2) * r2;
+  gBump = vec3(0.92, 0.0, 0.39) * cos(w1 + 0.7 * sin(w1)) * 0.2 * r1
+    + vec3(0.80, 0.0, 0.60) * cos(w2) * 0.07 * r2
+    + vec3(fine.r - 0.5, 0.0, fine.g - 0.5) * 0.42 * near;
 
-  // Stone where it is steep, in layers.
-  float layers = texture2D(uNoise, vec2(vLand.y * 0.035 + mid.r * 0.1, big.g * 0.7)).r;
-  vec3 stone = mix(uStone, uStoneTop, smoothstep(0.35, 0.7, layers * 0.7 + fine.r * 0.3));
-  float rock = smoothstep(0.1, 0.24, steep + (mid.r - 0.5) * 0.16);
-  col = mix(col, stone * (0.8 + 0.4 * fine.b), rock);
-  gBump = mix(gBump, vec3(mid.g - 0.5, 0.0, fine.r - 0.5) * 1.3, rock);
+  // Stone where it is steep: beds of it, one upon another, worn into
+  // gullies. Drawn on the wall, not from above, so nothing is smeared.
+  float rock = smoothstep(0.1, 0.22, steep + (mid.r - 0.5) * 0.14);
+  if (rock > 0.01) {
+    float wx = N.x * N.x / max(1e-4, N.x * N.x + N.z * N.z);
+    float along = mix(p.x, p.y, wx);
+    vec4 wall = mix(texture2D(uNoise, vec2(p.x, vLand.y * 1.5) * 0.03), texture2D(uNoise, vec2(p.y, vLand.y * 1.5) * 0.03), wx);
+    vec4 grit = mix(texture2D(uNoise, vec2(p.x, vLand.y) * 0.13), texture2D(uNoise, vec2(p.y, vLand.y) * 0.13), wx);
+    float bed = vLand.y * 0.034 + (big.g - 0.5) * 0.35 + (wall.r - 0.5) * 0.05;
+    float beds = texture2D(uNoise, vec2(0.21, bed)).r * 0.55 + texture2D(uNoise, vec2(0.63, bed * 3.7)).g * 0.45;
+    float gully = texture2D(uNoise, vec2(along * 0.011, vLand.y * 0.0022)).g;
+    vec3 stone = mix(uStone, uStoneTop, smoothstep(0.36, 0.62, beds));
+    stone *= 0.62 + 0.55 * smoothstep(0.3, 0.6, gully) + 0.3 * (wall.g - 0.5) + 0.35 * (grit.r - 0.5) * near;
+    // Dust lies on the ledges.
+    stone = mix(stone, uSandHigh * 0.92, smoothstep(0.62, 0.9, vUp + 0.3 * (wall.r - 0.5)) * 0.7);
+    col = mix(col, stone, rock);
+    float edge = smoothstep(0.36, 0.62, beds);
+    vec3 rough = vec3(grit.r - 0.5, (beds - 0.5) * 1.2 + (edge - 0.5) * 0.3, grit.g - 0.5) * 0.8 + vec3(wall.r - 0.5, 0.0, wall.g - 0.5) * 0.7;
+    gBump = mix(gBump, rough * (0.35 + 0.65 * near), rock);
+  }
 
-  // What grows on it, in patches with ragged edges.
-  float tuft = texture2D(uNoise, p * 0.031 + 0.6).r;
-  float grow = smoothstep(0.5, 0.62, tuft * 0.55 + mid.g * 0.3 + big.r * 0.2 + (fine.r - 0.5) * 0.35) * uGrowth * (1.0 - 0.4 * rock);
-  vec3 life = mix(uLife, uLifeTop, smoothstep(0.52, 0.7, texture2D(uNoise, p * 0.024 + 0.17).g + (fine.g - 0.5) * 0.3) * 0.75);
-  col = mix(col, life * (0.55 + 0.8 * fine.b), grow);
-  gBump += vec3(fine.g - 0.5, 0.0, fine.b - 0.5) * grow * near * 1.4;
+  // What grows on it: mats, thick in the middle and gone to dots at the edge.
+  float field = texture2D(uNoise, p * 0.0052 + 0.6).r * 0.62 + big.g * 0.25 + mid.g * 0.13;
+  float thick = smoothstep(0.545, 0.68, field) * uGrowth * (1.0 - 0.75 * rock);
+  float dotty = texture2D(uNoise, p * 0.19 + 0.3).r * 0.6 + fine.g * 0.4;
+  float grow = thick * mix(0.62, smoothstep(0.62 - 0.4 * thick, 0.7 - 0.3 * thick, dotty), near);
+  vec3 life = mix(uLife, uLifeTop, smoothstep(0.5, 0.62, texture2D(uNoise, p * 0.0063 + 0.17).g + (fine.g - 0.5) * 0.12) * 0.85);
+  col = mix(col, life * (0.72 + 0.55 * dotty), grow * 0.9);
+  gBump += vec3(fine.g - 0.5, 0.0, fine.b - 0.5) * grow * near * 1.1;
 
-  // Left wet: dark, and it holds the sky.
+  // Left wet: damp round about, then a pool that holds the sky.
   float low = 1.0 - smoothstep(4.0, 34.0, vLand.y);
-  float pools = smoothstep(0.6 - 0.16 * uWetness - 0.05 * low, 0.72 - 0.12 * uWetness, big.g * 0.55 + mid.r * 0.45 + 0.03 * (ripple - 0.5) * rip);
-  gWet = pools * (1.0 - smoothstep(0.012, 0.06, steep)) * uWetness;
+  float lie = big.g * 0.6 + mid.r * 0.4 + 0.006 * (crest - 0.5) * r1 + 0.007 * (fine.r - 0.5);
+  float crisp = max(0.0012, fwidth(lie) * 1.2);
+  float at = 0.625 - 0.1 * uWetness - 0.04 * low;
+  float level = (1.0 - smoothstep(0.004, 0.03, steep)) * step(0.01, uWetness);
+  float damp = smoothstep(at - 0.05, at + 0.01, lie) * level * uWetness;
+  float pool = smoothstep(at + 0.008, at + 0.008 + crisp, lie) * level;
+  col *= 1.0 - 0.5 * damp;
+  col = mix(col, mix(col, vec3(0.05, 0.36, 0.38) * (0.35 + 0.9 * dot(uSandHigh, vec3(0.33))), smoothstep(at, at + 0.13, lie)), pool);
+  // A thread of foam round it.
+  col = mix(col, vec3(0.92, 0.93, 0.9), pool * (1.0 - smoothstep(0.0, crisp + 0.004, lie - at - 0.008)) * (0.12 + 0.4 * smoothstep(0.4, 0.62, fine.g)));
+  gWet = max(0.55 * damp, pool);
 
   // Ice: clear blue, cracked, swept clean.
   float ice = smoothstep(0.35, 0.65, vIce.x + (mid.r - 0.5) * 0.5);
-  float crack = smoothstep(0.86, 0.97, texture2D(uNoise, p * 0.0085).a) + 0.5 * smoothstep(0.9, 0.98, texture2D(uNoise, p * 0.021 + 0.2).a);
-  vec3 sheet = mix(vec3(0.05, 0.27, 0.42), vec3(0.32, 0.66, 0.78), smoothstep(0.3, 0.7, mid.g));
-  sheet = mix(sheet, vec3(0.82, 0.93, 0.97), clamp(crack, 0.0, 1.0) * 0.8 + 0.25 * smoothstep(0.55, 0.75, fine.r));
-  col = mix(col, sheet, ice);
-  gBump *= 1.0 - 0.9 * ice;
-  gWet = max(gWet, ice * 0.93);
-  col *= 1.0 - 0.6 * gWet * (1.0 - ice);
-  gBump *= 1.0 - 0.94 * gWet;
+  if (ice > 0.0) {
+    float crack = smoothstep(0.86, 0.97, texture2D(uNoise, p * 0.0085).a) + 0.5 * smoothstep(0.9, 0.98, texture2D(uNoise, p * 0.021 + 0.2).a);
+    vec3 sheet = mix(vec3(0.03, 0.2, 0.36), vec3(0.2, 0.56, 0.72), smoothstep(0.3, 0.7, mid.g));
+    sheet = mix(sheet, vec3(0.82, 0.93, 0.97), clamp(crack, 0.0, 1.0) * 0.8 + 0.2 * smoothstep(0.55, 0.75, fine.r));
+    col = mix(col, sheet, ice);
+    gBump *= 1.0 - 0.9 * ice;
+    gWet = max(gWet, ice * 0.95);
+  }
+  gBump *= 1.0 - 0.97 * smoothstep(0.5, 0.9, gWet);
+  gBump += vec3(mid.g - 0.5, 0.0, mid.b - 0.5) * 0.05 * pool;
+
+  // Grains that catch the sun.
+  if (near > 0.0 && rock < 0.5) {
+    vec2 cell = floor(p * 5.0);
+    float spot = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+    float lit = fract(spot * 91.0 + dot(normalize(cameraPosition - vLand.xyz), vec3(5.0, 3.0, 7.0)));
+    gGlint = step(0.985, spot) * smoothstep(0.86, 1.0, lit) * (1.0 - smoothstep(0.1, 0.45, length(fract(p * 5.0) - 0.5))) * (1.0 - smoothstep(18.0, 75.0, away));
+  }
 
   // Fire down in the cracks.
   float seam = smoothstep(0.8, 0.97, texture2D(uNoise, p * 0.0067 + 0.11).a + 0.1 * (fine.r - 0.5)) * smoothstep(0.5, 0.62, big.r);
@@ -333,12 +407,12 @@ vec3 gBump;`
     col *= 1.0 - 0.4 * soak;
     gWet = max(gWet, soak * 0.85);
   }
-  diffuseColor.rgb = col;
+  diffuseColor.rgb = col * (1.0 - vIce.z);
 }`
       )
       .replace(
         "#include <roughnessmap_fragment>",
-        "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.16, gWet);"
+        "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.07, smoothstep(0.0, 1.0, gWet));"
       )
       .replace(
         "#include <normal_fragment_maps>",
@@ -348,7 +422,13 @@ normal = normalize(normal + (viewMatrix * vec4(gBump, 0.0)).xyz);`
       .replace(
         "#include <emissivemap_fragment>",
         "#include <emissivemap_fragment>\ntotalEmissiveRadiance += gGlow;"
+      )
+      .replace(
+        "#include <lights_fragment_end>",
+        `#include <lights_fragment_end>
+reflectedLight.directSpecular += gGlint * reflectedLight.directDiffuse * 9.0;`
       );
+    inAir(s);
   };
   return m;
 }

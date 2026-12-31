@@ -121,17 +121,37 @@ export const rusty = (paint: number, much = 0.5, size = 3): Tint => {
     c.copy(p).lerp(m, k);
   };
 };
-/** Polished metal by its colour alone: a bright sky band, a dark ground
- *  one, so it shines with no reflections. */
+/** Tints that are metal, and how polished: put() marks what wears one. */
+const METALS = new WeakMap<Tint, number>();
+export const asMetal = (t: Tint): Tint => {
+  METALS.set(t, 1);
+  return t;
+};
+/** Grey as steel is grey. Half a mark: only cars take it for metal. */
+const isGrey = (hex: number): boolean => {
+  const [r, g, b] = [hex >> 16, (hex >> 8) & 255, hex & 255];
+  const top = Math.max(r, g, b);
+  return (
+    top > 88 && top < 224 && b >= r && top - Math.min(r, g, b) <= 0.15 * top
+  );
+};
+export const steelOf = (paint: number | Tint): number =>
+  typeof paint === "number"
+    ? isGrey(paint)
+      ? 0.5
+      : 0
+    : (METALS.get(paint) ?? 0);
+/** Polished metal: marked as such, so the sky is really in it. A hint of a
+ *  bright top and a dark underside helps it along. */
 export const metal = (hex: number, dull = 0): Tint => {
   const p = color(hex);
   const hi = new Color().copy(p).lerp(color(0xffffff), 0.45 * (1 - dull));
   const lo = new Color().copy(p).multiplyScalar(lerp(0.2, 0.5, dull));
-  return (c, x, y, z, nx, ny) => {
+  lo.lerp(p, 0.55);
+  return asMetal((c, x, y, z, nx, ny) => {
     const band = ny + 0.16 * nx + 0.2 * (noise(x * 2, y * 2, z * 2) - 0.5);
-    c.lerpColors(lo, p, smooth(-0.4, 0.2, band));
-    c.lerp(hi, smooth(0.25, 0.55, band) * (1 - 0.7 * smooth(0.75, 0.98, band)));
-  };
+    c.lerpColors(lo, p, smooth(-0.4, 0.2, band)).lerp(hi, 0.6);
+  });
 };
 /** `base` with something growing on what faces up, and in patches. */
 export const mossy = (base: Tint, moss: number, much = 0.5, size = 3): Tint => {
@@ -720,6 +740,8 @@ export class Sculpt {
   private readonly p: number[] = [];
   private readonly n: number[] = [];
   private readonly c: number[] = [];
+  /** 1 metal, 0.5 a grey that may be. */
+  private readonly steel: number[] = [];
   private readonly ix: number[] = [];
   /** The least light each corner gets, however crowded it is. */
   private readonly lit: number[] = [];
@@ -800,6 +822,7 @@ export class Sculpt {
       new Vector3().setFromMatrixColumn(own, k).length()
     );
     const base = this.p.length / 3;
+    const steel = steelOf(paint);
     const [v, w, c] = [new Vector3(), new Vector3(), new Color()];
     for (let i = 0; i < at.count; i += 1) {
       v.fromBufferAttribute(at, i);
@@ -812,6 +835,7 @@ export class Sculpt {
       this.n.push(w.x, w.y, w.z);
       this.c.push(c.r, c.g, c.b);
       this.lit.push(this.least);
+      this.steel.push(steel);
     }
     const flip = m.determinant() < 0;
     const count = g.index ? g.index.count : at.count;
@@ -997,6 +1021,11 @@ export class Sculpt {
     set("position", new Float32Array(this.p));
     set("normal", new Float32Array(this.n));
     set("color", colors);
+    if (this.steel.some((k) => k > 0))
+      g.setAttribute(
+        "shine",
+        new BufferAttribute(new Float32Array(this.steel), 1)
+      );
     g.setIndex(this.ix);
     g.computeBoundingSphere();
     return g;

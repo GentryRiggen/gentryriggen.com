@@ -11,7 +11,10 @@ import {
 import { rise } from "../kit";
 
 const all: [string, () => Model, number][] = [
-  ...Object.entries(buildLandmark).map(row(15000)),
+  // Home is paved in real stones, and only one of it is ever drawn.
+  ...Object.entries(buildLandmark).map((x) =>
+    row(x[0] === "lighthouse" ? 24000 : 15000)(x)
+  ),
   ...Object.entries(buildProp).map(row(2000)),
   ...Object.entries(buildTopper).map(row(5000)),
   ...Object.entries(buildDriver).map(row(6000)),

@@ -30,7 +30,7 @@ export const TIDES_OUT_MENU: GameMenuLook = {
   release:
     "font-[family-name:var(--font-tide-display)] text-3xl leading-tight text-[#d8430c]",
   trigger:
-    "size-14 rounded-full border-4 border-[#12343b] bg-[#fff3dc] text-[#12343b] active:scale-95 pointer-events-auto",
+    "size-14 rounded-full border-2 border-[#fff3dc]/40 bg-[#0c2b34]/85 text-[#fff3dc] shadow-[0_3px_14px_rgba(6,20,26,.35)] active:scale-95 pointer-events-auto",
   close:
     "rounded-full border-4 border-[#12343b] bg-[#fff3dc] text-[#12343b] active:scale-95",
   label: "font-[family-name:var(--font-tide-display)] text-2xl text-[#0b7f7b]",

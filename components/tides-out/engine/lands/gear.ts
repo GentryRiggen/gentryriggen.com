@@ -10,7 +10,6 @@ import {
   PlaneGeometry,
   ShaderMaterial,
   SRGBColorSpace,
-  Vector3,
   type Material,
 } from "three";
 import type { Deck } from "@/lib/tides-out/lands";
@@ -24,8 +23,6 @@ import type { Stock } from "../stock";
 import type { LandModel } from "./types";
 
 /** What every land has: slabs, ramps, the chequered flag, the gnomes. */
-
-const V = new Vector3();
 
 /** Points and triangles, each with a face of its own, or smooth. */
 export function solid(
@@ -180,22 +177,25 @@ export function ramp(r: Ramp, [a, b]: readonly [number, number]) {
   return g;
 }
 
-/** Many into one: every one has a place, and colours or not. */
+/** Many into one. What only some of them have (`shine`, where there is bare
+ *  metal) is 0 on the rest. */
 export function weld(list: readonly BufferGeometry[]): BufferGeometry {
   const flat = list.map((g) => (g.index ? g.toNonIndexed() : g));
   const n = flat.reduce((s, g) => s + g.getAttribute("position").count, 0);
   const out = new BufferGeometry();
-  const names = flat.length ? Object.keys(flat[0].attributes) : [];
-  for (const name of names) {
-    const data = new Float32Array(n * 3);
+  const sizes = new Map<string, number>();
+  for (const g of flat)
+    for (const [name, a] of Object.entries(g.attributes))
+      sizes.set(name, a.itemSize);
+  for (const [name, size] of sizes) {
+    const data = new Float32Array(n * size);
     let k = 0;
     for (const g of flat) {
       const a = g.getAttribute(name);
-      for (let i = 0; i < a.count; i += 1)
-        V.fromBufferAttribute(a, i).toArray(data, (k + i) * 3);
-      k += a.count;
+      if (a) data.set(a.array as Float32Array, k * size);
+      k += g.getAttribute("position").count;
     }
-    out.setAttribute(name, new BufferAttribute(data, 3));
+    out.setAttribute(name, new BufferAttribute(data, size));
   }
   for (const g of flat) g.dispose();
   return out;

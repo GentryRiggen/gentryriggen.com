@@ -32,6 +32,7 @@ import {
 } from "@/lib/tides-out/lands";
 import { smooth, TURN } from "@/lib/tides-out/math";
 import type { Session } from "@/lib/tides-out/session";
+import { AIR } from "../air";
 import { Crowd, Shoal, type Place } from "../crowd";
 import type { Specks } from "../fx";
 import { Mood } from "../look";
@@ -113,7 +114,7 @@ export class LandScene implements Scenery {
     const { mood } = this;
     this.sky = this.keep(makeSky(mood, noise, renderer));
     scene.environment = this.sky.env;
-    scene.environmentIntensity = 0.5;
+    scene.environmentIntensity = 0.75;
     this.backdrop = look.backdrop ? this.keep(look.backdrop(noise)) : null;
     scene.add(this.backdrop?.root ?? this.sky.mesh);
     if (look.haze) scene.fog = new FogExp2(look.sky.horizon, look.haze);
@@ -122,7 +123,8 @@ export class LandScene implements Scenery {
     );
     this.sun = new DirectionalLight(look.sky.sun, look.sky.sunPower);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(1536, 1536);
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.radius = 2.4;
     const c = this.sun.shadow.camera;
     c.left = c.bottom = -88;
     c.right = c.top = 88;
@@ -457,6 +459,9 @@ export class LandScene implements Scenery {
     const { world } = this;
     const { drive: d } = s;
     const q = s.land!;
+    AIR.uAirSun.value.copy(this.mood.sunWay);
+    AIR.uAirHue.value.copy(this.mood.sun);
+    AIR.uAirHot.value = 1 - 0.6 * this.mood.night;
     this.sky.update(t, eye);
     this.backdrop?.update(t, eye);
     this.seen -= dt;
@@ -464,7 +469,7 @@ export class LandScene implements Scenery {
       this.seen = 0.12;
       for (const c of this.crowds) c.look(eye, way);
     }
-    const snap = 176 / 1536;
+    const snap = 176 / 2048;
     const sx = Math.round((d.x + Math.cos(d.yaw) * 26) / snap) * snap;
     const sz = Math.round((d.z + Math.sin(d.yaw) * 26) / snap) * snap;
     this.sun.target.position.set(sx, d.y, sz);

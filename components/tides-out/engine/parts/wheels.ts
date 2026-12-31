@@ -1,5 +1,6 @@
 import { Color, Vector3, type BufferGeometry } from "three";
 import {
+  asMetal,
   ball,
   beam,
   bend,
@@ -76,15 +77,14 @@ function round(
 }
 /** Chrome that goes round: its flats are bright one way round and dark the
  *  other. */
-const wheelChrome =
-  (side: number, hex = 0xb4c6d4): Tint =>
-  (c, x, y, _z, nx, ny, nz) => {
+const wheelChrome = (side: number, hex = 0xb4c6d4): Tint =>
+  asMetal((c, x, y, _z, nx, ny, nz) => {
     const far = Math.hypot(x, y) || 1;
     const spin = (-y * nx * side + x * ny) / far;
     const k = 0.42 * nz * side + 1.15 * spin;
-    c.set(hex).multiplyScalar(0.34 + 0.85 * smooth(0, 0.75, k));
-    c.lerp(WHITE, 0.75 * smooth(0.62, 0.95, k));
-  };
+    c.set(hex).multiplyScalar(0.7 + 0.4 * smooth(0, 0.75, k));
+    c.lerp(WHITE, 0.4 * smooth(0.62, 0.95, k));
+  });
 const WHITE = new Color(0xffffff);
 const nut = (r = 0.075, h = 0.12) =>
   drum(r, r * 0.86, h, 6).rotateX(Math.PI / 2);
@@ -108,25 +108,50 @@ const TYRE: Line = [
 function beach(): PartModel {
   return {
     body: trued((s) => {
-      s.add(turned(TYRE, 26, 0.9), RUBBER);
-      faces(s, () => {
+      s.add(turned(TYRE, 40, 0.9), RUBBER);
+      faces(s, (side) => {
         s.add(
           turned(
             [
-              [0.66, 0.4],
-              [0.64, 0.49],
-              [0.58, 0.49],
               [0.54, 0.38],
+              [0.5, 0.4],
               [0.27, 0.42],
-              [0.22, 0.47],
-              [0, 0.49],
             ],
-            20
+            32
           ),
           (c, x, y) =>
             c
               .set(CREAM)
               .multiplyScalar(0.8 + 0.24 * smooth(0.2, 0.62, Math.hypot(x, y)))
+        );
+        // A chrome ring round it and a chrome cap in the middle.
+        s.add(
+          turned(
+            [
+              [0.67, 0.4],
+              [0.66, 0.47],
+              [0.62, 0.5],
+              [0.57, 0.48],
+              [0.54, 0.38],
+            ],
+            40,
+            0.9
+          ),
+          wheelChrome(side)
+        );
+        s.add(
+          turned(
+            [
+              [0.27, 0.4],
+              [0.25, 0.45],
+              [0.17, 0.49],
+              [0.08, 0.505],
+              [0, 0.51],
+            ],
+            28,
+            0.9
+          ),
+          wheelChrome(side)
         );
         round(s, 5, () => s.add(nut(0.085, 0.13), PAINT.trim, [0.4, 0, 0.42]));
       });

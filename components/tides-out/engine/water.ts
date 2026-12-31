@@ -50,7 +50,9 @@ vec3 light(vec3 body, vec3 n, float foam, float far) {
   r.y = abs(r.y);
   vec3 sky = mix(uHaze, uZenith, 0.3 + 0.7 * smoothstep(0.0, 0.6, r.y));
   float s = max(dot(r, uSun), 0.0);
-  sky += uSunC * (pow(s, 24.0) * 0.35 + pow(s, 420.0) * 5.0);
+  // A path of glitter: one small face of the water at a time.
+  float bit = texture2D(uNoise, vP.xz * 0.19 + vec2(uTime * 0.05, -uTime * 0.035)).b * texture2D(uNoise, vP.xz * 0.083 - vec2(uTime * 0.04, uTime * 0.022)).b;
+  sky += uSunC * (pow(s, 26.0) * 0.4 + pow(s, 60.0) * smoothstep(0.3, 0.46, bit) * 7.0);
   // Light comes through the thin tops.
   body *= 0.55 + 0.6 * clamp(dot(n, uSun), 0.0, 1.0);
   vec3 c = mix(body, sky, f * 0.85);
@@ -92,14 +94,19 @@ void main() {
   q = mix(p, q, smoothstep(0.0, 0.15, uWhirl) * smoothstep(420.0, 120.0, r));
   vec2 a = texture2D(uNoise, q * 0.011 + vec2(uTime * 0.012, uTime * 0.005)).rg - 0.5;
   vec2 b = texture2D(uNoise, q * 0.037 - vec2(uTime * 0.016, uTime * -0.011)).gr - 0.5;
-  float calm = 1.0 / (1.0 + far * far * 0.00006 + far * 0.004);
-  vec3 n = normalize(vec3((a.x + b.x * 0.8) * 1.1 * calm, 1.0, (a.y + b.y * 0.8) * 1.1 * calm));
+  vec2 e = texture2D(uNoise, q * 0.13 + vec2(uTime * 0.03, uTime * 0.021)).rg - 0.5;
+  float calm = 1.0 / (1.0 + far * far * 0.00003 + far * 0.003);
+  float close = 1.0 - smoothstep(40.0, 260.0, far);
+  vec2 lean = (a * 1.0 + b * 0.8 + e * 0.55 * close) * calm;
+  vec3 n = normalize(vec3(lean.x, 1.0, lean.y));
   // The funnel leans in.
   vec2 out2 = r > 0.1 ? p / r : vec2(0.0);
   n = normalize(n + vec3(-out2.x, 0.0, -out2.y) * vDip * 2.4);
 
   float deep = max(0.0, vP.y - bottom(p));
   vec3 body = mix(uShallow, uDeep, 1.0 - exp(-deep * 0.07));
+  // Light through the backs of the little waves.
+  body += uShallow * smoothstep(0.0, 0.5, a.x + b.y) * 0.35 * calm;
   float grain = texture2D(uNoise, q * 0.045 + vec2(uTime * 0.01, 0.0)).r;
   float lace = texture2D(uNoise, q * 0.03 + vec2(0.0, uTime * 0.008)).a;
   // A white edge that comes in and goes out, and a line or two behind it.
