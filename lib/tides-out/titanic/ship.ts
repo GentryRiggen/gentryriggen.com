@@ -104,6 +104,19 @@ export function stepShip(
     : d.yaw + clamp(turnTo(d.yaw, input.yaw), -by, by);
   const events = stepDrive(d, { ...input, yaw }, stats, track);
   if (d.isAir) return events;
+  // Dead against something: she sidles round it, as nobody can back her up.
+  if (input.gas > 0 && Math.hypot(d.vx, d.vz) < 5) {
+    let side = 1;
+    for (const o of track.solidsNear(d.x, d.z)) {
+      const dx = d.x - o.x;
+      const dz = d.z - o.z;
+      if (Math.hypot(dx, dz) > o.r + 12 * k) continue;
+      side = -Math.sin(d.yaw) * dx + Math.cos(d.yaw) * dz < 0 ? -1 : 1;
+      break;
+    }
+    d.x -= Math.sin(d.yaw) * side * 9 * STEP;
+    d.z += Math.cos(d.yaw) * side * 9 * STEP;
+  }
   // Her two ends mustn't go through anything either.
   for (const end of [1, -1]) {
     const c = Math.cos(d.yaw) * end;
