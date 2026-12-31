@@ -32,6 +32,7 @@ import {
   type Progress,
 } from "@/lib/tides-out/progress";
 import type { RegionId } from "@/lib/tides-out/regions";
+import { frameAt } from "@/lib/tides-out/rides";
 import { FULL } from "@/lib/tides-out/seas";
 import {
   driveAt,
@@ -1785,12 +1786,12 @@ export class Engine {
         y + 4.4 - tall * 1.5 + held * 0.6 - below * 0.55,
         d.z + si * 13 + c * aside * 2.6
       );
+      this.fromSide(d, dt, tall);
       if (!this.isCalm) {
         fov += 11 * Math.min(1.6, pace / 60) ** 2;
         roll = -0.016 * aside;
       }
-      // On a loop the track is what she drives on: it stays whole.
-      if (!d.ride && !this.isShip && this.towing < 0.2) {
+      if (!this.isShip && this.towing < 0.2) {
         const { size } = this.car;
         const mid = d.y + 2.6 * size + held;
         AIR.uSee.value.set(d.x, mid, d.z, 3.4 + 3.2 * size);
@@ -1827,6 +1828,31 @@ export class Engine {
       cam.updateProjectionMatrix();
     }
   }
+
+  /** Round a loop she is watched from beside it: from behind, it would hide
+   *  her. */
+  private fromSide(d: Drive, dt: number, tall: number): void {
+    const ride = d.ride && this.view.world.rides?.[d.ride.i];
+    const f =
+      d.ride && ride?.kind === "loop" ? frameAt(ride.path, d.ride.s) : null;
+    const want = f ? smooth(0.97, 0.3, f.uy) : 0;
+    this.beside += (want - this.beside) * ease(want > this.beside ? 7 : 3, dt);
+    if (!f || !ride || this.beside < 0.01) return;
+    const c = Math.cos(ride.mouth.yaw);
+    const s = Math.sin(ride.mouth.yaw);
+    // The next one is over there: not on that side.
+    const end = frameAt(ride.path, ride.path.long);
+    const over =
+      (end.x - ride.mouth.x) * -s + (end.z - ride.mouth.z) * c > 0 ? -1 : 1;
+    const far = 1 + 0.7 * tall;
+    HER.set(d.x + f.ux * 15, d.y + f.uy * 15, d.z + f.uz * 15);
+    AT.lerp(HER, this.beside);
+    HER.x += (-c * 30 - s * 50 * over) * far;
+    HER.z += (-s * 30 + c * 50 * over) * far;
+    HER.y = Math.max(HER.y + 5, this.view.world.ground(HER.x, HER.z) + 6);
+    EYE.lerp(HER, this.beside);
+  }
+  private beside = 0;
 
   render(): void {
     const { renderer: r, view, mirror } = this;

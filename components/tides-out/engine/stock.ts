@@ -43,17 +43,18 @@ export class Stock {
     0.1,
     0.15
   );
-  readonly gold = new MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.2,
-    metalness: 0.85,
-    emissive: new Color(0x6a3600),
-    emissiveIntensity: 0.7,
-  });
-  readonly glow = new MeshBasicMaterial({
-    vertexColors: true,
-    color: BRIGHT,
-  });
+  readonly gold = this.thin(
+    new MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.2,
+      metalness: 0.85,
+      emissive: new Color(0x6a3600),
+      emissiveIntensity: 0.7,
+    })
+  );
+  readonly glow = this.thin(
+    new MeshBasicMaterial({ vertexColors: true, color: BRIGHT })
+  );
   readonly weed = this.sway(
     new MeshStandardMaterial({ vertexColors: true, roughness: 0.7 })
   );
@@ -79,6 +80,12 @@ export class Stock {
     return m;
   }
 
+  private thin<T extends Material>(m: T): T {
+    m.onBeforeCompile = (s) => seeThrough(s);
+    m.customProgramCacheKey = () => "thin";
+    return m;
+  }
+
   private real(
     m: MeshStandardMaterial,
     grain: number,
@@ -98,10 +105,8 @@ export class Stock {
     m.onBeforeCompile = (s) => {
       s.uniforms.uCar = this.car;
       s.uniforms.uTime = this.time;
-      if (m instanceof MeshStandardMaterial) {
-        inAir(s);
-        seeThrough(s);
-      }
+      if (m instanceof MeshStandardMaterial) inAir(s);
+      seeThrough(s);
       s.vertexShader = s.vertexShader
         .replace(
           "#include <common>",

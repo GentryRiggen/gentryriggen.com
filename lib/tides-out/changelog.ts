@@ -14,6 +14,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.8.1",
+    date: "2026-12-30",
+    title: "Out of the way!",
+    highlights: [
+      "The words are small now, and up in the sky on a phone, so you can see your car. Tap them and they go away",
+      "Don't want them at all? There's a Captions switch in the menu",
+      "Loops are filmed from the side, so you can watch yourself go all the way round",
+      "No more giant coins right in front of your nose",
+    ],
+  },
+  {
     version: "2.8.0",
     date: "2026-12-30",
     title: "Smash!",

@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { RotateCcw, ShipWheel } from "lucide-react";
+import { Captions, RotateCcw, ShipWheel } from "lucide-react";
 import GameMenuPanel from "@/components/game-kit/menu/GameMenuPanel";
 import {
   useChannelSwitches,
   useVoiceSwitch,
 } from "@/components/game-kit/menu/channelSwitches";
 import { tideChannels } from "../audio/useTideSound";
-import { steeringHelp } from "../steeringHelp";
+import { captions, steeringHelp } from "../options";
 import { TIDES_OUT_MENU } from "../menuLook";
 import { useOfflineReady } from "../useOfflineReady";
 import HomeScreenTip from "./HomeScreenTip";
@@ -26,6 +26,7 @@ export default function Settings({ onStartOver, onClose }: SettingsProps) {
   const voice = useVoiceSwitch(tideChannels.voice, "Read out loud");
   const offline = useOfflineReady();
   const isHelped = steeringHelp.useValue();
+  const hasCaptions = captions.useValue();
   return (
     <GameMenuPanel
       look={TIDES_OUT_MENU}
@@ -37,6 +38,13 @@ export default function Settings({ onStartOver, onClose }: SettingsProps) {
           label: "Steering help",
           isOn: isHelped,
           onToggle: () => steeringHelp.set(!isHelped),
+        },
+        {
+          id: "captions",
+          icon: Captions,
+          label: "Captions",
+          isOn: hasCaptions,
+          onToggle: () => captions.set(!hasCaptions),
         },
       ]}
       account="tides-out"

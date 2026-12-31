@@ -110,7 +110,8 @@ import {
   type LandWon,
 } from "./ui/LandCards";
 import RunHud, { viewOf, type RunView } from "./ui/RunHud";
-import { steeringHelp } from "./steeringHelp";
+import { captions, steeringHelp } from "./options";
+import Caption from "./ui/Caption";
 import Settings from "./ui/Settings";
 import Title from "./ui/Title";
 import WonkPill from "./ui/WonkPill";
@@ -155,6 +156,7 @@ export default function TidesOut() {
   const progress = useProgress();
   const isCalm = usePrefersReducedMotion();
   const isHelped = steeringHelp.useValue();
+  const hasCaptions = captions.useValue();
   const { isUpdateReady, update } = useGameUpdate("tides-out", {
     saveNow: () => writeProgress(readProgress()),
     version: TIDES_OUT_VERSION,
@@ -1056,13 +1058,13 @@ export default function TidesOut() {
               )}
               {!place && progress && hasAny && (
                 <p
-                  className={`flex items-center gap-2.5 rounded-full px-4 py-1 text-xl font-extrabold tabular-nums ${GLASS}`}
+                  className={`flex items-center gap-2.5 rounded-full px-4 py-0.5 text-base font-extrabold tabular-nums sm:py-1 sm:text-xl ${GLASS}`}
                   aria-label={`${starsOf(progress)} stars, ${progress.earned} pearls`}
                   data-testid="score"
                 >
-                  <Star isOn className="size-7" />
+                  <Star isOn className="size-5 sm:size-7" />
                   {starsOf(progress)}
-                  <Pearl className="ml-1 size-6" />
+                  <Pearl className="ml-1 size-4.5 sm:size-6" />
                   {progress.earned}
                 </p>
               )}
@@ -1090,14 +1092,31 @@ export default function TidesOut() {
               className="aspect-[2.6] w-[min(46vw,17rem)] rounded-2xl short:w-36 shadow-[0_0_0_4px_#dfe6ea,0_0_0_7px_#0c2b34,0_8px_22px_6px_rgba(6,20,26,.45)]"
             />
           )}
+          <Caption
+            text={words}
+            isShown={
+              hasCaptions &&
+              !card &&
+              !ended &&
+              !won &&
+              !page &&
+              stage !== "garage"
+            }
+            onHide={() => {
+              window.clearTimeout(wordsTimer.current);
+              setWords("");
+            }}
+          />
         </div>
 
-        {/* What is said, along the bottom, where only sand is. On a tall
-            screen the thumbs are there, so it goes over them. */}
+        {/* What there is to press just here, over the thumbs on a tall
+            screen; over the caption on a wide one. */}
         <div
           className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 ${SAFE_BOTTOM} ${SAFE_SIDES}`}
         >
-          <div className="mb-64 flex flex-col items-center gap-3 landscape:mb-5 short:mb-1">
+          <div
+            className={`mb-64 flex flex-col items-center gap-3 ${words && hasCaptions ? "landscape:mb-20" : "landscape:mb-5"}`}
+          >
             {isDriving && ship && !run && !board && (
               <TitanicButtons
                 now={ship}
@@ -1123,17 +1142,6 @@ export default function TidesOut() {
                 </Push>
               </div>
             )}
-            <p
-              aria-live="polite"
-              data-testid="words"
-              className={
-                words && !card && !ended && !won && !page && stage !== "garage"
-                  ? "max-w-[26rem] rounded-2xl bg-[#0c2b34]/85 px-5 py-2.5 text-center text-xl leading-snug font-bold text-balance text-[#fff3dc] shadow-[0_3px_14px_rgba(6,20,26,.35)] sm:max-w-[34rem] sm:text-2xl short:max-w-[24rem] short:text-lg"
-                  : "sr-only"
-              }
-            >
-              {words}
-            </p>
           </div>
         </div>
 
