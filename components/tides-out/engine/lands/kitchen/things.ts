@@ -195,21 +195,22 @@ const china = (
   foot: number,
   low: number
 ) => {
+  // From the foot up the outside, over the rim, and down the inside.
   const inside: [number, number][] = [];
-  for (let i = 0; i <= 16; i += 1) {
-    const r = (i / 16) * rim;
-    inside.push([Math.max(0.001, r), y(r)]);
+  for (let i = 16; i >= 0; i -= 1) {
+    const r = Math.max(0.001, (i / 16) * rim);
+    inside.push([r, y(r)]);
   }
   const top = y(rim);
   return lathe(
     [
-      ...inside,
-      [rim + 1.6, top - 0.6],
-      [rim + 1.2, top - 2.4],
-      [rim * 0.93, low + (top - low) * 0.45],
-      [rim * 0.72, low + (top - low) * 0.12],
-      [foot, low],
       [foot * 0.9, low],
+      [foot, low],
+      [rim * 0.72, low + (top - low) * 0.12],
+      [rim * 0.93, low + (top - low) * 0.45],
+      [rim + 1.2, top - 2.4],
+      [rim + 1.6, top - 0.6],
+      ...inside,
     ],
     56,
     0.7
@@ -239,11 +240,11 @@ export const bigBowl = fun(
       crisp(
         lathe(
           [
+            [BOWL.rim + 1.6, BOWL.high - 0.8],
             ...Array.from({ length: 22 }, (_, i): [number, number] => {
-              const r = Math.max(0.001, (i / 21) * BOWL.rim);
+              const r = Math.max(0.001, (1 - i / 21) * BOWL.rim);
               return [r, bowlY(r)];
             }),
-            [BOWL.rim + 1.6, BOWL.high - 0.8],
           ],
           64,
           0.7
@@ -264,13 +265,13 @@ export const bigPlate = fun(
       crisp(
         lathe(
           [
+            [PLATE.r - 14, 0],
+            [PLATE.r + 2, 1.6],
+            [PLATE.r + 3, 3.2],
             ...Array.from({ length: 21 }, (_, i): [number, number] => {
-              const r = Math.max(0.001, (i / 20) * PLATE.r);
+              const r = Math.max(0.001, (1 - i / 20) * PLATE.r);
               return [r, plateY(r) + 0.5];
             }),
-            [PLATE.r + 3, 3.2],
-            [PLATE.r + 2, 1.6],
-            [PLATE.r - 14, 0],
           ],
           56,
           0.7
@@ -399,7 +400,7 @@ export const carrotCake = fun(
     const { r, high } = CAKE;
     // The slice lies on its side at the front, and is the way up.
     s.add(
-      crisp(drum(r, r, high - 2, 40)),
+      crisp(drum(r, r, high - 2, 40, 5)),
       (c, x, y, z) => {
         const crumb = fbm(x * 0.4, y * 0.6, z * 0.4) > 0.62;
         c.set(Math.abs(y + 0.2) < 1.3 ? 0xfff3dc : crumb ? 0xe8842c : 0xb86f35);
@@ -465,11 +466,13 @@ export const carrotCake = fun(
     const N = CAKE.ramp;
     const w = CAKE.wide / 2 + 1;
     s.add(
-      bend(new BoxGeometry(N, 2, w * 2, 12, 6, 12), (v) => {
-        const u = v.x / N + 0.5;
-        v.y = -0.4 + (high * u + 0.52) * ((v.y + 1) / 2);
-        v.x -= r + N / 2 - 2;
-      }).toNonIndexed(),
+      crisp(
+        bend(new BoxGeometry(N, 2, w * 2, 12, 6, 12), (v) => {
+          const u = v.x / N + 0.5;
+          v.y = -0.4 + (high * u + 0.52) * ((v.y + 1) / 2);
+          v.x -= r + N / 2 - 2;
+        })
+      ),
       (c, x, y, z, _nx, ny) => {
         const layer = Math.abs(y - high * 0.5 * smooth(-N, 0, x + r)) < 0.8;
         const crumb = fbm(x * 0.4, y * 0.6, z * 0.4) > 0.6;
@@ -655,13 +658,13 @@ export const bigPea = fun(
         (x, y, z, k) => [x * 17 * k, y * 17 * k, z * 17 * k],
         [1, -0.28, 0],
         0.32,
-        (a) => (Math.sin(a) > 0 ? 0.45 : 1),
+        (a) => 0.78 - 0.26 * Math.sin(a),
         18,
         0.02
       ),
       0x7a1f22
     );
-    s.add(ball(10, 6), 0xf0707a, [15.7, -7.4, 0], [1, 1.4, 2.6]);
+    s.add(ball(10, 6), 0xf0707a, [15.9, -6.8, 0], [0.9, 1.3, 2.4]);
   },
   { cell: 2.4, grain: 0.03 },
   true
@@ -858,15 +861,28 @@ export const bigCat = fun(
   },
   { cell: 5, grain: 0.08 }
 );
+/** A round of colour lying on a ball of 1, `t` radians across, `k` out. */
+const spot = (t: number, k: number, thin = 1) =>
+  mould(
+    lathe(
+      Array.from({ length: 9 }, (_, i): [number, number] => {
+        const a = t * (1 - i / 8);
+        return [Math.max(0.0001, Math.sin(a)), Math.cos(a)];
+      }),
+      32
+    ),
+    (v) => {
+      const [y, z] = [v.x, v.z * thin];
+      v.set(-k * Math.sqrt(Math.max(0, 1 - y * y - z * z)), y * k, z * k);
+    }
+  );
 export const catEye = fun(
   (s) => {
-    s.add(ball(48, 36).toNonIndexed(), (c, x, y, z) => {
-      const out = Math.hypot(y, z);
-      if (x < 0 && Math.hypot(y - 0.34, z - 0.3) < 0.15) c.set(0xffffff);
-      else if (x < 0 && (y / 0.66) ** 2 + (z / 0.27) ** 2 < 1) c.set(0x0c0f0a);
-      else if (x < 0 && out < 0.8) c.set(out > 0.72 ? 0x4f8a1e : 0xa6e03c);
-      else c.set(0xf6f8e4);
-    });
+    s.add(ball(28, 20), 0xf6f8e4);
+    s.add(spot(0.98, 1.012), 0x4f8a1e);
+    s.add(spot(0.86, 1.026), 0xa6e03c);
+    s.add(spot(0.74, 1.04, 0.42), 0x0c0f0a);
+    s.add(spot(0.17, 1.055), 0xffffff, [0.1, 0.36, 0.3]);
   },
   { cell: 0.3, grain: 0 },
   true

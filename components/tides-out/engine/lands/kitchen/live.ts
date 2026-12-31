@@ -655,7 +655,7 @@ export class KitchenView implements LandExtra {
     const wet = this.milk(0, 0, () => m.y, 100);
     const crisps = this.shoal("flake", T.flake, flakes!.length);
     const crew = this.thing("captain", plainGnome);
-    crew.scale.setScalar(0.9);
+    crew.scale.setScalar(1.25);
     const straw = this.thing("straw", T.straw);
     const deep = BOWL.high - BOWL.deep;
     this.moves.push((_dt, t) => {

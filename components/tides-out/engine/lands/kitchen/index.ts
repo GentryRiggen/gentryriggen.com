@@ -29,7 +29,7 @@ const SKY: SeaLook = {
   embers: 0,
   shallow: 0x3fd8c8,
   deep: 0x06506e,
-  exposure: 1.12,
+  exposure: 1,
 };
 
 export const kitchenLook: LandLook = {
