@@ -187,8 +187,9 @@ export function stepLand(
   }
 
   if (level) {
-    if (flag && w.flag?.at && q.wonT < 0) {
-      const at = w.flag.at(q.t, d);
+    const where = w.flag?.at;
+    if (flag && where && q.wonT < 0) {
+      const at = where(q.t, d);
       flag.x = at.x;
       flag.z = at.z;
       flag.y = at.y ?? w.ground(at.x, at.z);

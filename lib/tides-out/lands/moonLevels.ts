@@ -120,6 +120,7 @@ function ahead(r: LandRun, far: number, edge: number): [number, number] {
  * it, comes all the way round. Turn about, and it runs into her.
  */
 export const PLANET_R = 58;
+const UNDER = { x: 0, y: -PLANET_R, z: 0 };
 /** The planet rolls the other way: she stays on top of it. */
 function rollUnder(q: Quat, dx: number, dz: number): Quat {
   const far = Math.hypot(dx, dz);
@@ -157,7 +158,8 @@ const bend: Level = {
       half: 4000,
       flat: 0,
       movers: [
-        { id: "planet", x: 0, y: -PLANET_R, z: 0, size: PLANET_R },
+        // Drawn by the look itself, wherever this one says.
+        { ...{ id: "rock", isHidden: true, size: PLANET_R }, ...UNDER },
         ...[1.3, 1.2, 1.4, 1.2, 1.3, 1.5].map((k) => on("mooner", k)),
         ...[1, 0.7, 1.3, 0.8].map((k) => on("rock", k)),
       ],
