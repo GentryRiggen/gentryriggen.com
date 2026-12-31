@@ -71,6 +71,8 @@ export interface WonkRule {
     state: WonkState,
     drive: (input?: DriveInput, stats?: Stats, track?: Track) => DriveEvent[]
   ): (DriveEvent | WonkEvent)[];
+  /** Standing in the garage, where nothing steps: as she will look. */
+  show?(d: Drive, state: WonkState): void;
   /** Puts right what only this rule has upset. Being on the ground, inside
    *  the edge and out of the rocks is seen to for all of them (`putDown`). */
   end?(w: WonkScene, state: WonkState): void;

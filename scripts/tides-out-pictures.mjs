@@ -398,9 +398,17 @@ if (isOn("wonks")) {
       scene.background = e.car.fireM.color.clone().set(0xd9bcff);
       const c = e.camera;
       const { up } = e.wonky;
-      // The snail is long, and its eyes are up high.
-      const [more, on] = id === "snail" ? [1.42, 3.4] : [1, 0.4];
-      const mid = d.y + up * 0.55 + 3 * more;
+      // How much further off, how far along her and how much higher.
+      const [more, on, over = 0] = {
+        snail: [1.42, 3.4],
+        magnet: [1.75, 0.4, 3.2],
+        carrot: [1.35, -0.4, 0.4],
+        ball: [1.5, 0, 1.4],
+        long: [2.3, -9.5, -3],
+        carpet: [1.35, 0.4, -2.6],
+        balloon: [1.4, 0.4, -0.6],
+      }[id] ?? [1, 0.4];
+      const mid = d.y + up * 0.55 + 3 * more + over;
       const far = (21 + up * 1.15) * more;
       c.fov = 34;
       c.updateProjectionMatrix();

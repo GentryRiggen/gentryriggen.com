@@ -59,7 +59,7 @@ import { Stock } from "./stock";
 import { chainLink } from "./chain";
 import { puff } from "./trail";
 import { waveTop } from "./water";
-import type { WonkId } from "@/lib/tides-out/wonk";
+import { WONKS, type WonkId } from "@/lib/tides-out/wonk";
 import { Wonky } from "./wonk/Wonky";
 import { Happenings } from "./happenings";
 
@@ -422,6 +422,7 @@ export class Engine {
       this.leftAt = { x, z, yaw };
       this.session.drive = driveAt(this.view.world, this.view.world.start);
       renewWonk(this.session);
+      this.poseWonk();
       this.go("garage");
       this.spin = 0.7;
     } else if (!isOn && this.stage === "garage") {
@@ -450,9 +451,15 @@ export class Engine {
     if (s.run) return;
     const was = s.wonk;
     setWonk(s, id, lasts);
+    if (this.stage === "garage") this.poseWonk();
     if (!was || id) return;
     this.show({ kind: "wonkoff", id: was.id });
     this.host.onEvents([{ kind: "wonkoff", id: was.id }], s);
+  }
+
+  private poseWonk(): void {
+    const { wonk, drive } = this.session;
+    if (wonk) WONKS[wonk.id].show?.(drive, wonk);
   }
 
   /** Makes one of them happen, if there is room for it: tests, pictures. */

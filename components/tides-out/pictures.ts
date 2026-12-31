@@ -14,7 +14,7 @@ import {
   type SeaId,
   type SecretId,
 } from "@/lib/tides-out/ids";
-import type { WonkId } from "@/lib/tides-out/wonk";
+import { WONK_IDS, type WonkId } from "@/lib/tides-out/wonk";
 
 /** Pictures taken in the game itself (scripts/tides-out-pictures.mjs); a new
  *  look needs a new folder, as they are kept for a year. */
@@ -29,7 +29,7 @@ export const MAP_PICTURE = `${DIR2}/map.webp`;
 /** The wonky cars: a folder of their own again, as the others are kept. */
 const DIR3 = "/tides-out-art/v3";
 /** Those that have had theirs taken; the rest are shown by name. */
-export const WONKS_TAKEN: readonly WonkId[] = ["legs", "snail", "gnomes"];
+export const WONKS_TAKEN: readonly WonkId[] = WONK_IDS;
 export const wonkPicture = (id: WonkId): string | undefined =>
   WONKS_TAKEN.includes(id) ? `${DIR3}/wonk-${id}.webp` : undefined;
 

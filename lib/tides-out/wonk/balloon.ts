@@ -42,6 +42,9 @@ export const balloon: WonkRule = {
   off: ["Hic! All better now.", "Pop! Somebody pat that car on the back."],
   // n.air: how full, 0 to 1; n.m: seconds in this mode; n.hicT: till the
   // next hiccup; n.pulse: one just now; n.spin: round and round she goes.
+  show(_d, { n }) {
+    n.air = 1;
+  },
   step(w, { n }, drive) {
     const { d, input, stats, track, roll } = w;
     if (isBusy(d)) return drive();

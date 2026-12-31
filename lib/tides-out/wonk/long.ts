@@ -188,6 +188,11 @@ export const long: WonkRule = {
     "Snip! You're short again.",
     "Everybody off, please. This is the last stop!",
   ],
+  show(d, state) {
+    UP[0] = UP[2] = 0;
+    UP[1] = 1;
+    layOut(d, state);
+  },
   step(w, state, drive) {
     const { d, input, play: p } = w;
     const { n, list } = state;
