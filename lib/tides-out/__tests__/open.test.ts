@@ -195,7 +195,6 @@ test("five minutes of driving about: something keeps happening", () => {
   expect(worst).toBeLessThan(2.1);
   // She aims at nothing: three sets in five minutes, dominoes and all.
   expect((got.knock ?? 0) + (got.topple ?? 0)).toBeGreaterThan(8);
-  expect(got.pearl).toBeGreaterThan(40);
   expect((got.surprise ?? 0) + (got.wonkbox ?? 0)).toBeGreaterThan(1);
   expect(got.region).toBeGreaterThan(3);
   expect(Math.hypot(s.drive.x, s.drive.z)).toBeLessThan(OPEN_EDGE + 1);
@@ -398,7 +397,7 @@ describe("the sand road", () => {
     for (const t of o.sets.flatMap((set) => set.toys))
       expect(far(t.x, t.z)).toBeGreaterThan(HALF + 2);
     for (const t of o.tramps) expect(far(t.x, t.z) - t.r).toBeGreaterThan(HALF);
-    for (const p of [...o.spots, ...o.boards, ...w.props])
+    for (const p of [...o.spots, ...w.props])
       expect(far(p.x, p.z)).toBeGreaterThan(HALF);
     for (const p of o.pools) expect(far(p.x, p.z) - p.r).toBeGreaterThan(HALF);
     // Pads lie on it, pointing along it.
@@ -409,8 +408,6 @@ describe("the sand road", () => {
       const along = wayAt(road.ways[on.way], on.i).yaw;
       expect(Math.abs(Math.sin(p.yaw - along))).toBeLessThan(0.2);
     }
-    expect(o.roadPearls.length).toBeGreaterThan(40);
-    for (const p of o.roadPearls) expect(far(p.x, p.z)).toBeLessThan(HALF);
   });
 
   test("the other drivers mostly keep to it", () => {

@@ -47,7 +47,7 @@ function stored(store: Store): string | null {
  * Storage has the last word, looked at every time. On a shared iPad it can
  * change unseen (a copy got back on /account, a page kept in the back-forward
  * cache while a sibling signed in elsewhere), and an old memory joined into
- * it would put one child's stars on another's buggy.
+ * it would put one child's flags on another's buggy.
  */
 export function readProgress(): Progress {
   const store = storage();

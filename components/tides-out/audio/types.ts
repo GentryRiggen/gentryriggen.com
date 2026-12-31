@@ -3,10 +3,10 @@ import type { CrashSoundId } from "./crash";
 import type { HappenSoundId } from "./happen";
 import type { WonkId } from "@/lib/tides-out/wonk";
 import type { YardSoundId } from "./yard";
+import type { GoatSoundId } from "./goat";
 import type { KitchenSoundId } from "./kitchen";
 
-export type Mood =
-  "off" | "title" | "drain" | "free" | "job" | "hurry" | "garage";
+export type Mood = "off" | "title" | "drain" | "free" | "level" | "garage";
 
 export type SoundId =
   | HappenSoundId
@@ -22,7 +22,6 @@ export type SoundId =
   | "bigsplash"
   | "pearl"
   | "gold"
-  | "chest"
   | "jump"
   | "land"
   | "bigland"
@@ -38,22 +37,11 @@ export type SoundId =
   | "echo"
   | "dig"
   | "found"
-  | "fish"
-  | "tip"
-  | "gate"
-  | "wronggate"
-  | "count"
-  | "go"
-  | "thief"
-  | "caught"
   | "horn"
-  | "wave"
-  | "float"
   | "geyser"
   | "ice"
   | "tick"
   | "win"
-  | "nearly"
   | "star"
   | "buy"
   | "nope"
@@ -86,7 +74,8 @@ export type SoundId =
   | "backfire"
   | "hydraulics"
   | "wrench"
-  | KitchenSoundId;
+  | KitchenSoundId
+  | GoatSoundId;
 
 export type Ground = "sand" | "ice" | "rock" | "wet";
 
@@ -128,7 +117,7 @@ export interface MotorState {
 
 export interface TideSound {
   /**
-   * `n`: how many in a row (pearls, tricks, bounces and dominoes climb a
+   * `n`: how many in a row (gold, tricks, bounces and dominoes climb a
    * scale); for a honk the horn's place in `HORN_IDS`; for an echo how near
    * it is and for a smash how hard, 0 to 1.
    */
@@ -138,15 +127,15 @@ export interface TideSound {
   wonk: (id: WonkId, what: string, hard?: number) => void;
   /** Call about ten times a second while driving; null: the engine is off. */
   motor: (state: MotorState | null) => void;
-  /** The sea's roar, 0 to 1: the drain, the tide, the wave behind you. */
+  /** The sea's roar, 0 to 1: the title, and the drain. */
   sea: (loud: number) => void;
   /**
    * What the band plays. Repeating the same call changes nothing, except
    * after a `tag`: then it starts the band again.
    */
   music: (mood: Mood, sea: SeaId) => void;
-  /** A win or a nearly over the music, then rest until the next `music`. */
-  tag: (kind: "win" | "nearly") => void;
+  /** A win over the music, then rest until the next `music`. */
+  tag: () => void;
   /** Says a recorded line (lib/tides-out/voice), instead of any other. */
   say: (text: string) => void;
   isTalking: () => boolean;

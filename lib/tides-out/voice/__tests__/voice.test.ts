@@ -21,7 +21,6 @@ describe("the narrator's recordings", () => {
 
 describe("what she says when", () => {
   const session = {
-    run: null,
     drive: { vx: 30, vz: 0, yaw: 0, isAir: false },
     world: {},
   } as unknown as Session;
@@ -43,12 +42,9 @@ describe("what she says when", () => {
     expect(new Set(about.slice(0, n)).size).toBe(n);
     expect(said.length).toBeLessThan(600 / GAP_S + 1);
   });
-  it("says nothing in a job, or over somebody else", () => {
+  it("says nothing over somebody else", () => {
     const director = new Director(dice(3));
     director.tick(60, session, true);
     expect(director.hear(gnome, session, true)).toBeNull();
-    expect(
-      director.hear(gnome, { ...session, run: {} } as Session, false)
-    ).toBeNull();
   });
 });

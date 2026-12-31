@@ -55,6 +55,8 @@ export class Stock {
   readonly glow = this.thin(
     new MeshBasicMaterial({ vertexColors: true, color: BRIGHT })
   );
+  /** As bright as it ever is: the fair can put its lights out. */
+  readonly glowHue: Color = this.glow.color.clone();
   readonly weed = this.sway(
     new MeshStandardMaterial({ vertexColors: true, roughness: 0.7 })
   );

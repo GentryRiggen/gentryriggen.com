@@ -106,6 +106,19 @@ function wholeCar(spec: CarSpec): Model {
       wear(0x222528, new CylinderGeometry(1, 1, 1, 24).rotateX(Math.PI / 2));
     solid.push(tyre.scale(w.r, w.r, w.w).translate(w.x, w.r, w.z));
   }
+  // Its moving parts, as they are half way through a stride.
+  for (const { at, build, move } of spec.movers ?? []) {
+    const o = new Group();
+    const m = build();
+    move(o, { t: 1.2, beat: 0.1, going: 1, isAir: false, isOn: false });
+    o.position.x += at[0];
+    o.position.y += at[1];
+    o.position.z += at[2];
+    o.updateMatrix();
+    if (Math.abs(o.matrix.determinant()) < 1e-6) continue;
+    if (m.body) solid.push(m.body.applyMatrix4(o.matrix));
+    if (m.glow) lit.push(m.glow.applyMatrix4(o.matrix));
+  }
   const duck = models.buildDriver.duck();
   const place = (g: BufferGeometry) =>
     g

@@ -1,11 +1,12 @@
 /**
  * The save, `localStorage["tides-out:v1"]`. Read with care and never thrown
  * away: anything unknown is dropped, an unreadable save is set aside under
- * its own key, and two tabs' saves are joined, so a star had stays had. A
+ * its own key, and two tabs' saves are joined, so a flag won stays won. A
  * change to its shape needs a migration here.
  */
 import { CAR_IDS, type CarId, type ColorId, type WhoId } from "./cars";
-import { cleanPieces, isEarned } from "./far/pieces";
+import { cleanPieces } from "./far/pieces";
+import { hasCar } from "./lands/prizes";
 import { LEVEL_IDS } from "./lands/types";
 import { JOB_IDS, SEA_IDS, SECRET_IDS } from "./ids";
 import {
@@ -33,9 +34,10 @@ export const DAMAGED_KEY = "tides-out:v1:damaged";
  * where 1 had one buggy with parts to buy. 3 (2.3): how much of the Titanic is
  * mended; without it, none of her is. 4 (2.4): what has been got in the lands;
  * left out, nothing yet. 5 (3.0): the pieces of the cars to find; left out,
- * none yet.
+ * none yet. 6 (4.0): the best time for each level in the lands, and four more
+ * lands; left out, no time yet.
  */
-export const SAVE_SCHEMA = 5;
+export const SAVE_SCHEMA = 6;
 
 export type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -88,6 +90,7 @@ export function parseSave(text: string): Progress | null {
   const secrets = some(raw.secrets, SECRET_IDS);
   const builds = buildsIn(raw.builds);
   const pieces = cleanPieces(raw.pieces);
+  const lands = landsIn(raw.lands);
   return {
     earned: whole(raw.earned, 1e7),
     stars: counts(raw.stars, JOB_IDS, 3),
@@ -96,11 +99,12 @@ export function parseSave(text: string): Progress | null {
     seen: some(raw.seen, SEA_IDS),
     flips: whole(raw.flips, 1e7),
     car:
-      CAR_IDS.find((id) => id === raw.car && isEarned(pieces, id)) ?? fresh.car,
+      CAR_IDS.find((id) => id === raw.car && hasCar({ pieces, lands }, id)) ??
+      fresh.car,
     looks: looksIn(raw),
     tune: tuneIn(raw),
     titanic: cleanMending(raw.titanic),
-    lands: landsIn(raw.lands),
+    lands,
     pieces,
     ...(builds && { builds }),
   };
@@ -111,8 +115,15 @@ function landsIn(raw: unknown): Progress["lands"] {
   if (!isObject(raw)) return out;
   for (const id of LEVEL_IDS) {
     const got = raw[id];
-    if (isObject(got))
-      out[id] = { quick: got.quick === true, gnome: got.gnome === true };
+    if (!isObject(got)) continue;
+    const { best } = got;
+    out[id] = {
+      quick: got.quick === true,
+      gnome: got.gnome === true,
+      ...(typeof best === "number" &&
+        best > 0 &&
+        best < 1e5 && { best: Math.round(best * 10) / 10 }),
+    };
   }
   return out;
 }

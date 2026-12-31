@@ -76,8 +76,7 @@ const ARCHES: readonly LevelArch[] = [
   { n: 5, x: 46, z: 62, yaw: 0.95 },
   { n: 6, x: -30, z: 46, yaw: 1.7 },
 ];
-const HOME_DOOR = { to: "home", x: -128, z: 0, yaw: Math.PI } as const;
-const NEXT_DOOR = { to: "next", x: 130, z: -14, yaw: -0.1 } as const;
+const HOME_DOOR = { to: "middle", x: -128, z: 0, yaw: Math.PI } as const;
 
 const TICKET = "Parking ticket! That will be one banana, please.";
 const TOUCHED = "Please do not touch the museum. Oh. You touched the museum.";
@@ -119,7 +118,6 @@ export const moon: Land = {
     const flats = [
       ...ARCHES.map((a) => ({ x: a.x, z: a.z, r: 13 })),
       { x: HOME_DOOR.x, z: HOME_DOOR.z, r: 14 },
-      { x: NEXT_DOOR.x, z: NEXT_DOOR.z, r: 14 },
       { x: MUSEUM.x, z: MUSEUM.z, r: 14 },
       ...[0, 1, 2, 3, 4].map((i) => ({ ...bayAt(i), r: 11 })),
       ...CHEESES.map(([x, z]) => ({ x, z, r: 11 })),
@@ -151,7 +149,7 @@ export const moon: Land = {
       tune: "trench",
       things,
       arches: ARCHES,
-      doors: [HOME_DOOR, NEXT_DOOR],
+      doors: [HOME_DOOR],
       plinth: { x: 4, z: 0 },
       ramps: [
         { x: -50, z: 16, yaw: 0, long: 20, wide: 13, high: 6.5 },

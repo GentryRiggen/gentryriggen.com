@@ -31,8 +31,8 @@ One change each, small enough for one release, for the gap that matters most.
 
 - **Floodgate**: new on 2026-12-31 (1.0.0). Score it once it has been played.
 - **Tide's Out**: the boys played 1.0.0 on 2026-12-30: good driving, but they
-  wanted to roam, more cars and nothing to earn. 2.0.0 is that. Score it once
-  it has been played.
+  wanted to roam, more cars and nothing to earn. 2.0.0 is that, and 4.0 took the jobs, stars and pearls
+  out altogether. Score it once it has been played.
 - **Dunno** (3): rescored on 2026-12-30 at 2.9.0, after "My boat" and levels that
   move. A best climb on the ledges stays on one iPad: keep it with the child, so
   it is still there on another. Then a second game, once the first one is liked.

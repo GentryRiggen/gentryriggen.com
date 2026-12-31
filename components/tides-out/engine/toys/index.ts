@@ -24,7 +24,7 @@ import {
   toilet,
 } from "./oddments";
 import { arch, cannon, goal, hoop, lanes, trampoline } from "./stunts";
-import { box, jobboard, sign, ufo } from "./wonders";
+import { box, sign, ufo } from "./wonders";
 
 export type { ToyModel } from "./kinds";
 
@@ -58,6 +58,5 @@ export const buildFun: BuildFun = {
   arch,
   box,
   sign,
-  jobboard,
   ufo,
 };

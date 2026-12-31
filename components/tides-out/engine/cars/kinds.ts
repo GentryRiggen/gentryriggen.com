@@ -1,4 +1,4 @@
-import type { BufferGeometry } from "three";
+import type { BufferGeometry, Object3D } from "three";
 import type { CarId } from "@/lib/tides-out/cars";
 
 /**
@@ -50,6 +50,29 @@ export interface CarModel {
   glass?: BufferGeometry;
 }
 
+/** What she is doing, as her moving parts are told it. */
+export interface Motion {
+  /** Seconds, going on for ever. */
+  t: number;
+  /** Strides taken: it stands still when she does. */
+  beat: number;
+  /** 0 standing, 1 on her way. */
+  going: number;
+  isAir: boolean;
+  /** On the turbo. */
+  isOn: boolean;
+}
+/** A leg, a wing, a spark: drawn on its own, so that it can move. */
+export interface Mover {
+  name: string;
+  /** What it turns about: 0, 0, 0 of what `build` makes. */
+  at: At;
+  build: () => { body?: BufferGeometry; glow?: BufferGeometry };
+  /** Sets where it is from how things are, not from where it was. It may be
+   *  turned, moved and scaled (0: not there); its place on her is kept. */
+  move: (o: Object3D, m: Motion) => void;
+}
+
 export interface CarSpec {
   id: CarId;
   build: () => CarModel;
@@ -69,6 +92,9 @@ export interface CarSpec {
   pipes: readonly At[];
   /** Blue and red lights on the roof that flash when it honks. */
   beacons?: readonly { at: At; color: number; r?: number }[];
+  movers?: readonly Mover[];
+  /** How she carries herself with no wheels, instead of hovering. */
+  gait?: (m: Motion) => { up: number; pitch: number; roll: number };
   /** A real car: its shiny paint is as deep as a showroom's. */
   isReal?: boolean;
 }

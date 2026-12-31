@@ -1,10 +1,18 @@
 import { newHappen } from "../happen";
 import { STEP, type Stats } from "../drive";
-import { newSession, setWonk, driveAt, strew, type Session } from "../session";
+import { newSession, setWonk, driveAt, type Session } from "../session";
 import type { Play } from "../openplay";
 import { makeSet } from "../toybox";
 import { levelIn, newLandPlay } from "./play";
-import type { Land, LandWorld, LevelId } from "./types";
+import { planetAt, PLANETS } from "./middle";
+import {
+  LEVEL_IDS,
+  numberOf,
+  type Land,
+  type LandWorld,
+  type LevelId,
+  type Way,
+} from "./types";
 
 /** Toys to knock over, and nobody else about. */
 const quiet = (w: LandWorld, roll: Session["roll"]): Play => ({
@@ -18,11 +26,8 @@ const quiet = (w: LandWorld, roll: Session["roll"]): Play => ({
   wonks: [],
   wonkBag: [],
   bag: [],
-  pearls: 0,
   region: "trench",
   regionT: 0,
-  atBoard: null,
-  gotT: 0,
   held: [],
   ...newHappen(),
   roll,
@@ -40,7 +45,6 @@ export function enterLand(
   const s = newSession(world, stats, seed, []);
   s.play = quiet(world, s.roll);
   s.play.region = world.sea.id;
-  s.items = level ? [] : strew(world, s.roll, 16, 135);
   s.land = newLandPlay(land, level, world, s.drive);
   if (level?.wonk) {
     setWonk(s, level.wonk);
@@ -65,3 +69,39 @@ export function standBy(s: Session, n: number): void {
   Object.assign(s.land.safe, { x, y: s.drive.y, z, yaw: s.drive.yaw });
   Object.assign(s.land.next, s.land.safe);
 }
+
+/** Seconds of falling in out of the sky. */
+const DROP = 34;
+
+/** Into a land: beside the arch she has just come out of, back from a planet
+ *  (in the Middle), or out of the sky. `next`: the world still to do. */
+export function comeFrom(
+  s: Session,
+  from: LevelId | Way | null,
+  next: Way = "moon"
+): void {
+  const { land, drive: d } = s;
+  if (!land) return;
+  if (land.id === "middle") {
+    const i = from ? PLANETS.indexOf(from as Way) : -1;
+    // The very first time, and up from the sea bed: facing where to go next.
+    const { a } = planetAt(i > 0 ? i : Math.max(0, PLANETS.indexOf(next)));
+    s.drive = driveAt(s.world, {
+      x: Math.cos(a) * 50,
+      z: Math.sin(a) * 50,
+      yaw: i > 0 ? a + Math.PI : a,
+    });
+    const { x, z, yaw } = s.drive;
+    Object.assign(land.safe, { x, z, yaw });
+    Object.assign(land.next, land.safe);
+    s.drive.y += DROP / 2;
+    s.drive.isAir = true;
+    return;
+  }
+  if (from && isLevel(from)) return standBy(s, numberOf(from));
+  if (from !== "middle") return;
+  d.y += DROP;
+  d.isAir = true;
+}
+const isLevel = (id: LevelId | Way): id is LevelId =>
+  (LEVEL_IDS as readonly string[]).includes(id);
