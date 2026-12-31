@@ -25,7 +25,6 @@ import {
   table,
   tallghost,
   TEAL,
-  token,
 } from "./models";
 import { backdrop, LAID, SKY, wetGround } from "./night";
 import { fairground } from "./rides";
@@ -85,7 +84,6 @@ export const fairLook: LandLook = {
   ground: (noise) => (LAID.ground = wetGround(noise)),
   deck: (k) => slab(k, 1.4, 0),
   ramps: [PINK, CREAM],
-  pearl: token,
   models: {
     horse: horse(CREAM, RED, SUN),
     horse2: horse(0x2f3a6e, TEAL, CREAM),

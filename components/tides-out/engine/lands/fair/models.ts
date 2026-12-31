@@ -607,18 +607,3 @@ export function floss(s: Sculpt, [x, y, z]: At, r: number, hue: number) {
     );
   }
 }
-
-/** Fair pearls: a coin with a hole nobody has explained. */
-export const token = fun(
-  (s) => {
-    s.add(crisp(drum(1.25, 1.25, 0.34, 22)), GOLD, [0, 0, 0], 1, [
-      0,
-      0,
-      Math.PI / 2,
-    ]);
-    s.add(hoop(1.2, 0.2, 22, 6), BRASS, [0, 0, 0], 1, [0, Math.PI / 2, 0]);
-    s.add(ball(8, 6), RED, [0, 0, 0], [0.3, 0.45, 0.45]);
-  },
-  {},
-  true
-);
