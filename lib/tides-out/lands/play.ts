@@ -126,6 +126,7 @@ export function stepLand(
         line: level.won[Math.floor(roll() * level.won.length)],
       });
     },
+    go: (to) => events.push({ kind: "door", to }),
     put: (x, y, z, yaw) => {
       Object.assign(d, { x, y, z, yaw, vx: 0, vy: 0, vz: 0 });
       Object.assign(d, { turn: 0, turnV: 0, ride: null, push: 0 });

@@ -29,6 +29,8 @@ export const piecesOf = (got: PiecesGot, car: EarnedId): number =>
   ).length;
 export const countPieces = (got: PiecesGot): number =>
   CARS.reduce((n, car) => n + piecesOf(got, car), 0);
+/** Of the cars to find; whether she may drive one is `hasCar`
+ *  (lands/prizes.ts), which knows the ones to win too. */
 export const isEarned = (got: PiecesGot, car: string): boolean =>
   !isToEarn(car) || got[car] === ALL_PIECES;
 export const withPiece = (

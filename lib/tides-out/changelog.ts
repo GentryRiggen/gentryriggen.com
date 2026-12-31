@@ -14,6 +14,22 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "4.0.0",
+    date: "2026-12-31",
+    title: "A whole universe",
+    highlights: [
+      "There's a universe down the plughole! Look for the planets floating over the middle of the sea bed, drive in, and you come out in the Middle of Everywhere",
+      "It's an island in space with a planet on every side. Drive off the edge at one and you fly there",
+      "Four new worlds: the Big Match, the Funfair, Goat Mountain and Inside the Arcade, next to the Moon and the Giant's Kitchen",
+      "Six silly levels in every world, thirty-six altogether. Be a bowling ball, a snowball or the prize in a claw machine. Every one has a surprise",
+      "Every world is a place to drive about in too, and each one is hiding a secret",
+      "Some planets are still asleep. Win flags anywhere, and they wake up",
+      "Be quick for a silver or gold crown, and start any level again with one tap",
+      "Win every flag in a world and you get its car: the Moonstomper, the Winner's Cup, the Toastbird, Thunderbump, Billy GT or the Glitch",
+      "To make room, the jobs, stars and pearls are gone. The sea bed is just for driving now. You keep every car you've earned",
+    ],
+  },
+  {
     version: "3.0.0",
     date: "2026-12-31",
     title: "A much, much bigger sea bed",

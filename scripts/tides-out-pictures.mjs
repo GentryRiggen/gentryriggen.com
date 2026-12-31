@@ -1,10 +1,10 @@
 /**
  * Every picture of Tide's Out, taken in the game itself: the home-screen
- * icons, the seas and the lost things on its own screens, the shared menu's
+ * icons and the lost things on its own screens, the shared menu's
  * cover and the home page's card.
  *
  *   npx next dev -p 3491        (in another terminal)
- *   node scripts/tides-out-pictures.mjs [icon|seas|lost|cards|garage|real|shop|wonks|map ...]
+ *   node scripts/tides-out-pictures.mjs [icon|lost|cards|garage|real|shop|wonks|map ...]
  *
  * They are cached for a year: a changed one that already shipped needs a new
  * name (iconVersion in app/tides-out/page.tsx, DIR in
@@ -113,63 +113,6 @@ if (isOn("icon")) {
   await file(near, 192, "icon-192");
   await file(near, 512, "icon-512");
   await file(back, 512, "icon-512-maskable");
-  await page.close();
-}
-
-if (isOn("seas")) {
-  const { page, shoot } = await stage(960, 600);
-  for (const sea of ["coral", "wrecks", "smokers", "ice", "trench"]) {
-    const png = await shoot((sea) => {
-      const e = window.__tidesOut.engine();
-      e.open(sea, "drive");
-      for (let i = 0; i < 30; i += 1) e.tick(1 / 60);
-      for (const p of e.view.posts.values()) {
-        p.beam.mesh.visible = false;
-        p.sign.visible = false;
-      }
-      const w = e.session.world;
-      const star = {
-        coral: "galleonribs",
-        wrecks: "linerbow",
-        smokers: "squid",
-        ice: "frozenship",
-        trench: "jellygarden",
-      }[sea];
-      const m = w.marks.find((o) => o.id === star);
-      const out = {
-        coral: [62, 0.6, 0.3],
-        wrecks: [96, 0.9, 0.16],
-        smokers: [62, 0.4, 0.3],
-        ice: [80, 0.6, -0.2],
-        trench: [66, 0.5, 0.3],
-      }[sea];
-      const a = Math.atan2(-m.z, -m.x) + out[1];
-      const x = m.x + Math.cos(a) * out[0];
-      const z = m.z + Math.sin(a) * out[0];
-      const y = w.ground(x, z);
-      const eye = [x, y + 11, z];
-      // Between us and it, up in the air, on the way there.
-      const b = a + out[2];
-      const cx = m.x + Math.cos(b) * (out[0] - 26);
-      const cz = m.z + Math.sin(b) * (out[0] - 26);
-      window.pose(
-        {
-          x: cx,
-          y: w.ground(cx, cz) + 7,
-          z: cz,
-          yaw: a + 0.8 * Math.sign(out[2]) + 0.1,
-          vy: 24,
-        },
-        { roof: "surfboard" }
-      );
-      e.tracks.mesh.visible = false;
-      return window.take(eye, [m.x, m.foot + 13, m.z], 52);
-    }, sea);
-    await sharp(png)
-      .resize(720, 450)
-      .webp({ quality: 80 })
-      .toFile(`${ART}/sea-${sea}.webp`);
-  }
   await page.close();
 }
 
@@ -471,8 +414,15 @@ if (["garage", "real", "shop"].some(isOn)) {
   }
   const isOld = (kind, id) => !fs.existsSync(`${ART5}/${kind}-${id}.webp`);
   if (isOn("garage")) {
+    // Long legs, a big box, and one that is mostly wings.
+    const FITS = { stomper: 0.9, glitch: 0.9, toastbird: 0.7, dodgem: 0.82 };
     for (const id of some("CAR_IDS"))
-      await save(`car-${id}`, { car: id, look: {}, eye: FRONT, fit: 0.74 });
+      await save(`car-${id}`, {
+        car: id,
+        look: {},
+        eye: FRONT,
+        fit: FITS[id] ?? 0.74,
+      });
     const bare = { roof: "none", a: "ocean", b: "lemon" };
     for (const id of some("PATTERN_IDS"))
       await save(`pattern-${id}`, {
@@ -667,15 +617,37 @@ const LANDS = {
     y: 13,
     z: 9,
   },
+  match: { from: [22, 15, 13], up: 9, fov: 46 },
+  fair: { from: [24, 13, 14], up: 8, fov: 48 },
+  goat: { from: [24, 13, 14], up: 8, fov: 48 },
+  arcade: { from: [24, 13, 14], up: 8, fov: 48 },
 };
 if (isOn("lands")) {
   const { page, shoot } = await stage(1200, 500);
   for (const [id, o] of Object.entries(LANDS)) {
+    if (which.length > 1 && !which.includes(id)) continue;
     const png = await shoot(
-      ({ id, eye, at, fov, x, y, z }) => {
+      ({ id, eye, at, fov, x, y, z, from, up, on = 20 }) => {
         const e = window.__tidesOut.engine();
         e.land(id, null);
-        window.pose({ x, y, z, yaw: 0.25, turn: 0.35 });
+        let yaw = 0.25;
+        if (from) {
+          // From behind where she comes in, and to one side.
+          const d = e.session.drive;
+          yaw = d.yaw + 0.25;
+          const [c, k] = [Math.cos(d.yaw), Math.sin(d.yaw)];
+          const to = (far, side) => [
+            d.x + c * far - k * side,
+            d.z + k * far + c * side,
+          ];
+          const [ex, ez] = to(on - from[0], from[2]);
+          const [ax, az] = to(on + 90, -14);
+          [x, z] = to(on, 0);
+          y = d.y + up;
+          eye = [ex, d.y + from[1], ez];
+          at = [ax, d.y + 20, az];
+        }
+        window.pose({ x, y, z, yaw, turn: 0.35 });
         for (let i = 0; i < 3; i += 1)
           e.view.update(
             1 / 60,

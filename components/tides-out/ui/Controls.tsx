@@ -43,7 +43,6 @@ interface ControlsProps {
   onHonk: () => void;
   /** Filled from outside, ten times a second. */
   tank: RefObject<SVGCircleElement | null>;
-  isPing: boolean;
 }
 
 /**
@@ -56,7 +55,6 @@ export default function Controls({
   onTurbo,
   onHonk,
   tank,
-  isPing,
 }: ControlsProps) {
   const [knob, setKnob] = useState<{
     x: number;
@@ -259,9 +257,9 @@ export default function Controls({
             e.preventDefault();
             onHonk();
           }}
-          className={`pointer-events-auto relative mr-1 grid touch-none place-items-center rounded-full border-[3px] border-[#fff3dc] text-center leading-none font-extrabold shadow-[0_4px_16px_rgba(6,20,26,.4),inset_0_2px_0_rgba(255,255,255,.35),inset_0_-6px_10px_rgba(6,20,26,.18)] transition-transform duration-75 before:absolute before:-inset-3 before:rounded-full active:scale-90 ${isPing ? "size-24 bg-[#0b8f8a] text-xl text-white" : "size-[4.75rem] bg-[#ffb52e] text-base text-[#12343b]"} ${FOCUS}`}
+          className={`pointer-events-auto relative mr-1 grid touch-none place-items-center rounded-full border-[3px] border-[#fff3dc] text-center leading-none font-extrabold shadow-[0_4px_16px_rgba(6,20,26,.4),inset_0_2px_0_rgba(255,255,255,.35),inset_0_-6px_10px_rgba(6,20,26,.18)] transition-transform duration-75 before:absolute before:-inset-3 before:rounded-full active:scale-90 size-[4.75rem] bg-[#ffb52e] text-base text-[#12343b] ${FOCUS}`}
         >
-          {isPing ? "PING" : "HONK"}
+          HONK
         </button>
         <button
           type="button"

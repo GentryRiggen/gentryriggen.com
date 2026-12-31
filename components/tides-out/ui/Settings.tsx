@@ -55,7 +55,7 @@ export default function Settings({ onStartOver, onClose }: SettingsProps) {
               id: "start-over",
               icon: RotateCcw,
               label: "Start over",
-              detail: "Every star, pearl and paint job goes",
+              detail: "Every flag, lost thing and paint job goes",
               onSelect: () => setIsAsking(true),
               testId: "start-over",
             }
@@ -65,7 +65,7 @@ export default function Settings({ onStartOver, onClose }: SettingsProps) {
       {isAsking && (
         <div className="border-y-4 border-[#12343b] bg-[#fffaf0] p-4">
           <p className="mb-3 text-xl font-bold">
-            Really lose every star, pearl and paint job?
+            Really lose every flag, lost thing and paint job?
           </p>
           <div className="flex gap-3">
             <Push onClick={() => setIsAsking(false)} testId="start-over-no">

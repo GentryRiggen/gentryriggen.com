@@ -24,7 +24,6 @@ import {
   type Model,
   type Tint,
 } from "./kit";
-import { claw } from "./rivals";
 
 /** Who sits in the buggy: the seat is at 0, the wheel about 1.6 ahead of it
  *  and 1.5 up. About 2.6 wide and 3.4 high. */
@@ -551,3 +550,48 @@ export const buildDriver: Record<DriverId, () => Model> = {
   crab,
   diver,
 };
+
+/** A claw along +x, open, about 1 long. */
+function claw(s: Sculpt, at: At, size: number, turn: At, paint: Tint) {
+  s.within(
+    at,
+    turn,
+    () => {
+      s.add(blob(3, 3, 0.1), paint, [0, 0, 0], [0.42, 0.34, 0.26]);
+      s.add(
+        limb(
+          [
+            [0.15, 0.14, 0],
+            [0.6, 0.34, 0],
+            [1.05, 0.1, 0],
+          ],
+          (u) => 0.22 * (1 - u) + 0.03,
+          6,
+          6
+        ),
+        paint
+      );
+      s.add(
+        limb(
+          [
+            [0.15, -0.14, 0],
+            [0.55, -0.24, 0],
+            [0.92, -0.02, 0],
+          ],
+          (u) => 0.16 * (1 - u) + 0.03,
+          6,
+          6
+        ),
+        paint
+      );
+      for (let i = 0; i < 3; i += 1)
+        s.add(
+          ball(5, 4),
+          0xfbead0,
+          [0.42 + i * 0.17, 0.17 - i * 0.03, 0],
+          0.045
+        );
+    },
+    size
+  );
+}

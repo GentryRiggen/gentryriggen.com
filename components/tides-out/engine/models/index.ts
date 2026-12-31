@@ -5,7 +5,6 @@ import type { Model } from "./kit";
 import { buildDriver } from "./drivers";
 import { buildItem, ITEM_IDS, type ItemId } from "./items";
 import { buildProp } from "./props";
-import { THIEF_SEAT } from "./rivals";
 import { buildTopper } from "./toppers";
 import { containers, crane, linerbow, linerstern } from "./wrecks";
 import { basaltgate, geyser, lavabridge, smokerstack } from "./smokers";
@@ -19,7 +18,7 @@ import { anchorstone, divingbell, jellygarden, whaleribs } from "./trench";
 
 /** Everything that stands, lies or rides on the sea bed. */
 export type { Model } from "./kit";
-export { buildDriver, buildItem, buildProp, buildTopper, ITEM_IDS, THIEF_SEAT };
+export { buildDriver, buildItem, buildProp, buildTopper, ITEM_IDS };
 export type { ItemId };
 
 export const buildLandmark: Record<LandmarkId, () => Model> = {

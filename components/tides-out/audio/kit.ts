@@ -7,7 +7,7 @@ import {
 
 /** What every noise in the game is made with. */
 
-/** The key the band is in, so pearls and stars are in tune with it. */
+/** The key the band is in, so chimes and bells are in tune with it. */
 export interface Key {
   tonic: number;
   isMinor: boolean;

@@ -105,7 +105,7 @@ export function createTideSound(
 
   function key(): Key {
     const { tonic, isMinor } = THEMES[wish.sea];
-    return { tonic: tonic + (wish.mood === "hurry" ? 2 : 0), isMinor };
+    return { tonic, isMinor };
   }
 
   function talking(isIt: boolean) {
@@ -190,9 +190,9 @@ export function createTideSound(
       const band = isMusicOn ? rig?.band : null;
       band?.conductor.music(mood, sea, band.ctx.currentTime);
     },
-    tag(kind) {
+    tag() {
       const band = isMusicOn ? rig?.band : null;
-      band?.conductor.tag(kind, wish.sea, band.ctx.currentTime);
+      band?.conductor.tag(wish.sea, band.ctx.currentTime);
       // A new context, or the music switched on, stays at rest too.
       wish = { mood: "off", sea: wish.sea };
     },

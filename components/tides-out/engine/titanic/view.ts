@@ -250,9 +250,9 @@ export class TitanicView {
 
   update(dt: number, t: number, s: Session, eye: Vector3, way: Vector3): void {
     const h = s.hunt;
-    this.group.visible = !!h && !s.run;
+    this.group.visible = !!h;
     this.goal = null;
-    if (!h || s.run) return;
+    if (!h) return;
     const far = Math.hypot(this.dock.x - eye.x, this.dock.z - eye.z);
     this.yard.visible = far < 760;
     this.ship.visible = far < 1100 || h.isAboard;

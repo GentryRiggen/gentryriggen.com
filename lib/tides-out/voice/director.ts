@@ -121,7 +121,7 @@ export class Director {
     s: Session,
     isBusy: boolean
   ): string | null {
-    if (isBusy || s.run || this.quiet > 0) return null;
+    if (isBusy || this.quiet > 0) return null;
     for (const e of events) {
       const topic =
         e.kind === "ride"
@@ -138,7 +138,7 @@ export class Director {
   /** Time goes by, and she can't keep quiet for ever. */
   tick(dt: number, s: Session, isBusy: boolean): string | null {
     this.quiet = Math.max(0, this.quiet - dt);
-    if (isBusy || s.run) return null;
+    if (isBusy) return null;
     const { drive: d } = s;
     const by = turnTo(this.lastYaw, d.yaw);
     this.lastYaw = d.yaw;

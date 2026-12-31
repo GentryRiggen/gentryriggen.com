@@ -22,9 +22,10 @@ import { painted } from "./gear";
 
 /** The little moon's skin, all the way round: painted once, a crater at a
  *  time, each stretched as the map stretches it. */
-export function moonSkin(): CanvasTexture {
+export function moonSkin(k = 1): CanvasTexture {
   const [W, H] = [1536, 768];
-  const map = painted(W, H, (c) => {
+  const map = painted(W * k, H * k, (c) => {
+    c.scale(k, k);
     c.fillStyle = "#a9a9a8";
     c.fillRect(0, 0, W, H);
     const roll = dice(77);

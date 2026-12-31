@@ -12,11 +12,10 @@ import {
   songBars,
   STEPS,
   tagBars,
-  tempoOf,
 } from "../score";
 import { THEMES } from "../tunes";
 
-const SONGS: Song[] = ["title", "drain", "free", "job", "hurry", "garage"];
+const SONGS: Song[] = ["title", "drain", "free", "level", "garage"];
 const each = SEA_IDS.map((sea) => [sea] as const);
 const level = (notes: Note[]) => notes.reduce((sum, n) => sum + n.level, 0);
 
@@ -77,26 +76,17 @@ describe.each(each)("%s", (sea: SeaId) => {
         expect(barNotes(sea, song, bar).filter((n) => !isFine(n))).toEqual([]);
   });
 
-  it("is busy for a job, light for a drive, and rests", () => {
+  it("is busy for a level, light for a drive, and rests", () => {
     const bars = Array.from({ length: FREE_BARS }, (_, bar) =>
       barNotes(sea, "free", bar)
     );
     const busy = Array.from({ length: FREE_BARS }, (_, bar) =>
-      barNotes(sea, "job", bar + 4)
+      barNotes(sea, "level", bar + 4)
     );
     expect(level(busy.flat())).toBeGreaterThan(2 * level(bars.flat()));
     expect(bars.filter((notes) => notes.length === 0).length).toBeGreaterThan(
       1
     );
-  });
-
-  it("hurries with the same tune, up a tone and faster", () => {
-    const lead = (song: Song) =>
-      barNotes(sea, song, 5)
-        .filter((n) => n.part === "lead" || n.part === "sig")
-        .map((n) => n.midi);
-    expect(lead("hurry")).toEqual(lead("job").map((midi) => midi + 2));
-    expect(tempoOf(sea, "hurry")).toBeGreaterThan(tempoOf(sea, "job"));
   });
 
   it("climbs all through the drain, then holds", () => {
@@ -108,13 +98,11 @@ describe.each(each)("%s", (sea: SeaId) => {
     expect(Math.abs(loud[9] - loud[DRAIN_TOP]) / loud[9]).toBeLessThan(0.1);
   });
 
-  it("ends a win on its own key, and a nearly too", () => {
-    for (const kind of ["win", "nearly"] as const) {
-      const last = tagBars(sea, kind)
-        .flat()
-        .filter((n) => n.part === "bass");
-      expect(Math.abs(last[last.length - 1].midi - theme.tonic) % 12).toBe(0);
-    }
+  it("ends a win on its own key", () => {
+    const last = tagBars(sea)
+      .flat()
+      .filter((n) => n.part === "bass");
+    expect(Math.abs(last[last.length - 1].midi - theme.tonic) % 12).toBe(0);
   });
 
   it("sings along in the scale", () => {

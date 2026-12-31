@@ -9,9 +9,6 @@ import type { Mood } from "./types";
  */
 
 export const STEPS = 16;
-/** Semitones and tempo the last ten seconds go up by. */
-const HURRY_UP = 2;
-const HURRY_TEMPO = 1.07;
 
 export type Part =
   "lead" | "sig" | "rhythm" | "bass" | "drums" | "sea" | "riser";
@@ -166,8 +163,6 @@ export function tempoOf(sea: SeaId, song: Song): number {
       return Math.round(bpm * 0.4 + 60);
     case "garage":
       return Math.round(bpm * 0.2 + 66);
-    case "hurry":
-      return Math.round(bpm * HURRY_TEMPO);
     default:
       return bpm;
   }
@@ -404,7 +399,7 @@ function chordsAt(theme: Theme, section: SectionName, bar: number) {
 }
 
 /** The full band, wherever the song is. */
-function jobBar(sea: SeaId, at: number, isHurry: boolean): Note[] {
+function levelBar(sea: SeaId, at: number): Note[] {
   const theme = THEMES[sea];
   const { section, round, bar, bars } = placeOf(sea, at);
   const { chord, next } = chordsAt(theme, section, bar);
@@ -489,15 +484,10 @@ function jobBar(sea: SeaId, at: number, isHurry: boolean): Note[] {
     out.push(...notes);
     if (bar === 0) out.push(drum("crash", 0, 0.85));
   }
-  // Claps when the song comes round, and when time is short.
-  if ((section === "A2" && round >= 1) || isHurry)
+  // Claps when the song comes round.
+  if (section === "A2" && round >= 1)
     out.push(drum("clap", 4, 0.6), drum("clap", 12, 0.6));
-  if (!isHurry) return out;
-  for (let step = 0; step < STEPS; step += 1) {
-    if (step % 4 === 0) continue;
-    out.push(drum("tom", step, step % 4 === 2 ? 0.52 : 0.36, TOMS.floor));
-  }
-  return out.map((n) => (n.midi ? { ...n, midi: n.midi + HURRY_UP } : n));
+  return out;
 }
 
 /** Four bars all the drummer's own: a gallop, with accents that wander. */
@@ -774,7 +764,7 @@ export function barNotes(sea: SeaId, song: Song, at: number): Note[] {
     case "garage":
       return garageBar(sea, at);
     default:
-      return jobBar(sea, at, song === "hurry");
+      return levelBar(sea, at);
   }
 }
 
@@ -802,17 +792,13 @@ export function landing(sea: SeaId): Note[] {
   ];
 }
 
-export type Tag = "win" | "nearly";
+/** A win has its own tempo, near the song's. */
+export const tagTempo = (sea: SeaId): number => Math.max(138, THEMES[sea].bpm);
 
-/** Tags have their own tempo, near the song's. */
-export const tagTempo = (sea: SeaId, kind: Tag): number =>
-  kind === "win" ? Math.max(138, THEMES[sea].bpm) : 112;
-
-/** The end of a job, in the sea's own key and sound. Bars of notes. */
-export function tagBars(sea: SeaId, kind: Tag): Note[][] {
+/** A level won, in the sea's own key and sound. Bars of notes. */
+export function tagBars(sea: SeaId): Note[][] {
   const theme = THEMES[sea];
-  const { signature, isMinor } = theme;
-  const guitar = theme.guitar;
+  const { signature, guitar } = theme;
   // Around E4, so a win always climbs to somewhere bright.
   const tonic = nearest(theme.tonic, 62);
   const lead = (
@@ -838,105 +824,59 @@ export function tagBars(sea: SeaId, kind: Tag): Note[][] {
     midi: nearest(tonic, BASS_AT) + up,
     level,
   });
-  if (kind === "win") {
-    // Up the ladder (major, whatever the sea), ba-ba, BAAA, and a last lick.
-    const run = [0, 4, 7, 9, 12, 16, 19, 21];
-    const chord = [0, 4, 7, 12].map((k) => tonic - 12 + k);
-    const hit = (step: number, length: number, level: number) => [
-      ...strum(chord, step, length, level, 0.05, "rhythm"),
-      drum("kick", step, 1),
-      drum("snare", step, 0.8),
-      bass(step, 0, 1, length),
-    ];
-    return [
-      [
-        ...run.map((k, i) => lead(i * 2, 2, k, 0.75 + 0.03 * i)),
-        ...fill(1, 0),
-        ...[0, 4, 8, 12].map((step) => bass(step, [0, 4, 7, 9][step / 4])),
-      ],
-      [
-        ...hit(0, 2, 0.9),
-        ...hit(6, 2, 0.9),
-        ...hit(12, 4, 1),
-        lead(0, 3, 24, 0.9),
-        lead(6, 3, 21, 0.9),
-        ...played(
-          [{ step: 12, length: 4, midi: tonic + 24, how: "~" }],
-          "lead",
-          guitar,
-          theme.picks,
-          0.9
-        ),
-        {
-          part: "sig",
-          voice: signature,
-          step: 12,
-          length: 14,
-          midi: tonic + 16,
-          level: 0.8,
-          slide: -5,
-        },
-        drum("crash", 12, 1),
-        ...fill(0, 13).map((n) => ({ ...n, level: n.level * 0.6 })),
-      ],
-      [
-        lead(8, 2, 7, 0.6),
-        lead(10, 2, 9, 0.65),
-        lead(12, 4, 12, 0.8, { isShaken: true }),
-      ],
-      [
-        ...strum(chord, 0, 16, 0.75, 0.3, "lead", guitar).map((n) => ({
-          ...n,
-          isShaken: true,
-        })),
-        drum("crash", 0, 0.6),
-        drum("kick", 0, 0.8),
-        bass(0, 0, 0.9, 12),
-      ],
-    ];
-  }
-  // Wah, wah... and then a wink: next time.
-  const third = isMinor ? 3 : 4;
-  const sag = (step: number, length: number, up: number): Note => ({
-    part: "sig",
-    voice: signature,
-    step,
-    length,
-    midi: tonic + up,
-    level: 0.75,
-    slide: 1,
-    isShaken: true,
-  });
+  // Up the ladder (major, whatever the sea), ba-ba, BAAA, and a last lick.
+  const run = [0, 4, 7, 9, 12, 16, 19, 21];
+  const chord = [0, 4, 7, 12].map((k) => tonic - 12 + k);
+  const hit = (step: number, length: number, level: number) => [
+    ...strum(chord, step, length, level, 0.05, "rhythm"),
+    drum("kick", step, 1),
+    drum("snare", step, 0.8),
+    bass(step, 0, 1, length),
+  ];
   return [
     [
-      sag(0, 3, 9),
-      sag(4, 3, 8),
-      sag(8, 7, 7),
-      bass(0, 5),
-      bass(4, 4),
-      bass(8, 3, 0.9, 6),
-      drum("snare", 0, 0.4),
-      drum("snare", 4, 0.4),
-      drum("tom", 8, 0.6, TOMS.floor),
+      ...run.map((k, i) => lead(i * 2, 2, k, 0.75 + 0.03 * i)),
+      ...fill(1, 0),
+      ...[0, 4, 8, 12].map((step) => bass(step, [0, 4, 7, 9][step / 4])),
     ],
     [
-      lead(2, 2, third, 0.6),
-      lead(4, 2, 5, 0.65),
-      lead(6, 2, 7, 0.7),
-      lead(8, 8, 12, 0.85, { isShaken: true, slide: -2 }),
-      ...strum(
-        [tonic - 12, tonic - 5, tonic + third - 12],
-        8,
-        12,
-        0.45,
-        0.1,
-        "rhythm"
+      ...hit(0, 2, 0.9),
+      ...hit(6, 2, 0.9),
+      ...hit(12, 4, 1),
+      lead(0, 3, 24, 0.9),
+      lead(6, 3, 21, 0.9),
+      ...played(
+        [{ step: 12, length: 4, midi: tonic + 24, how: "~" }],
+        "lead",
+        guitar,
+        theme.picks,
+        0.9
       ),
-      bass(8, 0, 0.8, 8),
-      drum("rim", 2, 0.5),
-      drum("rim", 6, 0.5),
-      drum("kick", 8, 0.7),
-      drum("brush", 8, 0.7),
+      {
+        part: "sig",
+        voice: signature,
+        step: 12,
+        length: 14,
+        midi: tonic + 16,
+        level: 0.8,
+        slide: -5,
+      },
+      drum("crash", 12, 1),
+      ...fill(0, 13).map((n) => ({ ...n, level: n.level * 0.6 })),
+    ],
+    [
+      lead(8, 2, 7, 0.6),
+      lead(10, 2, 9, 0.65),
+      lead(12, 4, 12, 0.8, { isShaken: true }),
+    ],
+    [
+      ...strum(chord, 0, 16, 0.75, 0.3, "lead", guitar).map((n) => ({
+        ...n,
+        isShaken: true,
+      })),
+      drum("crash", 0, 0.6),
+      drum("kick", 0, 0.8),
+      bass(0, 0, 0.9, 12),
     ],
   ];
 }

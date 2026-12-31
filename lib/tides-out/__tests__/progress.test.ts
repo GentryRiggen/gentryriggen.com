@@ -1,41 +1,16 @@
 import {
-  finishJob,
   isBetter,
   joinProgress,
   newProgress,
-  STAR_PEARLS,
-  starsOf,
   type Progress,
 } from "../progress";
-
-it("pays for a go, and for each star only once", () => {
-  const first = finishJob(newProgress(), {
-    id: "coral-race",
-    stars: 2,
-    score: 60,
-    pearls: 10,
-  });
-  expect(first.bonus).toBe(2 * STAR_PEARLS);
-  expect(first.progress.earned).toBe(10 + 2 * STAR_PEARLS);
-  expect(first.isBest).toBe(true);
-  const worse = finishJob(first.progress, {
-    id: "coral-race",
-    stars: 1,
-    score: 70,
-    pearls: 5,
-  });
-  expect(worse.newStars).toBe(0);
-  expect(worse.isBest).toBe(false);
-  expect(starsOf(worse.progress)).toBe(2);
-  expect(worse.progress.best["coral-race"]).toBe(60);
-});
 
 it("knows that for a time, less is better", () => {
   expect(isBetter("coral-race", 50, 60)).toBe(true);
   expect(isBetter("coral-treasure", 50, 60)).toBe(false);
 });
 
-it("joins two goes without losing anything", () => {
+it("joins two saves without losing anything, old stars and all", () => {
   const a: Progress = {
     ...newProgress(),
     earned: 40,

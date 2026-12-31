@@ -22,7 +22,9 @@ const STRETCH = 1.6;
 const PLACES =
   Math.ceil((STRETCH * (HITCH + PIECE * (LONGEST + 1))) / EACH) + 4;
 export const WHIP_S = 0.95;
-/** A swallowed pearl goes down her this many pieces a second. */
+/** Every so far she drives, a lump goes down her, this many pieces a second,
+ *  and out comes another piece. */
+const GROW_EVERY = 75;
 const GULP = 15;
 export const GULPS = 3;
 
@@ -180,7 +182,6 @@ function sweep(p: Play, d: Drive, state: WonkState, isWhip: boolean): number {
 export const long: WonkRule = {
   name: "Looooong!",
   on: [
-    "This is the longest car in the whole sea. Eat pearls to grow!",
     "Looooong car! Mind your own bottom.",
     "Your car goes on, and on, and on. Turbo cracks the whip!",
   ],
@@ -216,6 +217,7 @@ export const long: WonkRule = {
     // Picked up and put down somewhere else.
     if (gone > 24) layOut(d, state);
     else if (gone >= EACH) {
+      n.far = (n.far ?? 0) + gone;
       const more = Math.floor(gone / EACH);
       const [x, y, z] = [list[h], list[h + 1], list[h + 2]];
       for (let i = 1; i <= more; i += 1) {
@@ -229,12 +231,9 @@ export const long: WonkRule = {
       }
     }
 
-    if (p) {
-      // What she has picked up goes down in one, and out comes another piece.
-      let got = p.pearls - (n.pearls ?? p.pearls);
-      if (got < 0) got += 50;
-      n.pearls = p.pearls;
-      if (got > 0) n.due = Math.min(6, (n.due ?? 0) + 1);
+    if ((n.far ?? 0) >= GROW_EVERY) {
+      n.far = 0;
+      n.due = (n.due ?? 0) + 1;
     }
     let isBusy = false;
     for (let i = 0; i < GULPS; i += 1) {

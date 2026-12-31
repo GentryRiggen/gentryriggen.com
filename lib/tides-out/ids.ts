@@ -3,19 +3,12 @@
 export const SEA_IDS = ["coral", "wrecks", "smokers", "ice", "trench"] as const;
 export type SeaId = (typeof SEA_IDS)[number];
 
-export const JOB_KINDS = [
-  "treasure",
-  "race",
-  "rescue",
-  "hunt",
-  "air",
-  "chase",
-  "wave",
-] as const;
-export type JobKind = (typeof JOB_KINDS)[number];
+/** The jobs went in 4.0. Their ids stay: old saves hold them (progress.ts),
+ *  and old pages still send them (`to_job`). */
+type JobKind =
+  "treasure" | "race" | "rescue" | "hunt" | "air" | "chase" | "wave";
 
-/** Six a sea, in the order they are numbered on the posts. */
-export const SEA_JOBS: Readonly<Record<SeaId, readonly JobKind[]>> = {
+const SEA_JOBS: Readonly<Record<SeaId, readonly JobKind[]>> = {
   coral: ["treasure", "race", "air", "rescue", "hunt", "wave"],
   wrecks: ["race", "treasure", "chase", "air", "hunt", "wave"],
   smokers: ["air", "treasure", "race", "rescue", "chase", "wave"],
@@ -27,8 +20,6 @@ export type JobId = `${SeaId}-${JobKind}`;
 export const JOB_IDS: readonly JobId[] = SEA_IDS.flatMap((sea) =>
   SEA_JOBS[sea].map((kind) => `${sea}-${kind}` as JobId)
 );
-export const isJobId = (id: string): id is JobId =>
-  (JOB_IDS as readonly string[]).includes(id);
 
 /**
  * The secrets, four a sea. Each one found is also a topper for the roof.
@@ -56,12 +47,5 @@ export const SECRET_IDS = [
   "skull",
 ] as const;
 export type SecretId = (typeof SECRET_IDS)[number];
-export const SEA_SECRETS: Readonly<Record<SeaId, readonly SecretId[]>> = {
-  coral: ["bottle", "sock", "tooth", "goldduck"],
-  wrecks: ["bell", "wheel", "cannon", "cat"],
-  smokers: ["obsidian", "trident", "boot", "dragon"],
-  ice: ["mammoth", "snowglobe", "penguin", "crown"],
-  trench: ["lamp", "telephone", "ufo", "skull"],
-};
 /** On the roof: a surfboard to start with, nothing, or a secret found. */
 export type TopperId = "surfboard" | "none" | SecretId;

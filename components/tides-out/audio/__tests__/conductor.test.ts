@@ -16,10 +16,10 @@ const notes = (cues: Cue[]) =>
 describe("the conductor", () => {
   it("starts at once and plays every note once, in order", () => {
     const c = createConductor();
-    c.music("job", "coral", 1);
-    const bar = 240 / tempoOf("coral", "job");
+    c.music("level", "coral", 1);
+    const bar = 240 / tempoOf("coral", "level");
     const cues = notes(run(c, 1, 1 + bar * 4));
-    const first = barNotes("coral", "job", 0);
+    const first = barNotes("coral", "level", 0);
     const inFirst = cues.filter((cue) => cue.time < 1 + LAND_S + bar - 0.01);
     expect(inFirst).toHaveLength(first.length);
     expect(Math.min(...cues.map((cue) => cue.time))).toBeCloseTo(1 + LAND_S);
@@ -32,23 +32,12 @@ describe("the conductor", () => {
     c.music("free", "wrecks", 0);
     run(c, 0, 1);
     const bar = 240 / tempoOf("wrecks", "free");
-    c.music("job", "wrecks", 1);
+    c.music("level", "wrecks", 1);
     const cues = run(c, 1.02, bar + 1);
     expect(cues.some((cue) => cue.type === "cut")).toBe(false);
     const kick = notes(cues).filter((cue) => cue.time > bar + LAND_S - 0.01);
     expect(kick[0].time).toBeCloseTo(bar + LAND_S, 1);
-    expect(c.state()?.song).toBe("job");
-  });
-
-  it("keeps its place in the song when time runs short", () => {
-    const c = createConductor();
-    c.music("job", "ice", 0);
-    run(c, 0, 10);
-    const before = c.state()!.bar;
-    c.music("hurry", "ice", 10);
-    run(c, 10, 12);
-    expect(c.state()).toMatchObject({ song: "hurry" });
-    expect(c.state()!.bar).toBeGreaterThan(before);
+    expect(c.state()?.song).toBe("level");
   });
 
   it("lands the drain on the next mood at once, with a crash", () => {
@@ -65,24 +54,24 @@ describe("the conductor", () => {
 
   it("cuts to a tag, rests, and starts again when asked for the same", () => {
     const c = createConductor();
-    c.music("job", "smokers", 0);
+    c.music("level", "smokers", 0);
     run(c, 0, 4);
-    c.tag("win", "smokers", 4);
+    c.tag("smokers", 4);
     const tag = run(c, 4, 20);
     expect(tag[0].type).toBe("cut");
     expect(c.state()).toBeNull();
     expect(Math.max(...tag.map((cue) => cue.time))).toBeLessThan(12);
-    c.music("job", "smokers", 20);
+    c.music("level", "smokers", 20);
     expect(notes(run(c, 20, 21)).length).toBeGreaterThan(5);
-    expect(c.state()).toMatchObject({ song: "job" });
+    expect(c.state()).toMatchObject({ song: "level" });
   });
 
   it("changes nothing when told the same thing again", () => {
     const c = createConductor();
-    c.music("job", "coral", 0);
+    c.music("level", "coral", 0);
     run(c, 0, 3);
     const { bar } = c.state()!;
-    for (let i = 0; i < 20; i += 1) c.music("job", "coral", 3);
+    for (let i = 0; i < 20; i += 1) c.music("level", "coral", 3);
     expect(run(c, 3, 3.1).some((cue) => cue.type === "cut")).toBe(false);
     expect(c.state()!.bar).toBeGreaterThanOrEqual(bar);
   });
@@ -98,7 +87,7 @@ describe("the conductor", () => {
 
   it("does not hurry to catch up after a long hitch", () => {
     const c = createConductor();
-    c.music("job", "coral", 0);
+    c.music("level", "coral", 0);
     run(c, 0, 2);
     const cues = notes(c.take(9, 9.4));
     expect(cues.length).toBeLessThan(60);

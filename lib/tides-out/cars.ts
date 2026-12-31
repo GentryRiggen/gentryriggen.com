@@ -1,7 +1,7 @@
 /**
- * Every car, and everything a car can wear. Nothing is locked and nothing is
- * bought: open the garage and take what you like. Append only: a save holds
- * these ids.
+ * Every car, and everything a car can wear. Nothing is bought, and all but a
+ * few cars are free (the ones to find and to win: looks.ts). Append only: a
+ * save holds these ids.
  */
 export const CAR_IDS = [
   "buggy",
@@ -58,6 +58,12 @@ export const CAR_IDS = [
   "jumpjet",
   "nugget",
   "kingcrab",
+  "stomper",
+  "bigcup",
+  "toastbird",
+  "dodgem",
+  "billy",
+  "glitch",
 ] as const;
 export type CarId = (typeof CAR_IDS)[number];
 
@@ -209,7 +215,6 @@ export const FUN_IDS = [
   "lanes",
   "goal",
   "sign",
-  "jobboard",
   "ufo",
   "arch",
 ] as const;

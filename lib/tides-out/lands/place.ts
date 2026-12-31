@@ -119,7 +119,6 @@ export function makePlace(p: Plan): LandWorld {
   const sea = SEAS[p.tune ?? "trench"];
   return {
     sea,
-    isCanyon: false,
     land,
     ground,
     slope: (x, z, cx, cz) => {
@@ -143,10 +142,8 @@ export function makePlace(p: Plan): LandWorld {
     marks: [],
     props: [],
     kickers: [],
-    posts: [],
     secrets: [],
     home: { ...p.start, r: 10 },
-    pool: null,
     start: p.start,
     isFree: (x, z, d) =>
       (edge === undefined || Math.hypot(x, z) < edge - 6 - d) &&

@@ -214,9 +214,8 @@ test("the ball bounces, and rolls down hills by itself", () => {
   expect(fast).toBeGreaterThan(10);
 });
 
-test("the long car grows by what she eats, and follows her own way", () => {
+test("the long car grows as she drives, and follows her own way", () => {
   const s = begin(0.4, "long");
-  // Before she has eaten anything: there are pearls right outside her door.
   run(s, STEP, straight(2));
   expect(s.wonk!.n.segs).toBe(FIRST);
   run(s, 1, straight(2));
@@ -226,8 +225,7 @@ test("the long car grows by what she eats, and follows her own way", () => {
     s,
     30,
     (t) => ({ yaw: 2 + 1.5 * Math.sin(t), gas: 1, isTurbo: false }),
-    ({ drive: d, wonk, play }, t) => {
-      if (Math.round(t / STEP) % 40 === 0) play!.pearls += 3;
+    ({ drive: d, wonk }, t) => {
       if (Math.round(t / STEP) % 7) return;
       for (let i = 0; i + 1 < wonk!.n.segs; i += 1) {
         bitAt(d, wonk!, i, a);

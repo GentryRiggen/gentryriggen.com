@@ -1,11 +1,8 @@
 import {
   BufferGeometry,
-  CanvasTexture,
   CircleGeometry,
   Color,
-  CylinderGeometry,
   DirectionalLight,
-  DoubleSide,
   ExtrudeGeometry,
   FogExp2,
   Group,
@@ -22,7 +19,6 @@ import {
   ShaderMaterial,
   Shape,
   SpotLight,
-  SRGBColorSpace,
   Vector3,
   Vector4,
   type DataTexture,
@@ -30,24 +26,17 @@ import {
   type WebGLRenderer,
 } from "three";
 import { Zoo, type Creature } from "@/components/shipwreck/unplug/creatures";
-import { SEA_JOBS, type JobKind, type SecretId } from "@/lib/tides-out/ids";
+import type { SecretId } from "@/lib/tides-out/ids";
 import type { LandmarkId, PropId } from "@/lib/tides-out/landmarks";
 import { roadAt } from "@/lib/tides-out/drive";
 import { dice, ease, TURN } from "@/lib/tides-out/math";
 import { REGION_IDS, REGIONS, zoneAt } from "@/lib/tides-out/regions";
 import { ZOO_R, type ZooId } from "@/lib/tides-out/seas";
-import {
-  gateAt,
-  HITS,
-  type ItemKind,
-  type Session,
-} from "@/lib/tides-out/session";
+import type { Item, Session } from "@/lib/tides-out/session";
 import type { World } from "@/lib/tides-out/world";
-import { canyonFloor, canyonMid } from "@/lib/tides-out/world";
-import { AIR, beamMaterial, shadeMaterial } from "./air";
+import { AIR, shadeMaterial } from "./air";
 import { PiecesView } from "./pieces";
 import { SHIP } from "@/lib/tides-out/titanic/ship";
-import { Pose } from "./pose";
 import { Park } from "./park";
 import { roadPost, roadPosts, roadSigns } from "./roadside";
 import { Crowd, Shoal } from "./crowd";
@@ -55,37 +44,26 @@ import type { Specks } from "./fx";
 import { makeLand, type Land } from "./land";
 import { LOOKS, Mood, type SeaLook } from "./look";
 import {
-  buildDriver,
   buildItem,
   buildLandmark,
   buildProp,
   buildTopper,
-  THIEF_SEAT,
-  type ItemId,
   type Model,
 } from "./models";
 import { Scatter } from "./scatter";
 import { makeSky, type Sky } from "./sky";
 import type { Stock } from "./stock";
-import { makeSeaWater, makeWave, WAVE_H, type Sea, type Wave } from "./water";
+import { makeSeaWater, type Sea } from "./water";
 
 /** Weeds bend; the rest stand still. */
 const WEEDS: readonly PropId[] = ["kelp", "glowkelp", "tubeworm", "fancoral"];
 
 const NOTHING = new Matrix4().makeScale(0, 0, 0);
-const ORANGE = new Color(0xff7a2a);
-const TEAL = new Color(0x2fe0d0);
-const YELLOW = new Color(0xffc642);
 const PALE = new Color(0xfff3dc);
 
 const WANT = new Float32Array(REGIONS);
 /** Dots across the sun's shadow. */
 const SHADE = 2048;
-
-interface Beam {
-  mesh: Mesh;
-  m: ShaderMaterial;
-}
 
 /** One world, as it is drawn, with all that moves in it but the buggy. */
 export class SeaScene {
@@ -102,37 +80,21 @@ export class SeaScene {
   private wasTinted = false;
   private readonly sky: Sky;
   private readonly land: Land;
-  private readonly sea: Sea | null = null;
-  private readonly wave: Wave | null = null;
+  private readonly sea: Sea;
   private readonly uniforms;
   private readonly zoo = new Zoo();
   private readonly creatures: { c: Creature; at: Vector3; r: number }[] = [];
   private readonly crowds: Crowd[] = [];
   private readonly bin: { dispose(): void }[] = [];
-  private readonly items: Record<ItemKind, Shoal[]>;
-  private readonly fish: Shoal[];
+  private readonly items: Record<Item["kind"], Shoal>;
   private readonly ponds: Shoal;
   private readonly patches: Shoal;
   private readonly scatter: Scatter;
-  private readonly buoys: Shoal[];
-  private readonly rings: Shoal[];
-  private readonly posts = new Map<
-    JobKind,
-    { sign: Group; draw(stars: number): void; beam: Beam; stars: number }
-  >();
   private readonly secrets = new Map<SecretId, Object3D>();
-  private readonly beams: Beam[] = [];
   private readonly pieces: PiecesView | null = null;
-  private readonly gate: Mesh;
-  private readonly gateM: ShaderMaterial;
-  private readonly rivals: { root: Group; pose: Pose }[] = [];
-  private readonly thief: { root: Group; pose: Pose };
   private readonly lamp: SpotLight | null = null;
-  private readonly spray: Color;
   private readonly mist = new Color();
   private seen = 0;
-  /** She bobs in her rubber ring. */
-  isAfloat = false;
   /** How big she is. */
   size = 1;
   /** 0 to 1: the whirl of the plug hole. */
@@ -155,7 +117,6 @@ export class SeaScene {
     this.baked[0] = 1;
     this.mood.mix(this.share);
     const { mood } = this;
-    this.spray = new Color(0xffffff).lerp(mood.horizon, 0.25);
     this.sky = makeSky(mood, noise, renderer);
     scene.add(this.sky.mesh);
     scene.environment = this.sky.env;
@@ -203,13 +164,8 @@ export class SeaScene {
       frame: this.land.frame,
       sun: mood.sunWay,
     };
-    if (world.isCanyon) {
-      this.wave = makeWave(look, shared);
-      scene.add(this.wave.mesh);
-    } else {
-      this.sea = makeSeaWater(look, shared);
-      scene.add(this.sea.mesh);
-    }
+    this.sea = makeSeaWater(look, shared);
+    scene.add(this.sea.mesh);
 
     if (open || look.night > 0.5) {
       const lamp = new SpotLight(0xfff0c8, 5200, 170, 0.62, 0.7, 1.55);
@@ -330,25 +286,13 @@ export class SeaScene {
         }))
       );
 
-    const shoal = (id: ItemId, most: number, m = stock.dull) => {
-      const model = stock.get(id, buildItem[id]);
-      const list = [new Shoal(model.body, m, most).into(scene)];
-      if (model.glow)
-        list.push(new Shoal(model.glow, stock.glow, most, false).into(scene));
-      for (const s of list) this.keep(s.mesh);
-      return list;
+    const shoal = (id: Item["kind"], most: number) => {
+      const { body } = stock.get(id, buildItem[id]);
+      const s = new Shoal(body, stock.gold, most).into(scene);
+      this.keep(s.mesh);
+      return s;
     };
-    this.items = {
-      pearl: shoal("pearl", open ? 420 : 260, stock.shiny),
-      coin: shoal("coin", open ? 260 : 120, stock.gold),
-      goldbar: shoal("goldbar", 60, stock.gold),
-      chest: shoal("chest", 12, stock.dull),
-    };
-    this.fish = (["fish1", "fish2", "fish3"] as const).map(
-      (id) => shoal(id, 16, stock.shiny)[0]
-    );
-    this.buoys = shoal("buoy", 60);
-    this.rings = shoal("ring", 2, stock.shiny);
+    this.items = { coin: shoal("coin", 80), goldbar: shoal("goldbar", 8) };
     this.ponds = new Shoal(
       this.keep(new RingGeometry(0.01, 1.15, 40, 5).rotateX(-Math.PI / 2)),
       this.keep(pondMaterial(look, this.uniforms.uTime)),
@@ -368,38 +312,6 @@ export class SeaScene {
     this.patches.mesh.renderOrder = 2;
     this.keep(this.patches.mesh);
 
-    const kinds = SEA_JOBS[world.sea.id];
-    const postM = stock.get("jobpost", buildItem.jobpost);
-    for (const p of world.posts) {
-      const sign = new Group();
-      this.stand(postM, 0, 0, 0, 0, sign);
-      sign.position.set(p.x, world.ground(p.x, p.z), p.z);
-      const n = kinds.indexOf(p.kind) + 1;
-      const disc = roundel(n, font);
-      this.keep(disc.map);
-      const face = new Mesh(
-        this.keep(new CircleGeometry(2.4, 36)),
-        this.keep(
-          new MeshStandardMaterial({
-            map: disc.map,
-            emissiveMap: disc.map,
-            emissive: 0xffffff,
-            emissiveIntensity: 0.22 + 0.5 * look.night,
-            roughness: 0.5,
-          })
-        )
-      );
-      face.name = "face";
-      postM.body.computeBoundingBox();
-      const top = postM.body.boundingBox!;
-      face.position.set(top.max.x + 0.03, top.max.y - 2.4 - 0.15, 0);
-      face.rotation.y = Math.PI / 2;
-      sign.add(face);
-      scene.add(sign);
-      const beam = this.beam(YELLOW, 2.6, 34);
-      beam.mesh.position.copy(sign.position);
-      this.posts.set(p.kind, { sign, draw: disc.draw, beam, stars: -1 });
-    }
     const roll = dice(0.37 + world.sea.name.length / 31);
     for (const s of world.secrets) {
       const g = new Group();
@@ -417,53 +329,10 @@ export class SeaScene {
       scene.add(g);
       this.secrets.set(s.id, g);
     }
-    for (let i = 0; i < 3; i += 1) this.beams.push(this.beam(TEAL, 6, 95));
     if (open) {
       this.pieces = this.keep(new PiecesView(world, stock, specks));
       scene.add(this.pieces.group);
     }
-
-    this.gateM = this.keep(gateMaterial());
-    this.gate = new Mesh(
-      this.keep(new PlaneGeometry(24, 15, 1, 1).translate(0, 7.5, 0)),
-      this.gateM
-    );
-    this.gate.renderOrder = 5;
-    this.gate.visible = false;
-    scene.add(this.gate);
-
-    for (const id of ["rivalcart1", "rivalcart2", "rivalcart3"] as const) {
-      const root = new Group();
-      this.stand(stock.get(id, buildItem[id]), 0, 0, 0, 0, root, stock.shiny);
-      root.visible = false;
-      scene.add(root);
-      this.rivals.push({ root, pose: new Pose() });
-    }
-    const root = new Group();
-    this.stand(
-      stock.get("thiefbuggy", buildItem.thiefbuggy),
-      0,
-      0,
-      0,
-      0,
-      root,
-      stock.shiny
-    );
-    const who = new Group();
-    who.position.set(...THIEF_SEAT);
-    this.stand(
-      stock.get("drive-octopus", buildDriver.octopus),
-      0,
-      0,
-      0,
-      0,
-      who,
-      stock.shiny
-    );
-    root.add(who);
-    root.visible = false;
-    scene.add(root);
-    this.thief = { root, pose: new Pose() };
   }
 
   private keep<T extends { dispose(): void }>(x: T): T {
@@ -503,35 +372,6 @@ export class SeaScene {
     this.scene.add(c.group);
   }
 
-  private beam(color: Color, r: number, tall: number): Beam {
-    const m = this.keep(beamMaterial(color));
-    const mesh = new Mesh(
-      this.keep(
-        new CylinderGeometry(r * 1.25, r, tall, 24, 1, true).translate(
-          0,
-          tall / 2,
-          0
-        )
-      ),
-      m
-    );
-    mesh.renderOrder = 5;
-    mesh.visible = false;
-    this.scene.add(mesh);
-    return { mesh, m };
-  }
-
-  /** What has been won here, on the posts. */
-  setStars(starsOf: (kind: JobKind) => number): void {
-    for (const [kind, p] of this.posts) {
-      const n = starsOf(kind);
-      if (n === p.stars) continue;
-      p.stars = n;
-      p.draw(n);
-      p.beam.m.uniforms.uColor.value = n === 0 ? YELLOW : TEAL;
-    }
-  }
-
   /** The dark under wheels: it says how high she is, too. */
   private under(s: Session): void {
     const put = (d: Session["drive"], size = 1) => {
@@ -548,10 +388,8 @@ export class SeaScene {
         );
     };
     this.patches.start();
-    if (!this.isAfloat) put(s.drive, this.size);
+    put(s.drive, this.size);
     if (s.play && this.park) for (const o of this.park.drives(s.play)) put(o);
-    for (const o of s.run?.rivals ?? []) put(o.drive);
-    if (s.run?.thief && s.run.hits < HITS) put(s.run.thief.drive);
     this.patches.done();
   }
 
@@ -581,21 +419,16 @@ export class SeaScene {
     for (const c of this.crowds) c.mend();
   }
 
-  /** Where the arrow over the buggy points, or null. */
-  goal: Vector3 | null = null;
-  private readonly at = new Vector3();
-
   update(
     dt: number,
     t: number,
     s: Session,
     eye: Vector3,
     way: Vector3,
-    awake: number,
     isShown: boolean
   ): void {
     const { world, scene, uniforms: u } = this;
-    const { run, drive: d } = s;
+    const { drive: d } = s;
     u.uTime.value = t;
     u.uLevel.value = s.level;
     this.light(dt, t, s, d);
@@ -603,35 +436,7 @@ export class SeaScene {
     AIR.uAirHue.value.copy(this.mood.sun);
     AIR.uAirHot.value = 1 - 0.6 * this.mood.night;
     this.sky.update(t, eye);
-    this.sea?.set(t, s.level, this.whirl);
-    if (this.wave && run) {
-      const x = run.waveX - 7;
-      const mid = canyonMid(world.sea, x);
-      this.wave.set(
-        t,
-        x,
-        mid,
-        (canyonMid(world.sea, x + 20) - mid) / 20,
-        canyonFloor(x)
-      );
-      if (Math.abs(x - d.x) < 260)
-        for (let i = 0; i < 4; i += 1) {
-          const isMist = i > 1;
-          this.specks.add({
-            kind: isMist ? "dust" : "drop",
-            x: x + 13 + 4 * Math.random(),
-            y: world.ground(x + 13, mid) + WAVE_H * (0.2 + 0.8 * Math.random()),
-            z: mid + (Math.random() - 0.5) * 78,
-            vx: 38 + 20 * Math.random(),
-            vy: 8 * Math.random(),
-            size: isMist ? 7 + 5 * Math.random() : 0.6 + 0.7 * Math.random(),
-            life: 0.9,
-            fall: 24,
-            grow: 1,
-            color: this.spray,
-          });
-        }
-    }
+    this.sea.set(t, s.level, this.whirl);
     const p = s.ping;
     u.uPing.value.set(p.x, p.z, p.r, p.r < 0 ? 0 : Math.max(0, 1 - p.r / 240));
 
@@ -647,7 +452,7 @@ export class SeaScene {
     for (const c of this.creatures) {
       const far = c.at.distanceTo(eye);
       c.c.root.visible = far < 620;
-      if (far < 320) c.c.move?.(t, awake);
+      if (far < 320) c.c.move?.(t, -1);
     }
 
     // The sun's shadow goes where she goes.
@@ -670,20 +475,11 @@ export class SeaScene {
     this.under(s);
     this.scatter.update(eye.x + way.x * 40, eye.z + way.z * 40);
     this.drawItems(s, t, eye, way);
-    this.drawRun(s, t, dt);
-    for (const [, q] of this.posts) {
-      const isOn = !run && isShown;
-      q.beam.mesh.visible = isOn;
-      q.beam.m.uniforms.uTime.value = t;
-      const { x, z } = q.sign.position;
-      // They turn to whoever comes.
-      q.sign.rotation.y = -Math.atan2(eye.z - z, eye.x - x);
-      q.sign.visible = !run;
-    }
+    this.drawPonds();
     for (const [id, o] of this.secrets) {
       const here = s.secrets.find((x) => x.id === id);
-      o.visible = !!here && !run;
-      if (!here || run) continue;
+      o.visible = !!here;
+      if (!here) continue;
       const far = Math.hypot(here.x - d.x, here.z - d.z);
       if (far < 130 && Math.random() < dt * 1.1)
         this.specks.add({
@@ -697,7 +493,7 @@ export class SeaScene {
           color: PALE,
         });
     }
-    this.pieces?.update(dt, t, s.pieces, eye, !run && isShown);
+    this.pieces?.update(dt, t, s.pieces, eye, isShown);
     this.steam(dt, d.x, d.z);
     if (this.park && s.play)
       this.park.update(
@@ -793,260 +589,44 @@ export class SeaScene {
   }
 
   private drawItems(s: Session, t: number, eye: Vector3, way: Vector3): void {
-    for (const k of Object.keys(this.items) as ItemKind[])
-      for (const m of this.items[k]) {
-        m.start();
-        s.items.forEach((it, i) => {
-          if (it.isGot || it.kind !== k) return;
-          const dx = it.x - eye.x;
-          const dz = it.z - eye.z;
-          const far = Math.hypot(dx, dz);
-          if (far > 380 || (far > 40 && dx * way.x + dz * way.z < 0)) return;
-          const bob = 0.45 * Math.sin(t * 2.4 + i);
-          m.put(
-            it.x,
-            it.y + bob - (k === "chest" ? 1.6 : k === "goldbar" ? 0.6 : 0),
-            it.z,
-            k === "pearl" ? 0 : t * 1.5 + i,
-            k === "pearl" ? 1 + 0.08 * Math.sin(t * 4 + i) : 1.15
-          );
-        });
-        m.done();
-      }
+    for (const k of ["coin", "goldbar"] as const) {
+      const m = this.items[k];
+      m.start();
+      s.items.forEach((it, i) => {
+        if (it.isGot || it.kind !== k) return;
+        const dx = it.x - eye.x;
+        const dz = it.z - eye.z;
+        const far = Math.hypot(dx, dz);
+        if (far > 380 || (far > 40 && dx * way.x + dz * way.z < 0)) return;
+        const bob = 0.45 * Math.sin(t * 2.4 + i);
+        m.put(
+          it.x,
+          it.y + bob - (k === "goldbar" ? 0.6 : 0),
+          it.z,
+          t * 1.5 + i,
+          1.15
+        );
+      });
+      m.done();
+    }
   }
 
-  private shine(i: number, color: Color, x: number, z: number, t: number) {
-    const b = this.beams[i];
-    b.mesh.visible = true;
-    b.mesh.position.set(x, this.world.ground(x, z) - 2, z);
-    b.m.uniforms.uTime.value = t;
-    b.m.uniforms.uColor.value = color;
-  }
-
-  private drawRun(s: Session, t: number, dt: number): void {
-    const { run, drive: d } = s;
-    const { world, at } = this;
-    for (const b of this.beams) b.mesh.visible = false;
-    for (const f of this.fish) f.start();
-    for (const b of this.buoys) b.start();
-    this.ponds.start();
-    this.gate.visible = false;
-    this.goal = null;
-    const point = (x: number, z: number) =>
-      (this.goal = at.set(x, world.ground(x, z) + 4, z));
-    const isOn = run && run.phase !== "over";
-
-    if (world.pool)
-      this.ponds.put(
-        world.pool.x,
-        world.ground(world.pool.x, world.pool.z) + 0.35,
-        world.pool.z,
-        0,
-        world.pool.r + 1.5
-      );
+  private drawPonds(): void {
+    const { world, ponds } = this;
+    ponds.start();
     for (const p of world.open?.pools ?? [])
-      this.ponds.put(p.x, world.ground(p.x, p.z) + 0.35, p.z, 0, p.r + 1.5);
-    if (isOn && run.kind === "treasure") {
-      const left = run.limit - run.t;
-      if (run.carried > 0 || left < 30) {
-        this.shine(0, TEAL, world.home.x, world.home.z, t);
-        if (Math.hypot(d.x - world.home.x, d.z - world.home.z) > world.home.r)
-          point(world.home.x, world.home.z);
-      }
-    }
-    if (isOn && run.kind === "race") {
-      const n = world.sea.race.gates.length;
-      for (let i = 0; i < n; i += 1) {
-        const g = gateAt(world, i);
-        for (const side of [-12.5, 12.5]) {
-          const x = g.x - Math.sin(g.yaw) * side;
-          const z = g.z + Math.cos(g.yaw) * side;
-          for (const b of this.buoys)
-            b.put(
-              x,
-              world.ground(x, z),
-              z,
-              g.yaw + (side > 0 ? 0 : Math.PI),
-              1,
-              0.06 * Math.sin(t * 2 + i)
-            );
-        }
-      }
-      const g = gateAt(world, run.passed);
-      this.gate.visible = true;
-      this.gate.position.set(g.x, world.ground(g.x, g.z), g.z);
-      this.gate.rotation.y = -g.yaw - Math.PI / 2;
-      this.gateM.uniforms.uTime.value = t;
-      point(g.x, g.z);
-    }
-    if (run?.kind === "rescue") {
-      run.puddles.forEach((p, i) => {
-        const y = world.ground(p.x, p.z);
-        this.ponds.put(p.x, y + 0.2, p.z, i, 6.5);
-        if (p.fish < 0) return;
-        // Hop, flop, and a rest.
-        const k = (t * 0.7 + i * 0.37) % 1;
-        const up = k < 0.4 ? Math.sin((k / 0.4) * Math.PI) : 0;
-        const a = i * 2.1 + Math.floor(t * 0.7 + i * 0.37) * 1.9;
-        const go = (k < 0.4 ? k / 0.4 - 0.5 : 0.5) * 4;
-        this.fish[p.fish].put(
-          p.x + Math.cos(a) * go,
-          y + 0.7 + up * 5,
-          p.z + Math.sin(a) * go,
-          a,
-          1.15,
-          k < 0.4 ? Math.cos((k / 0.4) * Math.PI) * 1.1 : 0,
-          k < 0.4 ? 0 : 0.5 * Math.sin(t * 16 + i)
-        );
-        if (k > 0.4 && k < 0.4 + dt * 0.9)
-          this.specks.burst(
-            5,
-            {
-              kind: "drop",
-              x: p.x,
-              y: y + 0.4,
-              z: p.z,
-              size: 0.7,
-              life: 0.6,
-              fall: 40,
-              color: this.spray,
-            },
-            7,
-            12
-          );
-      });
-      if (world.pool && run.tank.length > 0) {
-        this.shine(0, TEAL, world.pool.x, world.pool.z, t);
-        if (run.tank.length >= 4 || run.puddles.every((p) => p.fish < 0))
-          point(world.pool.x, world.pool.z);
-      }
-      if (isOn && !this.goal) {
-        let near = Infinity;
-        for (const p of run.puddles) {
-          const far = Math.hypot(p.x - d.x, p.z - d.z);
-          if (p.fish < 0 || far > near) continue;
-          near = far;
-          point(p.x, p.z);
-        }
-      }
-    }
-    if (isOn && run.kind === "hunt") {
-      let i = 0;
-      for (const b of run.buried) {
-        if (b.isDug || b.shownTo < 0) continue;
-        const y = world.ground(b.x, b.z);
-        if (i < 3) this.shine(i, YELLOW, b.x, b.z, t);
-        i += 1;
-        if (Math.random() < dt * 12)
-          this.specks.add({
-            kind: "bubble",
-            x: b.x + (Math.random() - 0.5) * 6,
-            y: y + 0.4,
-            z: b.z + (Math.random() - 0.5) * 6,
-            vy: 9 + 5 * Math.random(),
-            size: 1 + 1.4 * Math.random(),
-            life: 1.5,
-            color: PALE,
-          });
-      }
-    }
-    this.rivals.forEach((o, i) => {
-      const r = run?.rivals[i];
-      o.root.visible = !!r;
-      if (r) o.pose.set(o.root, r.drive, (x, z) => world.ground(x, z), dt);
-    });
-    const thief = run?.thief;
-    this.thief.root.visible = !!thief && run!.hits < HITS;
-    if (thief && run!.hits < HITS) {
-      this.thief.pose.set(
-        this.thief.root,
-        thief.drive,
-        (x, z) => world.ground(x, z),
-        dt
-      );
-      if (thief.drive.push > 0) this.thief.root.rotateY(Math.sin(t * 17) * 0.5);
-      if (isOn) {
-        this.shine(0, ORANGE, thief.drive.x, thief.drive.z, t);
-        point(thief.drive.x, thief.drive.z);
-      }
-    }
-    if (isOn && run.kind === "wave") {
-      this.shine(0, TEAL, world.home.x, 0, t);
-    }
-
-    // The fish she carries look out of the back.
-    if (run?.kind === "rescue")
-      run.tank.forEach((f, i) => {
-        const c = Math.cos(d.yaw);
-        const si = Math.sin(d.yaw);
-        const back = -4.4 - (i > 1 ? 1.1 : 0);
-        const side = i % 2 ? 0.7 : -0.7;
-        this.fish[f].put(
-          d.x + c * back - si * side,
-          d.y + 4.3 + 0.3 * Math.abs(Math.sin(t * 5 + i)),
-          d.z + si * back + c * side,
-          d.yaw,
-          0.62,
-          0.9 + 0.2 * Math.sin(t * 6 + i)
-        );
-      });
-    for (const f of this.fish) f.done();
-    for (const b of this.buoys) b.done();
-    this.ponds.done();
-    for (const r of this.rings) {
-      r.start();
-      if (this.isAfloat) r.put(d.x, d.y + 0.8, d.z, d.yaw, 1);
-      r.done();
-    }
+      ponds.put(p.x, world.ground(p.x, p.z) + 0.35, p.z, 0, p.r + 1.5);
+    ponds.done();
   }
 
   dispose(): void {
     this.sky.dispose();
     this.land.dispose();
-    this.sea?.dispose();
-    this.wave?.dispose();
+    this.sea.dispose();
     this.zoo.dispose();
     this.sun.shadow.map?.dispose();
     for (const x of this.bin) x.dispose();
   }
-}
-
-/** A race-number roundel, with the stars won under it. */
-function roundel(n: number, font: string) {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 256;
-  const c = canvas.getContext("2d")!;
-  const map = new CanvasTexture(canvas);
-  map.colorSpace = SRGBColorSpace;
-  map.anisotropy = 4;
-  const disc = (r: number, color: string) => {
-    c.fillStyle = color;
-    c.beginPath();
-    c.arc(128, 128, r, 0, TURN);
-    c.fill();
-  };
-  const draw = (stars: number) => {
-    disc(128, "#12343b");
-    disc(118, stars > 0 ? "#0b8f8a" : "#f2571a");
-    disc(98, "#fff3dc");
-    c.fillStyle = "#12343b";
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.font = `130px ${font}`;
-    c.fillText(String(n), 122, 112);
-    for (let i = 0; i < 3; i += 1) {
-      c.fillStyle = i < stars ? "#ffb52e" : "#cfc3a8";
-      c.beginPath();
-      for (let k = 0; k < 10; k += 1) {
-        const a = -Math.PI / 2 + (k * Math.PI) / 5;
-        const r = k % 2 ? 8 : 18;
-        c.lineTo(88 + i * 40 + Math.cos(a) * r, 192 + Math.sin(a) * r);
-      }
-      c.fill();
-    }
-    map.needsUpdate = true;
-  };
-  return { map, draw };
 }
 
 export function patchMaterial(): ShaderMaterial {
@@ -1062,30 +642,6 @@ void main() { vU = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMat
 void main() {
   vec2 q = pow(abs(vU), vec2(2.6));
   gl_FragColor = vec4(0.05, 0.03, 0.03, 0.62 * (1.0 - smoothstep(0.0, 1.0, q.x + q.y)));
-}`,
-  });
-}
-
-/** The gate to go for: a shimmer between its two buoys, arrows in it. */
-function gateMaterial(): ShaderMaterial {
-  return new ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: DoubleSide,
-    uniforms: { uTime: { value: 0 }, uColor: { value: ORANGE } },
-    vertexShader: `varying vec2 vU;
-void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform float uTime;
-uniform vec3 uColor;
-varying vec2 vU;
-void main() {
-  float side = smoothstep(0.0, 0.05, vU.x) * smoothstep(1.0, 0.95, vU.x);
-  float edge = smoothstep(0.1, 0.0, vU.x) + smoothstep(0.9, 1.0, vU.x);
-  float up = 1.0 - smoothstep(0.1, 0.95, vU.y);
-  float v = fract(vU.y * 2.4 - abs(vU.x - 0.5) * -1.6 - uTime * 0.7);
-  float chev = smoothstep(0.45, 0.5, v) * smoothstep(0.72, 0.67, v) * smoothstep(0.32, 0.26, abs(vU.x - 0.5));
-  gl_FragColor = vec4(mix(uColor, vec3(1.0, 0.93, 0.75), chev), side * up * (0.2 + 0.4 * edge + 0.5 * chev));
-  #include <colorspace_fragment>
 }`,
   });
 }
