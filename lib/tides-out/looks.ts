@@ -541,7 +541,6 @@ export const CARS: Readonly<Record<CarId, CarKind>> = {
     look: {
       a: "cherry",
       b: "ink",
-      pattern: "flames",
       wheels: "dish",
       roof: "none",
       trail: "fire",
@@ -593,9 +592,8 @@ export const CARS: Readonly<Record<CarId, CarKind>> = {
     top: 1.07,
     grip: 1.1,
     look: {
-      a: "mango",
+      a: "lemon",
       b: "ink",
-      pattern: "checks",
       wheels: "dish",
       roof: "none",
     },
@@ -623,7 +621,7 @@ export const CARS: Readonly<Record<CarId, CarKind>> = {
     grip: 1.36,
     spring: 1.14,
     weight: 1.1,
-    look: { a: "leaf", b: "lemon", wheels: "trail", roof: "none" },
+    look: { a: "lagoon", b: "mango", wheels: "trail", roof: "none" },
   },
   mixer: {
     name: "Cement Mixer",
@@ -635,7 +633,6 @@ export const CARS: Readonly<Record<CarId, CarKind>> = {
     look: {
       a: "sunset",
       b: "snow",
-      pattern: "stripes",
       wheels: "dish",
       roof: "none",
       horn: "beep",
@@ -781,6 +778,12 @@ export const REAL_CARS: readonly CarId[] = [
 ];
 export const SILLY_CARS: readonly CarId[] = CAR_IDS.filter(
   (id) => !REAL_CARS.includes(id)
+);
+
+/** The last lot to arrive: they get a shelf to themselves, at the top. */
+export const NEW_CARS: readonly CarId[] = CAR_IDS.slice(
+  CAR_IDS.indexOf("dragster"),
+  CAR_IDS.indexOf("guitar") + 1
 );
 
 const PLAIN: CarLook = {

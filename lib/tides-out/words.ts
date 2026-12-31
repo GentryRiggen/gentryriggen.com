@@ -56,7 +56,7 @@ export const trickWord = (kind: TrickKind, turns: number): string => {
 export const LESSONS = [
   "Slide your thumb to drive.",
   "Drive up a ramp. In the air, hold TURBO to flip!",
-  "Go anywhere you like! The garage has twenty cars, and they're all yours.",
+  "Go anywhere you like! The garage has forty-nine cars, and they're all yours.",
 ] as const;
 
 /** What a mystery box did. */
