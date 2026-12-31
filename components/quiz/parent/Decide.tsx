@@ -42,9 +42,9 @@ export default function Decide({ item, choices, onChoose }: DecideProps) {
             type="button"
             aria-pressed={now === result}
             onClick={() => swap(() => onChoose(item, result))}
-            className={`flex min-h-18 touch-manipulation flex-col items-center justify-center gap-1.5 rounded-xl border-2 bg-dunno-page px-1 py-2 text-[0.95rem] leading-tight font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-current dark:bg-[#0d1b21] dark:text-[#e3eeea] ${
+            className={`flex min-h-18 touch-manipulation flex-col items-center justify-center gap-1.5 rounded-xl border-2 bg-dunno-page px-1 py-2 text-[0.95rem] leading-tight font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-current dark:bg-[#0d131c] dark:text-[#e9eef6] ${
               now === result
-                ? "border-dunno-ink dark:border-[#e3eeea]"
+                ? "border-dunno-ink dark:border-[#e9eef6]"
                 : "border-dunno-ink/15 dark:border-white/15"
             }`}
           >

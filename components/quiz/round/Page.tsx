@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { Floor } from "../ink/Scenery";
+import Floor from "../ink/Floor";
 import { EDGES, SCROLLS } from "../look";
 
 interface PageProps {
-  /** What stands on the ground, under their thumbs. */
+  /** The buttons, under their thumbs. */
   buttons: ReactNode;
   children: ReactNode;
 }

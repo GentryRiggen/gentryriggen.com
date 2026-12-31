@@ -23,7 +23,7 @@ interface MarkProps {
  * The shape says it without the colour. Its words are always beside it.
  */
 export default function Mark({ result, className = "size-5" }: MarkProps) {
-  const ring = "fill-none stroke-dunno-soft dark:stroke-[#a6bcba]";
+  const ring = "fill-none stroke-dunno-soft dark:stroke-[#a4b0c0]";
   return (
     <svg
       viewBox="0 0 24 24"

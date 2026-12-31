@@ -2,20 +2,19 @@ import type { KeyboardEvent, ReactNode } from "react";
 import type { KidRoom } from "@/lib/quiz/boat/view";
 import type { Felt } from "../ink/doodles";
 import { FELT, Strokes } from "../ink/Drawing";
-import { inkPath, type Tail } from "../ink/inkPath";
 import { DISPLAY, READING } from "../look";
 import type { RoomInfo } from "./rooms";
 
 // The boat is one drawing. These are its pieces, in its own measures.
 
-export const LINE = {
-  className: "fill-none stroke-dunno-line",
-  strokeLinecap: "round",
+/** What isn't there yet. */
+export const DASHES = {
+  className: "fill-none stroke-dunno-soft",
+  strokeWidth: 2.5,
+  strokeDasharray: "8 7",
   strokeLinejoin: "round",
+  opacity: 0.6,
 } as const;
-
-/** Dots for what isn't there yet. */
-export const DOTS = "1 10";
 
 interface BoxProps {
   x?: number;
@@ -23,38 +22,27 @@ interface BoxProps {
   w: number;
   h: number;
   fill?: string;
-  line?: string;
-  pen?: number;
   corner?: number;
-  wobble?: number;
-  dash?: string;
-  tail?: Tail;
   className?: string;
 }
 
 export function Box({
-  x = 0,
-  y = 0,
+  x,
+  y,
   w,
   h,
   fill = "fill-dunno-page",
-  line = "stroke-dunno-ink",
-  pen = 4,
   corner = 12,
-  wobble = 2,
-  dash,
-  tail,
   className = "",
 }: BoxProps) {
   return (
-    <path
-      transform={`translate(${x} ${y})`}
-      d={inkPath({ width: w, height: h, corner, pen, wobble, tail })}
-      className={`${fill} ${line} ${className}`}
-      strokeWidth={pen}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeDasharray={dash}
+    <rect
+      x={x}
+      y={y}
+      width={w}
+      height={h}
+      rx={Math.min(corner, w / 2, h / 2)}
+      className={`${fill} ${className}`}
     />
   );
 }
@@ -71,30 +59,34 @@ export function ToldBubble({
 }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${size / 34})`}>
-      <Box
-        w={34}
-        h={26}
-        fill="fill-dunno-ear"
-        pen={3}
-        corner={11}
-        wobble={0.8}
-        tail={{ side: "bottom", at: 0.7, width: 10, reach: 9, lean: 6 }}
+      <circle
+        cx="17"
+        cy="15"
+        r="16"
+        className="fill-dunno-ear stroke-dunno-page"
+        strokeWidth="2.5"
       />
       <path
-        d="M9 13 C11 8 13 8 15 13 C17 18 19 18 21 13 C22 10 24 9 26 12"
+        d="M8.5 13 V17 M14 9.5 V20.5 M20 7.5 V22.5 M25.5 13 V17"
         className="fill-none stroke-dunno-ink"
-        strokeWidth="2.6"
+        strokeWidth="2.8"
         strokeLinecap="round"
       />
     </g>
   );
 }
 
-/** It is asleep: a tag on its door frame, and its ink as it was. */
+/** It is asleep: a tag on it, and its color as it was. */
 function NapTag({ x, y }: { x: number; y: number }) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      <Box w={36} h={27} corner={11} pen={3} wobble={0.8} />
+      <Box
+        w={36}
+        h={27}
+        corner={13}
+        fill="fill-dunno-shade"
+        className="stroke-dunno-page [stroke-width:2.5]"
+      />
       <path
         d="M8 12 H16 L8 21 H16 M20 6 H29 L20 15 H29"
         className="fill-none stroke-dunno-ink"
@@ -114,11 +106,16 @@ function Flags({ count }: { count: number }) {
         <g key={i} transform={`translate(${9 + i * 21} -17)`}>
           <path
             d="M1 1 L19 7 L1 14 Z"
-            className="fill-dunno-sun stroke-dunno-line"
+            className="fill-dunno-sun stroke-dunno-sun"
             strokeWidth="2.6"
             strokeLinejoin="round"
           />
-          <path {...LINE} strokeWidth="3" d="M1 1 L1 20" />
+          <path
+            d="M1 0 V20"
+            className="stroke-dunno-ink"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
         </g>
       ))}
     </>
@@ -139,7 +136,7 @@ interface RoomProps {
   chip?: string;
 }
 
-/** Its pictures say how it goes by how much ink there is, before any color. */
+/** An outline, then a picture, then a picture in color: that is how it goes. */
 export function Room({
   info,
   room,
@@ -154,36 +151,42 @@ export function Room({
   const isNone = room.ink === "none";
   const isFull = room.ink === "full";
   const door = info.door.filter(Boolean);
-  const foot = name ? name * 2.3 + 10 : 8;
+  const foot = name ? name * 2.3 + 13 : 8;
   const size = Math.min(w * 0.7, h - foot - 15);
   const told = Math.max(27, w * 0.24);
   return (
     <g transform={`translate(${x} ${y})`}>
       {isNext && (
         <Box
-          x={-8}
-          y={-8}
-          w={w + 16}
-          h={h + 16}
-          corner={18}
+          x={-6}
+          y={-6}
+          w={w + 12}
+          h={h + 12}
+          corner={19}
           fill="fill-dunno-sun"
-          line="stroke-dunno-line"
         />
       )}
       <Box
         w={w}
         h={h}
-        className="[fill-opacity:1]"
-        dash={isNone ? "1 9" : undefined}
+        corner={14}
+        fill={isNone && !isNext ? "fill-dunno-paper" : undefined}
       />
+      {isNone && (
+        <rect
+          {...DASHES}
+          x={1.5}
+          y={1.5}
+          width={w - 3}
+          height={h - 3}
+          rx={13}
+        />
+      )}
       {isFull && (
         <Box
-          x={4}
-          y={4}
-          w={w - 8}
-          h={h - 8}
-          corner={9}
-          line="stroke-none"
+          w={w}
+          h={h}
+          corner={14}
           fill={FELT[info.felt]}
           className="[fill-opacity:0.42]"
         />
@@ -192,9 +195,8 @@ export function Room({
         <Strokes
           of={info.drawing}
           as={isFull ? "known" : isNone ? "drying" : "plain"}
-          isInAir={false}
           fill={FELT[info.felt]}
-          pen={6}
+          pen={5}
         />
       </g>
       {name > 0 && (
@@ -219,13 +221,18 @@ export function Room({
         </text>
       )}
       {!chip && <Flags count={room.more} />}
-      {room.isResting && <NapTag x={-10} y={chip ? 24 : 10} />}
+      {room.isResting && <NapTag x={-7} y={chip ? 24 : -9} />}
       {room.isTold && (
         <ToldBubble x={w - told * 0.92} y={-told * 0.36} size={told} />
       )}
       {chip && (
         <g transform="translate(-6 -10)">
-          <Box w={chip.length * 11 + 18} h={29} corner={12} pen={2.8} />
+          <Box
+            w={chip.length * 11 + 18}
+            h={29}
+            corner={14}
+            className="stroke-dunno-shade [stroke-width:2]"
+          />
           <text
             x={(chip.length * 11 + 18) / 2}
             y={21}
@@ -244,13 +251,13 @@ export function Room({
 export function NextTag({ x, y }: { x: number; y: number }) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      <Box w={64} h={31} corner={13} pen={3.6} wobble={0.8} />
+      <Box w={64} h={31} corner={15} fill="fill-dunno-ink" />
       <text
         x={32}
         y={22}
         fontSize={17.5}
         textAnchor="middle"
-        className={`${DISPLAY} fill-dunno-ink font-extrabold`}
+        className={`${DISPLAY} fill-dunno-page font-semibold`}
       >
         Next
       </text>
@@ -272,72 +279,34 @@ interface MastProps {
 /** Never all the way up: there is always more of it. */
 const heightOf = (best: number) => best / (best + 15);
 
-/** A ruler for how high they have climbed. */
+/** How high they have climbed, as a flag on its way up. */
 export function Mast({ x, top, bottom, side, best, isNew }: MastProps) {
-  const isBare = isNew && best === 0;
-  if (isBare) {
-    return (
-      <path
-        {...LINE}
-        strokeWidth="4.5"
-        strokeDasharray={DOTS}
-        d={`M${x - 5} ${bottom} L${x - 4} ${top} M${x + 5} ${bottom} L${x + 4} ${top}`}
-      />
-    );
+  if (isNew && best === 0) {
+    return <path {...DASHES} d={`M${x} ${bottom} V${top}`} />;
   }
-  const low = bottom - 18;
-  const marks = Math.floor((low - top - 40) / 13);
-  const mark = low - (low - top - 48) * heightOf(best);
-  const flag = (dx: number, dy: number) => `${x + dx * side} ${top + dy}`;
+  const mark = bottom - 40 - (bottom - top - 70) * heightOf(best);
+  const flag = { y: best > 0 ? mark : top, w: best > 99 ? 66 : 56, h: 36 };
   return (
     <g>
-      <path
-        d={`M${x - 6} ${bottom} L${x - 5} ${top} L${x + 5} ${top} L${x + 6} ${bottom} Z`}
-        className="fill-dunno-page stroke-dunno-line"
-        strokeWidth="4"
-        strokeLinejoin="round"
+      <Box x={x - 4} y={top} w={8} h={bottom - top} fill="fill-dunno-soft" />
+      <Box
+        x={side === 1 ? x + 4 : x - 4 - flag.w}
+        y={flag.y}
+        w={flag.w}
+        h={flag.h}
+        corner={9}
+        fill="fill-dunno-body"
       />
       {best > 0 && (
-        <path
-          className="fill-none stroke-dunno-ink"
-          strokeWidth="2.6"
-          strokeLinecap="round"
-          d={Array.from(
-            { length: marks },
-            (_, i) => `M${x - 4} ${low - i * 13} h${i % 5 === 4 ? 8 : 4}`
-          ).join(" ")}
-        />
-      )}
-      <path
-        d={`M${x} ${top} C${flag(18, -9)} ${flag(34, 10)} ${flag(62, -1)} L${flag(60, 31)} C${flag(34, 42)} ${flag(18, 23)} ${x} ${top + 32} Z`}
-        className="fill-dunno-body stroke-dunno-line"
-        strokeWidth="4"
-        strokeLinejoin="round"
-      />
-      {best > 0 && (
-        <>
-          <text
-            x={x + 32 * side}
-            y={top + 26}
-            fontSize={best > 99 ? 20 : 24}
-            textAnchor="middle"
-            className={`${DISPLAY} fill-dunno-on font-extrabold`}
-          >
-            {best}
-          </text>
-          <path
-            {...LINE}
-            strokeWidth="5"
-            d={`M${x - 17} ${mark} C${x - 6} ${mark - 2} ${x + 6} ${mark + 2} ${x + 17} ${mark}`}
-          />
-          <circle
-            cx={x}
-            cy={mark - 11}
-            r="7.5"
-            className="fill-dunno-body stroke-dunno-line"
-            strokeWidth="3"
-          />
-        </>
+        <text
+          x={x + (4 + flag.w / 2) * side}
+          y={flag.y + 27}
+          fontSize={24}
+          textAnchor="middle"
+          className={`${DISPLAY} fill-dunno-on font-semibold`}
+        >
+          {best}
+        </text>
       )}
     </g>
   );
@@ -357,69 +326,47 @@ export function Funnel({
   isNew: boolean;
 }) {
   if (isNew) {
-    return (
-      <Box
-        x={x}
-        y={y}
-        w={w}
-        h={h}
-        corner={6}
-        fill="fill-none"
-        line="stroke-dunno-line"
-        dash={DOTS}
-      />
-    );
+    return <rect {...DASHES} x={x} y={y} width={w} height={h} rx={10} />;
   }
-  const [smokeX, smokeY] = [x + w * 0.5, y - 16];
   return (
     <g>
-      <path
-        {...LINE}
-        strokeWidth="4"
-        d={`M${smokeX} ${smokeY} c-6 -16 12 -20 14 -8 c12 -10 26 2 16 14 M${smokeX + 38} ${smokeY - 22} c-2 -12 12 -14 14 -5 c10 -5 18 5 11 12`}
-      />
-      <Box
-        x={x}
-        y={y}
-        w={w}
-        h={h}
-        corner={6}
-        fill="fill-dunno-body"
-        line="stroke-dunno-line"
-      />
-      <Box
-        x={x + 1}
-        y={y + h * 0.26}
-        w={w - 2}
-        h={h * 0.26}
-        corner={2}
-        pen={3.4}
-        wobble={0.6}
-        line="stroke-dunno-line"
-      />
+      <Box x={x} y={y} w={w} h={h + 12} corner={10} fill="fill-dunno-body" />
+      <Box x={x} y={y + h * 0.24} w={w} h={h * 0.2} corner={0} />
     </g>
   );
 }
 
-/** The edge of a deck, in the color of what is on it. */
-export function DeckEdge({
-  d,
+/** One deck, with an edge in the color of what is on it. */
+export function Deck({
+  x,
+  y,
+  w,
+  h,
   felt,
   isNew,
 }: {
-  d: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
   felt: Felt;
   isNew: boolean;
 }) {
+  if (isNew) {
+    return <rect {...DASHES} x={x} y={y} width={w} height={h} rx={14} />;
+  }
   return (
-    <path
-      d={d}
-      className={`${isNew ? "fill-none" : FELT[felt]} stroke-dunno-line`}
-      strokeWidth="4.5"
-      strokeLinejoin="round"
-      strokeLinecap="round"
-      strokeDasharray={isNew ? DOTS : undefined}
-    />
+    <>
+      <Box x={x} y={y} w={w} h={h + 14} corner={14} fill="fill-dunno-shade" />
+      <Box
+        x={x - 14}
+        y={y - 6}
+        w={w + 28}
+        h={13}
+        corner={7}
+        fill={FELT[felt]}
+      />
+    </>
   );
 }
 
@@ -464,7 +411,7 @@ export function Press({
         width={ring.w}
         height={ring.h}
         rx="16"
-        className="fill-transparent stroke-none group-focus-visible:stroke-dunno-line"
+        className="fill-transparent stroke-none group-focus-visible:stroke-dunno-ink"
         strokeWidth="5"
       />
     </g>

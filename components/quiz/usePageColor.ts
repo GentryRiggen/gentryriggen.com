@@ -4,7 +4,7 @@ const NIGHT = "(prefers-color-scheme: dark)";
 
 /**
  * The strip behind the clock takes the colour of the page, which goes by the
- * child's ink and by the time of day. It is given back on the way out, as the
+ * child's color and by the time of day. It is given back on the way out, as the
  * grown-up plays this inside their own page.
  */
 export function usePageColor(

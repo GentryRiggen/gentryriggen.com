@@ -67,7 +67,7 @@ export default function PickAgain({
                 />
                 <span
                   aria-hidden="true"
-                  className="flex size-7 shrink-0 items-center justify-center rounded-lg border-2 border-dunno-ink text-transparent dark:border-[#e3eeea] peer-checked:bg-dunno-ink peer-checked:text-white dark:peer-checked:bg-[#e3eeea] dark:peer-checked:text-dunno-ink"
+                  className="flex size-7 shrink-0 items-center justify-center rounded-lg border-2 border-dunno-ink text-transparent dark:border-[#e9eef6] peer-checked:bg-dunno-ink peer-checked:text-white dark:peer-checked:bg-[#e9eef6] dark:peer-checked:text-dunno-ink"
                 >
                   <TickIcon className="size-5" />
                 </span>

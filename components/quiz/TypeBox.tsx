@@ -3,8 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { MAX_TYPED } from "@/lib/quiz/api";
 import { GoIcon } from "./icons";
-import Drawn from "./ink/Drawn";
-import type { Tail } from "./ink/inkPath";
+import Panel from "./ink/Panel";
 import { READING, SLAB } from "./look";
 
 interface TypeBoxProps {
@@ -16,18 +15,9 @@ interface TypeBoxProps {
   onSend: (words: string) => void;
 }
 
-const TAIL: Tail = {
-  side: "bottom",
-  at: 0.78,
-  width: 46,
-  reach: 26,
-  lean: 26,
-  bend: -1,
-};
-
 /**
  * For anybody who would sooner type, or can't be heard. It is their words, so it
- * is the same pink bubble as their voice.
+ * is the same pink as their voice.
  */
 export default function TypeBox({
   isFocused,
@@ -54,11 +44,11 @@ export default function TypeBox({
         if (!isEmpty) onSend(words);
       }}
     >
-      <Drawn fill="fill-dunno-ear" pen={5} corner={34} tail={TAIL} />
+      <Panel fill="bg-dunno-ear" line="none" />
       <span
         className={`relative isolate min-w-0 flex-1 ${isLow ? "" : "dunno-wide:flex-none"}`}
       >
-        <Drawn fill="fill-dunno-page" corner={16} wobble={1.5} />
+        <Panel line="none" round="m" />
         <input
           ref={box}
           type="text"
@@ -78,14 +68,14 @@ export default function TypeBox({
       <button
         type="submit"
         disabled={isEmpty}
-        className={`${SLAB} relative isolate flex min-h-16 shrink-0 items-center justify-center gap-3 px-6 text-2xl font-extrabold ${
-          isEmpty ? "text-dunno-ink" : "text-dunno-on"
+        className={`${SLAB} relative isolate flex min-h-16 shrink-0 items-center justify-center gap-3 px-6 text-2xl font-semibold ${
+          isEmpty ? "text-dunno-ink opacity-60" : "text-dunno-on"
         }`}
       >
-        <Drawn
-          fill={isEmpty ? "fill-dunno-ear" : "fill-dunno-body"}
-          line={isEmpty ? "dotted" : "whole"}
-          corner={22}
+        <Panel
+          fill={isEmpty ? "bg-dunno-page" : "bg-dunno-body"}
+          line="none"
+          round="m"
         />
         Send
         {!isLow && <GoIcon className="hidden size-8 sm:block" />}

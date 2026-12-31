@@ -16,28 +16,25 @@ export const FELT: Record<Felt, string> = {
 const ALL = { ...STROKES, ...ROOM_STROKES, ask: ASK };
 
 export interface DrawingProps {
-  /** "ask" is his question mark: he doesn't know it yet. */
+  /** "ask" is a question mark: Dunno doesn't know it yet. */
   of: Doodle | RoomDrawing | "ask";
-  /** Known is coloured in. Still drying is only dots. */
+  /** Known is colored in. "drying" isn't known yet: a pale outline. */
   as?: "known" | "plain" | "drying";
-  /** How thick his pen is, for how small it is drawn. */
+  /** How thick its lines are, for how small it is drawn. */
   pen?: number;
-  /** A `fill-…` class, in place of the felt pen's own colour. */
+  /** A `fill-…` class, in place of its own color. */
   fill?: string;
-  /** Not on paper, so its lines go pale at night. */
-  isInAir?: boolean;
-  /** He is drawing it now. */
+  /** It is being drawn now. */
   isBeingDrawn?: boolean;
   className?: string;
 }
 
-/** What Dunno drew when he understood something. Never needed to follow it. */
+/** The picture of something Dunno has learned. Never needed to follow it. */
 export default function Drawing({
   of,
   as = "known",
   pen = 5,
   fill,
-  isInAir,
   isBeingDrawn,
   className = "",
 }: DrawingProps) {
@@ -53,7 +50,6 @@ export default function Drawing({
         as={as}
         pen={pen}
         fill={fill}
-        isInAir={isInAir}
         isBeingDrawn={isBeingDrawn}
       />
     </svg>
@@ -66,12 +62,11 @@ export function Strokes({
   as = "known",
   pen = 5,
   fill,
-  isInAir = as === "drying",
   isBeingDrawn,
 }: Omit<DrawingProps, "className">) {
-  const { line, thin, dots, felt, slip = 4, ...rest } = ALL[of];
+  const { line, thin, dots, felt, slip = 0, ...rest } = ALL[of];
   const stroke = {
-    className: `fill-none ${isInAir ? "stroke-dunno-line" : "stroke-dunno-ink"}`,
+    className: `fill-none ${as === "drying" ? "stroke-dunno-soft" : "stroke-dunno-ink"}`,
     strokeLinecap: "round",
     strokeLinejoin: "round",
   } as const;
@@ -88,22 +83,19 @@ export function Strokes({
         {...stroke}
         d={line}
         strokeWidth={pen}
-        strokeDasharray={as === "drying" ? `1 ${pen * 1.7}` : undefined}
         {...(isBeingDrawn && {
           pathLength: 1,
           className: `${stroke.className} dunno-draw`,
         })}
       />
-      {thin && as !== "drying" && (
-        <path {...stroke} d={thin} strokeWidth={pen * 0.55} />
-      )}
+      {thin && <path {...stroke} d={thin} strokeWidth={pen * 0.55} />}
       {dots?.map(([x, y, r]) => (
         <circle
           key={`${x} ${y}`}
           cx={x}
           cy={y}
           r={r}
-          className={`stroke-none ${isInAir ? "fill-dunno-line" : "fill-dunno-ink"}`}
+          className={`stroke-none ${as === "drying" ? "fill-dunno-soft" : "fill-dunno-ink"}`}
         />
       ))}
     </>

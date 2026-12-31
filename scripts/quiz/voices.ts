@@ -11,6 +11,7 @@ import {
 import { join } from "node:path";
 import {
   CAST,
+  castName,
   folderOf,
   isVoiceId,
   VOICE_IDS,
@@ -37,12 +38,12 @@ import { readingOf, type Reading } from "./voice/sounds";
 // Nothing it makes is ever played out loud.
 
 /**
- * How fast, as Kokoro counts it, slower for what a child reads back. George
- * takes his time by himself, so these come to the same.
+ * How fast, as Kokoro counts it, slower for what a child reads back. The same
+ * for both: he speaks her way (`like` in cast.ts).
  */
 const PACE: Record<VoiceId, { said: number; passage: number }> = {
   woman: { said: 0.8, passage: 0.7 },
-  man: { said: 1.03, passage: 0.9 },
+  man: { said: 0.8, passage: 0.7 },
 };
 /**
  * Sentences that came out as other words, and at another pace didn't: "Pip hit
@@ -50,7 +51,6 @@ const PACE: Record<VoiceId, { said: number; passage: number }> = {
  */
 const RETAKES: Record<VoiceId, Record<string, number>> = {
   woman: {
-    "Nothing new to ink in right now.": 0.74,
     "Pip hid his bone in a sock.": 0.74,
     "Wood is good at floating.": 0.74,
     "Clocks are odd.": 0.7,
@@ -65,25 +65,38 @@ const RETAKES: Record<VoiceId, Record<string, number>> = {
     "It says, unlocked the door.": 0.9,
   },
   man: {
-    "Which of these words says boil?": 0.88,
-    "What does mislead mean?": 0.85,
-    "Want a tricky one?": 0.9,
-    "You misread it.": 0.88,
-    "Stayed ends with E and D.": 0.9,
-    "A and R are at the end of both words.": 0.9,
-    "S and H start it.": 0.88,
-    "Dad had a pan.": 0.9,
-    "how to stop a truck": 0.9,
-    "A narwhal is a small whale that lives in the Arctic.": 0.9,
-    "You need 4 balls.": 0.9,
-    "The fork.": 0.7,
-    "a truck": 0.8,
-    "It is O and A.": 0.93,
-    "That can make a hard sum easy.": 0.93,
-    "sing to its pups": 0.8,
-    "Plip goes a little stone.": 0.93,
-    "He sees a tin can on the sand.": 0.93,
-    "10 bags have 2 pens in each.": 0.93,
+    "unlocked the door": 0.65,
+    "It says, unlocked the door.": 0.65,
+    "Lay the ropes side by side.": 0.65,
+    "Shed starts like shell.": 0.9,
+    "Sleeping in space takes some special tricks.": 0.9,
+    "Start at 5 and count up until you say 8.": 0.7,
+    "People picked spots for their towns the same way.": 0.7,
+    soaked: 0.74,
+    chat: 0.9,
+    "3 ponds with 5 frogs each": 0.9,
+    "5 ponds with 5 frogs each": 0.9,
+    "3 ponds with 5 frogs each.": 0.9,
+    "What does abandoned mean?": 0.7,
+    "Draw a line, and write the start time at one end.": 0.7,
+    "Which town got to noon first?": 0.7,
+    "What do you see?": 1,
+    "6 cents.": 0.9,
+    "Sick does.": 0.9,
+    "Nest does.": 0.9,
+    "It is E and E.": 0.74,
+    "Heat does.": 0.74,
+    "S and H start it.": 0.86,
+    "It goes pop, pop, pop in the pot.": 0.9,
+    "C, A, N comes first.": 0.9,
+    "rearranged the kitchen": 0.7,
+    "It says, rearranged the kitchen.": 0.7,
+    "This animal is black and white, and it can make a big stink.": 0.9,
+    cross: 0.9,
+    "Fox stamps his feet.": 0.9,
+    "It would be a good day for a picnic.": 0.9,
+    "How did Old Grist change from summer to fall?": 0.7,
+    "Who knew all along how it would go?": 0.9,
   },
 };
 /**
@@ -107,30 +120,7 @@ const SAID_AFTER: Record<VoiceId, Record<string, string>> = {
     "Sick does.": "Look,",
   },
   man: {
-    fish: "It is,",
-    ducks: "It is,",
-    now: "It is,",
-    hot: "It is,",
-    cross: "It is,",
-    "a bus": "It is,",
-    "a ball": "It is,",
-    "Crack!": "It goes,",
-    "Socks first.": "Look,",
-    "It eats.": "Look,",
-    "Gem does.": "Look,",
     "Plop!": "It goes,",
-    "and a cape.": "He has a mask,",
-    "a fish": "It is,",
-    chat: "You can,",
-    "8.": "It is,",
-    "80.": "It was,",
-    "It's 18.": "Look,",
-    "The 4.": "It is,",
-    "The name of the piece tells you.": "It is,",
-    "2 each.": "That is,",
-    "3 each.": "That is,",
-    "60 cents.": "That is,",
-    "Omar.": "Then,",
   },
 };
 const BITS_A_SECOND = 20_000;
@@ -170,10 +160,11 @@ function quietest({ samples, starts }: Spoken, from: number, to: number) {
 }
 
 async function record(id: VoiceId, lines: Line[]) {
-  const voice = CAST[id].kokoro;
+  const { kokoro: who, like } = CAST[id];
+  const voice = castName(id);
   const folder = join(root, "public", folderOf(id));
   mkdirSync(folder, { recursive: true });
-  const { reader, say } = await kokoro(voice);
+  const { reader, say } = await kokoro(who, 1, like);
   const old = readList(id).clips;
   const clips: Record<string, string> = {};
   const unsure = new Map<string, string>();
@@ -260,7 +251,9 @@ async function main() {
     0,
     args.includes("--first") ? most : undefined
   );
-  await fetchModel(ids.map((id) => CAST[id].kokoro));
+  await fetchModel(
+    ids.flatMap((id) => [CAST[id].kokoro, CAST[id].like?.kokoro ?? []].flat())
+  );
   for (const id of ids) await record(id, lines);
   if (args.includes("--check")) {
     for (const id of ids) await check(id, lines, readList(id).clips);

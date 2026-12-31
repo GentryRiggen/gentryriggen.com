@@ -16,11 +16,11 @@ export const BUG_SAFARI_THEME_COLOR = "#7db254";
 /** Tide's Out's status bar: the deep sea teal of its poster. */
 export const TIDES_OUT_THEME_COLOR = "#0b5f6b";
 
-/** Dunno's status bar: the pale mint its pages are printed on. */
-export const DUNNO_THEME_COLOR = "#d5ebe3";
+/** Dunno's status bar: the near-white of its pages. */
+export const DUNNO_THEME_COLOR = "#f2f5f9";
 
 /** The grown-up's page of Dunno: its own ground, in light and in dark. */
-export const DUNNO_PARENT_THEME_COLORS = { light: "#eef6f2", dark: "#0d1b21" };
+export const DUNNO_PARENT_THEME_COLORS = { light: "#f2f5f9", dark: "#0d131c" };
 
 /** Hardpoint's status bar: the gunmetal black of its icon. */
 export const HARDPOINT_THEME_COLOR = "#000000";

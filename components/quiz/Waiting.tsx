@@ -15,15 +15,15 @@ export default function Waiting({ trouble, onTryNow }: WaitingProps) {
   return (
     <div
       role="status"
-      className={`flex h-full flex-col items-center justify-center gap-5 text-center text-dunno-line ${SAFE_INSETS}`}
+      className={`flex h-full flex-col items-center justify-center gap-5 text-center text-dunno-ink ${SAFE_INSETS}`}
     >
       <Dunno
         pose={trouble === "internet" ? "doze" : trouble ? "think" : "idle"}
-        className="mt-12 w-48"
+        className="w-28 sm:w-36"
       />
       {trouble && (
         <>
-          <Heading className={`${DISPLAY} px-6 text-4xl font-extrabold`}>
+          <Heading className={`${DISPLAY} px-6 text-4xl font-semibold`}>
             {trouble === "internet"
               ? "Waiting for the internet"
               : "I’m not quite awake"}

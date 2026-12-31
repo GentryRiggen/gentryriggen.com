@@ -184,12 +184,11 @@ it("keeps Tide's Out its own sea teal, light or dark", () => {
   expect(fixedThemeColor("/tides-out/versions")).toBe(TIDES_OUT_THEME_COLOR);
 });
 
-it("keeps the children's Dunno page its own mint, and not the parent's", () => {
+it("keeps the children's Dunno page its own color, whatever the site is set to", () => {
   for (const path of ["/dunno", "/dunno.html"]) {
     expect(run(path).themeColor).toBe(DUNNO_THEME_COLOR);
     expect(run(path, "light").themeColor).toBe(DUNNO_THEME_COLOR);
   }
-  expect(run("/dunno/parent", "light").themeColor).not.toBe(DUNNO_THEME_COLOR);
   expect(fixedThemeColor("/dunno/parent")).toBeNull();
 });
 

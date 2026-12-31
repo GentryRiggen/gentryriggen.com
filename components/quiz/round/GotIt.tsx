@@ -5,9 +5,8 @@ import type { RoundState, RoundStore } from "@/lib/quiz/client/roundStore";
 import Dunno from "../Dunno";
 import Heading from "../Heading";
 import Drawing from "../ink/Drawing";
-import Drawn from "../ink/Drawn";
-import { Grass, Ground, LoosePeg } from "../ink/Scenery";
-import { DISPLAY, EDGES, HAND } from "../look";
+import Panel from "../ink/Panel";
+import { DISPLAY, EDGES } from "../look";
 import ReadWords from "../ReadWords";
 import { useStray } from "../useStray";
 import { splitLead, splitReason, wordOf, wordsOf } from "./wordOf";
@@ -18,9 +17,9 @@ interface GotItProps {
 }
 
 /**
- * A right answer: he swallows his question mark, and out pops what he
- * understood. He writes it on a sheet, and the sheet goes up on the line. It all
- * goes by itself, and a tap anywhere goes on sooner.
+ * A right answer: the question mark goes, and in its place comes what Dunno has
+ * learned. That goes on a card, and the card goes up to its place in the row. It
+ * all goes by itself, and a tap anywhere goes on sooner.
  */
 export default function GotIt({ state, round }: GotItProps) {
   const { view, reading, finished, isHangingUp } = state;
@@ -39,7 +38,7 @@ export default function GotIt({ state, round }: GotItProps) {
 
   useLayoutEffect(() => {
     const box = sheet.current;
-    const spot = document.querySelector(`[data-sheet="${finished}"] > path`);
+    const spot = document.querySelector(`[data-sheet="${finished}"]`);
     if (!isHangingUp || !box || !spot) return;
     const from = box.getBoundingClientRect();
     const to = spot.getBoundingClientRect();
@@ -62,9 +61,9 @@ export default function GotIt({ state, round }: GotItProps) {
         className="absolute inset-0 z-20 touch-manipulation outline-none"
       />
       <div
-        className={`mx-auto flex w-full max-w-5xl flex-1 flex-col dunno-wide:flex-row dunno-wide:items-end dunno-wide:justify-center dunno-wide:gap-16 ${EDGES}`}
+        className={`mx-auto flex w-full max-w-5xl flex-1 flex-col pb-(--floor) dunno-wide:flex-row dunno-wide:items-center dunno-wide:justify-center dunno-wide:gap-16 ${EDGES}`}
       >
-        <div className="my-auto flex w-full flex-col items-center gap-5 text-center sm:gap-7 dunno-wide:order-2 dunno-wide:w-auto dunno-wide:max-w-xl dunno-wide:flex-1">
+        <div className="my-auto flex w-full flex-col items-center gap-5 text-center sm:gap-7 dunno-wide:order-2 dunno-wide:my-0 dunno-wide:w-auto dunno-wide:max-w-xl dunno-wide:flex-1">
           {finished !== null && (doodle || reason) && (
             <div
               ref={sheet}
@@ -72,15 +71,18 @@ export default function GotIt({ state, round }: GotItProps) {
                 isHangingUp ? "dunno-pin relative z-10" : "dunno-note relative"
               }
             >
-              <div className="relative isolate flex min-h-44 min-w-64 rotate-1 flex-col items-center justify-center gap-2 px-7 py-7 text-dunno-ink sm:min-h-64 sm:min-w-96 sm:px-10">
-                <Drawn fill="fill-dunno-page" corner={12} />
-                <LoosePeg fill="fill-dunno-body" className="-top-5" />
+              <div className="relative isolate flex min-w-64 flex-col items-center justify-center gap-4 px-7 py-7 text-dunno-ink sm:min-w-96 sm:gap-5 sm:px-10 sm:py-10 dunno-low:sm:py-6">
+                <Panel />
                 {doodle && (
-                  <Drawing of={doodle} className="w-24 sm:w-36" pen={4.5} />
+                  <Drawing
+                    of={doodle}
+                    className="w-20 sm:w-32 dunno-low:sm:w-20"
+                    pen={4}
+                  />
                 )}
                 {reason && (
                   <p
-                    className={`${HAND} max-w-md text-[1.7rem] leading-tight sm:text-[2.4rem]`}
+                    className={`${DISPLAY} max-w-md text-[1.4rem] leading-snug font-medium sm:text-[1.9rem]`}
                   >
                     <ReadWords text={reason} word={then} />
                   </p>
@@ -90,7 +92,7 @@ export default function GotIt({ state, round }: GotItProps) {
           )}
           <Heading
             as="h2"
-            className={`${DISPLAY} text-4xl leading-tight font-extrabold text-dunno-line sm:text-6xl`}
+            className={`${DISPLAY} text-4xl leading-tight font-semibold tracking-tight text-dunno-ink sm:text-6xl`}
           >
             <ReadWords text={opener} word={first} />
           </Heading>
@@ -98,13 +100,13 @@ export default function GotIt({ state, round }: GotItProps) {
             <p
               className={`${DISPLAY} relative isolate max-w-lg px-6 py-3 text-xl leading-tight font-bold text-dunno-ink sm:px-8 sm:py-4 sm:text-[1.8rem]`}
             >
-              <Drawn fill="fill-dunno-sun" corner={20} />
+              <Panel fill="bg-dunno-sun" line="none" />
               <ReadWords text={praise} word={last} />
             </p>
           )}
           {finished === null && reason && (
             <p
-              className={`${DISPLAY} text-2xl leading-tight font-bold text-dunno-line sm:text-4xl`}
+              className={`${DISPLAY} text-2xl leading-tight font-bold text-dunno-ink sm:text-4xl`}
             >
               <ReadWords text={reason} word={then} />
             </p>
@@ -112,15 +114,10 @@ export default function GotIt({ state, round }: GotItProps) {
         </div>
         <Dunno
           pose="cheer"
-          hair={doodle ?? "bang"}
+          hair="bang"
           isGulping
-          className="dunno-jump mx-auto w-36 sm:w-60 dunno-wide:mx-0 dunno-wide:w-56 dunno-low:sm:w-40"
+          className="dunno-jump mx-auto mb-10 w-28 sm:mb-16 sm:w-44 dunno-wide:m-0 dunno-wide:w-48 dunno-low:sm:w-32"
         />
-      </div>
-      <div className="relative isolate h-(--band) shrink-0">
-        <Ground />
-        <Grass className="absolute -top-5 left-[6%]" />
-        <Grass className="absolute top-6 right-[9%]" />
       </div>
     </div>
   );

@@ -39,18 +39,17 @@ export default function RoundScreen({ round, onLeave }: RoundScreenProps) {
   }, [round]);
   const isRight = feedback === "yes" || feedback === "prove";
   const end = check?.end;
-  /** His own work has the last place on the line, after all the questions. */
+  /** What Dunno worked out has the last place in the row, after all the questions. */
   const total = view.total + (end ? 1 : 0);
-  const isHisTurn = check !== undefined && (phase !== "lead" || !!end);
 
   return (
     <div
-      className={`relative isolate flex h-full flex-col ${FLOOR} ${SAFE_TOP} ${
-        isHisTurn ? "dunno-his bg-dunno-paper" : ""
-      }`}
+      className={`relative isolate flex h-full flex-col ${FLOOR} ${SAFE_TOP}`}
     >
-      <header className="relative h-20 shrink-0 sm:h-26 dunno-low:sm:h-22 dunno-short:h-26!">
-        {/* Until its sheet is up there, it is still the one before. */}
+      <header
+        className={`relative h-18 shrink-0 sm:h-22 dunno-low:sm:h-18 ${EDGES}`}
+      >
+        {/* Until its card is up there, it is still the one before. */}
         <Line
           total={total}
           hisOwn={check && total - 1}
@@ -60,18 +59,18 @@ export default function RoundScreen({ round, onLeave }: RoundScreenProps) {
         <QuietButton
           onClick={onLeave}
           aria-label="Stop for now"
-          className="absolute! top-0 right-[max(1rem,env(safe-area-inset-right))] size-16 px-0!"
+          className="absolute! top-1 right-[max(1rem,env(safe-area-inset-right))] size-16 px-0!"
         >
           <CloseIcon className="size-8" />
         </QuietButton>
       </header>
       {view.part && view.part.done > 0 && state.finished === null && (
-        // Up beside the sheets where the screen is wide, as it is short of height.
+        // Up beside the row where the screen is wide, as it is short of height.
         <div
           className={`flex shrink-0 pt-3 ${EDGES} ${
             total > 5
               ? ""
-              : "dunno-wide:h-0 dunno-wide:items-end dunno-wide:justify-end dunno-wide:pt-0 dunno-wide:pb-3 dunno-short:pb-4"
+              : "dunno-wide:h-0 dunno-wide:items-end dunno-wide:justify-end dunno-wide:pt-0 dunno-wide:pb-3"
           }`}
         >
           <Drops {...view.part} />

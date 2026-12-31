@@ -10,8 +10,8 @@ import type { SkillId } from "@/lib/quiz/types";
 import Heading from "../Heading";
 import { GoIcon, SpeakerIcon } from "../icons";
 import { GoButton, QuietButton } from "../ink/Buttons";
-import Drawn from "../ink/Drawn";
-import { Floor } from "../ink/Scenery";
+import Panel from "../ink/Panel";
+import Floor from "../ink/Floor";
 import { DISPLAY, EDGES, FLOOR } from "../look";
 import { useStray } from "../useStray";
 import Boat from "./Boat";
@@ -127,7 +127,7 @@ export default function BoatScreen({
             <GoIcon className="size-8 -scale-x-100" />
           </QuietButton>
           <Heading
-            className={`${DISPLAY} text-3xl leading-tight font-extrabold sm:text-[2.6rem]`}
+            className={`${DISPLAY} text-3xl leading-tight font-semibold sm:text-[2.6rem]`}
           >
             My boat
           </Heading>
@@ -135,7 +135,7 @@ export default function BoatScreen({
             <QuietButton
               onClick={() => show("key")}
               aria-label="What do the rooms mean?"
-              className="ml-auto size-16 shrink-0 px-0! text-3xl! font-extrabold!"
+              className="ml-auto size-16 shrink-0 px-0! text-3xl! font-semibold!"
             >
               ?
             </QuietButton>
@@ -212,7 +212,7 @@ export default function BoatScreen({
   );
 }
 
-/** He says it from the top deck. */
+/** What Dunno says about it. */
 function Bubble({
   line: { first, words },
   isAlert,
@@ -225,15 +225,11 @@ function Bubble({
   return (
     <p
       role={isAlert ? "alert" : undefined}
-      className={`${DISPLAY} isolate px-5 py-3 text-xl leading-[1.15] font-extrabold text-dunno-on sm:px-7 sm:py-4 sm:text-[1.7rem] ${className}`}
+      className={`${DISPLAY} isolate px-5 py-3 text-xl leading-tight font-semibold text-dunno-ink sm:px-7 sm:py-4 sm:text-[1.7rem] ${className}`}
     >
-      <Drawn
-        fill="fill-dunno-body"
-        corner={26}
-        tail={{ side: "bottom", at: 0.82, width: 30, reach: 26, lean: 16 }}
-      />
+      <Panel round="l" />
       {first && (
-        <span className="mb-1 block text-[0.76em] font-bold">{first}</span>
+        <span className="mb-1 block text-[0.76em] font-medium">{first}</span>
       )}
       {words}
     </p>

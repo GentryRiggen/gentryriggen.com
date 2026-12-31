@@ -4,7 +4,7 @@ import Dunno, { type Pose } from "../Dunno";
 import Heading from "../Heading";
 import { EarIcon, EyeIcon, MouthIcon, SpeakerIcon, SwapIcon } from "../icons";
 import { QuietButton } from "../ink/Buttons";
-import Drawn from "../ink/Drawn";
+import Panel from "../ink/Panel";
 import Says from "../ink/Says";
 import StepTag from "../ink/StepTag";
 import { DISPLAY, FOLLOWED, READING, resting } from "../look";
@@ -82,20 +82,20 @@ function sizeOf(say: string, isAlone: boolean): string {
     : "text-[1.5rem] sm:text-[2.15rem] dunno-wide:text-[1.85rem]";
 }
 
-/** The question itself. He says it, and in a lesson he writes it down. */
+/** The question itself. Dunno says it, and in a lesson it is worked out. */
 export function Question({
   ask,
   state,
   round,
   isNarrow = false,
 }: AskedProps & {
-  /** Beside a long passage: then he stands by himself, under that. */
+  /** Beside a long passage: then the mark is by itself, under that. */
   isNarrow?: boolean;
 }) {
   const { view, reading, wording, phase, isNewAsk } = state;
   const say = wording === 1 ? (ask.otherWay ?? ask.say) : ask.say;
   const isLesson = view.step !== undefined && !ask.passage;
-  // He has gone over to where they answered: components/quiz/round/WaitArea.tsx.
+  // It has gone over to where they answered: components/quiz/round/WaitArea.tsx.
   const isAway = phase === "checking";
   const isSaying = reading?.what === "say";
   const steps = isInSteps({ ask, state });
@@ -111,7 +111,7 @@ export function Question({
     </span>
   ) : (
     <Heading
-      className={`${READING} leading-snug font-bold ${sizeOf(say, isAlone)} ${
+      className={`${DISPLAY} leading-snug font-medium ${sizeOf(say, isAlone)} ${
         isNarrow || isLesson ? "dunno-short:text-[1.35rem]!" : ""
       }`}
     >
@@ -165,13 +165,13 @@ export function Question({
     return (
       <div
         data-question
-        className={`flex items-end gap-4 sm:gap-6 dunno-wide:mt-auto ${FOLLOWED} ${resting(reading?.what === "passage")}`}
+        className={`flex items-center gap-4 sm:gap-6 dunno-wide:my-auto ${FOLLOWED} ${resting(reading?.what === "passage")}`}
       >
-        {dunno("write", "hidden w-28 sm:block dunno-wide:w-32")}
-        <div className="relative isolate mb-1 min-w-0 flex-1 px-5 py-5 text-dunno-ink sm:px-8 sm:py-6">
-          <Drawn fill="fill-dunno-page" corner={18} />
+        {dunno("write", "hidden w-16 self-start sm:block dunno-wide:w-18")}
+        <div className="relative isolate min-w-0 flex-1 px-5 py-5 text-dunno-ink sm:px-8 sm:py-6">
+          <Panel />
           <p
-            className={`${DISPLAY} mb-2 text-lg leading-tight font-extrabold text-dunno-soft sm:text-2xl`}
+            className={`${DISPLAY} mb-2 text-lg leading-tight font-semibold text-dunno-soft sm:text-2xl`}
           >
             Let&rsquo;s work it out
           </p>
@@ -186,24 +186,23 @@ export function Question({
   return (
     <>
       {picture && (
-        <div className="relative isolate shrink-0 px-5 py-5 sm:px-8 sm:py-7 dunno-wide:my-auto dunno-wide:py-5">
-          <Drawn fill="fill-dunno-page" corner={18} />
+        <div className="relative isolate shrink-0 px-5 py-5 sm:px-8 sm:py-7 dunno-wide:mt-auto dunno-wide:py-5">
+          <Panel />
           {picture}
         </div>
       )}
       <div
         data-question
-        className={`flex items-end gap-5 sm:gap-8 dunno-wide:mt-auto ${FOLLOWED} ${resting(reading?.what === "passage")}`}
+        className={`flex items-center gap-3.5 sm:gap-6 dunno-wide:my-auto ${FOLLOWED} ${resting(reading?.what === "passage")}`}
       >
         {dunno(
           poseFor(state),
           isAlone
-            ? "w-20 sm:w-44 dunno-low:sm:w-28"
-            : "w-16 sm:w-32 dunno-wide:w-28 dunno-low:sm:w-20"
+            ? "w-14 sm:w-28 dunno-low:sm:w-20"
+            : "w-12 sm:w-20 dunno-low:sm:w-16"
         )}
         <Says
-          dunnoIs="left"
-          className={`mb-1 min-w-0 flex-1 px-5 pb-4 sm:mb-3 sm:px-8 sm:pb-6 dunno-wide:pb-4 ${
+          className={`min-w-0 flex-1 px-5 pb-5 sm:px-8 sm:pb-7 dunno-low:sm:pb-5 ${
             tag
               ? "mt-4 pt-7 sm:pt-9 dunno-wide:mt-2 dunno-wide:pt-7"
               : "pt-4 sm:pt-6"
@@ -233,7 +232,7 @@ function Hint({ ask, state, round }: AskedProps) {
       onClick={round.hearLead}
       className={`${FOLLOWED} ${READING} relative isolate flex min-h-16 w-full shrink-0 touch-manipulation items-center gap-4 px-5 py-3 text-left text-lg leading-snug text-dunno-ink sm:text-[1.35rem]`}
     >
-      <Drawn fill="fill-dunno-page" line="dashed" pen={3} corner={18} />
+      <Panel line="dashed" />
       <SpeakerIcon className="size-8 shrink-0" />
       <span>
         {ask.quietChoices ? (

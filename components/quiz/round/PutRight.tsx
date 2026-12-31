@@ -4,7 +4,7 @@ import Dunno from "../Dunno";
 import Heading from "../Heading";
 import { GoIcon } from "../icons";
 import { GoButton } from "../ink/Buttons";
-import { DISPLAY, HAND } from "../look";
+import { DISPLAY } from "../look";
 import ReadWords from "../ReadWords";
 import { useStray } from "../useStray";
 import { AtHisDesk } from "./HisWork";
@@ -20,7 +20,7 @@ interface PutRightProps {
 
 /**
  * How it came out. The last thing said and seen is always the right sentence,
- * whether they found his slip or not: it was his, so nothing here is a miss.
+ * whether they found the slip or not: it was Dunno's, so nothing here is a miss.
  */
 export default function PutRight({
   check: { claim, says = "", end },
@@ -44,7 +44,7 @@ export default function PutRight({
         </GoButton>
       }
     >
-      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center dunno-wide:justify-start">
+      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center">
         <AtHisDesk
           dunno={
             <Dunno
@@ -56,7 +56,7 @@ export default function PutRight({
           says={
             <Heading
               as="h2"
-              className={`${DISPLAY} text-2xl leading-tight font-extrabold sm:text-[2.3rem] dunno-low:dunno-wide:text-[1.8rem]`}
+              className={`${DISPLAY} text-2xl leading-tight font-semibold sm:text-[2.3rem] dunno-low:dunno-wide:text-[1.8rem]`}
             >
               <ReadWords text={says} word={first} />
             </Heading>
@@ -67,7 +67,7 @@ export default function PutRight({
               <Working claim={claim} word={-1} isPutRight className="mb-4" />
             )}
             <p
-              className={`${HAND} dunno-rise text-[2rem] leading-tight text-dunno-ink sm:text-[3.1rem] dunno-low:dunno-wide:text-[2.4rem]`}
+              className={`${DISPLAY} dunno-rise text-[1.7rem] leading-snug font-semibold text-dunno-ink sm:text-[2.5rem] dunno-low:dunno-wide:text-[2rem]`}
             >
               <ReadWords text={end.look} word={then} />
             </p>

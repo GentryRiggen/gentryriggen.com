@@ -17,7 +17,7 @@ import { createStage } from "./stage";
 
 export const TIPS = {
   hop: "Tap the right answer, and up I jump!",
-  ink: "You know this one. Hop before my ink runs out!",
+  ink: "You know this one. Hop before the ledge runs out!",
 };
 
 /** There for this long, it has been seen. */

@@ -1,9 +1,9 @@
 import { KID_COLORS, type KidColor } from "./api";
 
-// A child's colour is the ink Dunno lives in, and it goes all through their
+// A child has one color, and it goes all through their
 // screens. What each one looks like is in app/globals.css, under [data-ink].
 
-/** What they are called on the bottles, and on the grown-up's page. */
+/** What they are called where they pick one, and on the grown-up's page. */
 export const INK_NAMES: Record<KidColor, string> = {
   red: "Tomato",
   orange: "Tangerine",

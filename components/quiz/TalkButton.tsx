@@ -4,8 +4,7 @@ import { useEffect, useRef, type PointerEvent } from "react";
 import type { Mic } from "@/lib/quiz/client/mic";
 import { MIC_NOTES } from "@/lib/quiz/client/notes";
 import { AgainIcon, EarIcon, MicIcon } from "./icons";
-import Drawn from "./ink/Drawn";
-import type { Tail } from "./ink/inkPath";
+import Panel from "./ink/Panel";
 import { DISPLAY, READING } from "./look";
 import Wave, { useHeard, type Heard } from "./Wave";
 
@@ -98,16 +97,6 @@ function Bars() {
   );
 }
 
-/** Theirs points at them, down in front of the iPad. */
-const TAIL: Tail = {
-  side: "bottom",
-  at: 0.78,
-  width: 46,
-  reach: 26,
-  lean: 26,
-  bend: -1,
-};
-
 /**
  * Hold it and talk, or tap to start and tap to stop. It only passes on what
  * the finger does; lib/quiz/client/mic.ts decides what that means.
@@ -137,7 +126,7 @@ export default function TalkButton({
   /** The last go came to nothing: it looks like another go, not like new. */
   const isAgain = mic.at === "closed" && mic.note !== null;
   const isWaitingForMic = mic.at === "opening" || mic.at === "finishing";
-  /** Pink is their voice: not while it is still his turn. */
+  /** Pink is their voice: not while Dunno is still talking. */
   const isOpen = isListening || isWaitingForMic || (!isReading && !isAgain);
   const isReady = isOpen && !isListening && !isWaitingForMic;
 
@@ -198,22 +187,21 @@ export default function TalkButton({
         onLift(true);
       }}
     >
-      <Drawn
-        fill={isOpen ? "fill-dunno-ear" : "fill-dunno-paper"}
-        line={isOpen || isAgain ? "whole" : "dotted"}
-        pen={5}
-        corner={34}
-        tail={TAIL}
+      <Panel
+        fill={
+          isOpen ? "bg-dunno-ear" : isAgain ? "bg-dunno-page" : "bg-dunno-shade"
+        }
+        line={isAgain ? "soft" : "none"}
       />
       {!hasWave && (
         <span className="relative isolate flex size-20 shrink-0 items-center justify-center sm:size-28 dunno-low:dunno-wide:size-24 dunno-short:size-20!">
           {isReady && (
-            <span className="dunno-ring absolute inset-0 rounded-full border-4 border-dunno-ink" />
+            <span className="dunno-ring absolute inset-0 rounded-full border-4 border-dunno-page" />
           )}
-          <Drawn
-            fill="fill-dunno-page"
-            line={isOpen || isAgain ? "whole" : "dotted"}
-            corner={99}
+          <Panel
+            fill={isAgain ? "bg-dunno-shade" : "bg-dunno-page"}
+            line="none"
+            round="full"
           />
           {isListening ? (
             <Bars />
@@ -232,12 +220,9 @@ export default function TalkButton({
           className={`h-14 w-[30%] shrink-0 sm:h-28 ${isLow ? "" : "dunno-wide:h-32 dunno-wide:w-[82%] dunno-low:dunno-wide:h-24"}`}
         />
       )}
-      <span
-        aria-live="polite"
-        className={`min-w-0 ${isOpen || isAgain ? "" : "text-dunno-line"}`}
-      >
+      <span aria-live="polite" className="min-w-0">
         <span
-          className={`${DISPLAY} block leading-tight font-extrabold sm:text-[2.6rem] ${isLow ? "dunno-wide:text-[1.8rem]" : ""} ${
+          className={`${DISPLAY} block leading-tight font-semibold tracking-tight sm:text-[2.4rem] ${isLow ? "dunno-wide:text-[1.8rem]" : ""} ${
             hasWave ? "text-[1.45rem]" : "text-[1.65rem]"
           }`}
         >

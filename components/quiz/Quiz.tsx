@@ -36,7 +36,7 @@ import {
 } from "@/lib/quiz/games/ledges/saved";
 import { INK_NAMES, inkOf } from "@/lib/quiz/inks";
 import { QUIZ_VERSION } from "@/lib/quiz/version";
-import { dunnoDisplay, dunnoHand, dunnoReading } from "./fonts";
+import { dunnoDisplay, dunnoReading } from "./fonts";
 import Ledges from "./games/ledges/Ledges";
 import InkPicker from "./InkPicker";
 import KidHome from "./KidHome";
@@ -140,7 +140,7 @@ export default function Quiz({
   return (
     <GameShell
       testId="dunno"
-      className={`dunno ${dunnoDisplay.variable} ${dunnoReading.variable} ${dunnoHand.variable} bg-dunno-paper text-dunno-line`}
+      className={`dunno ${dunnoDisplay.variable} ${dunnoReading.variable} bg-dunno-paper text-dunno-ink`}
     >
       {isHere ? (
         <Screens given={services} masquerade={masquerade} />
@@ -304,7 +304,7 @@ function Screens({
           }
           onLeave={toKids}
           onInk={() => {
-            void voice.say("Pick my ink.");
+            void voice.say("Pick a color.");
             setPlace({ at: "ink", kid: place.kid, home: place });
           }}
           onPlay={() => {
@@ -356,7 +356,7 @@ function Screens({
     <div
       ref={page}
       data-ink={ink}
-      className="h-full bg-dunno-paper text-dunno-line"
+      className="h-full bg-dunno-paper text-dunno-ink"
     >
       <RootSize />
       {screen}

@@ -48,16 +48,12 @@ export function useHeard(
   return heard;
 }
 
-/** One piece of the scribble: up, and down again, about its middle. */
+/** One bar, as tall as it can be, about its middle. */
 const PIECE = 25;
 const HALF = 40;
-const pieceAt = (i: number) => {
-  const x = 6 + i * PIECE;
-  const [a, b, c] = [1, 3, 4].map((part) => (part * PIECE) / 8);
-  const up = `C${x + a} ${HALF - 46} ${x + b} ${HALF - 46} ${x + c} ${HALF}`;
-  const down = `C${x + c + a} ${HALF + 46} ${x + c + b} ${HALF + 46} ${x + PIECE} ${HALF}`;
-  return `M${x} ${HALF} ${up} ${down}`;
-};
+const TALLEST = 36;
+const pieceAt = (i: number) =>
+  `M${6 + (i + 0.5) * PIECE} ${HALF - TALLEST} v${TALLEST * 2}`;
 
 const VIEW = `0 0 ${BARS * PIECE + 12} ${HALF * 2}`;
 const PEN = {
@@ -65,10 +61,10 @@ const PEN = {
   strokeLinecap: "round",
 } as const;
 
-/** Thinner where the waves are smaller. */
-const NIB = "[stroke-width:3] sm:[stroke-width:5]";
+/** Thinner where the bars are closer together. */
+const NIB = "[stroke-width:4] sm:[stroke-width:7]";
 
-/** What they said, as it went up and down, running into him on its left. */
+/** What they said, as it went up and down, running into Dunno on its left. */
 export function StillWave({ voice }: { voice: readonly number[] | null }) {
   return (
     <span aria-hidden="true" className="block w-full overflow-hidden py-2">
@@ -84,7 +80,7 @@ export function StillWave({ voice }: { voice: readonly number[] | null }) {
             {...PEN}
             d={pieceAt(i)}
             transform={`translate(0 ${HALF}) scale(1 ${voice?.[i] ?? 0.4}) translate(0 ${-HALF})`}
-            className="fill-none stroke-dunno-line [stroke-width:4]"
+            className={`fill-none stroke-dunno-body ${NIB}`}
           />
         ))}
       </svg>
@@ -93,7 +89,7 @@ export function StillWave({ voice }: { voice: readonly number[] | null }) {
 }
 
 /**
- * Their own voice, scribbled by his pen. It is the real microphone: talking
+ * Their own voice, as bars. It is the real microphone: talking
  * moves it and nothing else does. It moves even with less motion asked for, as
  * it is the answer to "can you hear me?".
  */
@@ -133,7 +129,7 @@ export default function Wave({
           key={i}
           {...PEN}
           d={pieceAt(i)}
-          className={`${NIB} origin-[0_40px] fill-none stroke-dunno-soft transition-transform duration-75`}
+          className={`${NIB} origin-[0_40px] fill-none stroke-dunno-ink transition-transform duration-75`}
         />
       ))}
     </svg>

@@ -26,20 +26,13 @@ function under(source: string, selector: string): Colors {
 
 function colorsOf(ink: string, mode: "day" | "night"): Colors {
   const own = under(day, `[data-ink="${ink}"]`);
-  const light = { ...under(day, "@theme"), ...own, line: own.ink };
+  const light = { ...under(day, "@theme"), ...own };
   if (mode === "day") return light;
   return {
     ...light,
     ...under(rest, "[data-ink]"),
     ...under(rest, `[data-ink="${ink}"]`),
   };
-}
-
-/** Where he has his own work: components/quiz/round/HisWork.tsx. */
-function hisGround(ink: string): Colors {
-  const [, his] = block.split("@media (prefers-color-scheme: light) {");
-  const own = under(his, `[data-ink="${ink}"] .dunno-his`);
-  return { ...under(his, "  .dunno-his"), ...own };
 }
 
 function lightness(color: string): number {
@@ -58,9 +51,11 @@ function contrast(a: string, b: string): number {
 /** Words, and everything they are ever put on. */
 const WORDS: [string, string[]][] = [
   ["on", ["body"]],
-  ["ink", ["page", "sun", "ear", "lit", "story", "number", "world"]],
-  ["line", ["paper", "shade", "blank"]],
-  ["soft", ["page"]],
+  [
+    "ink",
+    ["paper", "page", "shade", "sun", "ear", "lit", "story", "number", "world"],
+  ],
+  ["soft", ["paper", "page"]],
 ];
 
 describe.each(KID_COLORS)("%s", (ink) => {
@@ -75,12 +70,10 @@ describe.each(KID_COLORS)("%s", (ink) => {
     }
   });
 
-  it("can be read where he has his own work, and he can be seen there", () => {
-    const { ink: words, body } = colorsOf(ink, "day");
-    const { paper, shade } = hisGround(ink);
-    expect(contrast(words, paper)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(words, shade)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(body, paper)).toBeGreaterThan(1.1);
+  it.each(["day", "night"] as const)("shows on the page by %s", (mode) => {
+    const { body, paper, page } = colorsOf(ink, mode);
+    expect(contrast(body, paper)).toBeGreaterThan(1.4);
+    expect(contrast(body, page)).toBeGreaterThan(1.4);
   });
 
   it("is never the yellow of now, nor the pink of their own voice", () => {
