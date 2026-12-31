@@ -203,5 +203,5 @@ export const BEACH: Valley = {
   ],
   gate: { x: -5, z: -58, yaw: 0 },
   view: { yaw: -0.15, pitch: 0.75, far: 172, x: 0, z: 0 },
-  hold: { town: { x: 2, z: -10, r: 8 }, earth: 330, step: 0.75 },
+  hold: { town: { x: 2, z: -10, r: 8 }, earth: 470, step: 0.85 },
 };

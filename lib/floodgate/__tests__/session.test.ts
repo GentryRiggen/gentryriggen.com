@@ -77,7 +77,7 @@ describe("places to wake", () => {
       drawn: "steps",
       x: 30,
       z: 10,
-      need: 6,
+      need: 9,
     } as const;
     const s = newSessionOf(madeUp({ goals: [steps] }), "play", HAD);
     hold(s, "pile", 30, 10, 0.3);

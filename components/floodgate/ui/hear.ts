@@ -5,7 +5,7 @@ import type { Session, SessionEvent } from "@/lib/floodgate/types";
 /** No line of its kind again for this long (ms). */
 const QUIET = { burst: 25_000, edge: 30_000, hint: 45_000 } as const;
 /** A leak isn't worth a word. */
-const BIG_BURST = 0.35;
+const BIG_BURST = 0.55;
 
 /** Turns what happens in a valley into sounds and lines. */
 export class Ear {
