@@ -2,6 +2,7 @@ import type { SeaId } from "@/lib/tides-out/ids";
 import type { HappenSoundId } from "./happen";
 import type { WonkId } from "@/lib/tides-out/wonk";
 import type { YardSoundId } from "./yard";
+import type { KitchenSoundId } from "./kitchen";
 
 export type Mood =
   "off" | "title" | "drain" | "free" | "job" | "hurry" | "garage";
@@ -81,7 +82,8 @@ export type SoundId =
   /** The custom shop: bangs out of the pipes, springs, an air gun. */
   | "backfire"
   | "hydraulics"
-  | "wrench";
+  | "wrench"
+  | KitchenSoundId;
 
 export type Ground = "sand" | "ice" | "rock" | "wet";
 

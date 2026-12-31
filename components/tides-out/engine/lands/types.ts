@@ -1,6 +1,7 @@
 import type { Group, Material, Object3D, Texture, Vector3 } from "three";
 import type { BufferGeometry, WebGLRenderer } from "three";
 import type { Deck, LandWorld } from "@/lib/tides-out/lands";
+import type { ToyId } from "@/lib/tides-out/cars";
 import type { Session } from "@/lib/tides-out/session";
 import type { Specks } from "../fx";
 import type { SeaLook } from "../look";
@@ -33,6 +34,8 @@ export interface LandLook {
   models: Readonly<Record<string, () => LandModel>>;
   /** What each is made of: satin, if left out. */
   stuff?: Readonly<Record<string, Stuff>>;
+  /** Toys in this land's own clothes: the same size and weight as ever. */
+  toys?: Partial<Readonly<Record<ToyId, () => LandModel>>>;
   /** The gnomes who cheer, wearing whatever they wear here. */
   gnome?: () => LandModel;
   /** What its pearls look like: about its middle. */
@@ -53,7 +56,13 @@ export interface Extra {
   renderer: WebGLRenderer;
   font: string;
 }
+/** Her, for whatever sits on her roof. */
+export interface LandCar {
+  readonly root: Group;
+  /** The top of the roof. */
+  readonly tall: number;
+}
 export interface LandExtra {
-  update(dt: number, t: number, s: Session): void;
+  update(dt: number, t: number, s: Session, car: LandCar | null): void;
   dispose(): void;
 }
