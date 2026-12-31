@@ -1165,10 +1165,15 @@ export class Engine {
       const room = Math.min((w - panel.w) * 0.94, (h - panel.h) * 1.15) / h;
       fov = 40;
       const far =
-        (this.car.reach * this.car.size ** 0.8 + 0.8) /
+        (this.car.reach *
+          this.car.size ** 0.8 *
+          (this.session.wonk ? 1.42 : 1) +
+          this.wonky.up * 0.3 +
+          0.8) /
         (Math.tan((fov * Math.PI) / 360) * room);
       const a = this.spin + (this.isCalm ? 0 : 0.25 * Math.sin(this.t * 0.22));
-      const mid = d.y + this.car.tall * this.car.size * 0.48;
+      const mid =
+        d.y + this.car.tall * this.car.size * 0.48 + this.wonky.up * 0.5;
       EYE.set(
         d.x + Math.cos(d.yaw + a) * far * 0.97,
         mid + far * 0.2,

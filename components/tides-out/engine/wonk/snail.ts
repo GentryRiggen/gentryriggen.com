@@ -28,6 +28,8 @@ const sculpt = (build: (s: Sculpt) => void) => () => {
 };
 const [SLUG, FRILL, BELLY] = [0xb5d94c, 0xff8a3c, 0xe6f0a0];
 
+const CREAM = new Color(0xffe2a6);
+const TOFFEE = new Color(0xf5822a);
 const MOUTH = -1.45;
 /** Rolled up in the x-y plane, about 3.3 from middle to rim. */
 const shell = sculpt((s) => {
@@ -42,7 +44,8 @@ const shell = sculpt((s) => {
     const a = Math.atan2(y, x);
     const r = Math.hypot(x, y);
     const k = Math.sin(a * 6 + r * 1.7);
-    c.set(r < 0.75 ? 0xc22f1c : k > 0.1 ? 0xf5822a : 0xffe2a6);
+    if (r < 0.75) c.set(0xc22f1c);
+    else c.lerpColors(CREAM, TOFFEE, smooth(-0.25, 0.45, k));
   };
   s.add(
     mould(
@@ -223,7 +226,7 @@ class Slime {
     }
     for (let i = 0; i < POINTS; i += 1) {
       const k = clamp(1 - (this.t - born[i]) / DRY_S, 0, 1);
-      const a = 0.84 * Math.min(1, k * 2.5);
+      const a = 0.72 * Math.min(1, k * 2.5);
       for (const j of [0, 4]) {
         c[i * 8 + j] = 0.5;
         c[i * 8 + j + 1] = 0.9;
