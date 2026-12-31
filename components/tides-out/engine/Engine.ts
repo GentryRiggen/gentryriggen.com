@@ -410,9 +410,27 @@ export class Engine {
   }
 
   honk(): void {
-    this.isPing = true;
+    this.isPing = this.stage === "drive";
     this.car.honk();
   }
+
+  /** What she is in just now: a mystery box may have swapped it. */
+  get wearing(): { car: CarId; look: CarLook } {
+    return this.swapped ?? { car: this.progress.car, look: this.worn };
+  }
+
+  /** Something new about her: down she comes, in a cloud of paper. */
+  ta(isNewCar: boolean): void {
+    const { drive: d } = this.session;
+    if (isNewCar) this.endSwap();
+    this.car.thump(isNewCar ? 1 : 0.45);
+    if (isNewCar) this.party(d.x, d.y + 5, d.z, 40);
+  }
+  /** Shows off what comes out of the back, in the garage. */
+  blow(): void {
+    this.blowT = 1.6;
+  }
+  private blowT = 0;
 
   // ---- Time
 
@@ -509,6 +527,16 @@ export class Engine {
             size: this.car.size,
           }
         );
+    }
+    if (this.stage === "garage" && this.blowT > 0) {
+      this.blowT -= dt;
+      puff(
+        this.specks,
+        this.worn.trail,
+        (out) => this.car.tail(out),
+        { x: -90 * Math.cos(d.yaw), z: -90 * Math.sin(d.yaw) },
+        { dt, t: this.t, isFast: true, size: this.car.size }
+      );
     }
     this.point(d, dt);
     this.specks.update(dt, (this.size.h * this.renderer.getPixelRatio()) / 2);

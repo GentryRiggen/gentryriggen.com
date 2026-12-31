@@ -1,29 +1,46 @@
-import { SEA_JOBS, type JobId, type SeaId } from "@/lib/tides-out/ids";
+import { SEA_IDS, SEA_JOBS, type JobId } from "@/lib/tides-out/ids";
 import { JOB_WORDS, jobOf } from "@/lib/tides-out/jobs";
-import type { Progress } from "@/lib/tides-out/progress";
+import { starsIn, type Progress } from "@/lib/tides-out/progress";
+import type { RegionId } from "@/lib/tides-out/regions";
 import { SEAS } from "@/lib/tides-out/seas";
 import { scoreWord } from "@/lib/tides-out/words";
-import { DISPLAY, FOCUS, Roundel, Stars } from "./kit";
-import Sheet from "./Sheet";
+import { seaPicture } from "../pictures";
+import { DISPLAY, FOCUS, Roundel, Star, Stars } from "./kit";
 
 interface JobListProps {
-  sea: SeaId;
+  /** Where she is: its jobs come first. */
+  region: RegionId;
   progress: Progress;
   onPick: (id: JobId) => void;
-  onClose: () => void;
 }
 
-/** The sea's six jobs: any of them, in any order. */
-export default function JobList({
-  sea,
-  progress,
-  onPick,
-  onClose,
-}: JobListProps) {
-  return (
-    <Sheet title="Jobs" onClose={onClose} testId="jobs">
-      <p className="mb-3 text-xl font-semibold">{SEAS[sea].name}</p>
-      <ul className="grid gap-3 sm:grid-cols-2">
+/** Thirty jobs, any of them, in any order. */
+export default function JobList({ region, progress, onPick }: JobListProps) {
+  const seas = SEA_IDS.filter((x) => x === region).concat(
+    SEA_IDS.filter((x) => x !== region)
+  );
+  return seas.map((sea) => (
+    <section key={sea} className="mb-7">
+      <h3 className="mb-3 flex items-center gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={seaPicture(sea)}
+          alt=""
+          width={96}
+          height={60}
+          className="w-24 rounded-xl border-4 border-[#12343b]"
+        />
+        <span
+          className={`${DISPLAY} flex-1 text-3xl leading-none text-[#0b7f7b]`}
+        >
+          {SEAS[sea].name}
+        </span>
+        <span className="flex items-center gap-1 text-xl font-extrabold tabular-nums">
+          <Star isOn className="size-7" />
+          {starsIn(progress, sea)}/18
+        </span>
+      </h3>
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {SEA_JOBS[sea].map((kind, i) => {
           const id = `${sea}-${kind}` as JobId;
           const stars = progress.stars[id] ?? 0;
@@ -32,7 +49,7 @@ export default function JobList({
             <li key={id}>
               <button
                 type="button"
-                data-testid={`pick-${kind}`}
+                data-testid={`pick-${id}`}
                 onClick={() => onPick(id)}
                 className={`flex w-full touch-manipulation items-center gap-3 rounded-2xl border-4 border-[#12343b] bg-[#fffaf0] p-3 text-left shadow-[0_5px_0_#12343b] active:translate-y-1 active:shadow-none ${FOCUS}`}
               >
@@ -58,6 +75,6 @@ export default function JobList({
           );
         })}
       </ul>
-    </Sheet>
-  );
+    </section>
+  ));
 }

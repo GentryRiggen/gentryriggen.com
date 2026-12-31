@@ -9,6 +9,10 @@ interface SheetProps {
   title: string;
   /** At the end of the heading: a purse, a count. */
   aside?: ReactNode;
+  /** Under the heading. */
+  tabs?: ReactNode;
+  /** What is in it fits, and never scrolls. */
+  isStill?: boolean;
   children: ReactNode;
   onClose: () => void;
   testId: string;
@@ -18,6 +22,8 @@ interface SheetProps {
 export default function Sheet({
   title,
   aside,
+  tabs,
+  isStill = false,
   children,
   onClose,
   testId,
@@ -47,8 +53,11 @@ export default function Sheet({
         {aside}
         <Close onClick={onClose} testId={`${testId}-close`} />
       </header>
+      {tabs && <div className="px-4 sm:px-6">{tabs}</div>}
       <Stripes className="shrink-0" />
-      <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+      <div
+        className={`min-h-0 flex-1 px-4 py-4 sm:px-6 ${isStill ? "short:py-2" : "touch-pan-y overflow-y-auto overscroll-contain"}`}
+      >
         {children}
       </div>
     </div>

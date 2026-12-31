@@ -1,40 +1,30 @@
 import { Volume2 } from "lucide-react";
 import { SECRETS } from "@/lib/tides-out/garage";
-import { SEA_IDS, SECRET_IDS, type SeaId } from "@/lib/tides-out/ids";
-import { isOpen, type Progress } from "@/lib/tides-out/progress";
+import { SEA_IDS } from "@/lib/tides-out/ids";
+import type { Progress } from "@/lib/tides-out/progress";
+import type { RegionId } from "@/lib/tides-out/regions";
 import { SEAS } from "@/lib/tides-out/seas";
 import { secretPicture } from "../pictures";
 import { DISPLAY, FOCUS } from "./kit";
-import Sheet from "./Sheet";
 
 interface LostThingsProps {
   progress: Progress;
-  sea: SeaId;
+  /** Where she is: its things come first. */
+  region: RegionId;
   onSay: (text: string) => void;
-  onClose: () => void;
 }
 
 /** What is hidden in each sea: a clue till it's found, a fact after. */
 export default function LostThings({
   progress,
-  sea,
+  region,
   onSay,
-  onClose,
 }: LostThingsProps) {
-  const seas = [sea, ...SEA_IDS.filter((x) => x !== sea)].filter((x) =>
-    isOpen(progress, x)
+  const seas = SEA_IDS.filter((x) => x === region).concat(
+    SEA_IDS.filter((x) => x !== region)
   );
   return (
-    <Sheet
-      title="Lost things"
-      testId="lost"
-      onClose={onClose}
-      aside={
-        <span className="text-2xl font-extrabold tabular-nums">
-          {progress.secrets.length}/{SECRET_IDS.length}
-        </span>
-      }
-    >
+    <>
       <p className="mb-4 text-lg leading-snug font-medium sm:text-xl">
         Four things are lost in every sea. They&apos;re never in the same place
         twice. Honk when you think you&apos;re close!
@@ -94,6 +84,6 @@ export default function LostThings({
           </ul>
         </section>
       ))}
-    </Sheet>
+    </>
   );
 }

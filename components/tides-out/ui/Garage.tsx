@@ -1,274 +1,374 @@
 "use client";
 
-import { useState } from "react";
-import { Magnet, Rocket, Settings2, Wind, type LucideIcon } from "lucide-react";
+import {
+  Car,
+  Dices,
+  Disc3,
+  Flame,
+  Gauge,
+  PaintBucket,
+  Smile,
+  Sparkles,
+  Volume2,
+  type LucideIcon,
+} from "lucide-react";
+import { useRef, useState } from "react";
 import { SAFE_BOTTOM, SAFE_SIDES } from "@/lib/game-kit/safeArea";
-import { DRIVERS, PAINTS, PARTS, SECRETS } from "@/lib/tides-out/garage";
 import {
-  DRIVER_IDS,
-  PAINT_IDS,
-  PART_IDS,
-  PART_TOP,
-  type PartId,
-  type TopperId,
-} from "@/lib/tides-out/ids";
+  BACK_IDS,
+  CAR_IDS,
+  COLOR_IDS,
+  FINISH_IDS,
+  HORN_IDS,
+  NOSE_IDS,
+  PATTERN_IDS,
+  TRAIL_IDS,
+  WHEEL_IDS,
+  WHO_IDS,
+  type CarId,
+  type ColorId,
+} from "@/lib/tides-out/cars";
+import { SECRETS } from "@/lib/tides-out/garage";
 import {
-  costOf,
-  partLevel,
-  purse,
-  type Look,
-  type Progress,
-} from "@/lib/tides-out/progress";
-import { secretPicture } from "../pictures";
-import { Close, DISPLAY, FOCUS, PAPER, Pearl } from "./kit";
+  BACKS,
+  CARS,
+  COLORS,
+  FINISHES,
+  HORNS,
+  NOSES,
+  PATTERNS,
+  ROOFS,
+  SIZE_NAMES,
+  TRAILS,
+  TUNE_IDS,
+  TUNES,
+  WHEEL_SIZE_NAMES,
+  WHEELS,
+  WHOS,
+  type CarLook,
+  type Tune,
+} from "@/lib/tides-out/looks";
+import { lookNow, type Progress } from "@/lib/tides-out/progress";
+import { bitPicture } from "../pictures";
+import { Close, DISPLAY, FOCUS, PAPER } from "./kit";
+import { Head, Steps, Tile, Tiles } from "./tiles";
 
-const TABS = ["Parts", "Paint", "Driver", "Roof"] as const;
-type Tab = (typeof TABS)[number];
+const TABS: readonly { id: string; name: string; Icon: LucideIcon }[] = [
+  { id: "car", name: "Cars", Icon: Car },
+  { id: "paint", name: "Paint", Icon: PaintBucket },
+  { id: "wheels", name: "Wheels", Icon: Disc3 },
+  { id: "driver", name: "Driver", Icon: Smile },
+  { id: "bits", name: "Bits", Icon: Sparkles },
+  { id: "trail", name: "Trail", Icon: Flame },
+  { id: "horn", name: "Horn", Icon: Volume2 },
+  { id: "speed", name: "Speed", Icon: Gauge },
+];
 
-/** Drawn here where Lucide has nothing like it. */
-const Tyre = ({ className }: { className?: string }) => (
-  <svg
-    viewBox="0 0 24 24"
-    className={className}
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="3"
-    aria-hidden="true"
-  >
-    <circle cx="12" cy="12" r="9.5" />
-    <circle cx="12" cy="12" r="3.5" />
-  </svg>
-);
-const Spring = ({ className }: { className?: string }) => (
-  <svg
-    viewBox="0 0 24 24"
-    className={className}
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="3"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M6 3h12M6 21h12M17 5L7 8.5l10 3.5-10 3.5L17 19" />
-  </svg>
-);
-const ICONS: Readonly<
-  Record<PartId, LucideIcon | ((p: { className?: string }) => React.ReactNode)>
-> = {
-  engine: Settings2,
-  tyres: Tyre,
-  springs: Spring,
-  turbo: Wind,
-  magnet: Magnet,
-};
+/** Tailwind has to see each one written out, so they are painted on here. */
+const swatch = (id: ColorId) => (el: HTMLElement | null) =>
+  el?.style.setProperty(
+    "background-color",
+    `#${COLORS[id].hex.toString(16).padStart(6, "0")}`
+  );
 
-const PAINT_BG: Readonly<Record<(typeof PAINT_IDS)[number], string>> = {
-  sunset: "bg-[#f2571a]",
-  teal: "bg-[#0e9c97]",
-  cream: "bg-[#f6e7c4]",
-  cherry: "bg-[#c5162e]",
-  lime: "bg-[#86b81d]",
-  midnight: "bg-[#16264d]",
-  violet: "bg-[#6b3fa0]",
-  hotpink: "bg-[#ef4c8b]",
-};
+const roofName = (id: (typeof ROOFS)[number]) =>
+  id === "none"
+    ? "Nothing"
+    : id === "surfboard"
+      ? "Surfboard"
+      : SECRETS[id].name;
 
 interface GarageProps {
   progress: Progress;
-  onBuy: (part: PartId) => void;
-  onLook: (look: Partial<Look>) => void;
+  onCar: (car: CarId) => void;
+  onLook: (look: Partial<CarLook>) => void;
+  onTune: (tune: Partial<Tune>) => void;
+  onDice: () => void;
+  /** A finger on the floor turns her round. */
+  onSpin: (by: number) => void;
   onClose: () => void;
 }
 
-/** Beside the buggy on a wide screen, under her on a tall one. */
+/** Beside the car on a wide screen, under it on a tall one. All of it free. */
 export default function Garage({
   progress,
-  onBuy,
+  onCar,
   onLook,
+  onTune,
+  onDice,
+  onSpin,
   onClose,
 }: GarageProps) {
-  const [tab, setTab] = useState<Tab>("Parts");
-  const pearls = purse(progress);
-  const { look } = progress;
-  const tile = (isOn: boolean) =>
-    `flex min-h-14 touch-manipulation items-center gap-3 rounded-2xl border-4 px-3 py-2 text-left text-lg leading-tight font-bold ${isOn ? "border-[#d8430c] bg-[#ffe3a6]" : "border-[#12343b] bg-[#fffaf0]"} ${FOCUS}`;
-  return (
-    <section
-      role="dialog"
-      aria-label="Garage"
-      data-testid="garage"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") onClose();
-      }}
-      className={`to-rise pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex h-[58%] flex-col border-t-[6px] border-[#12343b] landscape:inset-x-auto landscape:inset-y-0 landscape:right-0 landscape:h-auto landscape:w-[min(52%,30rem)] landscape:border-t-0 landscape:border-l-[6px] landscape:pt-[env(safe-area-inset-top)] ${PAPER} ${SAFE_BOTTOM}`}
-    >
-      <header className={`flex items-center gap-3 pt-3 pb-2 ${SAFE_SIDES}`}>
-        <h2
-          className={`${DISPLAY} min-w-0 flex-1 text-4xl leading-none text-[#d8430c] short:text-3xl`}
-        >
-          Garage
-        </h2>
-        <span
-          data-testid="purse"
-          className="flex items-center gap-1.5 text-2xl font-extrabold tabular-nums"
-        >
-          <Pearl className="size-8" />
-          {pearls}
-        </span>
-        <Close onClick={onClose} testId="garage-close" />
-      </header>
-      <div role="tablist" className={`flex gap-1.5 ${SAFE_SIDES}`}>
-        {TABS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            aria-selected={t === tab}
-            data-testid={`tab-${t.toLowerCase()}`}
-            onClick={() => setTab(t)}
-            className={`min-h-12 flex-1 touch-manipulation rounded-t-xl border-4 border-b-0 border-[#12343b] text-lg font-bold ${t === tab ? "bg-[#12343b] text-[#fff3dc]" : "bg-[#fffaf0]"} ${FOCUS}`}
-          >
-            {t}
-          </button>
+  const [tab, setTab] = useState("car");
+  const list = useRef<HTMLDivElement>(null);
+  const finger = useRef<{ id: number; x: number } | null>(null);
+  const look = lookNow(progress);
+  const pick = <K extends keyof CarLook>(key: K, value: CarLook[K]) =>
+    onLook({ [key]: value } as Partial<CarLook>);
+
+  const paints = (key: "a" | "b", name: string) => (
+    <>
+      <Head>{name}</Head>
+      <ul className="grid grid-cols-6 gap-2 min-[420px]:grid-cols-8 sm:grid-cols-12 landscape:grid-cols-6 lg:landscape:grid-cols-8">
+        {COLOR_IDS.map((id) => (
+          <li key={id}>
+            <button
+              type="button"
+              aria-label={COLORS[id].name}
+              aria-pressed={look[key] === id}
+              data-testid={`${key}-${id}`}
+              onClick={() => pick(key, id)}
+              ref={swatch(id)}
+              className={`aspect-square w-full touch-manipulation rounded-full border-4 border-[#12343b] active:scale-90 ${look[key] === id ? "outline outline-[5px] outline-[#f2571a]" : ""} ${FOCUS}`}
+            />
+          </li>
         ))}
-      </div>
+      </ul>
+    </>
+  );
+  /** A page of pictures for one part of the look. */
+  const bits = <K extends "nose" | "roof" | "back" | "who" | "wheels">(
+    key: K,
+    ids: readonly CarLook[K][],
+    nameOf: (id: CarLook[K]) => string
+  ) => (
+    <Tiles>
+      {ids.map((id) => (
+        <li key={id}>
+          <Tile
+            isOn={look[key] === id}
+            name={nameOf(id)}
+            src={id === "none" ? undefined : bitPicture(key, id)}
+            onClick={() => pick(key, id)}
+            testId={`${key}-${id}`}
+          >
+            <span className={`${DISPLAY} text-4xl`}>×</span>
+          </Tile>
+        </li>
+      ))}
+    </Tiles>
+  );
+
+  return (
+    <>
       <div
-        className={`min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain border-t-4 border-[#12343b] py-3 ${SAFE_SIDES}`}
+        data-testid="turntable"
+        aria-hidden="true"
+        className="absolute inset-0 z-10 touch-none"
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          finger.current = { id: e.pointerId, x: e.clientX };
+        }}
+        onPointerMove={(e) => {
+          const f = finger.current;
+          if (f?.id !== e.pointerId) return;
+          onSpin((e.clientX - f.x) * 0.012);
+          f.x = e.clientX;
+        }}
+        onPointerUp={() => (finger.current = null)}
+        onPointerCancel={() => (finger.current = null)}
+      />
+      <section
+        role="dialog"
+        aria-label="Garage"
+        data-testid="garage"
+        onKeyDown={(e) => {
+          if (e.key === "Escape") onClose();
+        }}
+        className={`to-rise pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex h-[60%] flex-col border-t-[6px] border-[#12343b] landscape:inset-x-auto landscape:inset-y-0 landscape:right-0 landscape:h-auto landscape:w-[min(54%,33rem)] landscape:border-t-0 landscape:border-l-[6px] landscape:pt-[env(safe-area-inset-top)] ${PAPER} ${SAFE_BOTTOM}`}
       >
-        {tab === "Parts" && (
-          <ul className="flex flex-col gap-3">
-            {PART_IDS.map((id) => {
-              const level = partLevel(progress, id);
-              const cost = costOf(progress, id);
-              const canBuy = cost !== null && pearls >= cost;
-              const Icon = level === 4 && id === "engine" ? Rocket : ICONS[id];
-              return (
-                <li
-                  key={id}
-                  className="flex items-center gap-3 rounded-2xl border-4 border-[#12343b] bg-[#fffaf0] p-2.5"
-                >
-                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#12343b] text-[#ffb52e]">
-                    <Icon className="size-7" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-xl leading-tight font-extrabold">
-                      {PARTS[id].name}
-                    </span>
-                    <span className="block text-base leading-tight text-[#3d575c]">
-                      {level > 0 ? PARTS[id].levels[level] : PARTS[id].what}
-                    </span>
-                    <span
-                      className="mt-1 flex gap-1"
-                      role="img"
-                      aria-label={`Level ${level} of ${PART_TOP}`}
-                    >
-                      {[1, 2, 3, 4].map((i) => (
-                        <i
-                          key={i}
-                          className={`block h-2.5 w-7 rounded-full border-2 border-[#12343b] ${i <= level ? "bg-[#f2571a]" : "bg-[#e4d7b8]"}`}
-                        />
-                      ))}
-                    </span>
-                  </span>
-                  {cost === null ? (
-                    <span className={`${DISPLAY} px-2 text-2xl text-[#0b7f7b]`}>
-                      Max!
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      data-testid={`buy-${id}`}
-                      aria-label={`${PARTS[id].name}: ${PARTS[id].levels[level + 1]} for ${cost} pearls`}
-                      aria-disabled={!canBuy || undefined}
-                      onClick={() => onBuy(id)}
-                      className={`flex min-h-14 min-w-[5.5rem] shrink-0 touch-manipulation items-center justify-center gap-1.5 rounded-2xl border-4 border-[#12343b] px-3 text-xl font-extrabold tabular-nums ${canBuy ? "bg-[#ffb52e] shadow-[0_4px_0_#12343b] active:translate-y-1 active:shadow-none" : "bg-[#e4d7b8] text-[#4a6469]"} ${FOCUS}`}
-                    >
-                      <Pearl />
-                      {cost}
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {tab === "Paint" && (
-          <ul className="grid grid-cols-2 gap-3">
-            {PAINT_IDS.map((id) => (
-              <li key={id}>
-                <button
-                  type="button"
-                  aria-pressed={look.paint === id}
-                  data-testid={`paint-${id}`}
-                  onClick={() => onLook({ paint: id })}
-                  className={`${tile(look.paint === id)} w-full`}
-                >
-                  <span
-                    className={`size-10 shrink-0 rounded-full border-4 border-[#12343b] ${PAINT_BG[id]}`}
-                  />
-                  {PAINTS[id].name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {tab === "Driver" && (
-          <ul className="grid grid-cols-2 gap-3">
-            {DRIVER_IDS.map((id) => (
-              <li key={id}>
-                <button
-                  type="button"
-                  aria-pressed={look.driver === id}
-                  data-testid={`driver-${id}`}
-                  onClick={() => onLook({ driver: id })}
-                  className={`${tile(look.driver === id)} w-full`}
-                >
-                  {DRIVERS[id]}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {tab === "Roof" && (
-          <>
-            <p className="mb-3 text-lg leading-snug font-medium">
-              Every lost thing you find can ride on the roof.
-            </p>
-            <ul className="grid grid-cols-2 gap-3">
-              {(["surfboard", "none", ...progress.secrets] as TopperId[]).map(
-                (id) => (
+        <header
+          className={`flex items-center gap-2.5 pt-2.5 pb-2 landscape:pl-3 ${SAFE_SIDES}`}
+        >
+          <h2
+            data-testid="car-name"
+            className={`${DISPLAY} min-w-0 flex-1 text-3xl leading-[0.95] text-[#d8430c] sm:text-4xl short:text-2xl`}
+          >
+            {CARS[progress.car].name}
+          </h2>
+          <button
+            type="button"
+            data-testid="dice"
+            aria-label="Surprise me: any paint, any bits"
+            onClick={onDice}
+            className={`flex min-h-14 shrink-0 touch-manipulation items-center gap-2 rounded-2xl border-4 border-[#12343b] bg-[#ffb52e] px-3 text-xl font-extrabold shadow-[0_4px_0_#12343b] active:translate-y-1 active:shadow-none ${FOCUS}`}
+          >
+            <Dices className="size-8" strokeWidth={2.5} aria-hidden="true" />
+            Mix!
+          </button>
+          <Close onClick={onClose} testId="garage-close" />
+        </header>
+        <div
+          role="tablist"
+          aria-label="Garage"
+          className={`grid shrink-0 grid-cols-8 gap-1 landscape:pl-3 ${SAFE_SIDES}`}
+        >
+          {TABS.map(({ id, name, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={id === tab}
+              data-testid={`tab-${id}`}
+              onClick={() => {
+                setTab(id);
+                list.current?.scrollTo({ top: 0 });
+              }}
+              className={`flex min-h-14 min-w-0 touch-manipulation flex-col items-center justify-center rounded-t-xl border-[3px] border-b-0 border-[#12343b] text-xs leading-none font-bold sm:text-sm ${id === tab ? "bg-[#12343b] text-[#fff3dc]" : "bg-[#fffaf0]"} ${FOCUS}`}
+            >
+              <Icon
+                className="mb-0.5 size-6 sm:size-7"
+                strokeWidth={2.5}
+                aria-hidden="true"
+              />
+              {name}
+            </button>
+          ))}
+        </div>
+        <div
+          ref={list}
+          className={`min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain border-t-4 border-[#12343b] py-3 landscape:pl-3 ${SAFE_SIDES}`}
+        >
+          {tab === "car" && (
+            <>
+              <Steps
+                name="How big"
+                names={SIZE_NAMES}
+                at={look.size}
+                onPick={(i) => pick("size", i)}
+                testId="size"
+              />
+              <div className="mt-3">
+                <Tiles>
+                  {CAR_IDS.map((id) => (
+                    <li key={id}>
+                      <Tile
+                        isOn={progress.car === id}
+                        name={CARS[id].name}
+                        src={bitPicture("car", id)}
+                        onClick={() => onCar(id)}
+                        testId={`car-${id}`}
+                      />
+                    </li>
+                  ))}
+                </Tiles>
+              </div>
+            </>
+          )}
+          {tab === "paint" && (
+            <>
+              {paints("a", "Paint")}
+              {paints("b", "And the other bits")}
+              <Head>Pattern</Head>
+              <Tiles>
+                {PATTERN_IDS.map((id) => (
                   <li key={id}>
-                    <button
-                      type="button"
-                      aria-pressed={look.topper === id}
-                      data-testid={`roof-${id}`}
-                      onClick={() => onLook({ topper: id })}
-                      className={`${tile(look.topper === id)} w-full`}
-                    >
-                      {id !== "surfboard" && id !== "none" && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={secretPicture(id)}
-                          alt=""
-                          width={56}
-                          height={56}
-                          className="size-12 shrink-0"
-                        />
-                      )}
-                      {id === "surfboard"
-                        ? "Surfboard"
-                        : id === "none"
-                          ? "Nothing"
-                          : SECRETS[id].name}
-                    </button>
+                    <Tile
+                      isOn={look.pattern === id}
+                      name={PATTERNS[id]}
+                      src={bitPicture("pattern", id)}
+                      onClick={() => pick("pattern", id)}
+                      testId={`pattern-${id}`}
+                    />
                   </li>
-                )
-              )}
+                ))}
+              </Tiles>
+              <Head>Shine</Head>
+              <Tiles>
+                {FINISH_IDS.map((id) => (
+                  <li key={id}>
+                    <Tile
+                      isOn={look.finish === id}
+                      name={FINISHES[id]}
+                      src={bitPicture("finish", id)}
+                      onClick={() => pick("finish", id)}
+                      testId={`finish-${id}`}
+                    />
+                  </li>
+                ))}
+              </Tiles>
+            </>
+          )}
+          {tab === "wheels" && (
+            <>
+              <Steps
+                name="How big are the wheels"
+                names={WHEEL_SIZE_NAMES}
+                at={look.wheelSize}
+                onPick={(i) => pick("wheelSize", i)}
+                testId="wheel-size"
+              />
+              <div className="mt-3">
+                {bits("wheels", WHEEL_IDS, (id) => WHEELS[id])}
+              </div>
+            </>
+          )}
+          {tab === "driver" && bits("who", WHO_IDS, (id) => WHOS[id])}
+          {tab === "bits" && (
+            <>
+              <Head>On the roof</Head>
+              {bits("roof", ROOFS, roofName)}
+              <Head>On the back</Head>
+              {bits("back", BACK_IDS, (id) => BACKS[id])}
+              <Head>On the nose</Head>
+              {bits("nose", NOSE_IDS, (id) => NOSES[id])}
+            </>
+          )}
+          {tab === "trail" && (
+            <Tiles>
+              {TRAIL_IDS.map((id) => (
+                <li key={id}>
+                  <Tile
+                    isOn={look.trail === id}
+                    name={TRAILS[id]}
+                    src={bitPicture("trail", id)}
+                    onClick={() => pick("trail", id)}
+                    testId={`trail-${id}`}
+                  />
+                </li>
+              ))}
+            </Tiles>
+          )}
+          {tab === "horn" && (
+            <ul className="grid grid-cols-2 gap-2.5">
+              {HORN_IDS.map((id) => (
+                <li key={id}>
+                  <button
+                    type="button"
+                    aria-pressed={look.horn === id}
+                    data-testid={`horn-${id}`}
+                    onClick={() => pick("horn", id)}
+                    className={`flex min-h-16 w-full touch-manipulation items-center gap-2.5 rounded-2xl border-4 px-3 text-left text-xl leading-none font-extrabold active:scale-95 ${look.horn === id ? "border-[#f2571a] bg-[#f2571a] text-white" : "border-[#12343b] bg-[#fffaf0]"} ${FOCUS}`}
+                  >
+                    <Volume2
+                      className="size-7 shrink-0"
+                      strokeWidth={2.75}
+                      aria-hidden="true"
+                    />
+                    {HORNS[id]}
+                  </button>
+                </li>
+              ))}
             </ul>
-          </>
-        )}
-      </div>
-    </section>
+          )}
+          {tab === "speed" &&
+            TUNE_IDS.map((id) => (
+              <div key={id} className="mb-5">
+                <Head>{TUNES[id].name}</Head>
+                <p className="-mt-1.5 mb-2 text-lg leading-tight font-medium text-[#3d575c]">
+                  {TUNES[id].what}
+                </p>
+                <Steps
+                  name={TUNES[id].name}
+                  names={["1", "2", "3", "4", "5"]}
+                  at={progress.tune[id]}
+                  onPick={(i) => onTune({ [id]: i })}
+                  testId={`tune-${id}`}
+                />
+              </div>
+            ))}
+        </div>
+      </section>
+    </>
   );
 }

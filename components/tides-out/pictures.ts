@@ -1,4 +1,14 @@
 import {
+  BACK_IDS,
+  CAR_IDS,
+  FINISH_IDS,
+  NOSE_IDS,
+  PATTERN_IDS,
+  TRAIL_IDS,
+  WHEEL_IDS,
+  WHO_IDS,
+} from "@/lib/tides-out/cars";
+import {
   SEA_IDS,
   SECRET_IDS,
   type SeaId,
@@ -8,9 +18,36 @@ import {
 /** Pictures taken in the game itself (scripts/tides-out-pictures.mjs); a new
  *  look needs a new folder, as they are kept for a year. */
 const DIR = "/tides-out-art/v1";
+/** What the garage has, and the map: another folder, so that the pictures
+ *  that haven't changed since 1.0 stay where they are. */
+const DIR2 = "/tides-out-art/v2";
 export const seaPicture = (id: SeaId) => `${DIR}/sea-${id}.webp`;
 export const secretPicture = (id: SecretId) => `${DIR}/lost-${id}.webp`;
+export const MAP_PICTURE = `${DIR2}/map.webp`;
+
+/** Each thing in the garage, by the part of the look it is. */
+const BITS = {
+  car: CAR_IDS,
+  pattern: PATTERN_IDS,
+  finish: FINISH_IDS,
+  wheels: WHEEL_IDS,
+  who: WHO_IDS,
+  back: BACK_IDS,
+  nose: NOSE_IDS,
+  trail: TRAIL_IDS,
+  roof: ["surfboard"],
+} as const;
+export type BitKind = keyof typeof BITS;
+export const bitPicture = (kind: BitKind, id: string): string =>
+  kind === "roof" && id !== "surfboard"
+    ? secretPicture(id as SecretId)
+    : `${DIR2}/${kind}-${id}.webp`;
+
 export const ALL_PICTURES: readonly string[] = [
   ...SEA_IDS.map(seaPicture),
   ...SECRET_IDS.map(secretPicture),
+  MAP_PICTURE,
+  ...(Object.keys(BITS) as BitKind[]).flatMap((kind) =>
+    BITS[kind].filter((id) => id !== "none").map((id) => bitPicture(kind, id))
+  ),
 ];
