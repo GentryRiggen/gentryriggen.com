@@ -14,6 +14,7 @@ import {
 } from "../lands";
 import { enterLand, standBy } from "../lands/enter";
 import { awakeKey, middle, planetAt, PLANETS } from "../lands/middle";
+import { TURN } from "../math";
 import { newProgress, statsOf } from "../progress";
 import { stepSession, type Session, type SessionEvent } from "../session";
 
@@ -188,6 +189,23 @@ describe("the Middle of Everywhere", () => {
       ]);
     }
   );
+  it("goes to the nearest one, wherever she goes over the edge", () => {
+    for (let k = 0; k < 40; k += 1) {
+      const a = (k / 40) * TURN;
+      const { session: s } = enterLand(middle, null, STATS, 0.4);
+      for (const id of PLANETS) s.land!.n[awakeKey(id)] = 1;
+      Object.assign(s.drive, {
+        x: Math.cos(a) * 95,
+        z: Math.sin(a) * 95,
+        yaw: a,
+      });
+      const events = run(s, 7, 1, a);
+      expect([k, events.filter((e) => e.kind === "door").length]).toEqual([
+        k,
+        1,
+      ]);
+    }
+  });
   it("bounces off one that is asleep, and home needs no flags", () => {
     const { s, events } = jump(3, []);
     expect(events.some((e) => e.kind === "door")).toBe(false);

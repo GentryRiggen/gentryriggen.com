@@ -1,13 +1,13 @@
 import { STEP } from "../drive";
-import { clamp, dice, smooth, TURN } from "../math";
+import { dice, smooth, TURN } from "../math";
 import { SETS } from "../toysets";
 import { makePlace } from "./place";
 import type { Land, LandRun, Put, Way } from "./types";
 
 /**
  * The Middle of Everywhere: the plug she pulled out of the sea, afloat in space
- * on the end of its chain, with every world hanging about it. Take a jump off the edge and she flies to the one
- * it points at. One that is still asleep is as bouncy as a balloon.
+ * on the end of its chain, with every world hanging about it. Go off the edge, by a jump or not, and she
+ * flies to the nearest one. One that is still asleep is as bouncy as a balloon.
  */
 export const ISLAND_R = 104;
 /** Round the edge, in order: home first, then as they open. */
@@ -129,9 +129,8 @@ function fly(r: LandRun): void {
   const { n } = q;
   if (!n.fly) {
     const far = Math.hypot(d.x, d.z);
-    if (!d.isAir || far < ISLAND_R - 1 || d.y < 0) return;
+    if (!d.isAir || far < ISLAND_R - 1 || d.y < -3) return;
     const i = headedFor(d.x, d.z);
-    if (i < 0) return;
     Object.assign(n, { fly: i + 1, u: 0, fx: d.x, fy: d.y, fz: d.z });
     n.isBack = 0;
     r.noise("whoosh");
@@ -183,13 +182,9 @@ function fly(r: LandRun): void {
   r.say(ASLEEP, true);
 }
 
-/** Which jump she has just come off, or -1: only over the edge. */
+/** The planet nearest to where she went over: there is no missing. */
 export function headedFor(x: number, z: number): number {
-  const a = Math.atan2(z, x);
-  for (let i = 0; i < PLANETS.length; i += 1) {
-    const off = a - planetAt(i).a;
-    const by = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
-    if (by < clamp(JUMP.wide / 2 / ISLAND_R, 0, 1) + 0.05) return i;
-  }
-  return -1;
+  const each = TURN / PLANETS.length;
+  const i = Math.round((Math.atan2(z, x) - Math.PI) / each);
+  return ((i % PLANETS.length) + PLANETS.length) % PLANETS.length;
 }
