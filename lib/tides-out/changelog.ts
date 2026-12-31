@@ -14,6 +14,22 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.3.0",
+    date: "2026-12-30",
+    title: "Shiny",
+    highlights: [
+      "The whole sea bed looks new: a real sun with real shadows, big clouds, rippled sand, and rock in layers",
+      "Cars shine. Chrome is proper chrome now, paint has a gloss on it, and headlights are glass",
+      "Tide pools you can see into, and a sea that glitters when it comes back",
+      "Turbo fire burns blue, then orange, and your tyres leave real tracks",
+      "Steering is easier: put your thumb down anywhere on the left. A little push turns a little, a big push turns a lot",
+      "The turbo button has a ring that shows how much is left. In the air it says FLIP!",
+      "A little round map in the corner shows where you are. Tap it for the big one",
+      "The camera sits lower and looks round the bend with you",
+      "Got a game controller? Plug it in and drive",
+    ],
+  },
+  {
     version: "2.1.0",
     date: "2026-12-30",
     title: "Who Said That?",

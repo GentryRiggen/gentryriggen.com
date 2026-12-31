@@ -1,4 +1,5 @@
 import {
+  AdditiveBlending,
   BufferAttribute,
   Color,
   CylinderGeometry,
@@ -24,6 +25,7 @@ import {
 } from "@/lib/tides-out/looks";
 import { clamp, ease } from "@/lib/tides-out/math";
 import type { Path } from "@/lib/tides-out/rides";
+import { lampMaterial } from "./air";
 import { BUGGY, surfboard } from "./cars/buggy";
 import { CAR_SPECS, type CarSpec } from "./cars";
 import { buildDriver, buildTopper, type Model } from "./models";
@@ -45,7 +47,7 @@ const place = (at: readonly number[], size = 1) =>
     new Quaternion(),
     new Vector3(size, size, size)
   );
-const LAMP = new Color(0xfff2c2);
+const LAMP = new Color(0xfff4d6);
 
 /** Any car, painted, with everything the garage can put on it. */
 export class CarView {
@@ -53,10 +55,16 @@ export class CarView {
   private readonly shell = new Group();
   readonly pose = new Pose();
   private readonly paint = new Paint();
-  private readonly lit = new MeshBasicMaterial({ vertexColors: true });
-  private readonly bulbs = new MeshBasicMaterial({ color: 0xffffff });
+  private readonly lit = new MeshBasicMaterial({
+    vertexColors: true,
+    color: new Color(1.45, 1.45, 1.45),
+  });
+  private readonly bulbs = lampMaterial(false);
   private readonly fireM = new MeshBasicMaterial({
-    color: 0x86e4ff,
+    // Blue hot.
+    color: new Color(0.9, 2.4, 4.6),
+    blending: AdditiveBlending,
+    depthWrite: false,
     transparent: true,
     opacity: 0.85,
   });
@@ -297,7 +305,8 @@ export class CarView {
     const isOn = d.isTurbo || d.push > 0 || (d.turnV !== 0 && d.isAir);
     for (const f of this.fires) {
       f.visible = isOn;
-      f.scale.set(0.8 + 0.5 * Math.random(), 1, 1);
+      const k = 0.85 + 0.3 * Math.random();
+      f.scale.set(0.9 + 0.7 * Math.random(), k, k);
     }
     for (const s of this.spins) s.rotation.x += (5 + pace * 0.35) * dt;
     if (this.beacons) {

@@ -10,7 +10,7 @@ import {
 } from "@/lib/tides-out/session";
 import { CANYON_L } from "@/lib/tides-out/world";
 import { placeWord } from "@/lib/tides-out/words";
-import { DISPLAY, Pearl, Star } from "./kit";
+import { DISPLAY, GLASS, Pearl, Star } from "./kit";
 
 /** What the display shows; made ten times a second from the run. */
 export interface RunView {
@@ -95,8 +95,7 @@ export function viewOf(s: Session): RunView | null {
   return view;
 }
 
-const CHIP =
-  "flex items-center gap-2 rounded-2xl border-4 border-[#12343b] bg-[#fff3dc] px-3 py-1 text-2xl font-extrabold tabular-nums text-[#12343b] sm:text-3xl short:text-xl";
+const CHIP = `flex items-center gap-2 rounded-full ${GLASS} px-4 py-1 text-2xl font-extrabold tabular-nums sm:text-3xl short:text-xl`;
 const ICON = "size-6 sm:size-7";
 
 /** One strip along the top: what counts, the time, and the stars so far. */
@@ -123,7 +122,11 @@ export default function RunHud({ view }: { view: RunView }) {
           aria-label={`${view.stars} stars so far`}
         >
           {[1, 2, 3].map((i) => (
-            <Star key={i} isOn={i <= view.stars} className="size-6 sm:size-7" />
+            <Star
+              key={i}
+              isOn={i <= view.stars}
+              className={`size-6 sm:size-7 ${i <= view.stars ? "" : "opacity-30"}`}
+            />
           ))}
         </span>
       </div>
@@ -145,7 +148,7 @@ function Main({ view }: { view: RunView }) {
           </span>
           <span
             data-testid="carried"
-            className={`${CHIP} ${view.side > 0 ? "bg-[#ffb52e]" : ""}`}
+            className={`${CHIP} ${view.side > 0 ? "!bg-[#ffb52e] !text-[#12343b]" : ""}`}
             aria-label={`${view.side} on board`}
           >
             <Pearl />+{view.side}
@@ -216,7 +219,7 @@ function Pips({
   return (
     <>
       {Array.from({ length: of }, (_, i) => {
-        const tone = i < n ? "text-[#d8430c]" : "text-[#12343b]/25";
+        const tone = i < n ? "text-[#ffb52e]" : "text-[#fff3dc]/30";
         if (icon === "fish")
           return (
             <Fish
@@ -239,7 +242,7 @@ function Pips({
           <span
             key={i}
             aria-hidden="true"
-            className={`block size-6 rounded-full border-4 border-[#12343b] ${i < n ? "bg-[#f2571a]" : "bg-[#e4d7b8]"}`}
+            className={`block size-6 rounded-full border-[3px] border-[#fff3dc] ${i < n ? "bg-[#f2571a]" : "bg-transparent"}`}
           />
         );
       })}
@@ -253,7 +256,7 @@ function Meter({ view }: { view: RunView }) {
   return (
     <div
       aria-hidden="true"
-      className="relative h-7 w-[min(80vw,26rem)] overflow-hidden rounded-full border-4 border-[#12343b] bg-[#e9cf9a]"
+      className={`relative h-6 w-[min(80vw,26rem)] overflow-hidden rounded-full ${GLASS}`}
     >
       {/* safe-area-ok: inside the meter. */}
       <span
@@ -267,14 +270,14 @@ function Meter({ view }: { view: RunView }) {
       />
       {isWave && (
         <span
-          className="absolute top-0 -ml-2.5 size-5 rounded-full border-[3px] border-[#12343b] bg-[#f2571a]"
+          className="absolute top-0 -ml-2.5 size-5 rounded-full border-[3px] border-[#fff3dc] bg-[#f2571a]"
           ref={(el) => {
             el?.style.setProperty("left", `${3 + view.bar * 92}%`);
           }}
         />
       )}
       <Home
-        className="absolute top-0 right-1 size-5 text-[#12343b]"
+        className="absolute top-0 right-1.5 size-5 text-[#fff3dc]"
         strokeWidth={3}
       />
     </div>

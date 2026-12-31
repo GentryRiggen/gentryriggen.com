@@ -1,12 +1,14 @@
 import {
   BufferAttribute,
   BufferGeometry,
-  CanvasTexture,
   Color,
+  CustomBlending,
   DynamicDrawUsage,
+  InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
-  MeshLambertMaterial,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
   PlaneGeometry,
   Points,
   Quaternion,
@@ -14,12 +16,13 @@ import {
   Vector3,
 } from "three";
 import type { Drive } from "@/lib/tides-out/drive";
+import { AIR } from "./air";
 
 /** Dust, spray, bubbles, sparkles and confetti: one draw for all of them. */
 const MOST = 1100;
 
 export type Speck =
-  "dust" | "drop" | "bubble" | "star" | "paper" | "heart" | "blob";
+  "dust" | "drop" | "bubble" | "star" | "paper" | "heart" | "blob" | "flame";
 const SHAPE: Readonly<Record<Speck, number>> = {
   dust: 0,
   drop: 1,
@@ -28,6 +31,7 @@ const SHAPE: Readonly<Record<Speck, number>> = {
   paper: 4,
   heart: 5,
   blob: 6,
+  flame: 7,
 };
 
 export interface Puff {
@@ -72,23 +76,31 @@ export class Specks {
     this.m = new ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { uPx: { value: 800 } },
+      blending: CustomBlending,
+      blendSrc: OneFactor,
+      blendDst: OneMinusSrcAlphaFactor,
+      uniforms: { uPx: { value: 800 }, uGrain: AIR.uGrain },
       vertexShader: /* glsl */ `
 uniform float uPx;
 attribute vec4 a;
 attribute vec3 tint;
 varying vec4 vA;
 varying vec3 vC;
+varying float vNear;
 void main() {
   vA = a;
   vC = tint;
   vec4 e = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * e;
+  // Not a wall of it in front of the eyes.
+  vNear = smoothstep(a.x * 0.6, a.x * 1.4 + 7.0, -e.z);
   gl_PointSize = a.y > 0.0 ? min(500.0, a.x * uPx * projectionMatrix[1][1] / max(1.0, -e.z)) : 0.0;
 }`,
       fragmentShader: /* glsl */ `
+uniform sampler2D uGrain;
 varying vec4 vA;
 varying vec3 vC;
+varying float vNear;
 void main() {
   if (vA.y <= 0.0) discard;
   vec2 q = gl_PointCoord * 2.0 - 1.0;
@@ -96,10 +108,16 @@ void main() {
   vec2 w = mat2(k, -s, s, k) * q;
   float r = length(q);
   float alpha;
+  // How much of it covers what is behind, and how much only adds light.
+  float solid = 1.0;
   vec3 c = vC;
   if (vA.z < 0.5) {
-    alpha = (1.0 - smoothstep(0.1, 1.0, r)) * 0.38 * smoothstep(0.0, 0.5, vA.y);
-    c *= 1.0 - 0.2 * q.y;
+    // Billows, worn thin as they go, lit from above.
+    float puff = texture2D(uGrain, w * 0.09 + fract(vA.w * 0.11)).r;
+    float thin = 1.0 - vA.y;
+    float body = 1.0 - smoothstep(0.15, 0.95, r + (puff - 0.42) * (1.1 + thin));
+    alpha = body * 0.42 * smoothstep(0.0, 0.7, vA.y) * smoothstep(1.0, 0.9, vA.y) * vNear;
+    c *= 0.92 - 0.3 * q.y + 0.5 * (puff - 0.5);
   } else if (vA.z < 1.5) {
     alpha = 1.0 - smoothstep(0.6, 1.0, r);
     c += 0.4 * (1.0 - smoothstep(0.0, 0.5, length(q + 0.3)));
@@ -109,10 +127,20 @@ void main() {
   } else if (vA.z < 3.5) {
     float ray = max(0.0, 1.0 - abs(w.x) * 7.0) * max(0.0, 1.0 - abs(w.y)) + max(0.0, 1.0 - abs(w.y) * 7.0) * max(0.0, 1.0 - abs(w.x));
     alpha = clamp(ray + 0.7 * (1.0 - smoothstep(0.0, 0.35, r)), 0.0, 1.0) * smoothstep(0.0, 0.4, vA.y);
-    c *= 1.6;
+    c *= 2.6;
+    solid = 0.4;
+  } else if (vA.z > 6.5) {
+    // Fire: white hot, then yellow, then red, torn at the edges.
+    float tear = texture2D(uGrain, w * 0.13 + fract(vA.w * 0.17)).r;
+    float heat = clamp(vA.y * 1.25 - r * 0.95 - (tear - 0.45) * 1.5, 0.0, 1.0);
+    alpha = smoothstep(0.02, 0.3, heat) * vNear;
+    c = mix(vec3(0.7, 0.05, 0.0), vec3(1.0, 0.27, 0.0), smoothstep(0.0, 0.4, heat));
+    c = mix(c, vec3(1.35, 0.85, 0.08), smoothstep(0.4, 0.85, heat));
+    solid = 0.85;
   } else if (vA.z > 5.5) {
     alpha = (1.0 - smoothstep(0.45, 1.0, r)) * 0.9 * smoothstep(0.0, 0.35, vA.y);
-    c *= 1.15;
+    c *= 1.3;
+    alpha *= vNear;
   } else if (vA.z > 4.5) {
     vec2 h = vec2(abs(q.x), -q.y) * 1.15;
     float low = h.y + 0.15 - sqrt(max(0.0, h.x)) * 0.62;
@@ -123,9 +151,10 @@ void main() {
     alpha = step(abs(w.x), 0.62) * step(abs(w.y), 0.1 + 0.5 * abs(cos(vA.w * 2.3)));
   }
   if (alpha < 0.01) discard;
-  gl_FragColor = vec4(c, alpha);
+  gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  gl_FragColor = vec4(gl_FragColor.rgb * alpha, alpha * solid);
 }`,
     });
     this.points = new Points(this.g, this.m);
@@ -204,26 +233,68 @@ void main() {
   }
 }
 
-/** Where the wheels have been. */
-const LONG = 420;
+/** Where the wheels have been: a strip for each side, joined end to end. */
+const LONG = 460;
 
 export class Tracks {
   readonly mesh: InstancedMesh;
+  private readonly made: InstancedBufferAttribute;
+  private readonly now = { value: 0 };
+  /** The sand pushed up beside them. */
+  readonly bank = new Color(0xffffff);
   private at = 0;
   private rolled = 0;
+  /** Where each side was last pressed in, or null: off the ground. */
+  private readonly last: ([number, number] | null)[] = [null, null];
 
   constructor(color: number) {
+    const g = new PlaneGeometry(1.5, 1).rotateX(-Math.PI / 2);
+    // How far she had rolled at its ends, and when.
+    this.made = new InstancedBufferAttribute(new Float32Array(LONG * 3), 3);
+    this.made.setUsage(DynamicDrawUsage);
+    g.setAttribute("made", this.made);
     this.mesh = new InstancedMesh(
-      new PlaneGeometry(1.25, 1).rotateX(-Math.PI / 2),
-      new MeshLambertMaterial({
-        color,
+      g,
+      new ShaderMaterial({
         transparent: true,
-        map: tread(),
-        opacity: 0.34,
         depthWrite: false,
         polygonOffset: true,
         polygonOffsetFactor: -4,
         polygonOffsetUnits: -4,
+        uniforms: {
+          uNow: this.now,
+          uColor: { value: new Color(color) },
+          uBank: { value: this.bank },
+        },
+        vertexShader: `attribute vec3 made;
+uniform float uNow;
+varying vec2 vU;
+varying float vK;
+void main() {
+  vU = vec2(uv.x * 2.0 - 1.0, mix(made.x, made.y, uv.y));
+  vec4 e = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+  vK = (1.0 - smoothstep(0.55, 1.0, (uNow - made.z) / ${LONG}.0)) * (1.0 - smoothstep(90.0, 240.0, -e.z));
+  gl_Position = projectionMatrix * e;
+}`,
+        fragmentShader: `uniform vec3 uColor;
+uniform vec3 uBank;
+varying vec2 vU;
+varying float vK;
+void main() {
+  float side = abs(vU.x);
+  float bar = abs(fract(vU.y * 0.95 + side * 0.55) - 0.5) * 2.0;
+  float w = fwidth(vU.y) * 1.9;
+  float cut = mix(smoothstep(0.42 - w, 0.58 + w, bar), 0.5, clamp(w * 1.4, 0.0, 1.0));
+  // Pressed in, with a soft bank pushed up at each side.
+  float bed = 1.0 - smoothstep(0.62, 0.82, side);
+  float bank = smoothstep(0.66, 0.84, side) * (1.0 - smoothstep(0.84, 1.0, side));
+  float dark = bed * mix(0.2, 0.5, cut) * vK;
+  float light = bank * 0.3 * vK;
+  gl_FragColor = vec4((uColor * dark + uBank * light), dark + light);
+}`,
+        blending: CustomBlending,
+        blendSrc: OneFactor,
+        blendDst: OneMinusSrcAlphaFactor,
       }),
       LONG
     );
@@ -237,6 +308,7 @@ export class Tracks {
     M.makeScale(0, 0, 0);
     for (let i = 0; i < LONG; i += 1) this.mesh.setMatrixAt(i, M);
     this.mesh.instanceMatrix.needsUpdate = true;
+    this.last[0] = this.last[1] = null;
   }
 
   update(
@@ -245,66 +317,59 @@ export class Tracks {
     ground: (x: number, z: number) => number,
     dt: number
   ): void {
-    if (d.isAir) {
-      this.rolled = 0;
+    if (d.isAir || d.ride) {
+      this.last[0] = this.last[1] = null;
       return;
     }
     this.rolled += speed * dt;
-    if (this.rolled < 1.6) return;
-    const long = Math.min(5, this.rolled);
-    this.rolled = 0;
     const c = Math.cos(d.yaw);
     const s = Math.sin(d.yaw);
-    for (const side of [-1, 1]) {
-      const x = d.x - c * 2.9 - s * side * 2.4;
-      const z = d.z - s * 2.9 + c * side * 2.4;
-      const y = ground(x, z);
+    for (const k of [0, 1]) {
+      const side = k ? 2.4 : -2.4;
+      const x = d.x - c * 2.9 - s * side;
+      const z = d.z - s * 2.9 + c * side;
+      const from = this.last[k];
       // Not up on a ramp.
-      if (d.y > y + 1.2) continue;
-      P.set(x, y + 0.12, z);
-      const go = speed > 1 ? Math.atan2(d.vz, d.vx) : d.yaw;
-      F.set(Math.cos(go), 0, Math.sin(go));
-      F.y = (ground(x + F.x, z + F.z) - ground(x - F.x, z - F.z)) / 2;
+      if (d.y > ground(x, z) + 1.2) {
+        this.last[k] = null;
+        continue;
+      }
+      const long = from ? Math.hypot(x - from[0], z - from[1]) : 0;
+      if (from && long < 1.5) continue;
+      this.last[k] = [x, z];
+      if (!from || long > 9) continue;
+      P.set((x + from[0]) / 2, 0, (z + from[1]) / 2);
+      P.y = ground(P.x, P.z) + 0.1;
+      F.set(x - from[0], ground(x, z) - ground(from[0], from[1]), z - from[1]);
       F.normalize();
-      R.set(-F.z, 0, F.x);
-      R.y = (ground(x + R.x, z + R.z) - ground(x - R.x, z - R.z)) / 2;
+      R.set(-F.z, 0, F.x).normalize();
+      R.y = (ground(P.x + R.x, P.z + R.z) - ground(P.x - R.x, P.z - R.z)) / 2;
       R.normalize();
       U.crossVectors(R, F).normalize();
       R.crossVectors(F, U).normalize();
       M.makeBasis(R, U, F.negate());
       Q.setFromRotationMatrix(M);
-      M.compose(P, Q, S.set(1, 1, long));
+      // A little over, so that no seam shows in a bend.
+      M.compose(P, Q, S.set(1, 1, long + 0.12));
       this.at = (this.at + 1) % LONG;
+      this.now.value += 1;
       this.mesh.setMatrixAt(this.at, M);
+      this.made.setXYZ(
+        this.at,
+        this.rolled - long,
+        this.rolled,
+        this.now.value
+      );
+      this.made.needsUpdate = true;
+      this.mesh.instanceMatrix.needsUpdate = true;
     }
-    this.mesh.instanceMatrix.needsUpdate = true;
   }
 
   dispose(): void {
     this.mesh.geometry.dispose();
-    const paint = this.mesh.material as MeshLambertMaterial;
-    paint.map?.dispose();
-    paint.dispose();
+    (this.mesh.material as ShaderMaterial).dispose();
     this.mesh.dispose();
   }
-}
-
-/** Chevrons with soft sides, which meet end to end. */
-function tread(): CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = 32;
-  c.height = 32;
-  const g = c.getContext("2d")!;
-  const image = g.createImageData(32, 32);
-  for (let y = 0; y < 32; y += 1)
-    for (let x = 0; x < 32; x += 1) {
-      const side = Math.abs(x - 15.5) / 16;
-      const soft = Math.min(1, (1 - side) * 3);
-      const bar = (y + side * 14) % 16 < 8 ? 1 : 0.45;
-      image.data.set([255, 255, 255, 255 * soft * bar], (y * 32 + x) * 4);
-    }
-  g.putImageData(image, 0, 0);
-  return new CanvasTexture(c);
 }
 
 const M = new Matrix4();

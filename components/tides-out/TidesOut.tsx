@@ -1,6 +1,6 @@
 "use client";
 
-import { CarFront, List, Map as MapIcon, Shuffle, X } from "lucide-react";
+import { CarFront, List, Shuffle, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import CloudInvite from "@/components/account/CloudInvite";
 import { useCloudSave } from "@/components/account/useAccount";
@@ -63,7 +63,8 @@ import Controls from "./ui/Controls";
 import EndCard, { type Ended } from "./ui/EndCard";
 import Garage from "./ui/Garage";
 import JobCard from "./ui/JobCard";
-import { DISPLAY, FOCUS, Pearl, Push, Star } from "./ui/kit";
+import { DISPLAY, FOCUS, GLASS, Pearl, Push, Star } from "./ui/kit";
+import MiniMap from "./ui/MiniMap";
 import RunHud, { viewOf, type RunView } from "./ui/RunHud";
 import Settings from "./ui/Settings";
 import Title from "./ui/Title";
@@ -137,7 +138,7 @@ export default function TidesOut() {
 
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | null>(null);
-  const tank = useRef<HTMLSpanElement>(null);
+  const tank = useRef<SVGCircleElement>(null);
   const mirror = useRef<HTMLDivElement>(null);
   const wordsTimer = useRef(0);
   const shoutTimer = useRef(0);
@@ -361,7 +362,19 @@ export default function TidesOut() {
     hum(a, s, engine.current!.wearing.car, tune, now, isStill);
     if (s.run?.phase !== "over")
       a.music(page || card ? "garage" : moodOf(now, s), seaNow(s));
-    tank.current?.style.setProperty("transform", `scaleY(${s.drive.tank})`);
+    const gauge = tank.current;
+    if (gauge) {
+      const { tank: left, isAir, ride } = s.drive;
+      gauge.style.setProperty("stroke-dashoffset", String(100 - left * 100));
+      const { dataset } = gauge.closest("button")!;
+      const flag = (name: string, isOn: boolean) => {
+        if (isOn) dataset[name] = "";
+        else delete dataset[name];
+      };
+      flag("low", left < 0.12);
+      // Up there it does something else.
+      flag("air", isAir && !ride);
+    }
     if (now !== "drive") return;
     setBoard(s.run ? null : (s.play?.atBoard ?? null));
     if (lesson === 0 && Math.hypot(s.drive.vx, s.drive.vz) > 24) teach(1);
@@ -608,9 +621,10 @@ export default function TidesOut() {
     []
   );
 
+  const hasAny =
+    progress !== null && (starsOf(progress) > 0 || progress.earned > 0);
   const isDriving = stage === "drive" && !ended && !card && !page && isReady;
-  const TOP =
-    "pointer-events-auto grid size-14 shrink-0 touch-manipulation place-items-center rounded-full border-4 border-[#12343b] bg-[#fff3dc] text-[#12343b] active:scale-95";
+  const TOP = `pointer-events-auto grid size-14 shrink-0 touch-manipulation place-items-center rounded-full ${GLASS} active:scale-95`;
 
   return (
     <GameShell
@@ -642,21 +656,6 @@ export default function TidesOut() {
             onHonk={() => engine.current?.honk()}
           />
         )}
-        {isDriving && board && !run && (
-          <div
-            className={`to-rise pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-start sm:justify-center ${SAFE_BOTTOM} ${SAFE_SIDES}`}
-          >
-            <Push
-              tone="gold"
-              testId="board-jobs"
-              onClick={() => show("jobs")}
-              className="mb-4"
-            >
-              <List className="size-7" strokeWidth={3} aria-hidden="true" />
-              Jobs here!
-            </Push>
-          </div>
-        )}
         {stage === "drain" && (
           <button
             type="button"
@@ -677,25 +676,16 @@ export default function TidesOut() {
           <div className="flex min-w-14 gap-2">
             {isDriving && !run && (
               <>
-                <button
-                  type="button"
-                  aria-label="Map, jobs and lost things"
-                  data-testid="open-map"
-                  onClick={() => show("map")}
-                  className={`${TOP} ${FOCUS}`}
-                >
-                  <MapIcon
-                    className="size-7"
-                    strokeWidth={2.75}
-                    aria-hidden="true"
-                  />
-                </button>
+                <MiniMap
+                  where={() => engine.current?.session?.drive}
+                  onOpen={() => show("map")}
+                />
                 <button
                   type="button"
                   aria-label="Garage"
                   data-testid="open-garage"
                   onClick={() => garage(true)}
-                  className={`${TOP} ${FOCUS} !bg-[#ffb52e]`}
+                  className={`${TOP} ${FOCUS} !border-[#fff3dc] !bg-[#ffb52e] !text-[#12343b]`}
                 >
                   <CarFront
                     className="size-8"
@@ -743,15 +733,15 @@ export default function TidesOut() {
         <div
           className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col items-center gap-2 ${SAFE_TOP} ${SAFE_SIDES}`}
         >
-          {isDriving && !run && progress && (
+          {isDriving && !run && progress && hasAny && (
             <p
-              className="mt-16 flex items-center gap-3 rounded-full border-4 border-[#12343b] bg-[#fff3dc] px-4 py-0.5 text-xl font-extrabold tabular-nums sm:mt-1.5"
+              className={`mt-28 flex items-center gap-2.5 rounded-full px-4 py-1 text-xl font-extrabold tabular-nums sm:mt-1.5 short:mt-1.5 ${GLASS}`}
               aria-label={`${starsOf(progress)} stars, ${progress.earned} pearls`}
               data-testid="score"
             >
               <Star isOn className="size-7" />
               {starsOf(progress)}
-              <Pearl className="size-6" />
+              <Pearl className="ml-1 size-6" />
               {progress.earned}
             </p>
           )}
@@ -765,15 +755,34 @@ export default function TidesOut() {
               ref={mirror}
               data-testid="mirror"
               aria-hidden="true"
-              className="aspect-[2.6] w-[min(46vw,17rem)] rounded-2xl short:w-36 shadow-[0_0_0_5px_#12343b,0_0_0_9px_#fff3dc,0_0_0_13px_#12343b]"
+              className="aspect-[2.6] w-[min(46vw,17rem)] rounded-2xl short:w-36 shadow-[0_0_0_4px_#dfe6ea,0_0_0_7px_#0c2b34,0_8px_22px_6px_rgba(6,20,26,.45)]"
             />
+          )}
+        </div>
+
+        {/* What is said, along the bottom, where only sand is. On a tall
+            phone the thumbs are there, so it goes over them. */}
+        <div
+          className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-3 ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+        >
+          {isDriving && board && !run && (
+            <div className="to-rise">
+              <Push
+                tone="gold"
+                testId="board-jobs"
+                onClick={() => show("jobs")}
+              >
+                <List className="size-7" strokeWidth={3} aria-hidden="true" />
+                Jobs here!
+              </Push>
+            </div>
           )}
           <p
             aria-live="polite"
             data-testid="words"
             className={
               words && !card && !ended && !page
-                ? "max-w-xl rounded-2xl border-4 border-[#12343b] bg-[#fff3dc] px-4 py-2 text-center text-xl leading-snug font-bold text-balance sm:text-2xl short:text-lg"
+                ? "mb-64 max-w-[26rem] rounded-2xl bg-[#0c2b34]/85 px-5 py-2.5 text-center text-xl leading-snug font-bold text-balance text-[#fff3dc] shadow-[0_3px_14px_rgba(6,20,26,.35)] sm:mb-5 sm:max-w-[34rem] sm:text-2xl short:mb-1 short:max-w-[24rem] short:text-lg"
                 : "sr-only"
             }
           >
@@ -786,16 +795,16 @@ export default function TidesOut() {
             key={shout.n}
             aria-hidden="true"
             data-testid="shout"
-            className="to-shout pointer-events-none absolute inset-x-0 top-[34%] flex flex-col items-center text-center"
+            className="to-shout pointer-events-none absolute inset-x-0 top-[17%] flex flex-col items-center text-center"
           >
             <span
-              className={`${DISPLAY} px-6 text-6xl leading-none text-[#fff3dc] [-webkit-text-stroke:10px_#12343b] [paint-order:stroke_fill] sm:text-7xl short:text-5xl`}
+              className={`${DISPLAY} px-6 text-5xl leading-none text-[#fff3dc] drop-shadow-[0_4px_10px_rgba(6,20,26,.4)] [-webkit-text-stroke:7px_#12343b] [paint-order:stroke_fill] sm:text-6xl short:text-4xl`}
             >
               {shout.text}
             </span>
             {shout.more && (
               <span
-                className={`${DISPLAY} mt-2 text-4xl leading-none text-[#ffb52e] [-webkit-text-stroke:8px_#12343b] [paint-order:stroke_fill] sm:text-5xl`}
+                className={`${DISPLAY} mt-2 text-3xl leading-none text-[#ffb52e] [-webkit-text-stroke:6px_#12343b] [paint-order:stroke_fill] sm:text-4xl short:text-2xl`}
               >
                 {shout.more}
               </span>

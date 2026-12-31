@@ -1,4 +1,4 @@
-import { Color, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Color, Vector3 } from "three";
 import { FOOTPRINTS, POOL_ROCKS } from "@/lib/tides-out/landmarks";
 import {
   along,
@@ -39,6 +39,98 @@ export const STONE = patchy(0x8a7c69, 0xa8977d, 4, 0.35);
 const PALE_REEF = mossy(patchy(0xa08c70, 0xc2ad88, 3), 0x8a3f52, 0.4, 2.6);
 export const REEF = mossy(STONE, 0x6f7a34, 0.55, 4);
 const WOOD = patchy(0x6f5437, 0x8f7049, 1.6, 0.3);
+const PAVING = [0xc9b796, 0xb7a482, 0xd4c4a4, 0xa8967a, 0xc0ad8c];
+const SETT = 1.4;
+/** Which round of them a place is in, and which one along it. */
+function settAt(x: number, z: number): [ring: number, i: number] {
+  const ring = Math.floor(Math.hypot(x, z) / SETT);
+  const n = Math.max(1, Math.round(ring * 4.2));
+  const u = Math.atan2(z, x) / (Math.PI * 2) + 0.5 + (ring % 2) * (0.5 / n);
+  return [ring, Math.floor(u * n) % n];
+}
+/** Setts in rounds with a gap between, each with its edges worn off. */
+function setts(wide: number): BufferGeometry {
+  const p: number[] = [];
+  const ix: number[] = [];
+  const GAP = 0.07;
+  for (let ring = 0; ring < wide / SETT; ring += 1) {
+    const n = Math.max(1, Math.round(ring * 4.2));
+    for (let i = 0; i < n; i += 1) {
+      const from = ring === 0 ? 0 : ring * SETT + GAP;
+      const to = (ring + 1) * SETT - GAP;
+      const turn = (u: number) =>
+        ((i + u) / n - 0.5 - (ring % 2) * (0.5 / n)) * Math.PI * 2;
+      const steps = ring === 0 ? 16 : 3;
+      const top = 0.26 + 0.09 * noise(ring * 2.3, i * 1.7, 5);
+      const put = (r: number, u: number, y: number) => {
+        const q = turn(u);
+        p.push(Math.cos(q) * r, y, Math.sin(q) * r);
+        return p.length / 3 - 1;
+      };
+      const slim = ring === 0 ? 0 : GAP / (ring * SETT);
+      const g = (slim * n) / (Math.PI * 2);
+      const worn = ring === 0 ? 0 : 0.16;
+      for (let k = 0; k < steps; k += 1) {
+        const u0 = g + ((1 - 2 * g) * k) / steps;
+        const u1 = g + ((1 - 2 * g) * (k + 1)) / steps;
+        const side = worn / (SETT * 1.5);
+        const [v0, v1] = [
+          k === 0 ? u0 + side : u0,
+          k === steps - 1 ? u1 - side : u1,
+        ];
+        const quad = (a: number, b: number, c: number, d: number) =>
+          ix.push(a, b, c, a, c, d);
+        quad(
+          put(from + worn, v0, top),
+          put(from + worn, v1, top),
+          put(to - worn, v1, top),
+          put(to - worn, v0, top)
+        );
+        quad(
+          put(to - worn, v0, top),
+          put(to - worn, v1, top),
+          put(to, u1, 0.1),
+          put(to, u0, 0.1)
+        );
+        if (ring === 0) continue;
+        quad(
+          put(from, u0, 0.1),
+          put(from, u1, 0.1),
+          put(from + worn, v1, top),
+          put(from + worn, v0, top)
+        );
+        if (k === 0)
+          quad(
+            put(from, u0, 0.1),
+            put(from + worn, v0, top),
+            put(to - worn, v0, top),
+            put(to, u0, 0.1)
+          );
+        if (k === steps - 1)
+          quad(
+            put(from + worn, v1, top),
+            put(from, u1, 0.1),
+            put(to, u1, 0.1),
+            put(to - worn, v1, top)
+          );
+      }
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(p), 3));
+  // Seen from above, whichever way round they were put.
+  for (let i = 0; i < ix.length; i += 3) {
+    const [a, b, c] = [ix[i] * 3, ix[i + 1] * 3, ix[i + 2] * 3];
+    const up =
+      (p[b + 2] - p[a + 2]) * (p[c] - p[a]) -
+      (p[b] - p[a]) * (p[c + 2] - p[a + 2]);
+    if (up < 0) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]];
+  }
+  g.setIndex(ix);
+  g.computeVertexNormals();
+  return g;
+}
+
 export const STONES = [0x9a8b74, 0x857762, 0xaa9b82, 0x7a6e5c, 0xa08f74];
 
 /** A brass bell, 1 high and 1.1 across the mouth, hung from its top. */
@@ -372,35 +464,26 @@ export function lighthouse(): Model {
     );
   });
 
-  // The apron: a round of old setts, a landing ring painted on it.
+  // The apron: rounds of old setts, a landing ring painted on them.
   s.add(
-    crisp(
-      sheet(
-        (u, v) => {
-          const a = u * Math.PI * 2;
-          const r = 0.6 + 19.4 * Math.min(1, v * 1.0715);
-          return [
-            27 + Math.cos(a) * r,
-            v > 0.99 ? -1 : 0.28 - 0.1 * v,
-            Math.sin(a) * r,
-          ];
-        },
-        44,
-        15,
-        { thick: 0, isLoop: true, angle: 0.4 }
-      )
-    ),
-    (c, x, y, z) => {
-      const r = Math.hypot(x - 27, z);
-      const a = Math.atan2(z, x - 27);
-      const n = noise(Math.floor(r * 0.77) * 3.7, Math.round(a * 7), 2);
-      c.set(STONES[Math.floor(n * 4.99)]);
-      const isPaint = (r > 10.8 && r < 13.4) || r < 3;
-      if (isPaint && noise(x * 0.8, 4, z * 0.8) > 0.33) c.set(0xe05a22);
-      if (r > 8.3 && r < 10.8 && noise(x * 0.8, 9, z * 0.8) > 0.33)
-        c.set(0xf0e2c4);
-      if (y < 0) c.multiplyScalar(0.8);
-    }
+    drum(20.4, 21, 1.1, 64),
+    (c, _x, y) => c.set(0x6f6250).multiplyScalar(y > 0 ? 1 : 0.8),
+    [27, -0.42, 0]
+  );
+  s.add(
+    setts(20),
+    (c, x, _y, z) => {
+      const r = Math.hypot(x, z);
+      const [ring, i] = settAt(x, z);
+      const n = noise(ring * 3.7, i * 1.31, 2);
+      c.set(PAVING[Math.floor(n * 4.99)]);
+      const isWorn = noise(ring * 5.1, i * 0.83, 7) < 0.16;
+      if (isWorn) return;
+      if ((r > 9.8 && r < 12.5) || r < 2.9) c.set(0xe85a1e);
+      else if (r > 8.4 && r < 9.8) c.set(0xf6ead2);
+      c.multiplyScalar(0.9 + 0.16 * n);
+    },
+    [27, 0, 0]
   );
   // Lamps round it, and what fishermen leave.
   for (const [x, z] of [

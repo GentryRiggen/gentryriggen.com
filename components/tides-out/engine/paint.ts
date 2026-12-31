@@ -3,11 +3,13 @@ import {
   BufferGeometry,
   Color,
   Matrix4,
-  MeshStandardMaterial,
+  MeshPhysicalMaterial,
 } from "three";
 import type { FinishId, PatternId } from "@/lib/tides-out/cars";
 import { FINISH_IDS, PATTERN_IDS } from "@/lib/tides-out/cars";
+import { inAir } from "./air";
 import { PAINT } from "./cars/kinds";
+import { steelOf } from "./models/kit";
 
 /**
  * Paint: a car is one shape, and which bits of it are bodywork, trim and
@@ -32,11 +34,12 @@ export function join(pieces: readonly Piece[]): BufferGeometry {
   const q = new Float32Array(n * 3);
   const c = new Float32Array(n * 3);
   const w = new Float32Array(n);
+  const steel = new Float32Array(n);
   const index = new Uint32Array(m);
   let v = 0;
   let k = 0;
   for (const { g, at } of pieces) {
-    const { position, normal, color } = g.attributes;
+    const { position, normal, color, shine } = g.attributes;
     const e = at?.elements;
     for (let i = 0; i < position.count; i += 1) {
       const j = (v + i) * 3;
@@ -66,6 +69,10 @@ export function join(pieces: readonly Piece[]): BufferGeometry {
       c[j] = r;
       c[j + 1] = gr;
       c[j + 2] = bl;
+      // Flat greys are steel; a Sculpt has said so itself.
+      steel[v + i] = shine
+        ? shine.getX(i)
+        : steelOf(HUE.setRGB(r, gr, bl).getHex());
       for (let s = 0; s < 3; s += 1) {
         const o = MARKS[s];
         if (
@@ -73,6 +80,7 @@ export function join(pieces: readonly Piece[]): BufferGeometry {
           0.02
         ) {
           w[v + i] = s + 1;
+          steel[v + i] = 0;
           break;
         }
       }
@@ -89,6 +97,7 @@ export function join(pieces: readonly Piece[]): BufferGeometry {
   out.setAttribute("normal", new BufferAttribute(q, 3));
   out.setAttribute("color", new BufferAttribute(c, 3));
   out.setAttribute("paint", new BufferAttribute(w, 1));
+  out.setAttribute("shine", new BufferAttribute(steel, 1));
   out.setIndex(
     new BufferAttribute(n < 65536 ? new Uint16Array(index) : index, 1)
   );
@@ -96,7 +105,12 @@ export function join(pieces: readonly Piece[]): BufferGeometry {
   return out;
 }
 
+const HUE = new Color();
+
 const HEAD = /* glsl */ `
+varying float vShine;
+float gSteel;
+float gCoat;
 varying float vPaint;
 varying vec3 vPart;
 varying vec3 vPartN;
@@ -181,11 +195,13 @@ export interface Coat {
 }
 
 export class Paint {
-  readonly material = new MeshStandardMaterial({
+  /** Lacquer over paint, as on a real car. */
+  readonly material = new MeshPhysicalMaterial({
     vertexColors: true,
-    roughness: 0.45,
-    metalness: 0.05,
-    envMapIntensity: 1.25,
+    roughness: 0.55,
+    metalness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.05,
   });
   private readonly u = {
     uA: { value: new Color() },
@@ -201,11 +217,11 @@ export class Paint {
       s.vertexShader = s.vertexShader
         .replace(
           "#include <common>",
-          "#include <common>\nattribute float paint;\nvarying float vPaint;\nvarying vec3 vPart;\nvarying vec3 vPartN;"
+          "#include <common>\nattribute float paint;\nattribute float shine;\nvarying float vShine;\nvarying float vPaint;\nvarying vec3 vPart;\nvarying vec3 vPartN;"
         )
         .replace(
           "#include <begin_vertex>",
-          "#include <begin_vertex>\nvPaint = paint;\nvPart = position;\nvPartN = normal;"
+          "#include <begin_vertex>\nvShine = shine;\nvPaint = paint;\nvPart = position;\nvPartN = normal;"
         );
       s.fragmentShader = s.fragmentShader
         .replace("#include <common>", `#include <common>\n${HEAD}`)
@@ -215,19 +231,39 @@ export class Paint {
 gLit = vec3(0.0);
 gRough = roughness;
 gMetal = metalness;
+gCoat = 0.0;
+gSteel = vPaint < 0.5 ? smoothstep(0.2, 0.4, vShine) : 0.0;
+if (vPaint < 0.5) {
+  float top = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+  // Rubber and black pipe; everything else is moulded, with a bit of a shine.
+  gRough = mix(0.72, 0.4, smoothstep(0.02, 0.2, top));
+  // Chrome.
+  gMetal = gSteel;
+  gRough = mix(gRough, 0.11, gSteel);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, vec3(0.86, 0.89, 0.93), 0.62), gSteel);
+}
 if (vPaint > 2.5) {
   diffuseColor.rgb = vec3(0.012, 0.022, 0.03);
   gRough = 0.05;
-  gMetal = 0.2;
+  gMetal = 0.0;
+  gCoat = 1.0;
 } else if (vPaint > 0.5) {
   bool isBody = vPaint < 1.5;
   vec3 c = isBody ? mix(uA, uB, clamp(markings(vPart, normalize(vPartN)), 0.0, 1.0)) : uB;
-  gRough = 0.24;
-  if (uFinish == 1) gRough = 0.86;
+  gRough = 0.42;
+  gMetal = 0.12;
+  gCoat = 1.0;
+  if (uFinish == 1) {
+    gRough = 0.78;
+    gMetal = 0.0;
+    gCoat = 0.0;
+  }
   else if (uFinish == 2) {
     // Tinted mirror.
-    gRough = 0.07;
+    gRough = 0.06;
     gMetal = 1.0;
+    gCoat = 0.0;
+    gSteel = 1.0;
     c = mix(c, vec3(1.0), 0.18) * 1.05;
   } else if (uFinish == 3) {
     vec3 g = floor(vPart * 9.0);
@@ -246,7 +282,8 @@ if (vPaint > 2.5) {
     c = isBody ? mix(r * r * 0.92 + 0.03, uB, clamp(markings(vPart, normalize(vPartN)), 0.0, 1.0)) : uB;
     gRough = 0.2;
   }
-  diffuseColor.rgb = c;
+  // Deep: full light on it is bright, not pale.
+  diffuseColor.rgb = pow(c, vec3(1.22)) * 0.92;
 }`
         )
         .replace(
@@ -260,7 +297,28 @@ if (vPaint > 2.5) {
         .replace(
           "#include <emissivemap_fragment>",
           "#include <emissivemap_fragment>\ntotalEmissiveRadiance += gLit;"
+        )
+        .replace(
+          "#include <lights_physical_fragment>",
+          "#include <lights_physical_fragment>\nmaterial.clearcoat *= gCoat;"
+        )
+        .replace(
+          "#include <lights_fragment_end>",
+          `#include <lights_fragment_end>
+// Chrome shows the sun as a line, not as a lamp.
+reflectedLight.directSpecular *= 1.0 - 0.72 * gSteel;`
+        )
+        .replace(
+          "#include <lights_fragment_maps>",
+          `#include <lights_fragment_maps>
+#if defined( RE_IndirectSpecular )
+radiance *= 1.0 + 0.5 * gSteel;
+#ifdef USE_CLEARCOAT
+clearcoatRadiance *= 0.75;
+#endif
+#endif`
         );
+      inAir(s);
     };
   }
 

@@ -1,14 +1,14 @@
 import {
-  ACESFilmicToneMapping,
   Color,
   Mesh,
   MeshStandardMaterial,
+  NeutralToneMapping,
   PCFShadowMap,
   PerspectiveCamera,
   Quaternion,
   Vector3,
   WebGLRenderer,
-  type Texture,
+  type DataTexture,
 } from "three";
 import {
   newDrive,
@@ -46,10 +46,12 @@ import {
   makeCanyon,
   makeSea,
 } from "@/lib/tides-out/world";
+import { AIR } from "./air";
 import { CarView } from "./car";
 import { Shoal } from "./crowd";
 import { Specks, Tracks } from "./fx";
 import { noiseTexture } from "./noise";
+import { Post } from "./post";
 import { arrowGeometry, SeaScene } from "./SeaScene";
 import { Stock } from "./stock";
 import { chainLink } from "./chain";
@@ -123,7 +125,7 @@ export class Engine {
   private home: { view: SeaScene; session: Session } | null = null;
   /** Somebody else's car, for a bit. */
   private swapped: { car: CarId; look: CarLook } | null = null;
-  private readonly noise: Texture;
+  private readonly noise: DataTexture;
   private readonly tracks = new Tracks(0x2a1c10);
   private readonly arrow: Mesh;
   private arrowYaw = 0;
@@ -134,6 +136,12 @@ export class Engine {
   private readonly look = new Vector3();
   private isCut = true;
   private shake = 0;
+  /** How she turns, eased; the camera's lean, and its spring on landing. */
+  private lead = 0;
+  private roll = 0;
+  private dip = 0;
+  private dipV = 0;
+  private dipped = 0;
   private hold = 0;
   private left = 0;
   private beat = 0;
@@ -151,6 +159,8 @@ export class Engine {
   private slow = 0;
   private quick = 0;
   private ratio = 1;
+  /** Glow, sun rays and grading; null where the device can't keep up. */
+  private post: Post | null = null;
   private size = { w: 1, h: 1 };
   /** What the garage is showing off. */
   spin = 0;
@@ -165,12 +175,15 @@ export class Engine {
       powerPreference: "high-performance",
     });
     this.renderer = r;
-    r.toneMapping = ACESFilmicToneMapping;
+    r.toneMapping = NeutralToneMapping;
     r.shadowMap.enabled = true;
     r.shadowMap.type = PCFShadowMap;
     r.info.autoReset = false;
-    this.ratio = Math.min(window.devicePixelRatio || 1, 2);
+    this.post = Post.make(r);
+    this.ratio = Math.min(window.devicePixelRatio || 1, this.post ? 1.75 : 2);
     this.noise = noiseTexture();
+    AIR.uGrain.value = this.noise;
+    AIR.uGrainOn.value = 1;
     this.arrow = new Mesh(
       arrowGeometry(),
       new MeshStandardMaterial({
@@ -466,7 +479,11 @@ export class Engine {
     this.slow = this.quick > 0.023 ? this.slow + dt : 0;
     if (this.slow < 1.6 || this.ratio <= 0.8) return;
     this.slow = 0;
-    this.ratio = Math.max(0.8, this.ratio * 0.82);
+    if (this.post && this.ratio < 1.35) {
+      // Sharp comes before shiny.
+      this.post.dispose();
+      this.post = null;
+    } else this.ratio = Math.max(0.8, this.ratio * 0.85);
     this.resize();
   }
 
@@ -476,6 +493,7 @@ export class Engine {
     this.size = { w, h };
     this.renderer.setPixelRatio(this.ratio);
     this.renderer.setSize(w, h, false);
+    this.post?.resize(Math.floor(w * this.ratio), Math.floor(h * this.ratio));
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.isCut = true;
@@ -498,6 +516,11 @@ export class Engine {
     const { drive: d } = s;
     const { world } = view;
     this.aim(dt);
+    if (this.post) {
+      const isRush = this.stage === "drive" && !this.isCalm;
+      const go = isRush && (d.isTurbo || d.push > 0 || d.ride) ? 1 : 0;
+      this.post.rush += (go - this.post.rush) * ease(go ? 5 : 3, dt);
+    }
     this.camera.getWorldDirection(WAY);
     this.stock.car.value.set(d.x, d.z, Math.min(1.4, paceOf(d) / 40 + 0.3));
     this.stock.time.value = this.t;
@@ -519,6 +542,7 @@ export class Engine {
     const path = d.ride ? (world.rides?.[d.ride.i].path ?? null) : null;
     this.car.update(d, road, dt, path);
     if (this.stage === "drive" && !view.isAfloat) {
+      this.tracks.bank.copy(view.mood.sandHigh);
       this.tracks.update(d, paceOf(d), world.ground, dt);
       this.kick(d, dt);
       if (d.downT < 0 && (paceOf(d) > 12 || d.ride))
@@ -779,6 +803,7 @@ export class Engine {
     switch (e.kind) {
       case "land":
         this.car.thump(e.hard);
+        this.dipV -= 5 + 24 * e.hard;
         if (e.hard > 0.2) this.dust(d.x, d.z, 6 + 16 * e.hard, 8 + 16 * e.hard);
         if (e.hard > 0.45) this.shake = Math.max(this.shake, e.hard * 0.8);
         break;
@@ -1100,6 +1125,7 @@ export class Engine {
     const pace = paceOf(d);
     let fov = 50 + tall * 16;
     let quick = 9;
+    let roll = 0;
     if (
       this.stage === "title" ||
       (this.stage === "drain" && this.stageT < 0.9)
@@ -1159,8 +1185,8 @@ export class Engine {
       const big =
         (0.5 + 0.5 * this.car.size) *
         (1 + Math.max(0, this.car.tall - 6) * 0.035);
-      let far = (26 + tall * 12) * (1 + 0.14 * Math.min(1.5, pace / 55)) * big;
-      let up = (11.5 + tall * 5) * big;
+      let far = (24 + tall * 13) * (1 + 0.16 * Math.min(1.5, pace / 55)) * big;
+      let up = (9.6 + tall * 6.5) * big;
       if (run?.kind === "wave") {
         // Not inside the wave: nearer and higher as it comes.
         const room = clamp(d.x - run.waveX - 12, 6, far);
@@ -1171,10 +1197,26 @@ export class Engine {
       const si = Math.sin(this.camYaw);
       const down = d.downT >= 0 && world.hole;
       const y = down ? world.ground(22, 0) : d.y;
-      EYE.set(d.x - c * far, y + up, d.z - si * far);
+      // Into the bend: a look round the corner, and she swings out wide.
+      const isFree = !d.ride && !d.isAir;
+      const bend = isFree ? clamp(this.car.pose.rate, -2.4, 2.4) : 0;
+      this.lead += (bend - this.lead) * ease(3.2, dt);
+      const aside = this.isCalm ? 0 : this.lead * Math.min(1, pace / 30);
+      EYE.set(
+        d.x - c * far + si * aside * 1.4,
+        y + up,
+        d.z - si * far - c * aside * 1.4
+      );
       EYE.y = Math.max(EYE.y, world.ground(EYE.x, EYE.z) + 4.5, s.level + 4);
-      AT.set(d.x + c * 12, y + 3.4, d.z + si * 12);
-      if (!this.isCalm) fov += 11 * Math.min(1.6, pace / 60) ** 2;
+      AT.set(
+        d.x + c * 13 - si * aside * 2.6,
+        y + 4.4 - tall * 1.5,
+        d.z + si * 13 + c * aside * 2.6
+      );
+      if (!this.isCalm) {
+        fov += 11 * Math.min(1.6, pace / 60) ** 2;
+        roll = -0.016 * aside;
+      }
       quick = d.isAir ? 6 : 10;
     }
     const k = this.isCut ? 1 : ease(quick, dt);
@@ -1182,9 +1224,19 @@ export class Engine {
     cam.position.lerp(EYE, k);
     this.look.lerp(AT, k);
     AT.copy(this.look);
+    // Down with her when she lands, and up again.
+    this.dipV += (-90 * this.dip - 15 * this.dipV) * dt;
+    this.dip = clamp(this.dip + this.dipV * dt, -2.4, 1.2);
+    if (this.isCalm) this.dip = 0;
     if (!this.isCalm && this.shake > 0.02)
-      AT.y += this.shake * 1.3 * Math.sin(this.t * 41);
+      AT.y += this.shake * 0.8 * Math.sin(this.t * 41);
+    // Not left in it: `position` is eased from where it was.
+    cam.position.y += this.dip - this.dipped;
+    this.dipped = this.dip;
+    AT.y += this.dip * 0.5;
     cam.lookAt(AT);
+    this.roll += (roll - this.roll) * ease(5, dt);
+    if (Math.abs(this.roll) > 1e-4) cam.rotateZ(this.roll);
     if (Math.abs(cam.fov - fov) > 0.03) {
       cam.fov += (fov - cam.fov) * Math.max(ease(5, dt), k === 1 ? 1 : 0);
       cam.updateProjectionMatrix();
@@ -1210,7 +1262,14 @@ export class Engine {
       else this.camera.clearViewOffset();
     }
     r.info.reset();
-    r.render(view.scene, this.camera);
+    if (this.post) {
+      const { mood } = view;
+      this.post.draw(r, view.scene, this.camera, {
+        way: mood.sunWay,
+        hue: mood.sun,
+        day: 1 - mood.night,
+      });
+    } else r.render(view.scene, this.camera);
     if (!mirror || !view.world.isCanyon || this.stage !== "drive") return;
     // What is behind her, in the mirror.
     const { drive: d } = this.session;
@@ -1264,6 +1323,7 @@ export class Engine {
 
   dispose(): void {
     this.stop();
+    this.post?.dispose();
     if (this.view !== this.home?.view) this.view?.dispose();
     this.home?.view.dispose();
     this.car.dispose();
