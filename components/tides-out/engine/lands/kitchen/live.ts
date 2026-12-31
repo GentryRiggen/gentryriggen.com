@@ -604,9 +604,12 @@ export class KitchenView implements LandExtra {
       return m;
     });
     cakeMesh.position.set(CAKE.x, 0, 0);
-    this.moves.push((_dt, t) => {
+    this.moves.push((_dt, t, s) => {
       blades.start();
       for (const q of list) {
+        // Just behind her it would be all there is to see.
+        const behind = s.drive.x - q.x;
+        if (behind > 3 && behind < 60) continue;
         // A shiver just before it goes.
         const up = 25 * q.up;
         blades.put(
