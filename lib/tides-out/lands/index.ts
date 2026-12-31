@@ -1,4 +1,5 @@
 import type { Progress } from "../progress";
+import { kitchen } from "./kitchen";
 import { moon } from "./moon";
 import { GOLD_GNOME, OOPS } from "./play";
 import {
@@ -14,7 +15,7 @@ export * from "./types";
 export { levelIn } from "./play";
 
 /** Every land there is so far, in the order the road goes. */
-export const LANDS: readonly Land[] = [moon];
+export const LANDS: readonly Land[] = [moon, kitchen];
 export const landAt = (id: LandId): Land | undefined =>
   LANDS.find((l) => l.id === id);
 export const levelAt = (id: LevelId) =>

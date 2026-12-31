@@ -52,7 +52,13 @@ import {
   tinted,
   weld,
 } from "./gear";
-import type { Backdrop, LandExtra, LandLook, LandModel } from "./types";
+import type {
+  Backdrop,
+  LandCar,
+  LandExtra,
+  LandLook,
+  LandModel,
+} from "./types";
 
 const PARTY = [0xf2571a, 0xffd23a, 0x2fd6c8, 0xef4c8b, 0x8a6bff].map(
   (c) => new Color(c)
@@ -74,6 +80,8 @@ export class LandScene implements Scenery {
   size = 1;
   whirl = 0;
   goal: Vector3 | null = null;
+  /** Her, once the engine has said. */
+  car: LandCar | null = null;
   private readonly at = new Vector3();
   private readonly sun: DirectionalLight;
   private readonly sky: Sky;
@@ -204,8 +212,11 @@ export class LandScene implements Scenery {
           const n = world.sets
             .flatMap((q) => q.toys)
             .filter((q) => q.toy === toy).length;
+          const own = look.toys?.[toy];
           const shoal = new Shoal(
-            stock.get(`toy-${toy}`, buildToy[toy]).body,
+            own
+              ? stock.get(`${id}-toy-${toy}`, own).body
+              : stock.get(`toy-${toy}`, buildToy[toy]).body,
             stock.satin,
             n
           ).into(scene);
@@ -576,7 +587,7 @@ export class LandScene implements Scenery {
 
     for (const o of this.doors) o.view.update(dt, t, d.x, d.z);
     this.drawGiant(dt, t);
-    this.extra?.update(dt, t, s);
+    this.extra?.update(dt, t, s, this.car);
     this.scene.updateMatrixWorld();
   }
 

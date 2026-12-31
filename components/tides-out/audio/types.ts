@@ -1,4 +1,5 @@
 import type { SeaId } from "@/lib/tides-out/ids";
+import type { KitchenSoundId } from "./kitchen";
 
 export type Mood =
   "off" | "title" | "drain" | "free" | "job" | "hurry" | "garage";
@@ -71,7 +72,8 @@ export type SoundId =
   | "bonk"
   | "fireworks"
   /** A new car lands in the garage. */
-  | "swap";
+  | "swap"
+  | KitchenSoundId;
 
 export type Ground = "sand" | "ice" | "rock" | "wet";
 

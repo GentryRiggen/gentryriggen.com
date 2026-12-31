@@ -413,6 +413,7 @@ export class Engine {
         !level
       )
     );
+    if (this.view instanceof LandScene) this.view.car = this.car;
     this.session = session;
     this.setProgress(this.progress);
     this.go("drive");

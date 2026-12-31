@@ -11,6 +11,7 @@ import {
   rungOf,
   squeaks,
 } from "./kit";
+import { KITCHEN, KITCHEN_GAP, KITCHEN_LEVEL } from "./kitchen";
 import type { SoundId } from "./types";
 import { WORLD, WORLD_GAP, WORLD_LEVEL } from "./world";
 
@@ -27,6 +28,7 @@ function hubcap(k: Kit, at: number, gain: number) {
 
 const EFFECTS: Record<SoundId, Effect> = {
   ...WORLD,
+  ...KITCHEN,
   // The chain rattles tight, and something far below doesn't want to.
   heave: (k, n) => {
     for (let i = 0; i < 7; i += 1)
@@ -510,6 +512,7 @@ export const SOUND_IDS = Object.keys(EFFECTS) as SoundId[];
 /** A sound never piles up on itself: at least this long between two, s. */
 export const GAP: Partial<Record<SoundId, number>> = {
   ...WORLD_GAP,
+  ...KITCHEN_GAP,
   land: 0.12,
   bump: 0.12,
   bigland: 0.5,
@@ -527,6 +530,7 @@ export const GAP_S = 0.04;
  */
 const LEVEL: Partial<Record<SoundId, number>> = {
   ...WORLD_LEVEL,
+  ...KITCHEN_LEVEL,
   heave: 1.45,
   pop: 1.8,
   gulp: 2.2,
