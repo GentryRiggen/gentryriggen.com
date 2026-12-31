@@ -62,7 +62,7 @@ if (uSee.w > 0.0) {
   float wide = length(here - her * along) / (uSee.w * (0.35 + 0.65 * along));
   float thin = (1.0 - smoothstep(0.62, 1.0, wide)) * (1.0 - smoothstep(uSeeTo - 0.09, uSeeTo, along)) * step(0.0, along);
   float dots = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  thin = max(thin * 0.84, 1.0 - smoothstep(5.0, 13.0, length(here)));
+  thin = max(thin * 0.95, 1.0 - smoothstep(8.0, 17.0, length(here)));
   if (thin > dots) discard;
 }`
     );
