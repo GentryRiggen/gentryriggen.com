@@ -44,6 +44,8 @@ export interface Bit {
   yaw: number;
   pitch: number;
 }
+/** A wave runs down her, one and a bit of it at a time. */
+const waveAt = (u: number, far: number) => TURN * (u * 2.3 - far * 1.35);
 /** How far to the side the whip has the `i`th piece. */
 export function whipAt(state: WonkState, i: number): number {
   const { whip = 9, segs = FIRST } = state.n;
@@ -51,8 +53,8 @@ export function whipAt(state: WonkState, i: number): number {
   const u = whip / WHIP_S;
   const far = (i + 1) / segs;
   return (
-    (1.5 + 0.95 * (i + 1)) *
-    Math.sin(TURN * (u * 1.9 - far * 0.85)) *
+    (2 + 0.85 * (i + 1)) *
+    Math.sin(waveAt(u, far)) *
     smooth(0, 0.14, u - far * 0.12) *
     smooth(1, 0.72, u)
   );
@@ -119,9 +121,7 @@ function sweep(p: Play, d: Drive, state: WonkState, isWhip: boolean): number {
     const { x, y, z, yaw } = AT;
     // The side it is going to, if it is going anywhere.
     const way =
-      isWhip && Math.cos(TURN * ((whip / WHIP_S) * 1.9 - (i + 1) / segs)) < 0
-        ? -1
-        : 1;
+      isWhip && Math.cos(waveAt(whip / WHIP_S, (i + 1) / segs)) < 0 ? -1 : 1;
     const c = -Math.sin(yaw) * way;
     const s = Math.cos(yaw) * way;
     const hard = 34 + 1.4 * i;

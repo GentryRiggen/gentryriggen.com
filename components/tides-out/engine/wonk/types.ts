@@ -45,6 +45,8 @@ export interface WonkPose {
   sx: number;
   sy: number;
   sz: number;
+  /** The camera this much further off and up, for something big. */
+  back: number;
   /** To read, not to set: how many times the buggy she is just now (0.45
    *  to 3.4: boxes make her giant or tiny). Scale what you draw by it. */
   readonly size: number;

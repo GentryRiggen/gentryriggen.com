@@ -551,7 +551,7 @@ export class Engine {
       if (this.wonky.hasWheels)
         this.tracks.update(d, paceOf(d), world.ground, dt);
       this.kick(d, dt);
-      if (d.downT < 0 && (paceOf(d) > 12 || d.ride))
+      if (this.wonky.hasBody && d.downT < 0 && (paceOf(d) > 12 || d.ride))
         puff(
           this.specks,
           this.worn.trail,
@@ -1201,8 +1201,8 @@ export class Engine {
       let far = (26 + tall * 12) * (1 + 0.14 * Math.min(1.5, pace / 55)) * big;
       let up = (11.5 + tall * 5) * big;
       const held = this.wonky.up;
-      far += held * 0.75;
-      up += held * 0.45;
+      far += held * 0.75 + this.wonky.back;
+      up += held * 0.45 + this.wonky.back * 0.62;
       if (run?.kind === "wave") {
         // Not inside the wave: nearer and higher as it comes.
         const room = clamp(d.x - run.waveX - 12, 6, far);

@@ -28,6 +28,14 @@ const STATS = {
 const world = makeOpen(0.31);
 const MINE: readonly WonkId[] = ["magnet", "carrot", "ball", "long"];
 
+/** With no boxes to make her something else half way. */
+function begin(seed: number, id: WonkId | null): Session {
+  const s = newSession(world, STATS, seed, []);
+  for (const b of [...s.play!.boxes, ...s.play!.wonks]) b.wait = 1e9;
+  if (id) setWonk(s, id);
+  return s;
+}
+
 function run(
   s: Session,
   seconds: number,
@@ -55,7 +63,7 @@ test.each(MINE.flatMap((id) => [0.12, 0.47, 0.83].map((n) => [id, n])))(
   "%s, driven about at random (%f)",
   (name, seed) => {
     const id = name as WonkId;
-    const s = newSession(world, STATS, seed as number, []);
+    const s = begin(seed as number, null);
     const roll = dice((seed as number) + 0.05);
     setWonk(s, id);
     let yaw = 0;
@@ -113,8 +121,7 @@ test.each(MINE.flatMap((id) => [0.12, 0.47, 0.83].map((n) => [id, n])))(
 );
 
 test("the magnet is covered in no time, and turbo flings the lot", () => {
-  const s = newSession(world, STATS, 0.4, []);
-  setWonk(s, "magnet");
+  const s = begin(0.4, "magnet");
   run(s, 12, straight(2));
   const { held } = s.play!;
   const n = held.length;
@@ -134,7 +141,7 @@ test("the magnet is covered in no time, and turbo flings the lot", () => {
 });
 
 test("what the magnet took stands there again later", () => {
-  const s = newSession(world, STATS, 0.4, []);
+  const s = begin(0.4, null);
   const all = s.play!.sets.map((q) => q.toys.length);
   setWonk(s, "magnet");
   const pile = s.play!.sets.find((q) => q.plan.kind === "pile")!;
@@ -151,8 +158,7 @@ test("what the magnet took stands there again later", () => {
 });
 
 test("the carrot goes under every rock, and comes up in the open", () => {
-  const s = newSession(world, STATS, 0.4, []);
-  setWonk(s, "carrot");
+  const s = begin(0.4, "carrot");
   let was = 0;
   let high = 0;
   const rocks = new Set<unknown>();
@@ -177,8 +183,7 @@ test("the carrot goes under every rock, and comes up in the open", () => {
 });
 
 test("the ball bounces, and rolls down hills by itself", () => {
-  const s = newSession(world, STATS, 0.4, []);
-  setWonk(s, "ball");
+  const s = begin(0.4, "ball");
   const events = run(s, 6, (t) => ({ yaw: 2, gas: 1, isTurbo: t % 3 < 0.2 }));
   expect(what(events, "boing")).toBeGreaterThan(3);
   // On the peak in the Frozen Sea, or anywhere steep: let go, and off it goes.
@@ -209,8 +214,7 @@ test("the ball bounces, and rolls down hills by itself", () => {
 });
 
 test("the long car grows by what she eats, and follows her own way", () => {
-  const s = newSession(world, STATS, 0.4, []);
-  setWonk(s, "long");
+  const s = begin(0.4, "long");
   run(s, 1, straight(2));
   expect(s.wonk!.n.segs).toBe(FIRST);
   const a: Bit = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };

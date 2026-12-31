@@ -5,7 +5,7 @@ import {
   Shape,
   TorusGeometry,
 } from "three";
-import { clamp, ease } from "@/lib/tides-out/math";
+import { clamp, ease, smooth } from "@/lib/tides-out/math";
 import { STUCK } from "@/lib/tides-out/wonk/magnet";
 import { drum, limb, metal, Sculpt, type At } from "../models/kit";
 import { slab, soft } from "../toys/bits";
@@ -73,9 +73,9 @@ export const magnet: MakeWonk = (stock, { car }) => {
     return mesh;
   });
   // Its pull, seen: rings that close in on her.
-  const ringG = new TorusGeometry(1, 0.012, 5, 56).rotateX(Math.PI / 2);
+  const ringG = new TorusGeometry(1, 0.006, 4, 56).rotateX(Math.PI / 2);
   const ringM = new MeshBasicMaterial({
-    color: 0x8fe9ff,
+    color: 0x4fc4ff,
     transparent: true,
     opacity: 0.5,
     blending: AdditiveBlending,
@@ -116,10 +116,11 @@ export const magnet: MakeWonk = (stock, { car }) => {
         for (let i = 0; i < 3; i += 1) {
           const u = 1 - ((t * 0.85 + i / 3) % 1);
           const r = (8 + 34 * u) * size;
-          rings.put(d.x, d.y + 3 + 2 * u, d.z, 0, 0, 0, r, r * 2, r);
+          rings.put(d.x, d.y + 3 + 2 * u, d.z, 0, 0, 0, r, r, r);
         }
       rings.done();
-      ringM.opacity = 0.4;
+      ringM.opacity = 0.3;
+      put.back = 7 * smooth(3, 26, many) * size;
     },
     hold(at) {
       follow(root, at, size);

@@ -47,7 +47,7 @@ export class Many {
   start(): void {
     this.n = 0;
   }
-  /** `at` right and up are its own, over (x, y, z), before it is turned. */
+  /** `ahead` and `up` are its own, over (x, y, z), however it leans. */
   put(
     x: number,
     y: number,
@@ -62,8 +62,9 @@ export class Many {
     up = 0
   ): void {
     if (this.n >= this.mesh.instanceMatrix.count) return;
-    Q.setFromEuler(E.set(roll, -yaw, pitch, "YZX"));
+    Q.setFromEuler(E.set(0, -yaw, pitch, "YZX"));
     P.set(ahead, up, 0).applyQuaternion(Q);
+    if (roll) Q.setFromEuler(E.set(roll, -yaw, pitch, "YZX"));
     P.x += x;
     P.y += y;
     P.z += z;

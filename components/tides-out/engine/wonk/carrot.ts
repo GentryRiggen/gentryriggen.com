@@ -8,12 +8,13 @@ import {
 } from "three";
 import { paceOf } from "@/lib/tides-out/drive";
 import { clamp, ease, smooth, turnTo } from "@/lib/tides-out/math";
-import { ball, bend, lathe, limb, noise, Sculpt } from "../models/kit";
+import { ball, bend, lathe, limb, noise, Sculpt, type At } from "../models/kit";
 import type { Specks } from "../fx";
 import { follow, Many, solid } from "./shared";
 import type { MakeWonk } from "./types";
 
 /** Along x, its point ahead, lying on y = 0. */
+const BIG = 1.25;
 const root3 = () => {
   const s = new Sculpt();
   const line: [number, number][] = [
@@ -55,24 +56,26 @@ const root3 = () => {
       0x3d8a24
     );
   }
+  // On its skin, `x` along it and `a` round from the top.
+  const skin = (x: number, a: number, out: number): At => {
+    const r = 2.62 * (1 - ((x + 3.5) / 10.2) ** 1.7) ** 0.8 + 0.1 + out;
+    return [x, 2.7 + r * Math.cos(a), r * Math.sin(a)];
+  };
   s.add(
     limb(
-      [
-        [4.35, 3.35, -0.95],
-        [5.05, 2.85, -0.55],
-        [5.2, 2.7, 0],
-        [5.05, 2.85, 0.55],
-        [4.35, 3.35, 0.95],
-      ],
-      0.15,
-      10,
+      [-1, -0.5, 0, 0.5, 1].map((u) =>
+        skin(4.75 - 0.95 * u * u, u * 1.15, 0.06)
+      ),
+      0.17,
+      14,
       5
     ),
     0x7a2305
   );
-  for (const z of [-0.26, 0.26])
-    s.add(ball(6, 5), 0xfffbef, [5.2, 2.5, z], [0.16, 0.34, 0.22]);
-  return { body: s.done({ cell: 0.5, grain: 0.08 }) };
+  for (const a of [-0.24, 0.24])
+    s.add(ball(7, 5), 0xfffbef, skin(5.02, a, 0.02), [0.34, 0.2, 0.22]);
+  const body = s.done({ cell: 0.5, grain: 0.08 });
+  return { body: body.scale(BIG, BIG, BIG) };
 };
 
 /** Its hair, growing up from 0. */
@@ -103,14 +106,14 @@ const plume = () => {
       const u = 0.25 + k * 0.13;
       for (const q of [-1, 1])
         s.add(
-          ball(5, 4),
+          ball(7, 5),
           greens[(i + k) % 4],
           [
             c * (0.4 + 2.5 * u) - Math.sin(a) * 0.45 * q,
             high * Math.min(1, u * 1.08),
             z * (0.4 + 2.5 * u) + Math.cos(a) * 0.45 * q,
           ],
-          [0.36, 0.46, 0.36]
+          [0.42, 0.5, 0.42]
         );
     }
   }
@@ -119,8 +122,8 @@ const plume = () => {
 const clod = () => {
   const s = new Sculpt();
   s.add(
-    bend(ball(11, 8), (v) => {
-      const k = 0.86 + 0.3 * noise(v.x * 2.3 + 4, v.y * 2.3, v.z * 2.3);
+    bend(ball(13, 9), (v) => {
+      const k = 0.7 + 0.6 * noise(v.x * 1.9 + 4, v.y * 1.9, v.z * 1.9);
       v.multiplyScalar(k);
     }),
     0xffffff
@@ -136,7 +139,7 @@ interface Lump {
   size: number;
   age: number;
 }
-const LUMPS = 46;
+const LUMPS = 64;
 const SINKS = 2.4;
 const HOLES = 8;
 const HOLE_S = 9;
@@ -195,6 +198,8 @@ export const carrot: MakeWonk = (stock, { specks }) => {
   let lastYaw = 0;
   let size = 1;
   let isUnder = false;
+  /** Not all of it is down yet. */
+  let isGoing = false;
   let sway = 0;
 
   return {
@@ -202,9 +207,10 @@ export const carrot: MakeWonk = (stock, { specks }) => {
     hides: ["wheels", "body", "driver"],
     update(d, state, dt, t, ground, put) {
       size = put.size;
-      sandM.color.copy(stock.sand).multiplyScalar(0.9);
+      sandM.color.copy(stock.sand).multiplyScalar(0.62);
       rimM.color.copy(sandM.color);
       isUnder = !!state.n.under;
+      isGoing = isUnder && state.n.down < 0.14;
       const floor = ground(d.x, d.z);
       const pace = paceOf(d);
       if (isUnder !== wasUnder) {
@@ -218,15 +224,15 @@ export const carrot: MakeWonk = (stock, { specks }) => {
         if (!isUnder) nose = 1.05;
       }
       if (isUnder) {
-        if (Math.hypot(d.x - last.x, d.z - last.z) > 3.1 * size) {
+        if (Math.hypot(d.x - last.x, d.z - last.z) > 2.5 * size) {
           last.x = d.x;
           last.z = d.z;
           Object.assign(lumps[lump], {
-            x: d.x + (Math.random() - 0.5) * 1.6,
+            x: d.x + (Math.random() - 0.5) * 1.5,
             y: floor,
-            z: d.z + (Math.random() - 0.5) * 1.6,
-            yaw: d.yaw + (Math.random() - 0.5),
-            size: (0.85 + 0.35 * Math.random()) * size,
+            z: d.z + (Math.random() - 0.5) * 1.5,
+            yaw: d.yaw + (Math.random() - 0.5) * 0.5,
+            size: (0.72 + 0.2 * Math.random()) * size,
             age: 0,
           });
           lump = (lump + 1) % LUMPS;
@@ -254,7 +260,7 @@ export const carrot: MakeWonk = (stock, { specks }) => {
         const k = size * (1 + 0.06 * Math.sin(t * 31));
         const c = Math.cos(d.yaw);
         const s = Math.sin(d.yaw);
-        mound.put(d.x, floor, d.z, d.yaw, 0, 0, 5.4 * k, 3 * k, 4 * k);
+        mound.put(d.x, floor, d.z, d.yaw, 0, 0, 5.6 * k, 3.1 * k, 4.2 * k);
         for (const [a, b, r] of [
           [3.6, 1.7, 2],
           [3.2, -2, 2.3],
@@ -277,7 +283,17 @@ export const carrot: MakeWonk = (stock, { specks }) => {
         if (l.age > SINKS) continue;
         const k = 1 - smooth(0.9, SINKS, l.age);
         const w = l.size * (2.9 + 0.5 * l.age);
-        mound.put(l.x, l.y - 0.3, l.z, l.yaw, 0, 0, w, l.size * 2.1 * k, w);
+        mound.put(
+          l.x,
+          l.y - 0.35,
+          l.z,
+          l.yaw,
+          0,
+          0,
+          w * 1.5,
+          l.size * 1.7 * k,
+          w
+        );
       }
       mound.done();
       pits.start();
@@ -319,25 +335,26 @@ export const carrot: MakeWonk = (stock, { specks }) => {
       bow += (clamp(turn * 0.24, -0.7, 0.7) - bow) * ease(8, dt);
       const lean = isUnder
         ? 0.5 + 0.12 * Math.sin(t * 24)
-        : 1.0 +
+        : 0.62 +
           0.3 * sway * Math.cos(phase * 2 - 0.9) -
           clamp(d.vy, -40, 40) * 0.012;
       flopV += ((lean - flop) * 150 - 9 * flopV) * dt;
       flop += flopV * dt;
       hair.position.set(d.x, floor - 0.5, d.z);
       hair.rotation.set(-bow, -d.yaw, flop, "YZX");
-      hair.scale.setScalar(size * 1.15);
+      hair.scale.setScalar(size * (isUnder ? 1.35 : 1.1));
+      put.back = isUnder ? 9 : 3;
     },
     hold(at) {
       follow(body, at, size);
       body.scale.copy(at.scale);
-      body.visible = !isUnder || at.position.y > hair.position.y - 4.6 * size;
-      inner.position.set(0, 2.7, 0);
+      body.visible = !isUnder || isGoing;
+      inner.position.set(0, 2.7 * BIG, 0);
       inner.rotation.x = spin;
-      inner.children[0].position.y = -2.7;
+      inner.children[0].position.y = -2.7 * BIG;
       if (isUnder) return;
       // On the back of its head.
-      hair.position.set(-4.6, 2.9, 0);
+      hair.position.set(-4.4 * BIG, 3.5 * BIG, 0);
       body.updateMatrixWorld(true);
       body.localToWorld(hair.position);
       hair.quaternion.setFromEuler(hair.rotation.set(-bow, 0, flop, "YZX"));

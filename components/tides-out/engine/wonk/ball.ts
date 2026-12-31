@@ -30,10 +30,10 @@ const skin = () => {
           at.array[i * 3 + 6 + k]) /
         3
     );
-    const isCap = Math.abs(y) > 0.955;
+    const isCap = Math.abs(y) > 0.95;
     const k = Math.floor(((Math.atan2(z, x) + TURN) / TURN) * 6 + 0.001) % 6;
     c.set(isCap ? 0xffffff : STRIPES[k]);
-    const a = isCap ? 0.85 : k % 2 ? 0.2 : 0.5;
+    const a = isCap ? 0.9 : k % 2 ? 0.26 : 0.66;
     for (let v = 0; v < 3; v += 1) color.set([c.r, c.g, c.b, a], (i + v) * 4);
   }
   g.setAttribute("color", new Float32BufferAttribute(color, 4));
@@ -82,6 +82,7 @@ export const ball: MakeWonk = (stock, { car }) => {
     update(d, _state, dt, t, _ground, put) {
       size = put.size;
       const r = BALL_R * size;
+      put.back = 4 * size;
       // It rolls as far as it goes.
       const pace = Math.hypot(d.vx, d.vz);
       if (pace > 0.1) {

@@ -37,8 +37,8 @@ const piece = () => {
     });
   }
   // Open to the sky, for whoever is riding in it.
-  s.add(drum(1.55, 1.55, 0.34, 16), CHROME, [0.2, 5.15, 0]);
-  s.add(drum(1.32, 1.32, 0.4, 14), 0x08090b, [0.2, 5.16, 0]);
+  s.add(drum(1.5, 1.4, 0.34, 16), CHROME, [0.2, 5.15, 0]);
+  s.add(drum(1.24, 1.24, 0.4, 14), 0x08090b, [0.2, 5.16, 0]);
   // And the rubbery bit it bends by.
   for (const [i, x] of [-2.2, -2.55, -2.9].entries())
     s.add(soft(0.3, i % 2 ? 3.3 : 3.6, i % 2 ? 4.5 : 4.9, 0.14), 0x2a2c31, [
@@ -93,7 +93,7 @@ const tail = () => {
 /** Who is on board: mostly gnomes. Any more fares, please? */
 const RIDERS: readonly ToyId[] = ["gnome", "cow", "flamingo", "duck"];
 const WHO = [0, 0, 1, 0, 2, 0, 3, 0, 0, 1, 2, 0];
-const AS_BIG = [0.72, 0.4, 0.66, 0.44];
+const AS_BIG = [0.86, 0.52, 0.74, 0.54];
 
 export const long: MakeWonk = (stock) => {
   const root = new Group();
@@ -112,9 +112,10 @@ export const long: MakeWonk = (stock) => {
   return {
     root,
     hides: [],
-    update(d, state, _dt, t) {
+    update(d, state, _dt, t, _ground, put) {
       const { n } = state;
       const { segs = FIRST, grown = -9, size = 1 } = n;
+      put.back = (3 + 0.75 * segs) * size;
       if (state.list.length === 0) return;
       body.start();
       lamps.start();
@@ -156,7 +157,7 @@ export const long: MakeWonk = (stock) => {
           big,
           big,
           0.2 * k,
-          (5 + 0.75 * wave + 1.4 * fat) * k + high * big * 0.24
+          (4.9 + 0.8 * wave + 1.2 * fat) * k + high * big * 0.36
         );
       }
       body.done();

@@ -14,8 +14,8 @@ export const STUCK = 40;
 const PULL = 52;
 const EVERY = 0.07;
 /** With nothing about, something comes from over the hill, this often. */
-const STRAY = 0.62;
-const STRAYS = 28;
+const STRAY = 0.42;
+const STRAYS = 32;
 /** After a fling it has to get its breath back. */
 const REST = 1.1;
 /** Stuck things are drawn smaller, or she would never see out. */
