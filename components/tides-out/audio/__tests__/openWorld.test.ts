@@ -92,7 +92,7 @@ describe("the open world's sounds", () => {
   });
 });
 
-describe("six motors", () => {
+describe("the motors", () => {
   const CARS: MotorKind[] = [
     "petrol",
     "big",
@@ -100,6 +100,10 @@ describe("six motors", () => {
     "electric",
     "putter",
     "space",
+    "v8",
+    "v12",
+    "turbo",
+    "diesel",
   ];
   const state = (car?: MotorKind): MotorState => ({
     car,
@@ -163,7 +167,7 @@ describe("six motors", () => {
       const usual = step(before.subarray(before.length / 2)) + step(after);
       expect(step(change)).toBeLessThan(usual * 1.1);
       // One set of engine and the tyres.
-      expect(ctx.sources.length).toBeLessThanOrEqual(6);
+      expect(ctx.sources.length).toBeLessThanOrEqual(7);
     }
   });
 

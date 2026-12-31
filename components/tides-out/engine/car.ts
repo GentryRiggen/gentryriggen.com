@@ -8,6 +8,7 @@ import {
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   PlaneGeometry,
   Quaternion,
   SphereGeometry,
@@ -36,14 +37,14 @@ import {
 import { clamp, ease } from "@/lib/tides-out/math";
 import type { Path } from "@/lib/tides-out/rides";
 import { BUGGY, surfboard } from "./cars/buggy";
-import { CAR_SPECS, type CarSpec } from "./cars";
+import { CAR_SPECS, type CarModel, type CarSpec } from "./cars";
 import { buildDriver, buildTopper, type Model } from "./models";
 import { join, Paint, type Piece } from "./paint";
 import { buildBack, buildNose, buildWheel, buildWho } from "./parts";
 import { Pose } from "./pose";
 import { numberPicture, platePicture } from "./shop/decals";
 import { Fit } from "./shop/fit";
-import { BEAM, beams, cycled, poolTexture, tubes } from "./shop/glow";
+import { BEAM, beams, cycled, lampsIn, poolTexture, tubes } from "./shop/glow";
 import {
   buildExhaust,
   buildKit,
@@ -80,6 +81,18 @@ export class CarView {
   private readonly paint = new Paint();
   private readonly lit = new MeshBasicMaterial({ vertexColors: true });
   private readonly bulbs = new MeshBasicMaterial({ color: 0xffffff });
+  /** Headlamps in a shape of their own; the shop's colour goes over them. */
+  private readonly headM = new MeshBasicMaterial({ vertexColors: true });
+  /** Tinted, so the driver can still be seen. */
+  private readonly glassM = new MeshStandardMaterial({
+    color: 0x0a1216,
+    roughness: 0.04,
+    metalness: 0,
+    envMapIntensity: 2.6,
+    transparent: true,
+    opacity: 0.5,
+    depthWrite: false,
+  });
   private readonly fireM = new MeshBasicMaterial({
     color: 0x86e4ff,
     transparent: true,
@@ -94,6 +107,9 @@ export class CarView {
   private wheels: InstancedMesh | null = null;
   private driver = new Group();
   private lights: InstancedMesh | null = null;
+  private brakes: Mesh | null = null;
+  private brakeT = 0;
+  private lastAhead = 0;
   private beacons: { mesh: InstancedMesh; colors: Color[] } | null = null;
   private fires: Mesh[] = [];
   private spins: Mesh[] = [];
@@ -117,6 +133,7 @@ export class CarView {
   private camber = 0;
   private hopT = HOP_S;
   private isHopper = false;
+  private hasLamps = false;
   private popT = 0;
   private wasOn = false;
   private numbered = -1;
@@ -172,6 +189,11 @@ export class CarView {
     this.poolM.color.set(LIGHTS[shop.neon].hex);
     this.beamM.color.set(LIGHTS[shop.lamps].hex);
     this.lampColor.set(LIGHTS[shop.lamps].hex);
+    const isClear = shop.tint === "none";
+    this.glassM.color.set(isClear ? 0x0a1216 : tint.hex);
+    this.glassM.metalness = isClear ? 0 : tint.metal * 0.6;
+    this.glassM.opacity = isClear ? 0.5 : shop.tint === "limo" ? 0.93 : 0.72;
+    this.hasLamps = shop.lamps !== "none";
     this.isHopper = hasKit(look, "hydraulics");
     const key = [
       car,
@@ -201,7 +223,7 @@ export class CarView {
     const { stock, shell } = this;
     const spec = specOf(car);
     this.spec = spec;
-    const own = stock.get(`car-${spec.id}`, spec.build);
+    const own: CarModel = stock.get(`car-${spec.id}`, spec.build);
     const body: Piece[] = [{ g: own.body }];
     const glow: Piece[] = own.glow ? [{ g: own.glow }] : [];
     const put = (m: Model, at: Matrix4) => {
@@ -269,6 +291,23 @@ export class CarView {
       shell.add(mesh);
     }
 
+    this.paint.isDeep = !!spec.isReal;
+    if (own.lamps) {
+      shell.add(new Mesh(own.lamps, this.headM));
+      if (shop.lamps !== "none")
+        shell.add(new Mesh(this.keep(beams(lampsIn(own.lamps))), this.beamM));
+    }
+    if (own.brakes) {
+      this.brakes = new Mesh(own.brakes, this.lit);
+      this.brakes.visible = false;
+      shell.add(this.brakes);
+    }
+    if (own.glass) {
+      const mesh = new Mesh(own.glass, this.glassM);
+      mesh.renderOrder = 2;
+      shell.add(mesh);
+    }
+
     // The driver moves by themselves.
     const { seat } = spec;
     this.driver = new Group();
@@ -317,7 +356,7 @@ export class CarView {
       this.lights = this.keep(mesh);
       shell.add(mesh);
       if (shop.lamps !== "none")
-        shell.add(new Mesh(this.keep(beams(spec)), this.beamM));
+        shell.add(new Mesh(this.keep(beams(spec.lamps)), this.beamM));
     }
     this.light();
     if (shop.neon !== "none") {
@@ -360,8 +399,8 @@ export class CarView {
     const isCrowded = hasKit(look, "scoop") || hasKit(look, "blower");
     this.paint.number(
       this.numberT,
-      // The police car wears its star there.
-      car === "police"
+      // The police car wears its star there, and the rally car its own 7.
+      car === "police" || car === "rally"
         ? 0.001
         : clamp((fit.waist - fit.sill) * 0.43, 0.7, 1.25),
       isCrowded ? 0 : 0.95,
@@ -372,7 +411,7 @@ export class CarView {
       const mesh = new InstancedMesh(this.ballG, this.bulbs, beacons.length);
       const colors = beacons.map((q) => new Color(q.color));
       beacons.forEach((q, i) => {
-        mesh.setMatrixAt(i, place(q.at, 0.44));
+        mesh.setMatrixAt(i, place(q.at, q.r ?? 0.44));
         mesh.setColorAt(i, colors[i]);
       });
       this.beacons = { mesh: this.keep(mesh), colors };
@@ -398,6 +437,8 @@ export class CarView {
   private readonly lampColor = new Color();
   /** The headlamps' own colour. */
   private light(): void {
+    this.headM.color.set(0xffffff);
+    if (this.hasLamps) this.headM.color.copy(this.lampColor);
     if (!this.lights) return;
     for (let i = 0; i < this.lights.count; i += 1)
       this.lights.setColorAt(i, this.lampColor);
@@ -423,7 +464,7 @@ export class CarView {
     this.bin = [];
     this.fires = [];
     this.spins = [];
-    this.wheels = this.lights = this.beacons = null;
+    this.wheels = this.lights = this.beacons = this.brakes = null;
   }
 
   update(
@@ -522,6 +563,16 @@ export class CarView {
       this.pool.visible = this.poolM.opacity > 0.02;
       this.pool.position.y = 0.16 - off / Math.max(0.3, this.size);
     }
+    if (this.brakes) {
+      // On while she slows, and while she stands.
+      const slowing = (this.lastAhead - ahead) / Math.max(dt, 0.008);
+      this.brakeT =
+        (slowing > 9 && !d.isAir) || Math.abs(ahead) < 1.5
+          ? 0.22
+          : this.brakeT - dt;
+      this.brakes.visible = this.brakeT > 0;
+    }
+    this.lastAhead = ahead;
     for (const s of this.spins) s.rotation.x += (5 + pace * 0.35) * dt;
     if (this.beacons) {
       this.flash = Math.max(0, this.flash - dt);
@@ -604,6 +655,8 @@ export class CarView {
       this.paint,
       this.lit,
       this.bulbs,
+      this.glassM,
+      this.headM,
       this.fireM,
       this.fireG,
       this.ballG,

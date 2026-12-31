@@ -126,6 +126,7 @@ uniform vec4 uFit;
 /** How big the number is on a door (0: none) and the bonnet, and how high. */
 uniform vec3 uNum;
 uniform sampler2D uNumber;
+uniform float uDeep;
 vec3 gLit;
 float gRough;
 float gMetal;
@@ -263,6 +264,7 @@ export class Paint {
     uFit: { value: new Vector4(1, 3, 0, 3) },
     uNum: { value: new Vector3() },
     uNumber: { value: null as Texture | null },
+    uDeep: { value: 0 },
   };
 
   constructor() {
@@ -310,7 +312,7 @@ if (vPaint > 5.5) {
   bool isAll = uStripe > 2 && uStripe < 7;
   float third = uStripe > 0 && (isBody || isAll) ? striped(vPart, way) : 0.0;
   c = third < 0.0 ? vec3(0.012) : mix(c, uC, third);
-  gRough = 0.24;
+  gRough = mix(0.24, 0.13, uDeep);
   if (uFinish == 1) gRough = 0.86;
   else if (uFinish == 2) {
     // Tinted mirror.
@@ -384,7 +386,18 @@ if (vPaint > 5.5) {
         )
         .replace(
           "#include <emissivemap_fragment>",
-          "#include <emissivemap_fragment>\ntotalEmissiveRadiance += gLit;"
+          /* glsl */ `#include <emissivemap_fragment>
+#ifdef USE_ENVMAP
+if (uDeep > 0.5 && vPaint > 0.5 && vPaint < 2.5 && uFinish != 1 && uFinish != 2 && uFinish != 9) {
+  // Lacquer over the paint: the sky in it, and the dark ground below that.
+  vec3 toEye = normalize(vViewPosition);
+  vec3 back = inverseTransformDirection(reflect(-toEye, normal), viewMatrix);
+  float edge = pow(1.0 - clamp(dot(toEye, normal), 0.0, 1.0), 4.0);
+  float sky = smoothstep(-0.1, 0.12, back.y);
+  gLit += getIBLRadiance(toEye, normal, 0.06) * (0.045 + 0.6 * edge) * mix(0.05, 1.0, sky);
+}
+#endif
+totalEmissiveRadiance += gLit;`
         );
     };
   }
@@ -412,6 +425,10 @@ if (vPaint > 5.5) {
   ): void {
     this.u.uNumber.value = picture;
     this.u.uNum.value.set(picture ? side : 0, picture ? top : 0, high);
+  }
+  /** Showroom paint: a deeper shine with the sky in it. */
+  set isDeep(is: boolean) {
+    this.u.uDeep.value = is ? 1 : 0;
   }
   tick(t: number): void {
     this.u.uShineT.value = t;

@@ -66,10 +66,25 @@ export function tubes(f: Fit): BufferGeometry {
   );
 }
 
+/** Where the headlamps are on a car that has them in a shape of their own. */
+export function lampsIn(shape: BufferGeometry): CarSpec["lamps"] {
+  const p = shape.getAttribute("position");
+  let x = -99;
+  for (let i = 0; i < p.count; i += 1) x = Math.max(x, p.getX(i));
+  let [y, z, n] = [0, 0, 0];
+  for (let i = 0; i < p.count; i += 1)
+    if (p.getX(i) > x - 1.5) {
+      y += p.getY(i);
+      z += Math.abs(p.getZ(i));
+      n += 1;
+    }
+  return [1, -1].map((s) => ({ at: [x - 0.15, y / n, (s * z) / n], r: 0.36 }));
+}
+
 /** Light you can see coming out of the headlamps: bright at the glass. */
-export function beams(spec: CarSpec): BufferGeometry {
+export function beams(lamps: CarSpec["lamps"]): BufferGeometry {
   return merged(
-    spec.lamps.slice(0, 2).map(({ at, r }) => {
+    lamps.slice(0, 2).map(({ at, r }) => {
       const long = 13;
       const g = new CylinderGeometry(r * 0.85, r + 2.3, long, 18, 5, true);
       const p = g.getAttribute("position");
