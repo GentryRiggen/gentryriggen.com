@@ -132,7 +132,7 @@ export const moon: Land = {
       const size = i < 30 ? 1 + 2.2 * roll() : 0.5 + 0.7 * roll();
       if (flats.some((f) => Math.hypot(f.x - x, f.z - z) < f.r + 10 + size * 3))
         continue;
-      if (Math.hypot(x + 84, z) < 24) continue;
+      if (Math.hypot(x + 80, z) < 28) continue;
       things.push({
         id: roll() < 0.5 ? "rock" : "rock2",
         x,
@@ -145,7 +145,7 @@ export const moon: Land = {
     }
     const set = (name: string) => SETS[name](roll);
     return makePlace({
-      start: { x: -84, z: 0, yaw: 0 },
+      start: { x: -76, z: 0, yaw: 0 },
       shape: flatten(flats),
       edge: MOON_EDGE,
       tune: "trench",
