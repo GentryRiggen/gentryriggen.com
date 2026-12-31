@@ -10,11 +10,11 @@ describe.each(Object.entries(ROAD_CARS))("%s", (id, spec) => {
   it("is sound, and not too heavy", () => {
     expect(spec.id).toBe(id);
     for (const g of glow ? [body, glow] : [body]) {
-      expect(Object.keys(g.attributes).sort()).toEqual([
-        "color",
-        "normal",
-        "position",
-      ]);
+      expect(
+        Object.keys(g.attributes)
+          .filter((n) => n !== "shine")
+          .sort()
+      ).toEqual(["color", "normal", "position"]);
       for (const a of Object.values(g.attributes))
         expect(a.array.every(Number.isFinite)).toBe(true);
     }

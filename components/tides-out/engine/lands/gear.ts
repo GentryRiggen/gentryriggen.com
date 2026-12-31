@@ -346,6 +346,8 @@ export function withPlace<T extends Material>(
   declare: string,
   color: string
 ): T {
+  // Without this, three takes any two of these for the same stuff.
+  m.customProgramCacheKey = () => declare + color;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader

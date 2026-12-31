@@ -30,6 +30,18 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
+    version: "2.6.0",
+    date: "2026-12-30",
+    title: "The Giant's Kitchen",
+    highlights: [
+      "The door on the Moon opens now! Three Moon flags and you're through",
+      "It goes to a giant's breakfast table, and you're the size of a pea. Shhh, he's having a nap",
+      "Six new flags: a pea, an egg, some toast, a lot of knives, a bowl of cereal and some lovely soft hills",
+      "Six more golden gnomes to find, and a toaster you can jump into",
+      "Another door. It's shut. They're hammering again",
+    ],
+  },
+  {
     version: "2.5.0",
     date: "2026-12-30",
     title: "The Custom Shop",
