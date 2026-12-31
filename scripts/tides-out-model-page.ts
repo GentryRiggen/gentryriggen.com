@@ -78,7 +78,9 @@ function painted<T extends { body: BufferGeometry }>(m: T): T {
 const wear = (color: number, g: BufferGeometry) => {
   const p = new Painter();
   p.add(g, color);
-  return p.geometry();
+  const out = p.geometry();
+  const n = out.getAttribute("position").count;
+  return out.setIndex(Array.from({ length: n }, (_, i) => i));
 };
 const plain = (g: BufferGeometry) => {
   for (const name of Object.keys(g.attributes))
@@ -89,6 +91,10 @@ const plain = (g: BufferGeometry) => {
 /** A car with wheels on, a duck in it, its lamps lit. */
 function wholeCar(spec: CarSpec): Model {
   const { body, glow } = spec.build();
+  if (!coat)
+    console.log(
+      `${spec.id} alone: ${body.index!.count / 3} + ${glow ? glow.index!.count / 3 : 0}`
+    );
   const solid = [body];
   const lit = glow ? [glow] : [];
   for (const w of spec.wheels) {
@@ -222,6 +228,7 @@ function shoot({
       made = { key, model };
       const count = (g?: Model["glow"]) => (g ? g.index!.count / 3 : 0);
       model.body.computeBoundingBox();
+      model.body.computeBoundingSphere();
       const b = model.body.boundingBox!;
       const f = (v: Vector3) =>
         v

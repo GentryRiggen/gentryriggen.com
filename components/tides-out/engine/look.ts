@@ -1,4 +1,5 @@
-import type { SeaId } from "@/lib/tides-out/ids";
+import { Color, Vector3 } from "three";
+import { REGION_IDS, type RegionId } from "@/lib/tides-out/regions";
 
 /** How each sea is lit and coloured. Colours are sRGB hex. */
 export interface SeaLook {
@@ -34,7 +35,7 @@ export interface SeaLook {
   exposure: number;
 }
 
-export const LOOKS: Readonly<Record<SeaId, SeaLook>> = {
+export const LOOKS: Readonly<Record<RegionId, SeaLook>> = {
   coral: {
     zenith: 0x1c74c4,
     horizon: 0xffcf9a,
@@ -160,4 +161,103 @@ export const LOOKS: Readonly<Record<SeaId, SeaLook>> = {
     deep: 0x04182c,
     exposure: 1.42,
   },
+  // Candy colours under a big blue sky.
+  stunt: {
+    zenith: 0x1768d8,
+    horizon: 0xffd9c4,
+    sun: 0xffe2b0,
+    sunAt: [2.3, 0.42],
+    sunPower: 4.5,
+    sky: 0xc4dcff,
+    floor: 0xd8a070,
+    skyPower: 0.95,
+    haze: 0.0009,
+    clouds: 0.5,
+    night: 0,
+    sandLow: 0xdc9a62,
+    sandHigh: 0xffdfae,
+    stone: 0x9c4a5c,
+    stoneTop: 0xf0a274,
+    life: 0x2fa7a0,
+    lifeTop: 0xe8629a,
+    growth: 0.34,
+    wet: 0.3,
+    embers: 0,
+    shallow: 0x3fd8d0,
+    deep: 0x0a4f8e,
+    exposure: 0.95,
+  },
 };
+
+const HUES = ["zenith", "horizon", "sun", "sky", "floor", "sandHigh"] as const;
+const SIZES = [
+  "sunPower",
+  "skyPower",
+  "haze",
+  "clouds",
+  "night",
+  "exposure",
+] as const;
+type Hue = (typeof HUES)[number];
+type Size = (typeof SIZES)[number];
+
+/** Where the light comes from. */
+export const sunDirection = (look: Pick<SeaLook, "sunAt">): Vector3 => {
+  const [a, up] = look.sunAt;
+  const flat = Math.sqrt(1 - up * up);
+  return new Vector3(Math.cos(a) * flat, up, Math.sin(a) * flat);
+};
+
+/**
+ * The light and the sky where she is, going over from one place's to the
+ * next's as she crosses between them.
+ */
+export class Mood implements Record<Hue, Color>, Record<Size, number> {
+  readonly zenith = new Color();
+  readonly horizon = new Color();
+  readonly sun = new Color();
+  readonly sky = new Color();
+  readonly floor = new Color();
+  readonly sandHigh = new Color();
+  sunPower = 1;
+  skyPower = 1;
+  haze = 0;
+  clouds = 0;
+  night = 0;
+  exposure = 1;
+  readonly sunWay = new Vector3();
+  private readonly parts: {
+    hues: Record<Hue, Color>;
+    look: SeaLook;
+    way: Vector3;
+  }[];
+
+  constructor(ids: readonly RegionId[] = REGION_IDS) {
+    this.parts = ids.map((id) => ({
+      look: LOOKS[id],
+      way: sunDirection(LOOKS[id]),
+      hues: Object.fromEntries(
+        HUES.map((h) => [h, new Color(LOOKS[id][h])])
+      ) as Record<Hue, Color>,
+    }));
+  }
+
+  /** `share` adds up to 1. */
+  mix(share: ArrayLike<number>): void {
+    for (const h of HUES) this[h].setRGB(0, 0, 0);
+    for (const s of SIZES) this[s] = 0;
+    this.sunWay.set(0, 0, 0);
+    this.parts.forEach((p, i) => {
+      const k = share[i];
+      if (k <= 0) return;
+      for (const h of HUES) {
+        const c = p.hues[h];
+        const to = this[h];
+        to.setRGB(to.r + c.r * k, to.g + c.g * k, to.b + c.b * k);
+      }
+      for (const s of SIZES) this[s] += p.look[s] * k;
+      this.sunWay.addScaledVector(p.way, k);
+    });
+    this.sunWay.normalize();
+  }
+}

@@ -6,6 +6,8 @@ import {
   DataUtils,
   Group,
   HalfFloatType,
+  InterleavedBuffer,
+  InterleavedBufferAttribute,
   LinearFilter,
   Mesh,
   MeshStandardMaterial,
@@ -15,6 +17,8 @@ import {
   type Texture,
   type Vector4,
 } from "three";
+import { smooth } from "@/lib/tides-out/math";
+import { REGIONS, VOLCANO, zoneAt } from "@/lib/tides-out/regions";
 import type { World } from "@/lib/tides-out/world";
 import type { SeaLook } from "./look";
 
@@ -38,17 +42,17 @@ export interface Land {
   dispose(): void;
 }
 
-const SIDE = 25;
-
 export function makeLand(
   world: World,
-  look: SeaLook,
+  looks: readonly SeaLook[],
   uniforms: LandUniforms
 ): Land {
+  const isMixed = looks.length > 1;
+  const SIDE = isMixed ? 40 : 25;
   const { nx, nz, cell, x0, z0, h } = world.land;
   const group = new Group();
   const bin: { dispose(): void }[] = [];
-  const material = landMaterial(look, uniforms);
+  const material = landMaterial(looks, uniforms);
   bin.push(material);
 
   // Slopes and slippery bits, once for the whole grid.
@@ -74,7 +78,8 @@ export function makeLand(
       const l = Math.min(SIDE, nz - 1 - b) + 1;
       const p = new Float32Array(w * l * 3);
       const q = new Float32Array(w * l * 3);
-      const s = new Float32Array(w * l);
+      const s = new Float32Array(w * l * 2);
+      const zones = isMixed ? new Float32Array(w * l * REGIONS) : null;
       let low = 1e9;
       let high = -1e9;
       for (let j = 0; j < l; j += 1)
@@ -85,7 +90,21 @@ export function makeLand(
           p[to * 3 + 1] = h[from];
           p[to * 3 + 2] = z0 + (b + j) * cell;
           q.set(normals.subarray(from * 3, from * 3 + 3), to * 3);
-          s[to] = ice[from];
+          s[to * 2] = ice[from];
+          if (zones) {
+            const x = p[to * 3];
+            const z = p[to * 3 + 2];
+            zoneAt(x, z, SHARE);
+            zones.set(SHARE, to * REGIONS);
+            // Red hot down inside the volcano.
+            s[to * 2 + 1] =
+              1.6 *
+              smooth(
+                VOLCANO.rim - 2,
+                8,
+                Math.hypot(x - VOLCANO.x, z - VOLCANO.z)
+              );
+          }
           low = Math.min(low, h[from]);
           high = Math.max(high, h[from]);
         }
@@ -98,7 +117,12 @@ export function makeLand(
       const g = new BufferGeometry();
       g.setAttribute("position", new BufferAttribute(p, 3));
       g.setAttribute("normal", new BufferAttribute(q, 3));
-      g.setAttribute("ice", new BufferAttribute(s, 1));
+      g.setAttribute("ice", new BufferAttribute(s, 2));
+      if (zones) {
+        const all = new InterleavedBuffer(zones, REGIONS);
+        g.setAttribute("zoneA", new InterleavedBufferAttribute(all, 3, 0));
+        g.setAttribute("zoneB", new InterleavedBufferAttribute(all, 3, 3));
+      }
       g.setIndex(index);
       const cx = x0 + (a + (w - 1) / 2) * cell;
       const cz = z0 + (b + (l - 1) / 2) * cell;
@@ -131,38 +155,83 @@ export function makeLand(
   };
 }
 
+const SHARE = new Float32Array(REGIONS);
+
 const VARYINGS = /* glsl */ `
-varying vec3 vLand;
-varying float vUp;
-varying float vIce;`;
+varying vec4 vLand;
+varying vec2 vIce;
+#ifdef MIXED
+varying vec4 vC0;
+varying vec4 vC1;
+varying vec4 vC2;
+varying vec3 vC3;
+varying vec3 vC4;
+varying vec3 vC5;
+#endif`;
+const HUES = [
+  "sandLow",
+  "sandHigh",
+  "stone",
+  "stoneTop",
+  "life",
+  "lifeTop",
+] as const;
 
 function landMaterial(
-  look: SeaLook,
+  looks: readonly SeaLook[],
   uniforms: LandUniforms
 ): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ roughness: 0.95, metalness: 0 });
-  const c = (hex: number) => ({ value: new Color(hex) });
-  const own = {
-    uSandLow: c(look.sandLow),
-    uSandHigh: c(look.sandHigh),
-    uStone: c(look.stone),
-    uStoneTop: c(look.stoneTop),
-    uLife: c(look.life),
-    uLifeTop: c(look.lifeTop),
-    uGrowth: { value: look.growth },
-    uWetness: { value: look.wet },
-    uEmbers: { value: look.embers },
-  };
+  const isMixed = looks.length > 1;
+  if (isMixed) m.defines = { ...m.defines, MIXED: "" };
+  const list = <T>(of: (l: SeaLook) => T) => ({
+    value: isMixed ? looks.map(of) : of(looks[0]),
+  });
+  const own = Object.fromEntries([
+    ...HUES.map((h, i) => [`uC${i}`, list((l) => new Color(l[h]))]),
+    // How much grows, how wet it is, how hot.
+    ["uK", list((l) => new Vector3(l.growth, l.wet, l.embers))],
+  ]);
+  const many = isMixed ? `[${looks.length}]` : "";
+  const DECLARE = [
+    ...HUES.map((_, i) => `uniform vec3 uC${i}${many};`),
+    `uniform vec3 uK${many};`,
+  ].join("\n");
+  const mixed = (name: string) =>
+    [0, 1, 2]
+      .map(
+        (i) => `${name}[${i}] * zoneA[${i}] + ${name}[${i + 3}] * zoneB[${i}]`
+      )
+      .join(" + ");
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms, own);
     s.vertexShader = s.vertexShader
       .replace(
         "#include <common>",
-        `#include <common>\nattribute float ice;${VARYINGS}`
+        `#include <common>
+attribute vec2 ice;${VARYINGS}
+#ifdef MIXED
+attribute vec3 zoneA;
+attribute vec3 zoneB;
+${isMixed ? DECLARE : ""}
+#endif`
       )
       .replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\nvLand = position;\nvUp = normal.y;\nvIce = ice;"
+        `#include <begin_vertex>
+vLand = vec4(position, normal.y);
+vIce = ice;
+#ifdef MIXED
+{
+  vec3 k = ${isMixed ? mixed("uK") : "uK"};
+  vC0 = vec4(${mixed("uC0")}, k.x);
+  vC1 = vec4(${mixed("uC1")}, k.y);
+  vC2 = vec4(${mixed("uC2")}, k.z);
+  vC3 = ${mixed("uC3")};
+  vC4 = ${mixed("uC4")};
+  vC5 = ${mixed("uC5")};
+}
+#endif`
       );
     s.fragmentShader = s.fragmentShader
       .replace(
@@ -172,15 +241,7 @@ uniform sampler2D uNoise;
 uniform float uTime;
 uniform float uLevel;
 uniform vec4 uPing;
-uniform vec3 uSandLow;
-uniform vec3 uSandHigh;
-uniform vec3 uStone;
-uniform vec3 uStoneTop;
-uniform vec3 uLife;
-uniform vec3 uLifeTop;
-uniform float uGrowth;
-uniform float uWetness;
-uniform float uEmbers;
+${isMixed ? "" : DECLARE}
 vec3 gGlow;
 float gWet;
 vec3 gBump;`
@@ -189,8 +250,16 @@ vec3 gBump;`
         "#include <color_fragment>",
         /* glsl */ `
 {
+#ifdef MIXED
+  vec3 uSandLow = vC0.rgb, uSandHigh = vC1.rgb, uStone = vC2.rgb, uStoneTop = vC3, uLife = vC4, uLifeTop = vC5;
+  float uGrowth = vC0.a, uWetness = vC1.a, uEmbers = vC2.a;
+#else
+  vec3 uSandLow = uC0, uSandHigh = uC1, uStone = uC2, uStoneTop = uC3, uLife = uC4, uLifeTop = uC5;
+  float uGrowth = uK.x, uWetness = uK.y, uEmbers = uK.z;
+#endif
+  float vUp = vLand.w;
   vec2 p = vLand.xz;
-  float away = distance(cameraPosition, vLand);
+  float away = distance(cameraPosition, vLand.xyz);
   float near = 1.0 - smoothstep(40.0, 190.0, away);
   vec4 big = texture2D(uNoise, p * 0.0021);
   vec4 mid = texture2D(uNoise, p * 0.0113 + 0.37);
@@ -225,7 +294,7 @@ vec3 gBump;`
   gWet = pools * (1.0 - smoothstep(0.012, 0.06, steep)) * uWetness;
 
   // Ice: clear blue, cracked, swept clean.
-  float ice = smoothstep(0.35, 0.65, vIce + (mid.r - 0.5) * 0.5);
+  float ice = smoothstep(0.35, 0.65, vIce.x + (mid.r - 0.5) * 0.5);
   float crack = smoothstep(0.86, 0.97, texture2D(uNoise, p * 0.0085).a) + 0.5 * smoothstep(0.9, 0.98, texture2D(uNoise, p * 0.021 + 0.2).a);
   vec3 sheet = mix(vec3(0.05, 0.27, 0.42), vec3(0.32, 0.66, 0.78), smoothstep(0.3, 0.7, mid.g));
   sheet = mix(sheet, vec3(0.82, 0.93, 0.97), clamp(crack, 0.0, 1.0) * 0.8 + 0.25 * smoothstep(0.55, 0.75, fine.r));
@@ -239,6 +308,13 @@ vec3 gBump;`
   float seam = smoothstep(0.8, 0.97, texture2D(uNoise, p * 0.0067 + 0.11).a + 0.1 * (fine.r - 0.5)) * smoothstep(0.5, 0.62, big.r);
   gGlow = uEmbers * seam * mix(vec3(1.0, 0.12, 0.01), vec3(1.0, 0.62, 0.12), smoothstep(0.9, 1.0, seam)) * (1.5 + 0.5 * sin(uTime * 1.4 + mid.r * 20.0));
   col *= 1.0 - 0.6 * uEmbers * seam;
+  // Lava: a bright crust, moving.
+  if (vIce.y > 0.01) {
+    float hot = texture2D(uNoise, p * 0.02 + vec2(uTime * 0.012, uTime * 0.007)).a * 0.6 + texture2D(uNoise, p * 0.05 - uTime * 0.01).r * 0.6;
+    float k = clamp(vIce.y, 0.0, 1.0);
+    col = mix(col, vec3(0.05, 0.01, 0.01), k);
+    gGlow += k * mix(vec3(0.7, 0.04, 0.0), vec3(2.6, 1.1, 0.2), smoothstep(0.35, 0.75, hot));
+  }
 
   if (uPing.w > 0.0) {
     float off = distance(p, uPing.xy) - uPing.z;
