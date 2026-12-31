@@ -5,6 +5,7 @@
  * change to its shape needs a migration here.
  */
 import { CAR_IDS, type CarId, type ColorId, type WhoId } from "./cars";
+import { LEVEL_IDS } from "./lands/types";
 import { JOB_IDS, SEA_IDS, SECRET_IDS } from "./ids";
 import {
   cleanLook,
@@ -22,8 +23,9 @@ export const DAMAGED_KEY = "tides-out:v1:damaged";
 /**
  * 2 (game 2.0): any car, each with its own look, and three dials for free,
  * where 1 had one buggy with parts to buy.
+ * 3 (2.1): what has been got in the lands; left out, nothing yet.
  */
-export const SAVE_SCHEMA = 2;
+export const SAVE_SCHEMA = 3;
 
 export type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -84,7 +86,19 @@ export function parseSave(text: string): Progress | null {
     car: CAR_IDS.find((id) => id === raw.car) ?? fresh.car,
     looks: looksIn(raw),
     tune: tuneIn(raw),
+    lands: landsIn(raw.lands),
   };
+}
+
+function landsIn(raw: unknown): Progress["lands"] {
+  const out: Progress["lands"] = {};
+  if (!isObject(raw)) return out;
+  for (const id of LEVEL_IDS) {
+    const got = raw[id];
+    if (isObject(got))
+      out[id] = { quick: got.quick === true, gnome: got.gnome === true };
+  }
+  return out;
 }
 
 /** The first game's paints, as two of today's. */
