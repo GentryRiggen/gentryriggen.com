@@ -354,7 +354,8 @@ export class Coach {
         p.push(cx, cy, z * (this.half(cx) - deep));
         for (let k = 0; k + 1 < ring.length; k += 1) {
           const [a, b, c, d] = [0, 1, 2, 3].map((o) => base + k * 2 + o);
-          if (z > 0) ix.push(a, b, d, a, d, c, mid, d, b);
+          // Seen from outside, looking in.
+          if (z < 0) ix.push(a, b, d, a, d, c, mid, d, b);
           else ix.push(a, d, b, a, c, d, mid, b, d);
         }
       }

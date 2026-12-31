@@ -57,6 +57,7 @@ import {
   COLORS,
   FINISHES,
   HORNS,
+  NEW_CARS,
   NOSES,
   PATTERNS,
   REAL_CARS,
@@ -426,8 +427,9 @@ export default function Garage({
               />
               {(
                 [
-                  ["Real", REAL_CARS],
-                  ["Silly", SILLY_CARS],
+                  ["New", NEW_CARS],
+                  ["Real", REAL_CARS.filter((id) => !NEW_CARS.includes(id))],
+                  ["Silly", SILLY_CARS.filter((id) => !NEW_CARS.includes(id))],
                 ] as const
               ).map(([shelf, ids]) => (
                 <div key={shelf} className="mt-4">

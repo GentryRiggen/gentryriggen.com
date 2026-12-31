@@ -14,6 +14,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.11.0",
+    date: "2026-12-31",
+    title: "Sixteen new cars",
+    highlights: [
+      "Sixteen more cars in the garage, every one of them free. That makes forty-nine!",
+      "Real ones: a dragster, a go-kart, a night racer, a camper van, a taxi, a very long limo, a tractor and a cement mixer",
+      "Silly ones: a steam train, a shopping trolley, a peeled banana, a burger, a giant roller skate, a dragon, a crocodile and an electric guitar",
+      "The wheel arches of the real cars are properly dark inside",
+    ],
+  },
+  {
     version: "2.10.1",
     date: "2026-12-31",
     title: "Shhh and Brrr",

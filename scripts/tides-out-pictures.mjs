@@ -429,9 +429,9 @@ if (["garage", "real", "shop"].some(isOn)) {
       return document.querySelector("canvas").toDataURL("image/png");
     };
   });
-  // ONLY=car-bus takes that one again and leaves the rest.
+  // ONLY=car-bus,car-fire takes those again and leaves the rest.
   const save = async (name, order, to = ART2) =>
-    (!process.env.ONLY || process.env.ONLY === name) &&
+    (!process.env.ONLY || process.env.ONLY.split(",").includes(name)) &&
     sharp(await shoot((o) => window.tile(o), order))
       .resize(208, 208)
       .modulate({ saturation: 1.1, brightness: 1.05 })
