@@ -252,6 +252,9 @@ function diffuser(f: Fit): Fitted {
   const w = Math.min(half, 2.4);
   const x = -far;
   const low = Math.max(0.32, y - 0.6);
+  // Tails sweep up at the very end, and it goes up with them.
+  const tail = Math.min(...[-0.8, 0, 0.8].map((z) => f.under(x + 0.2, z)));
+  const top = Math.max(y, Math.min(tail, y + 1.1));
   return {
     body: made((s) => {
       // A ramp up from under her, so that from behind you look into it.
@@ -259,7 +262,7 @@ function diffuser(f: Fit): Fitted {
         sheet(
           (u, v) => [
             x + 0.75 - 0.95 * v,
-            low + (y + 0.16 - low) * v,
+            low + (top + 0.16 - low) * v,
             (u - 0.5) * 2 * w,
           ],
           2,
@@ -268,7 +271,7 @@ function diffuser(f: Fit): Fitted {
         ),
         CARBON
       );
-      s.add(beam(0.2, 0.1, w * 2 + 0.1), TRIM, [x - 0.24, y + 0.14, 0]);
+      s.add(beam(0.2, 0.1, w * 2 + 0.1), TRIM, [x - 0.24, top + 0.14, 0]);
       for (let i = 0; i < 6; i += 1)
         s.add(
           crease(
@@ -277,8 +280,8 @@ function diffuser(f: Fit): Fitted {
                 [0.85, low - 0.06],
                 [0.1, low - 0.1],
                 [-0.42, low + 0.06],
-                [-0.46, y - 0.02],
-                [-0.2, y + 0.1],
+                [-0.46, top - 0.02],
+                [-0.2, top + 0.1],
               ],
               i === 0 || i === 5 ? 0.13 : 0.07,
               0.02
@@ -288,11 +291,11 @@ function diffuser(f: Fit): Fitted {
           i === 0 || i === 5 ? TRIM : CARBON,
           [x, 0, (i / 5 - 0.5) * 2 * w]
         );
-      both((side) => hang(s, f, [x + 0.1, y + 0.1, side * w * 0.55]));
+      both((side) => hang(s, f, [x + 0.1, top + 0.1, side * w * 0.55]));
     }),
     // The rain light, in the middle of it.
     glow: glowing((s) =>
-      s.add(beam(0.08, 0.2, 0.46), 0xff2a1c, [x - 0.3, y - 0.18, 0])
+      s.add(beam(0.08, 0.2, 0.46), 0xff2a1c, [x - 0.3, top - 0.18, 0])
     ),
   };
 }
