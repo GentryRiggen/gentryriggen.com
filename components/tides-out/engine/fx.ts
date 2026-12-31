@@ -16,15 +16,18 @@ import {
 import type { Drive } from "@/lib/tides-out/drive";
 
 /** Dust, spray, bubbles, sparkles and confetti: one draw for all of them. */
-const MOST = 700;
+const MOST = 1100;
 
-export type Speck = "dust" | "drop" | "bubble" | "star" | "paper";
+export type Speck =
+  "dust" | "drop" | "bubble" | "star" | "paper" | "heart" | "blob";
 const SHAPE: Readonly<Record<Speck, number>> = {
   dust: 0,
   drop: 1,
   bubble: 2,
   star: 3,
   paper: 4,
+  heart: 5,
+  blob: 6,
 };
 
 export interface Puff {
@@ -107,6 +110,14 @@ void main() {
     float ray = max(0.0, 1.0 - abs(w.x) * 7.0) * max(0.0, 1.0 - abs(w.y)) + max(0.0, 1.0 - abs(w.y) * 7.0) * max(0.0, 1.0 - abs(w.x));
     alpha = clamp(ray + 0.7 * (1.0 - smoothstep(0.0, 0.35, r)), 0.0, 1.0) * smoothstep(0.0, 0.4, vA.y);
     c *= 1.6;
+  } else if (vA.z > 5.5) {
+    alpha = (1.0 - smoothstep(0.45, 1.0, r)) * 0.9 * smoothstep(0.0, 0.35, vA.y);
+    c *= 1.15;
+  } else if (vA.z > 4.5) {
+    vec2 h = vec2(abs(q.x), -q.y) * 1.15;
+    float low = h.y + 0.15 - sqrt(max(0.0, h.x)) * 0.62;
+    alpha = (1.0 - smoothstep(0.62, 0.7, length(vec2(h.x, low)))) * smoothstep(0.0, 0.3, vA.y);
+    c *= 1.0 - 0.25 * q.y;
   } else {
     // Paper, turning over as it falls.
     alpha = step(abs(w.x), 0.62) * step(abs(w.y), 0.1 + 0.5 * abs(cos(vA.w * 2.3)));

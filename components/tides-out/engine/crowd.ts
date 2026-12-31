@@ -117,6 +117,13 @@ export class Shoal {
     this.mesh.setMatrixAt(this.n, M);
     this.n += 1;
   }
+  /** Turned any way at all. */
+  putQ(x: number, y: number, z: number, q: readonly number[], size = 1): void {
+    if (this.n >= this.mesh.instanceMatrix.count) return;
+    M.compose(P.set(x, y, z), Q.fromArray(q as number[]), S.setScalar(size));
+    this.mesh.setMatrixAt(this.n, M);
+    this.n += 1;
+  }
   done(): void {
     this.mesh.count = this.n;
     this.mesh.visible = this.n > 0;

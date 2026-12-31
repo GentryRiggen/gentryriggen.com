@@ -31,7 +31,8 @@ import { Zoo, type Creature } from "@/components/shipwreck/unplug/creatures";
 import { SEA_JOBS, type JobKind, type SecretId } from "@/lib/tides-out/ids";
 import type { LandmarkId, PropId } from "@/lib/tides-out/landmarks";
 import { roadAt } from "@/lib/tides-out/drive";
-import { dice, TURN } from "@/lib/tides-out/math";
+import { dice, ease, TURN } from "@/lib/tides-out/math";
+import { REGION_IDS, REGIONS, zoneAt } from "@/lib/tides-out/regions";
 import { ZOO_R, type ZooId } from "@/lib/tides-out/seas";
 import {
   gateAt,
@@ -41,11 +42,12 @@ import {
 } from "@/lib/tides-out/session";
 import type { World } from "@/lib/tides-out/world";
 import { canyonFloor, canyonMid } from "@/lib/tides-out/world";
-import { Pose } from "./buggy";
+import { Pose } from "./pose";
+import { Park } from "./park";
 import { Crowd, Shoal } from "./crowd";
 import type { Specks } from "./fx";
 import { makeLand, type Land } from "./land";
-import { LOOKS, type SeaLook } from "./look";
+import { LOOKS, Mood, type SeaLook } from "./look";
 import {
   buildDriver,
   buildItem,
@@ -56,7 +58,7 @@ import {
   type ItemId,
   type Model,
 } from "./models";
-import { makeSky, sunDirection, type Sky } from "./sky";
+import { makeSky, type Sky } from "./sky";
 import type { Stock } from "./stock";
 import { makeSeaWater, makeWave, WAVE_H, type Sea, type Wave } from "./water";
 
@@ -68,6 +70,8 @@ const TEAL = new Color(0x2fe0d0);
 const YELLOW = new Color(0xffc642);
 const PALE = new Color(0xfff3dc);
 
+const WANT = new Float32Array(REGIONS);
+
 interface Beam {
   mesh: Mesh;
   m: ShaderMaterial;
@@ -77,8 +81,15 @@ interface Beam {
 export class SeaScene {
   readonly scene = new Scene();
   readonly look: SeaLook;
+  /** The light where she is. */
+  readonly mood: Mood;
+  readonly park: Park | null = null;
   readonly sun: DirectionalLight;
-  readonly sunWay: Vector3;
+  private readonly fill: HemisphereLight;
+  private readonly share = new Float32Array(REGIONS);
+  private readonly baked = new Float32Array(REGIONS);
+  private sinceBake = 9;
+  private wasTinted = false;
   private readonly sky: Sky;
   private readonly land: Land;
   private readonly sea: Sea | null = null;
@@ -110,6 +121,8 @@ export class SeaScene {
   private seen = 0;
   /** She bobs in her rubber ring. */
   isAfloat = false;
+  /** How big she is. */
+  size = 1;
   /** 0 to 1: the whirl of the plug hole. */
   whirl = 0;
 
@@ -124,14 +137,20 @@ export class SeaScene {
     const { scene } = this;
     const look = LOOKS[world.sea.id];
     this.look = look;
-    this.spray = new Color(0xffffff).lerp(new Color(look.horizon), 0.25);
-    this.sky = makeSky(look, noise, renderer);
+    const { open } = world;
+    this.mood = open ? new Mood() : new Mood([world.sea.id]);
+    this.share[0] = 1;
+    this.baked[0] = 1;
+    this.mood.mix(this.share);
+    const { mood } = this;
+    this.spray = new Color(0xffffff).lerp(mood.horizon, 0.25);
+    this.sky = makeSky(mood, noise, renderer);
     scene.add(this.sky.mesh);
     scene.environment = this.sky.env;
     scene.environmentIntensity = 0.5;
     scene.fog = new FogExp2(look.horizon, look.haze);
-    scene.add(new HemisphereLight(look.sky, look.floor, look.skyPower));
-    this.sunWay = sunDirection(look);
+    this.fill = new HemisphereLight(look.sky, look.floor, look.skyPower);
+    scene.add(this.fill);
     this.sun = new DirectionalLight(look.sun, look.sunPower);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(1536, 1536);
@@ -150,13 +169,17 @@ export class SeaScene {
       uLevel: { value: -40 },
       uPing: { value: new Vector4(0, 0, 0, 0) },
     };
-    this.land = makeLand(world, look, this.uniforms);
+    this.land = makeLand(
+      world,
+      open ? REGION_IDS.map((id) => LOOKS[id]) : [look],
+      this.uniforms
+    );
     scene.add(this.land.group);
     const shared = {
       noise,
       map: this.land.map,
       frame: this.land.frame,
-      sun: this.sunWay,
+      sun: mood.sunWay,
     };
     if (world.isCanyon) {
       this.wave = makeWave(look, shared);
@@ -166,7 +189,7 @@ export class SeaScene {
       scene.add(this.sea.mesh);
     }
 
-    if (look.night > 0.5) {
+    if (open || look.night > 0.5) {
       const lamp = new SpotLight(0xfff0c8, 5200, 170, 0.62, 0.7, 1.55);
       scene.add(lamp, lamp.target);
       this.lamp = lamp;
@@ -196,7 +219,15 @@ export class SeaScene {
     }
 
     const lots = new Map<PropId, World["props"][number][]>();
-    for (const p of world.props) lots.set(p.id, [...(lots.get(p.id) ?? []), p]);
+    for (const p of world.props) {
+      const list = lots.get(p.id);
+      if (list) list.push(p);
+      else lots.set(p.id, [p]);
+    }
+    if (open) {
+      this.park = this.keep(new Park(world, stock, specks, font));
+      scene.add(this.park.group);
+    }
     for (const [id, list] of lots) {
       const isWeed = WEEDS.includes(id);
       this.crowd(
@@ -245,8 +276,8 @@ export class SeaScene {
       return list;
     };
     this.items = {
-      pearl: shoal("pearl", 260, stock.shiny),
-      coin: shoal("coin", 120, stock.gold),
+      pearl: shoal("pearl", open ? 420 : 260, stock.shiny),
+      coin: shoal("coin", open ? 260 : 120, stock.gold),
       goldbar: shoal("goldbar", 60, stock.gold),
       chest: shoal("chest", 12, stock.dull),
     };
@@ -268,7 +299,7 @@ export class SeaScene {
     this.patches = new Shoal(
       this.keep(new PlaneGeometry(13.5, 10).rotateX(-Math.PI / 2)),
       this.keep(patchMaterial()),
-      5,
+      9,
       false
     ).into(scene);
     this.patches.mesh.renderOrder = 2;
@@ -436,14 +467,22 @@ export class SeaScene {
 
   /** The dark under wheels: it says how high she is, too. */
   private under(s: Session): void {
-    const put = (d: Session["drive"]) => {
+    const put = (d: Session["drive"], size = 1) => {
+      if (d.ride) return;
       const floor = roadAt(this.world, d.x, d.z, d.y);
       const high = Math.max(0, d.y - floor.y);
       if (high < 45)
-        this.patches.put(d.x, floor.y + 0.16, d.z, d.yaw, 1 + high * 0.012);
+        this.patches.put(
+          d.x,
+          floor.y + 0.16,
+          d.z,
+          d.yaw,
+          size * (1 + high * 0.012)
+        );
     };
     this.patches.start();
-    if (!this.isAfloat) put(s.drive);
+    if (!this.isAfloat) put(s.drive, this.size);
+    if (s.play && this.park) for (const o of this.park.drives(s.play)) put(o);
     for (const o of s.run?.rivals ?? []) put(o.drive);
     if (s.run?.thief && s.run.hits < HITS) put(s.run.thief.drive);
     this.patches.done();
@@ -466,6 +505,7 @@ export class SeaScene {
     const { run, drive: d } = s;
     u.uTime.value = t;
     u.uLevel.value = s.level;
+    this.light(dt, t, s, d);
     this.sky.update(t, eye);
     this.sea?.set(t, s.level, this.whirl);
     if (this.wave && run) {
@@ -503,6 +543,7 @@ export class SeaScene {
     if (this.seen <= 0) {
       this.seen = 0.12;
       for (const c of this.crowds) c.look(eye, way);
+      this.park?.look(eye, way);
     }
     for (const c of this.creatures) {
       const far = c.at.distanceTo(eye);
@@ -516,10 +557,11 @@ export class SeaScene {
     const sz = Math.round((d.z + Math.sin(d.yaw) * 26) / snap) * snap;
     this.sun.target.position.set(sx, d.y, sz);
     this.sun.position
-      .copy(this.sunWay)
+      .copy(this.mood.sunWay)
       .multiplyScalar(260)
       .add(this.sun.target.position);
     if (this.lamp) {
+      this.lamp.intensity = 5200 * Math.max(0, this.mood.night * 1.2 - 0.2);
       const c = Math.cos(d.yaw);
       const si = Math.sin(d.yaw);
       this.lamp.position.set(d.x + c * 3, d.y + 4.5, d.z + si * 3);
@@ -527,7 +569,7 @@ export class SeaScene {
     }
 
     this.under(s);
-    this.drawItems(s, t);
+    this.drawItems(s, t, eye, way);
     this.drawRun(s, t, dt);
     for (const [, q] of this.posts) {
       const isOn = !run && isShown;
@@ -556,12 +598,77 @@ export class SeaScene {
         });
     }
     this.steam(dt, d.x, d.z);
+    if (this.park && s.play)
+      this.park.update(
+        dt,
+        t,
+        s.play,
+        d,
+        eye,
+        way,
+        (x, z, y) => roadAt(world, x, z, y).y
+      );
     scene.updateMatrixWorld();
   }
 
+  /** The light and the sky go over to the next place's as she does. */
+  private light(dt: number, t: number, s: Session, d: Session["drive"]): void {
+    const { mood, share, baked, scene } = this;
+    if (!this.park) return;
+    zoneAt(d.x, d.z, WANT);
+    // The sea in, it is one sea.
+    if (s.level > 0) {
+      WANT.fill(0);
+      WANT[0] = 1;
+    }
+    let off = 0;
+    let moved = 0;
+    const k = ease(2.2, dt);
+    for (let i = 0; i < REGIONS; i += 1) {
+      const go = (WANT[i] - share[i]) * k;
+      share[i] += go;
+      moved += Math.abs(go);
+      off += Math.abs(share[i] - baked[i]);
+    }
+    const tint = this.park.tint(s.play, t);
+    if (moved < 1e-5 && !tint && !this.wasTinted && this.isLit) return;
+    this.isLit = true;
+    this.wasTinted = !!tint;
+    mood.mix(share);
+    this.fill.color.copy(mood.sky);
+    this.fill.groundColor.copy(mood.floor);
+    this.fill.intensity = mood.skyPower;
+    this.sun.color.copy(mood.sun);
+    this.sun.intensity = mood.sunPower;
+    if (tint) {
+      this.fill.color.lerp(tint, 0.8);
+      this.fill.intensity = 1.8;
+      this.sun.intensity *= 0.35;
+    }
+    const fog = scene.fog as FogExp2;
+    fog.color.copy(mood.horizon);
+    fog.density = mood.haze * 0.8;
+    this.sky.set();
+    this.sinceBake += dt;
+    if (off < 0.14 || this.sinceBake < 0.5) return;
+    this.sinceBake = 0;
+    baked.set(share);
+    this.sky.bake();
+    scene.environment = this.sky.env;
+  }
+  private isLit = false;
+
+  /** Straight to the light of where she is, no going over. */
+  cut(x: number, z: number): void {
+    if (!this.park) return;
+    zoneAt(x, z, this.share);
+    this.baked.fill(9);
+    this.sinceBake = 9;
+    this.isLit = false;
+  }
+
   private steam(dt: number, x: number, z: number): void {
-    const id = this.world.sea.id;
-    const isHot = id === "smokers";
+    const isHot = this.world.sea.id === "smokers" || this.share[2] > 0.5;
     for (const p of this.world.spouts) {
       if (Math.hypot(p.x - x, p.z - z) > 260) continue;
       if (Math.random() > dt * 34) continue;
@@ -584,12 +691,16 @@ export class SeaScene {
     }
   }
 
-  private drawItems(s: Session, t: number): void {
+  private drawItems(s: Session, t: number, eye: Vector3, way: Vector3): void {
     for (const k of Object.keys(this.items) as ItemKind[])
       for (const m of this.items[k]) {
         m.start();
         s.items.forEach((it, i) => {
           if (it.isGot || it.kind !== k) return;
+          const dx = it.x - eye.x;
+          const dz = it.z - eye.z;
+          const far = Math.hypot(dx, dz);
+          if (far > 380 || (far > 40 && dx * way.x + dz * way.z < 0)) return;
           const bob = 0.45 * Math.sin(t * 2.4 + i);
           m.put(
             it.x,
@@ -603,7 +714,7 @@ export class SeaScene {
       }
   }
 
-  private light(i: number, color: Color, x: number, z: number, t: number) {
+  private shine(i: number, color: Color, x: number, z: number, t: number) {
     const b = this.beams[i];
     b.mesh.visible = true;
     b.mesh.position.set(x, this.world.ground(x, z) - 2, z);
@@ -632,10 +743,12 @@ export class SeaScene {
         0,
         world.pool.r + 1.5
       );
+    for (const p of world.open?.pools ?? [])
+      this.ponds.put(p.x, world.ground(p.x, p.z) + 0.35, p.z, 0, p.r + 1.5);
     if (isOn && run.kind === "treasure") {
       const left = run.limit - run.t;
       if (run.carried > 0 || left < 30) {
-        this.light(0, TEAL, world.home.x, world.home.z, t);
+        this.shine(0, TEAL, world.home.x, world.home.z, t);
         if (Math.hypot(d.x - world.home.x, d.z - world.home.z) > world.home.r)
           point(world.home.x, world.home.z);
       }
@@ -702,7 +815,7 @@ export class SeaScene {
           );
       });
       if (world.pool && run.tank.length > 0) {
-        this.light(0, TEAL, world.pool.x, world.pool.z, t);
+        this.shine(0, TEAL, world.pool.x, world.pool.z, t);
         if (run.tank.length >= 4 || run.puddles.every((p) => p.fish < 0))
           point(world.pool.x, world.pool.z);
       }
@@ -721,7 +834,7 @@ export class SeaScene {
       for (const b of run.buried) {
         if (b.isDug || b.shownTo < 0) continue;
         const y = world.ground(b.x, b.z);
-        if (i < 3) this.light(i, YELLOW, b.x, b.z, t);
+        if (i < 3) this.shine(i, YELLOW, b.x, b.z, t);
         i += 1;
         if (Math.random() < dt * 12)
           this.specks.add({
@@ -752,12 +865,12 @@ export class SeaScene {
       );
       if (thief.drive.push > 0) this.thief.root.rotateY(Math.sin(t * 17) * 0.5);
       if (isOn) {
-        this.light(0, ORANGE, thief.drive.x, thief.drive.z, t);
+        this.shine(0, ORANGE, thief.drive.x, thief.drive.z, t);
         point(thief.drive.x, thief.drive.z);
       }
     }
     if (isOn && run.kind === "wave") {
-      this.light(0, TEAL, world.home.x, 0, t);
+      this.shine(0, TEAL, world.home.x, 0, t);
     }
 
     // The fish she carries look out of the back.
