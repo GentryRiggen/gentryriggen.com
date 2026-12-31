@@ -2,7 +2,7 @@ import type { Field } from "../types";
 import { sample } from "./state";
 
 export { createField, putBack } from "./state";
-export { blast, brush } from "./tools";
+export { blast, brush, shapeTo, surfaceOf } from "./tools";
 export { Water, type WaterEvent } from "./water";
 
 /** The ground, smooth between cells. */

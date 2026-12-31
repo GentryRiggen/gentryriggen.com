@@ -89,6 +89,72 @@ export function brush(
   return moved;
 }
 
+/** The usual height round `x`, `z` in a list of heights. */
+export function surfaceOf(
+  heights: Float32Array,
+  x: number,
+  z: number,
+  r: number
+): number {
+  let sum = 0;
+  let n = 0;
+  for (let cz = low(z, r); cz <= high(z, r); cz++)
+    for (let cx = low(x, r); cx <= high(x, r); cx++) {
+      if (Math.hypot(worldOf(cx) - x, worldOf(cz) - z) > r) continue;
+      sum += heights[cz * N + cx];
+      n++;
+    }
+  return n ? sum / n : 0;
+}
+
+/**
+ * One place along a stroke, at once: the ground is dug down to `level`, or
+ * built up to it, with soft sides. However fast the finger, it leaves a whole
+ * trench or a whole wall. Gives back the cubic units moved.
+ */
+export function shapeTo(
+  field: Field,
+  tool: "dig" | "pile" | "stone",
+  x: number,
+  z: number,
+  r: number,
+  level: number
+): number {
+  const under = underOf(field);
+  const { ground, first, hard, green, damp } = field;
+  const [x0, x1, z0, z1] = [low(x, r), high(x, r), low(z, r), high(z, r)];
+  const isDig = tool === "dig";
+  let moved = 0;
+  for (let cz = z0; cz <= z1; cz++)
+    for (let cx = x0; cx <= x1; cx++) {
+      const i = cz * N + cx;
+      const s = soft(
+        Math.hypot(worldOf(cx) - x, worldOf(cz) - z) / r,
+        isDig ? 0.5 : 0.4
+      );
+      let much = (isDig ? ground[i] - level : level - ground[i]) * s;
+      if (much <= 0) continue;
+      if (isDig) {
+        // Rock gives way a bite at a time.
+        much = cut(field, under, i, much * (1 - 0.6 * hard[i]));
+        if (much > 0) under.dug[i] = 1;
+      } else {
+        much = Math.min(much, first[i] + TALLEST - ground[i]);
+        if (much <= 0) continue;
+        if (tool === "stone")
+          lay(field, under, i, much, STUFF.stone, STONE_HARD);
+        else lay(field, under, i, much, STUFF.heap, LOOSE_HARD);
+        damp[i] *= 0.9;
+      }
+      if (much === 0) continue;
+      moved += much * AREA;
+      green[i] = Math.max(0, green[i] - much * 12);
+      wakeSlide(under, i);
+    }
+  wakeRim(under, x0 - 1, x1 + 1, z0 - 1, z1 + 1);
+  return moved;
+}
+
 /** Ground beside a new hole may slide into it. */
 function wakeRim(
   under: Under,

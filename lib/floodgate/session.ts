@@ -15,6 +15,7 @@ import {
   type HoldRun,
 } from "./hold";
 import { blast, brush, createField, putBack, Water } from "./sim";
+import { newStroke, startStroke, strokeTo, type Stroke } from "./stroke";
 import { Toys } from "./toys";
 import type {
   FindId,
@@ -52,6 +53,7 @@ interface Behind {
   flow: number;
   /** Where the finger was. */
   finger: { x: number; z: number } | null;
+  readonly stroke: Stroke;
   soundAt: number;
   noEarthAt: number;
   steamAt: number;
@@ -115,6 +117,7 @@ export function newSessionOf(valley: Valley, mode: Mode, had: Had): Session {
     tick: 0,
     flow: 0,
     finger: null,
+    stroke: newStroke(),
     soundAt: -1,
     noEarthAt: -9,
     steamAt: -1,
@@ -189,13 +192,14 @@ export function useTool(
   }
   if (tool === "boom") return isStart ? boom(s, b, x, z) : [];
 
+  const r = REACH[tool];
+  if (!b.finger) startStroke(b.stroke, s.field, tool, x, z, r);
   const from = b.finger ?? { x, z };
   b.finger = { x, z };
-  const r = REACH[tool];
   const far = Math.hypot(x - from.x, z - from.z);
   const steps = Math.min(60, Math.max(1, Math.ceil(far / (r * 0.4))));
-  // A quick stroke still has to leave a mark, so its time isn't shared out thin.
-  const each = Math.min(dt, 0.1) * Math.max(1 / steps, 0.35);
+  // Staying in one place goes on digging, or piling, slowly.
+  const each = (Math.min(dt, 0.1) / steps) * 0.55;
   let moved = 0;
   let isOut = false;
   for (let i = 1; i <= steps; i++) {
@@ -207,7 +211,9 @@ export function useTool(
     const pz = from.z + ((z - from.z) * i) / steps;
     const cell = indexAt(px, pz);
     const isHeap = s.field.ground[cell] > s.field.first[cell] + 0.05;
-    const earth = brush(s.field, tool, px, pz, r, each);
+    const earth =
+      strokeTo(b.stroke, s.field, tool, px, pz, r) +
+      brush(s.field, tool, px, pz, r, each);
     moved += earth;
     if (!b.run) continue;
     if (tool === "dig") gather(b.run, earth, isHeap);
