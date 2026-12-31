@@ -34,7 +34,7 @@ import {
 } from "@/lib/tides-out/lands";
 import { smooth, TURN } from "@/lib/tides-out/math";
 import type { Session } from "@/lib/tides-out/session";
-import { AIR } from "../air";
+import { AIR, seeThrough } from "../air";
 import { Crowd, Shoal, type Place } from "../crowd";
 import type { Specks } from "../fx";
 import { Mood } from "../look";
@@ -73,6 +73,11 @@ const isToy = (id: string): id is ToyId =>
 /** Little arches: this much of the big ones on the sea bed. */
 const ARCH = 0.54;
 const CHEER = 26;
+/** One that goes thin when it is in the way of her car. */
+const thinned = (m: MeshBasicMaterial): MeshBasicMaterial => {
+  m.onBeforeCompile = seeThrough;
+  return m;
+};
 
 /** One land, or one level of it, as it is drawn: all but the buggy. */
 export class LandScene implements Scenery {
@@ -402,7 +407,7 @@ export class LandScene implements Scenery {
       map.needsUpdate = true;
     };
     const m = this.keep(
-      new MeshBasicMaterial({ map, transparent: true, alphaTest: 0.5 })
+      thinned(new MeshBasicMaterial({ map, transparent: true, alphaTest: 0.5 }))
     );
     const faces = this.world.arches.flatMap((a) =>
       [0, Math.PI].map((turn) => {

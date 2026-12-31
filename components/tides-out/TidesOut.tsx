@@ -964,6 +964,13 @@ export default function TidesOut() {
               )}
             </div>
           )}
+          {/* Clear of the buttons on a narrow screen. */}
+          {isDriving && inLevel && (
+            <div
+              aria-hidden="true"
+              className="h-14 sm:hidden landscape:hidden"
+            />
+          )}
           <Caption
             text={words}
             isShown={hasCaptions && !won && !page && stage !== "garage"}

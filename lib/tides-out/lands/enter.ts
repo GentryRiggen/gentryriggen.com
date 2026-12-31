@@ -60,8 +60,8 @@ export function standBy(s: Session, n: number): void {
   const a = w.arches.find((q) => q.n === n);
   if (!a || !s.land) return;
   // The side nearer the middle, looking at the middle.
-  const c = Math.cos(a.yaw) * 33;
-  const k = Math.sin(a.yaw) * 33;
+  const c = Math.cos(a.yaw) * 45;
+  const k = Math.sin(a.yaw) * 45;
   const way = Math.hypot(a.x + c, a.z + k) < Math.hypot(a.x - c, a.z - k);
   const x = a.x + (way ? c : -c);
   const z = a.z + (way ? k : -k);
