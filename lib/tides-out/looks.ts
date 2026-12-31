@@ -462,10 +462,12 @@ export function statsAt(l: {
   magnet: number;
 }): Stats {
   return {
+    // A little slower to the wheel than the thumb is: less darting about.
+    steer: 0.85,
     top: 53 + 4.2 * l.engine,
     turbo: 1.4 + 0.045 * l.turbo,
     tank: 1.9 + 0.65 * l.turbo,
-    grip: 4.2 + 0.7 * l.tyres,
+    grip: 4.8 + 0.7 * l.tyres,
     slip: 1 - 0.17 * l.tyres,
     drag: 1 - 0.16 * l.tyres,
     spring: 1 + 0.075 * l.springs,

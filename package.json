@@ -32,6 +32,7 @@
     "voice:ship-builder": "node scripts/ship-builder-voice.mjs",
     "assets:ship": "node scripts/assets/ship.mjs",
     "voices:hardpoint": "node scripts/hardpoint-voices.mjs",
+    "voices:tides-out": "node scripts/quiz/run.mjs tides-out-voice",
     "battles:hardpoint": "node scripts/hardpoint-battles.mjs"
   },
   "dependencies": {

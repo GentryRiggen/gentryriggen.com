@@ -121,6 +121,10 @@ export interface TideSound {
   music: (mood: Mood, sea: SeaId) => void;
   /** A win or a nearly over the music, then rest until the next `music`. */
   tag: (kind: "win" | "nearly") => void;
+  /** Says a recorded line (lib/tides-out/voice), instead of any other. */
   say: (text: string) => void;
+  isTalking: () => boolean;
+  /** Fetches every line, quietly: once she is driving. */
+  loadVoice: () => void;
   hush: () => void;
 }

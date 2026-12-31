@@ -129,6 +129,7 @@ export class Engine {
   private arrowYaw = 0;
   private readonly chain: Shoal;
   private progress: Progress = newProgress();
+  private readonly thumb: Stick = { x: 0, y: 0 };
   private camYaw = Math.PI;
   private readonly look = new Vector3();
   private isCut = true;
@@ -555,11 +556,19 @@ export class Engine {
       this.hold -= dt;
       return;
     }
-    const gas = Math.min(1, Math.hypot(this.stick.x, this.stick.y));
+    // The thumb is never quite still: follow it, a breath behind.
+    const k = ease(20, dt);
+    this.thumb.x += (this.stick.x - this.thumb.x) * k;
+    this.thumb.y += (this.stick.y - this.thumb.y) * k;
+    if (this.stick.x === 0 && this.stick.y === 0)
+      this.thumb.x = this.thumb.y = 0;
+    const gas = Math.min(1, Math.hypot(this.thumb.x, this.thumb.y));
+    const way = Math.atan2(this.thumb.x, -this.thumb.y);
     const input = {
       yaw:
         gas > 0.05
-          ? this.camYaw + Math.atan2(this.stick.x, -this.stick.y)
+          ? // A little to the side turns her less than that little.
+            this.camYaw + way * (0.78 + 0.22 * Math.min(1, Math.abs(way) / 1.6))
           : s.drive.yaw,
       gas: gas > 0.05 ? gas : 0,
       isTurbo: this.isTurbo,

@@ -26,7 +26,11 @@ const CACHE = `${CACHE_PREFIX}v1`;
 const PAGE_PATH = "/tides-out";
 const STATIC_PREFIX = "/_next/static/";
 /** Folders of non-hashed game assets, handled network-first. */
-const ASSET_PREFIXES = ["/tides-out-icons/", "/tides-out-art/"];
+const ASSET_PREFIXES = [
+  "/tides-out-icons/",
+  "/tides-out-art/",
+  "/tides-out-voice/",
+];
 /** Single non-hashed files (for example the manifest), handled the same way. */
 const ASSET_PATHS = ["/tides-out.webmanifest"];
 /** Upper bound on URLs accepted from one CACHE_URLS message. */
