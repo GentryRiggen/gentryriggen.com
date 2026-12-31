@@ -21,6 +21,7 @@ const step1: Level = {
   oops: ["Not that side! The end. Go off the end!"],
   says: ["Wheee! You fell all the way round the Moon!"],
   wonk: "legs",
+  weight: 0.7,
   quick: 12,
   world(seed) {
     const roll = dice(seed);
