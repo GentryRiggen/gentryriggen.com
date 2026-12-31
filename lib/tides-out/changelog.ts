@@ -30,6 +30,17 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
+    version: "2.2.0",
+    date: "2026-12-30",
+    title: "What Is Your Car?",
+    highlights: [
+      "Purple boxes! Drive into one and your car isn't a car any more. It might have legs. It might be a snail. It might be carried off by gnomes",
+      "Ten wonky cars: Leg day, S-car-go, Car-ry on, Sticky, Car-rot, Have a ball, Looooong, Car-pet, Hiccups and Boing. TURBO does something different in every one",
+      "Like one? There's a Silly tab in the garage, and there it stays on for as long as you want",
+      "Things just happen now. A cow stops the traffic. A sofa goes for a drive. Somebody small may have his eye on your wheels",
+    ],
+  },
+  {
     version: "2.1.0",
     date: "2026-12-30",
     title: "Who Said That?",

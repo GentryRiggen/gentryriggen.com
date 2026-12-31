@@ -7,6 +7,7 @@ import {
   Flame,
   Gauge,
   PaintBucket,
+  PartyPopper,
   Smile,
   Sparkles,
   Volume2,
@@ -49,12 +50,14 @@ import {
   type Tune,
 } from "@/lib/tides-out/looks";
 import { lookNow, type Progress } from "@/lib/tides-out/progress";
-import { bitPicture } from "../pictures";
+import { WONK_IDS, WONKS, type WonkId } from "@/lib/tides-out/wonk";
+import { bitPicture, wonkPicture } from "../pictures";
 import { Close, DISPLAY, FOCUS, PAPER } from "./kit";
 import { Head, Steps, Tile, Tiles } from "./tiles";
 
 const TABS: readonly { id: string; name: string; Icon: LucideIcon }[] = [
   { id: "car", name: "Cars", Icon: Car },
+  { id: "silly", name: "Silly", Icon: PartyPopper },
   { id: "paint", name: "Paint", Icon: PaintBucket },
   { id: "wheels", name: "Wheels", Icon: Disc3 },
   { id: "driver", name: "Driver", Icon: Smile },
@@ -84,6 +87,9 @@ interface GarageProps {
   onLook: (look: Partial<CarLook>) => void;
   onTune: (tune: Partial<Tune>) => void;
   onDice: () => void;
+  /** What the car is instead of a car, if anything. */
+  wonk: WonkId | null;
+  onWonk: (id: WonkId | null) => void;
   /** A finger on the floor turns her round. */
   onSpin: (by: number) => void;
   onClose: () => void;
@@ -96,6 +102,8 @@ export default function Garage({
   onLook,
   onTune,
   onDice,
+  wonk,
+  onWonk,
   onSpin,
   onClose,
 }: GarageProps) {
@@ -201,7 +209,7 @@ export default function Garage({
         <div
           role="tablist"
           aria-label="Garage"
-          className={`grid shrink-0 grid-cols-8 gap-1 landscape:pl-3 ${SAFE_SIDES}`}
+          className={`flex shrink-0 gap-0.5 landscape:pl-3 ${SAFE_SIDES}`}
         >
           {TABS.map(({ id, name, Icon }) => (
             <button
@@ -214,7 +222,7 @@ export default function Garage({
                 setTab(id);
                 list.current?.scrollTo({ top: 0 });
               }}
-              className={`flex min-h-14 min-w-0 touch-manipulation flex-col items-center justify-center rounded-t-xl border-[3px] border-b-0 border-[#12343b] text-[0.62rem] leading-none font-bold sm:text-sm short:text-[0.62rem] ${id === tab ? "bg-[#12343b] text-[#fff3dc]" : "bg-[#fffaf0]"} ${FOCUS}`}
+              className={`flex min-h-14 min-w-0 flex-auto touch-manipulation flex-col items-center justify-center rounded-t-xl border-[3px] border-b-0 border-[#12343b] text-[0.62rem] leading-none font-bold sm:text-sm short:text-[0.62rem] ${id === tab ? "bg-[#12343b] text-[#fff3dc]" : "bg-[#fffaf0]"} ${FOCUS}`}
             >
               <Icon
                 className="mb-0.5 size-6 sm:size-7"
@@ -254,6 +262,36 @@ export default function Garage({
                 </Tiles>
               </div>
             </>
+          )}
+          {tab === "silly" && (
+            <Tiles>
+              <li>
+                <Tile
+                  isOn={wonk === null}
+                  name="Just a car"
+                  src={bitPicture("car", progress.car)}
+                  onClick={() => onWonk(null)}
+                  testId="wonk-none"
+                />
+              </li>
+              {WONK_IDS.map((id) => (
+                <li key={id}>
+                  <Tile
+                    isOn={wonk === id}
+                    name={WONKS[id].name}
+                    src={wonkPicture(id)}
+                    onClick={() => onWonk(id)}
+                    testId={`wonk-${id}`}
+                  >
+                    <PartyPopper
+                      className="size-12"
+                      strokeWidth={2.25}
+                      aria-hidden="true"
+                    />
+                  </Tile>
+                </li>
+              ))}
+            </Tiles>
           )}
           {tab === "paint" && (
             <>

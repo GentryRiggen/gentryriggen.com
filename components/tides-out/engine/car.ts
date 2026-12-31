@@ -99,6 +99,18 @@ export class CarView {
   tall = 6;
   /** Half of her, corner to corner, as drawn. */
   reach = 7;
+  /** Her underside, and half her width. */
+  low = 1;
+  wide = 3.5;
+  /** Her nose, and (less than 0) her tail. */
+  front = 5;
+  back = -5;
+  /** How high the driver sits. */
+  seat = 2;
+  /** What is not seen while she is something else (engine/wonk). */
+  hides: readonly ("wheels" | "body" | "driver")[] = [];
+  /** The wheel somebody has run off with, or -1. */
+  lost = -1;
 
   constructor(
     private readonly stock: Stock,
@@ -230,6 +242,11 @@ export class CarView {
     own.body.computeBoundingBox();
     const { min, max } = own.body.boundingBox!;
     this.tall = max.y;
+    this.low = min.y;
+    this.front = max.x;
+    this.back = min.x;
+    this.seat = seat.at[1];
+    this.wide = Math.max(max.z, -min.z);
     this.reach = Math.hypot(max.x - min.x, max.y - min.y) / 2;
   }
 
@@ -284,7 +301,9 @@ export class CarView {
         Q.setFromEuler(E);
         E.set(0, 0, (this.rolled / r) * (w.z < 0 ? -1 : 1));
         Q.multiply(Q2.setFromEuler(E));
-        this.wheels!.setMatrixAt(i, M.compose(P, Q, S.set(r, r, wide)));
+        if (i === this.lost) S.set(0, 0, 0);
+        else S.set(r, r, wide);
+        this.wheels!.setMatrixAt(i, M.compose(P, Q, S));
       });
       this.wheels.instanceMatrix.needsUpdate = true;
     }
@@ -303,8 +322,13 @@ export class CarView {
         ? 0.25
         : 0.1 * Math.abs(Math.sin(d.t * 14)) * Math.min(1, pace / 30));
     const isOn = d.isTurbo || d.push > 0 || (d.turnV !== 0 && d.isAir);
+    const { hides } = this;
+    const hasBody = !hides.includes("body");
+    for (const o of this.shell.children)
+      o.visible = o === this.driver ? !hides.includes("driver") : hasBody;
+    if (this.wheels) this.wheels.visible = !hides.includes("wheels");
     for (const f of this.fires) {
-      f.visible = isOn;
+      f.visible = isOn && hasBody;
       const k = 0.85 + 0.3 * Math.random();
       f.scale.set(0.9 + 0.7 * Math.random(), k, k);
     }
@@ -321,6 +345,48 @@ export class CarView {
       });
       mesh.instanceColor!.needsUpdate = true;
     }
+  }
+
+  /** Moved, turned and squashed from where `update` drew her. */
+  place(
+    p: {
+      up: number;
+      pitch: number;
+      roll: number;
+      yaw: number;
+      sx: number;
+      sy: number;
+      sz: number;
+    },
+    isRiding = false
+  ): void {
+    const { root } = this;
+    if (p.pitch || p.roll || p.yaw) {
+      // Round her own middle.
+      const mid = 2.2 * this.size;
+      root.position.add(P.set(0, mid, 0).applyQuaternion(root.quaternion));
+      E.set(p.roll, -p.yaw, p.pitch, "YZX");
+      root.quaternion.multiply(Q.setFromEuler(E));
+      root.position.sub(P.set(0, mid, 0).applyQuaternion(root.quaternion));
+      E.set(0, 0, 0, "XYZ");
+    }
+    // On a loop, up is away from the track.
+    if (isRiding)
+      root.position.add(P.set(0, p.up, 0).applyQuaternion(root.quaternion));
+    else root.position.y += p.up;
+    root.scale.multiply(S.set(p.sx, p.sy, p.sz));
+    root.updateMatrixWorld(true);
+  }
+  /** Her wheels, and where they go. */
+  get tyres(): InstancedMesh | null {
+    return this.wheels;
+  }
+  /** Her paint, for what is painted to match. */
+  get coat(): Material {
+    return this.paint.material;
+  }
+  get wheelsAt() {
+    return this.spec.wheels.map((w) => ({ ...w, r: w.r * this.big }));
   }
 
   /** Whether she has a shadow: far off nobody can tell. */

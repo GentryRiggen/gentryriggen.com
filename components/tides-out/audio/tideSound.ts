@@ -6,11 +6,12 @@ import {
 import type { SeaId } from "@/lib/tides-out/ids";
 import { type Band, createBand } from "./band";
 import { GAP, GAP_S, playEffect } from "./effects";
-import type { Key } from "./kit";
+import { type Key, kitOf } from "./kit";
 import { createMotor, type Motor } from "./motor";
 import { createNarrator } from "./narrator";
 import { THEMES } from "./tunes";
-import type { Mood, SoundId, TideSound } from "./types";
+import type { Mood, TideSound } from "./types";
+import { wonkEffect, wonkGap } from "./wonk";
 
 /** How loud the effects are, beside the band. */
 const EFFECTS_LEVEL = 0.8;
@@ -57,7 +58,7 @@ export function createTideSound(
   let roar = 0;
   let isTalking = false;
   let lineTimer: ReturnType<typeof setTimeout> | undefined;
-  const playedAt = new Map<SoundId, number>();
+  const playedAt = new Map<string, number>();
   const narrator = createNarrator(engineNow);
 
   function own(): Rig | null {
@@ -156,6 +157,17 @@ export function createTideSound(
       if (last !== undefined && now - last < (GAP[id] ?? GAP_S)) return;
       playedAt.set(id, now);
       playEffect({ ...r.engine, bus: r.effects }, id, n, key());
+    },
+    wonk(id, what, hard = 1) {
+      const effect = isEffectsOn ? wonkEffect(id, what) : undefined;
+      const r = effect ? own() : null;
+      if (!r || !effect) return;
+      const now = r.engine.ctx.currentTime;
+      const key2 = `${id}-${what}`;
+      const last = playedAt.get(key2);
+      if (last !== undefined && now - last < wonkGap(id, what)) return;
+      playedAt.set(key2, now);
+      effect(kitOf({ ...r.engine, bus: r.effects }, 1.4), hard, key());
     },
     motor(state) {
       if (!isEffectsOn) return;
