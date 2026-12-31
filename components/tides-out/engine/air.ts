@@ -31,15 +31,22 @@ export const AIR = {
 
 /**
  * Whatever comes between the eye and her car goes thin, so that she is never
- * lost behind a signpost. For any lit material (it needs vViewPosition).
+ * lost behind a signpost; and so does whatever is right in the eye.
  */
 export function seeThrough(s: WebGLProgramParametersWithUniforms): void {
   s.uniforms.uSee = AIR.uSee;
   s.uniforms.uSeeTo = AIR.uSeeTo;
+  s.vertexShader = s.vertexShader
+    .replace("#include <common>", "#include <common>\nvarying vec3 vHere;")
+    .replace(
+      "#include <project_vertex>",
+      "#include <project_vertex>\nvHere = mvPosition.xyz;"
+    );
   s.fragmentShader = s.fragmentShader
     .replace(
       "#include <fog_pars_fragment>",
       `#include <fog_pars_fragment>
+varying vec3 vHere;
 uniform vec4 uSee;
 uniform float uSeeTo;`
     )
@@ -48,12 +55,13 @@ uniform float uSeeTo;`
       /* glsl */ `#include <clipping_planes_fragment>
 if (uSee.w > 0.0) {
   vec3 her = (viewMatrix * vec4(uSee.xyz, 1.0)).xyz;
-  vec3 here = -vViewPosition;
+  vec3 here = vHere;
   float along = dot(here, her) / dot(her, her);
   float wide = length(here - her * along) / (uSee.w * (0.35 + 0.65 * along));
   float thin = (1.0 - smoothstep(0.62, 1.0, wide)) * (1.0 - smoothstep(uSeeTo - 0.09, uSeeTo, along)) * step(0.0, along);
   float dots = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  if (thin * 0.84 > dots) discard;
+  thin = max(thin * 0.84, 1.0 - smoothstep(5.0, 13.0, length(here)));
+  if (thin > dots) discard;
 }`
     );
 }
