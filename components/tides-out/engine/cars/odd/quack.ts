@@ -60,9 +60,10 @@ const BODY = new Hull([
 /** Below this it wears the second colour, like a boat. */
 const waterline = (x: number) => {
   const r = BODY.rib(x);
+  const low = x > 1.4 ? 0 : 2.05;
   return Math.min(
     r.y - 0.02,
-    Math.max(2.05, r.y - r.down * (0.55 + 0.22 * smooth(1.4, 3.2, x)))
+    Math.max(low, r.y - r.down * (0.55 + 0.45 * smooth(1.4, 4, x)))
   );
 };
 
@@ -116,7 +117,11 @@ function head(s: Sculpt): void {
     // Eyes with the lids half down. It has seen your driving.
     for (const k of [-1, 1])
       s.within([1.28, 0.42, k * 0.82], [0, -k * 0.5, 0], () => {
-        s.add(ball(14, 8), 0xf6f3ea, [0, 0, 0], [0.42, 0.54, 0.5]);
+        // Its top is cut off: the lid has that.
+        const white = bend(ball(14, 8), (v) => {
+          v.y = Math.min(v.y, 0.25);
+        });
+        s.add(white, 0xf6f3ea, [0, 0, 0], [0.42, 0.54, 0.5]);
         s.add(ball(10, 6), 0x0b0b0e, [0.27, -0.1, -k * 0.1], [0.2, 0.29, 0.25]);
         s.add(ball(5, 4), 0xffffff, [0.45, 0.0, -k * 0.02], 0.065);
         // The lid: most of a ball, tipped down towards the bill.

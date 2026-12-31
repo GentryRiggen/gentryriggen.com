@@ -231,7 +231,7 @@ function build() {
     [0, 3.95, 0]
   );
   // Its tail, two blades.
-  s.within([-5.55, 3.1, 0], [0, 0, 0], () => {
+  s.within([-5.42, 3.1, 0], [0, 0, 0], () => {
     s.add(
       facets(
         fin([

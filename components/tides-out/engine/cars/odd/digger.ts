@@ -325,7 +325,7 @@ function build() {
     0,
     0,
   ]);
-  s.within([4.45, 1.42, 0], [0, 0, 0.1], () => bucket(s, 6.9, 8, TRIM), 0.98);
+  s.within([4.45, 1.42, 0], [0, 0, 0.1], () => bucket(s, 7.05, 8, TRIM), 0.95);
 
   // The digging arm, folded up behind.
   s.add(soft(0.5, 1.9, 3.4, 0.12), MAIN, [-3.35, 2.15, 0]);
