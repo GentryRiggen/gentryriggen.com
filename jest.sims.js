@@ -10,6 +10,7 @@
  * A new test that plays whole runs goes here, so it stays out of CI.
  */
 module.exports = [
+  "lib/floodgate/__tests__/valleys.play.test.ts",
   "lib/hardpoint/battle/__tests__/lookahead.sim.test.ts",
   "lib/hardpoint/battle/__tests__/sim.test.ts",
   "lib/hardpoint/deck/__tests__/combo.sim.test.ts",

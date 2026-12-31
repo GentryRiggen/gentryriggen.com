@@ -6,7 +6,7 @@ import {
 } from "@/lib/floodgate/types";
 
 /** Taken in the game itself. */
-const DIR = "/floodgate-art";
+const DIR = "/floodgate-art/v1";
 export const valleyPicture = (id: ValleyId) => `${DIR}/${id}.webp`;
 export const findPicture = (id: FindId) => `${DIR}/find-${id}.webp`;
 

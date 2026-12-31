@@ -87,7 +87,7 @@ export default function Lever({ gate, onGate, hasArrow }: LeverProps) {
           </svg>
         </div>
       )}
-      <Plate className="w-[6.9rem] p-2 sm:w-[8.25rem] sm:p-2.5 short:w-[6.9rem] short:p-2">
+      <Plate className="w-[7.25rem] p-2 sm:w-[8.9rem] sm:p-2.5 short:w-[7.25rem] short:p-2">
         <div
           ref={track}
           role="group"
@@ -122,7 +122,7 @@ export default function Lever({ gate, onGate, hasArrow }: LeverProps) {
               onClick={() => {
                 if (gate !== stop.gate) onGate(stop.gate);
               }}
-              className={`flex h-[4.25rem] w-full touch-none flex-col items-center justify-center gap-1 rounded-md pl-13 sm:h-[5.75rem] sm:pl-16 short:h-16 short:pl-13 ${FOCUS} ${gate === stop.gate ? "" : "opacity-65"}`}
+              className={`flex h-[4.25rem] w-full touch-none flex-col items-center justify-center gap-1 rounded-md pl-14 sm:h-[5.75rem] sm:pl-[4.4rem] short:h-16 short:pl-14 ${FOCUS} ${gate === stop.gate ? "" : "opacity-65"}`}
             >
               <svg
                 viewBox="0 0 48 26"

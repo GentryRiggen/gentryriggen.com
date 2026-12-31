@@ -107,13 +107,16 @@ export default function PlayHud({
               <NextFlood hold={hold} onCome={onCome} />
             </div>
           )}
-          <ToolBar
-            tool={tool}
-            toy={toy}
-            isTrayOpen={isTrayOpen}
-            onTool={onTool}
-            onToy={onToy}
-          />
+          {/* On a tall tablet the lever stands beside them. */}
+          <div className={hold ? "" : "sm:portrait:mr-16"}>
+            <ToolBar
+              tool={tool}
+              toy={toy}
+              isTrayOpen={isTrayOpen}
+              onTool={onTool}
+              onToy={onToy}
+            />
+          </div>
         </div>
       )}
     </div>

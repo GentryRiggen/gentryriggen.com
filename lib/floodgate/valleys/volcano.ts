@@ -93,7 +93,7 @@ function shape(x: number, z: number): Ground {
   // The lighthouse rock and the shallows before it.
   y = mix(
     y,
-    -1.1 + fine * 0.3,
+    -0.9 + fine * 0.2,
     inside(x, z, 38, 34, 7, 5) * ease(6, -1, shore)
   );
   // The rock is broken: a high side for the light, ledges down to the water.
@@ -158,7 +158,7 @@ export const VOLCANO: Valley = {
     sunHigh: 0.5,
   },
   sources: [
-    { kind: "lava", x: 2, z: -26, r: 3, rate: 40 },
+    { kind: "lava", x: 2, z: -26, r: 3, rate: 48 },
     { kind: "water", x: -19, z: -31.5, r: 2.4, rate: 34 },
   ],
   sea: {
