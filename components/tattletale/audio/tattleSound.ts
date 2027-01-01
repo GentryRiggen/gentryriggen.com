@@ -17,6 +17,9 @@ const UNDER_MENU = 0.4;
 /** No word from the round for this long: it has been paused. */
 const PAUSED_MS = 400;
 const MOST = 26;
+/** How long a noise may take, at most; a tick of the clock is over at once. */
+const LONGEST_MS = 3600;
+const TICK_MS = 400;
 
 interface Rig {
   engine: VoiceEngine;
@@ -177,7 +180,9 @@ export class TattleSound {
   /** One sound, from over there. */
   noise(id: NoiseId, pan = 0, gain = 1, after = 0): void {
     const rig = this.isEffectsOn ? this.now() : null;
-    if (!rig || this.atOnce >= MOST || gain < 0.02) return;
+    // The clock goes fast when she is near: it mustn't take a footstep's place.
+    const isClock = id === "tick" || id === "tock";
+    if (!rig || gain < 0.02 || (!isClock && this.atOnce >= MOST)) return;
     const { ctx } = rig.engine;
     const out = ctx.createGain();
     out.gain.value = gain;
@@ -190,14 +195,14 @@ export class TattleSound {
     }
     last.connect(rig.effects);
     recipeOf(id)({ ...rig.engine, bus: out }, ctx.currentTime + 0.005 + after);
-    this.atOnce += 1;
+    if (!isClock) this.atOnce += 1;
     window.setTimeout(
       () => {
-        this.atOnce -= 1;
+        if (!isClock) this.atOnce -= 1;
         out.disconnect();
         last.disconnect();
       },
-      3600 + after * 1000
+      (isClock ? TICK_MS : LONGEST_MS) + after * 1000
     );
   }
 
