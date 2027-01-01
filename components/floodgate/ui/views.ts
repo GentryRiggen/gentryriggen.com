@@ -12,6 +12,7 @@ import {
   type ThingId,
   type TownHad,
   type ValleyId,
+  type WantId,
   type Wish,
   type Years,
 } from "@/lib/floodgate/types";
@@ -55,13 +56,22 @@ export interface HomeView {
   /** It hasn't been through a flood yet. */
   readonly isNew: boolean;
 }
+/** One thing wanted of the river. */
+export interface WantView {
+  readonly id: WantId;
+  readonly x: number;
+  readonly z: number;
+  readonly isMet: boolean;
+  readonly isNew: boolean;
+}
 
 export interface YearsView extends Pick<
   Years,
-  "year" | "stage" | "flood" | "ask" | "got" | "offers" | "past"
+  "year" | "stage" | "flood" | "got" | "offers" | "past"
 > {
   readonly folk: number;
   readonly homes: readonly HomeView[];
+  readonly wants: readonly WantView[];
   /** What is left of the cart; over 1 if gathered. */
   readonly earth: number;
   readonly canGoOn: boolean;
@@ -98,17 +108,27 @@ const yearsOf = (y: Years): YearsView => ({
   year: Math.min(YEARS, y.year),
   stage: y.stage,
   flood: y.flood,
-  ask: y.ask,
   got: y.got,
   offers: y.offers,
   past: [...y.past],
-  folk: folkIn(y.homes),
+  folk: folkIn(y),
   homes: y.homes.map(({ x, z, thing, isWet }, i) => ({
     x,
     z,
     thing,
     isWet,
-    isNew: y.tries === 0 && (y.year === 1 || i === y.homes.length - 1),
+    isNew:
+      y.tries === 0 &&
+      (y.year === 1 ||
+        (i === y.homes.length - 1 && !y.wants.some((want) => want.isNew))),
+  })),
+  // Before the lever nothing has come of it yet.
+  wants: y.wants.map(({ id, x, z, isMet, isNew }) => ({
+    id,
+    x,
+    z,
+    isMet: isMet && y.stage !== "build",
+    isNew,
   })),
   earth: Math.ceil((y.earthLeft / y.cart) * 50) / 50,
   canGoOn: canGoOn(y),

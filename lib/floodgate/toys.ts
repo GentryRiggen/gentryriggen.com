@@ -9,6 +9,7 @@
 import { FLOOR, HALF, indexAt } from "./grid";
 import { heightAt, levelAt, waterAt } from "./sim";
 import { KINDS } from "./things";
+import { bankAt, type Put } from "./years/bridge";
 import type {
   Field,
   Sea,
@@ -37,6 +38,8 @@ const TOO_ROUGH = 2.6;
 const LOOK_EVERY = 6;
 /** Ground may sink this far under a thing before it falls over. */
 const SAG = 0.9;
+/** Water this far over its two ends runs over the bridge's back. */
+const DECK = 0.75;
 /** Steeper than this is a wall. */
 const WALL = 1.4;
 
@@ -63,7 +66,7 @@ const SPANS: ReadonlySet<ThingId> = new Set(["bridge", "jetty"]);
 interface Body {
   readonly thing: Thing;
   /** As it was put when the valley opened; null for a toy dropped in. */
-  readonly put: ThingPut | null;
+  put: ThingPut | null;
   /** The ground it was built on. */
   base: number;
   /** How long the water has been pulling at it, in looks. */
@@ -123,8 +126,7 @@ export class Toys {
   settle(): void {
     for (const b of this.bodies) {
       if (b.thing.state !== "fixed") continue;
-      b.base = this.standing(b.thing);
-      b.thing.y = b.base;
+      this.ground(b);
       // What is put on a lake swims from the start.
       const { grip, floatsAt } = KINDS[b.thing.kind];
       const level = levelAt(this.field, b.thing.x, b.thing.z);
@@ -157,16 +159,27 @@ export class Toys {
     };
   }
 
-  /** What the flood took stands again where it stood, but for what is done
-   * with; dropped toys stay. */
-  tidy(old: readonly ThingPut[]): void {
-    const isOld = ({ x, z }: ThingPut) =>
-      old.some((one) => one.x === x && one.z === z);
-    this.puts = this.puts.filter((put) => !isOld(put));
-    for (const b of this.bodies.filter(({ put }) => put && isOld(put)))
-      this.remove(b);
+  /** What the flood took stands again where it stood; dropped toys stay. */
+  tidy(): void {
     for (const b of this.bodies)
       if (b.put && b.thing.state !== "fixed") this.stand(b, b.put, b.put);
+  }
+
+  /** The bridge that is the player's to put, if there is one. */
+  private get span(): Body | undefined {
+    return this.bodies.find((b) => b.put?.isSpan);
+  }
+  get bridge(): Put | null {
+    const put = this.span?.put;
+    return put ? { x: put.x, z: put.z, yaw: put.yaw ?? 0 } : null;
+  }
+  /** Over to there; `isHeld`: still in the hand, so a little higher. */
+  moveBridge(to: Put, isHeld: boolean): void {
+    const b = this.span;
+    if (!b?.put) return;
+    b.put = { ...b.put, ...to };
+    this.stand(b, b.put, to);
+    if (isHeld) b.thing.y += 0.6;
   }
 
   /** What was put here is still up. */
@@ -205,7 +218,7 @@ export class Toys {
     b.felled = null;
     b.isOver = b.wasIn = false;
     b.strain = b.tumble = b.fitFor = 0;
-    b.thing.y = b.base = this.standing(b.thing);
+    this.ground(b);
   }
 
   /** The town puts up one thing more, for good. False: not now, its place is
@@ -218,7 +231,7 @@ export class Toys {
       b.thing.state = "gone";
       return false;
     }
-    b.thing.y = b.base = this.standing(b.thing);
+    this.ground(b);
     b.thing.bornAt = t;
     return true;
   }
@@ -247,6 +260,7 @@ export class Toys {
   /** Dry, no lava, and fairly level. */
   private isFit(put: ThingPut): boolean {
     const { kind, x, z, yaw = 0, size = 1 } = put;
+    if (put.isSpan) return true;
     const foot = this.standing({ kind, x, z, yaw, size });
     if (levelAt(this.field, x, z) - foot > TOO_WET) return false;
     if (this.field.lava[indexAt(x, z)] > 0.01) return false;
@@ -402,6 +416,13 @@ export class Toys {
     b.thing.spin = (this.dice() - 0.5) * 1.5;
   }
 
+  /** Down on the ground as it is, which is the ground it was built on. */
+  private ground(b: Body): void {
+    if (b.put?.isSpan) {
+      b.thing.y = b.base = this.banks(b.thing);
+    } else b.thing.y = b.base = this.standing(b.thing);
+  }
+
   /** The height a fixed thing stands at. */
   private standing(
     o: Pick<Thing, "kind" | "x" | "z" | "yaw" | "size">
@@ -419,7 +440,33 @@ export class Toys {
     return (round[0] + round[1] + round[2] + round[3]) / 4;
   }
 
+  /** How high a bridge lies there, between its two banks. */
+  private banks({ x, z, yaw, size, kind }: Thing): number {
+    const r = KINDS[kind].r * size;
+    const [ex, ez] = [Math.cos(yaw) * r, -Math.sin(yaw) * r];
+    const one = bankAt(this.field, x + ex, z + ez);
+    return (one + bankAt(this.field, x - ex, z - ez)) / 2;
+  }
+
+  /** Only what runs over its back takes it: it stands on legs of stone,
+   * whatever is dug or washed away round them. */
+  private lookSpan(b: Body): void {
+    const o = b.thing;
+    b.base = this.banks(o);
+    o.y += (b.base - o.y) * 0.5;
+    const i = indexAt(o.x, o.z);
+    const speed = Math.hypot(this.field.vx[i], this.field.vz[i]);
+    const over = levelAt(this.field, o.x, o.z) - o.y - DECK;
+    const isPulled = over > 0 && speed >= KINDS[o.kind].grip;
+    b.strain = isPulled ? b.strain + 1 : Math.max(0, b.strain - 1);
+    if (b.strain < 4) return;
+    this.free(b);
+    b.wasIn = true;
+    this.events.push({ kind: "afloat", thing: o.kind, x: o.x, z: o.z });
+  }
+
   private look(b: Body): void {
+    if (b.put?.isSpan) return this.lookSpan(b);
     const o = b.thing;
     const kind = KINDS[o.kind];
     const stand = this.standing(o);

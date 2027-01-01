@@ -24,6 +24,7 @@ export const KINDS: Record<ThingId, ThingKind> = {
   tent: kind(1.8, 2, 0.4, 0.8, 0.8),
   beachhut: kind(1.7, 3, 0.65, 0.6, 1.4),
   sandcastle: kind(4, 4.6, 2.2, 0, 3.5),
+  castle: kind(4, 4.6, 3.5, 0, 6),
   lighthouse: kind(2.2, 9, 3.5, 0.3, 6),
   jetty: kind(3, 1.4, 1.1, 0.7, 3),
   watertower: kind(1.7, 6.4, 1.2, 0.5, 2.6),

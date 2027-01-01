@@ -9,6 +9,8 @@ interface EngineOptions {
   canvas: RefObject<HTMLCanvasElement | null>;
   onEvents: (events: readonly SessionEvent[], s: Session) => void;
   onBeat: (s: Session) => void;
+  /** The bridge was tapped. */
+  onBridge: () => void;
   /** Work to do with each picture, without React. */
   frames: Frames;
   /** What stands over the land and can be tapped, while a swipe goes through. */
@@ -47,6 +49,7 @@ export function useEngine(options: EngineOptions) {
       made = new Make(node, {
         onEvents: (e, s) => latest.current.onEvents(e, s),
         onBeat: (s) => latest.current.onBeat(s),
+        onBridge: () => latest.current.onBridge(),
         onFrame: (dt) => {
           if (made) for (const work of latest.current.frames) work(made, dt);
         },

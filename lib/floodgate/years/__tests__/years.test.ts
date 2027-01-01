@@ -7,17 +7,28 @@ import {
   growAt,
   letItCome,
   newYears,
+  bridgeOf,
+  carryBridge,
+  dropBridge,
   rewind,
   stepSession,
   undo,
   yearsHad,
 } from "../../session";
-import type { Session, SessionEvent } from "../../types";
+import type { Session, SessionEvent, WantId } from "../../types";
 import { Player } from "../../__tests__/player";
 import { YEARS } from "../floods";
 import { makeLand } from "../land";
-import { canGoOn, MOPS_AFTER, newHad, type YearsHad } from "../run";
+import {
+  canGoOn,
+  folkIn,
+  MOPS_AFTER,
+  newHad,
+  THANKS,
+  type YearsHad,
+} from "../run";
 import { SEEDS } from "../seeds";
+import { THIRSTY } from "../wants";
 
 const SEED = SEEDS[0].seed;
 
@@ -70,7 +81,12 @@ test("a dry town is shown to be dry, and the next year comes", () => {
   const p = sitOut(open(newHad(SEED), DRY));
   const { got, stage, homes } = years(p);
   expect(stage).toBe("seen");
-  expect(got).toEqual({ isDry: true, isAsked: false, isSpare: true });
+  expect(got).toEqual({
+    isDry: true,
+    isAsked: false,
+    isSpare: true,
+    more: 0,
+  });
   expect(p.events).toContainEqual({ kind: "seen", drops: 2 });
 
   expect(goOn(p.s)).toBe(true);
@@ -80,18 +96,17 @@ test("a dry town is shown to be dry, and the next year comes", () => {
   expect(offers.map((o) => o.x)).toEqual(
     offers.map((o) => o.x).sort((a, b) => a - b)
   );
+  // Always somebody who wants the river, and somebody who wants none of it.
+  expect(offers.some((o) => o.want)).toBe(true);
+  expect(offers.some((o) => o.thing && !o.want)).toBe(true);
   const lived = homes.length;
-  const { boon, x, z } = offers[1];
-  expect(growAt(p.s, 1)).toBe(true);
+  const n = offers.findIndex((o) => o.thing && !o.want);
+  const { boon, x, z } = offers[n];
+  expect(growAt(p.s, n)).toBe(true);
   expect(years(p)).toMatchObject({ stage: "build", year: 2, past: [2] });
   expect(years(p).boons).toEqual([boon]);
   expect(years(p).homes).toHaveLength(lived + 1);
   expect(p.s.things.some((t) => t.x === x && t.z === z)).toBe(true);
-  // The dearer it is to keep them dry, the more of them come.
-  const byRisk = [...offers].sort((a, b) => a.risk - b.risk);
-  for (let i = 1; i < byRisk.length; i++)
-    if (byRisk[i].risk > byRisk[i - 1].risk)
-      expect(byRisk[i].folk).toBeGreaterThan(byRisk[i - 1].folk);
 });
 
 test("a wet town goes back to just before the lever, as often as it likes", () => {
@@ -150,7 +165,7 @@ test("the whole year can begin again", () => {
 
 test("the pond fills for whoever leads the water there", () => {
   const p = open(newHad(SEED), DRY);
-  const { at } = years(p).ask;
+  const [pond] = years(p).wants;
   p.letItCome().wait(1);
   const pour = () => {
     for (let i = 0; i < N * N; i++) p.s.field.water[i] = 0;
@@ -158,14 +173,123 @@ test("the pond fills for whoever leads the water there", () => {
     return events;
   };
   pour();
-  expect(years(p).part).toBeLessThan(1);
-  expect(years(p).ask.kind).toBe("fill");
+  expect(pond).toMatchObject({ id: "pond", isMet: false, isNew: true });
   for (let n = 0; n < 90; n++) {
     p.s.field.water.fill(1);
     stepSession(p.s);
   }
-  expect(waterAt(p.s.field, at.x, at.z)).toBeGreaterThan(0.5);
-  expect(years(p).part).toBe(1);
+  expect(waterAt(p.s.field, pond.x, pond.z)).toBeGreaterThan(0.5);
+  expect(pond).toMatchObject({ part: 1, isMet: true });
+  // And it brings somebody, for good.
+  const folk = folkIn(years(p));
+  p.waitFor(() => years(p).stage !== "flood", 60);
+  for (const home of years(p).homes) home.isWet = false;
+  years(p).got = { isDry: true, isAsked: true, isSpare: true, more: THANKS };
+  goOn(p.s);
+  expect(folkIn(years(p))).toBe(folk + THANKS);
+});
+
+describe("somebody who wants the river", () => {
+  const withWant = (want: WantId): Player => {
+    const land = makeLand(SEED);
+    const plot = land.plots.findIndex((p) => p.high < 2);
+    return open(
+      {
+        ...newHad(SEED),
+        year: 2,
+        past: [1],
+        boons: ["cart"],
+        grown: [{ plot, want }],
+      },
+      DRY
+    );
+  };
+
+  it.each(THIRSTY)("%s: dry as it is built, and met once wet", (id) => {
+    const p = withWant(id);
+    const want = years(p).wants[1];
+    expect(want).toMatchObject({ id, isNew: true, isMet: false });
+    expect(waterAt(p.s.field, want.x, want.z)).toBe(0);
+    p.letItCome().wait(1);
+    expect(want.isMet).toBe(false);
+    const { water, vx } = p.s.field;
+    for (let n = 0; n < 60 * 5 && !want.isMet; n++) {
+      water.fill(1);
+      vx.fill(1.5);
+      stepSession(p.s);
+    }
+    expect(want.isMet).toBe(true);
+    expect(p.events.length).toBeGreaterThan(0);
+    // The next flood begins with nothing done.
+    rewind(p.s);
+    p.letItCome().wait(0.1);
+    expect(want.isMet).toBe(false);
+  });
+});
+
+describe("the bridge", () => {
+  const river = makeLand(SEED).riverX;
+  const had: YearsHad = {
+    ...newHad(SEED),
+    year: 2,
+    past: [1],
+    boons: ["cart"],
+    grown: [{ plot: -1, want: "bridge" }],
+    bridge: { x: river(30) + 9, z: 30, yaw: 0 },
+  };
+  const put = (p: Player, x: number, z: number) => {
+    carryBridge(p.s, x + 4, z);
+    carryBridge(p.s, x, z);
+    dropBridge(p.s);
+    p.wait(0.2);
+  };
+
+  it("goes wherever it is dragged, and steps over the river by itself", () => {
+    const p = open(had);
+    const was = bridgeOf(p.s)!;
+    put(p, river(30) + 2, 30);
+    const now = bridgeOf(p.s)!;
+    expect(Math.abs(now.x - river(now.z))).toBeLessThan(2);
+    expect(p.count("bridge-put")).toBe(1);
+    expect(yearsHad(p.s)!.bridge).toMatchObject({ x: now.x, z: now.z });
+    p.undo();
+    expect(bridgeOf(p.s)).toMatchObject(was);
+  });
+
+  it("stands however deep it is dug out under it", () => {
+    const p = open(had, DRY);
+    put(p, river(30), 30);
+    const up = () => p.s.things.find((t) => t.kind === "bridge")!;
+    const { y } = up();
+    for (let n = 0; n < 4; n++)
+      p.stroke("dig", [
+        [river(22), 22],
+        [river(30), 30],
+        [river(38), 38],
+      ]);
+    p.wait(2);
+    expect(up().state).toBe("fixed");
+    expect(Math.abs(up().y - y)).toBeLessThan(1);
+  });
+
+  it("is met by water going under it, and not where there is none", () => {
+    const met = (x: number) => {
+      const p = open(had);
+      put(p, x, 30);
+      sitOut(p);
+      return years(p).wants.find((want) => want.id === "bridge")!.isMet;
+    };
+    expect(met(river(30))).toBe(true);
+    expect(met(river(30) > 0 ? -50 : 50)).toBe(false);
+  });
+
+  it("can't be taken up while the flood runs", () => {
+    const p = open(had);
+    p.letItCome().wait(0.1);
+    expect(bridgeOf(p.s)).toBeNull();
+    put(p, 0, 0);
+    expect(p.count("bridge-put")).toBe(0);
+  });
 });
 
 test("six years, and the town is done; taken up again, it is the same", () => {

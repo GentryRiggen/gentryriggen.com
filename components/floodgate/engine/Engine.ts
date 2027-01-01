@@ -26,6 +26,9 @@ import {
   stepSession,
   endTool,
   takeBack,
+  bridgeOf,
+  carryBridge,
+  dropBridge,
   undo,
   otherWish,
   useTool as applyTool,
@@ -78,6 +81,8 @@ export interface Host {
    * what does a tap on it do? A swipe from there is the tool's all the same.
    */
   tapAt?(x: number, y: number): (() => void) | null;
+  /** The bridge was only tapped, and not moved. */
+  onBridge?(): void;
   /** Each time the picture has been drawn, for what hangs in it as HTML. */
   onFrame?(dt: number): void;
 }
@@ -148,6 +153,10 @@ const RUNGS_SMALL: readonly Rung[] = [
   { shadows: 0, sharp: 1, isBare: true },
 ];
 
+/** A finger this near the middle of the bridge has hold of it, in CSS pixels;
+ * close by, all of its deck is to be taken hold of. */
+const NEAR_BRIDGE = 30;
+const ON_BRIDGE = 2.6;
 /** A tap this near somebody is meant for them, in CSS pixels. */
 const NEAR_FOLK = 30;
 
@@ -540,6 +549,8 @@ export class Engine {
     was: { x: number; z: number } | null;
     hasWorked: boolean;
   } | null = null;
+  /** From the finger to the middle of the bridge in it, in CSS pixels. */
+  private hold: Dot = { x: 0, y: 0 };
   private readonly tops = new Float32Array(N * N);
   /** Seconds the picture being made now stands for. */
   private frame = STEP;
@@ -564,6 +575,34 @@ export class Engine {
       isLooking: () => this.isLooking && isFree(),
       poke: (at) => this.poke(at, land),
       isOn: (at) => isFree() && this.touchOf(at) !== null,
+      take: (at) => {
+        if (!isFree()) return false;
+        const it = bridgeOf(this.session);
+        const on = it && this.screenOf(it.x, it.z, 1);
+        if (!on || on.isBehind) return false;
+        const off = Math.hypot(on.x - at.x, on.y - at.y);
+        if (off > NEAR_BRIDGE) {
+          const spot = this.pick(at.x, at.y);
+          if (!spot || Math.hypot(spot.x - it.x, spot.z - it.z) > ON_BRIDGE)
+            return false;
+        }
+        this.eye.halt();
+        this.snap();
+        // By the place it was taken hold of, so it doesn't jump.
+        this.hold = { x: on.x - at.x, y: on.y - at.y };
+        return true;
+      },
+      carry: ({ x, y }) => {
+        const spot = this.touchOf(
+          { x: x + this.hold.x, y: y + this.hold.y },
+          this.tops
+        );
+        if (spot) carryBridge(this.session, spot.x, spot.z);
+      },
+      putDown: (hasMoved) => {
+        if (hasMoved) dropBridge(this.session);
+        else this.host.onBridge?.();
+      },
       touch: (at) => {
         this.eye.halt();
         // Against the ground as it was: a hole mustn't pull the finger along.
@@ -877,6 +916,9 @@ export class Engine {
         }
         case "awake":
           this.wave.t = 0;
+          break;
+        case "bridge-put":
+          this.fx.rise(f, e.x, e.z, 2);
           break;
         case "built":
           this.goesUp(e.x, e.z, KINDS[e.thing].r, e.thing);

@@ -256,6 +256,26 @@ export function layLand(field: Field, lay: (field: Field) => void): void {
   under.wakes++;
 }
 
+/** This cell is the valley's own ground again, and now as high as this. */
+export function settleAt(field: Field, i: number, high: number): void {
+  const under = underOf(field);
+  const at = Math.max(field.bed[i], high);
+  field.ground[i] = under.nat[i] = under.firm[i] = at;
+  field.stuff[i] = under.firmStuff[i] = under.stuff0[i];
+  field.hard[i] = under.firmHard[i] = under.hard0[i];
+  under.worn[i] = under.dug[i] = 0;
+  wakeSlide(under, i);
+}
+
+/** And this one is rock, as high as it is. */
+export function layRock(field: Field, i: number): void {
+  const under = underOf(field);
+  field.stuff[i] = under.firmStuff[i] = STUFF.rock;
+  field.hard[i] = under.firmHard[i] = ROCK_HARD;
+  under.solid[i] = 1;
+}
+const ROCK_HARD = 0.93;
+
 export function wakeSlide(under: Under, i: number): void {
   if (under.isSliding[i]) return;
   under.isSliding[i] = 1;

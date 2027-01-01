@@ -48,6 +48,7 @@ const LONG: ReadonlySet<ThingId> = new Set([
   "canoe",
   "log",
   "sandcastle",
+  "castle",
   "bathtub",
 ]);
 const FINDS: Record<FindId, () => BufferGeometry> = {

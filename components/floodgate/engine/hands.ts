@@ -35,6 +35,12 @@ export interface Reach {
   /** A tap with the open hand. */
   poke(at: Dot): void;
   isOn(at: Dot): boolean;
+  /** Something there can be picked up and put elsewhere: it has it now. */
+  take(at: Dot): boolean;
+  /** Where the finger carries it. */
+  carry(at: Dot): void;
+  /** Let go of. `hasMoved`: it was more than a tap. */
+  putDown(hasMoved: boolean): void;
   /**
    * A finger is down with a tool: nothing is done yet. True: it stopped a
    * picture that was moving by itself, or is on a pin; only a swipe works.
@@ -69,7 +75,7 @@ interface Finger {
   readonly t: number;
 }
 
-type Mode = "none" | "aim" | "work" | "turn" | "map";
+type Mode = "none" | "aim" | "work" | "turn" | "map" | "carry";
 
 const far = (a: Dot, b: Dot) => Math.hypot(a.x - b.x, a.y - b.y);
 const way = ([a, b]: readonly Dot[]) => Math.atan2(b.y - a.y, b.x - a.x);
@@ -88,6 +94,7 @@ export class Hands {
   private isSpace = false;
   /** It may still turn out to be a tap of the open hand. */
   private mayPoke = false;
+  private hasCarried = false;
   private isPad = false;
   private wheeled = 0;
   private spread = 1;
@@ -200,6 +207,7 @@ export class Hands {
       if (this.mode === "aim" || (this.mode === "work" && isStray))
         this.reach.cancel();
       else if (this.mode === "work") this.finish(true);
+      else if (this.mode === "carry") this.reach.putDown(this.hasCarried);
       this.hold();
       return;
     }
@@ -212,6 +220,11 @@ export class Hands {
       this.mode = "turn";
       this.turned = at;
       this.reach.turn(0, 0);
+      return;
+    }
+    if (this.reach.take(at)) {
+      this.mode = "carry";
+      this.hasCarried = false;
       return;
     }
     if (this.reach.isLooking()) {
@@ -279,7 +292,10 @@ export class Hands {
       if (isMeant && !isOnce(reach.tool())) this.begin();
       else reach.aim(f.at);
     } else if (this.mode === "work") this.work();
-    else if (this.mode === "turn") {
+    else if (this.mode === "carry") {
+      this.hasCarried ||= far(f.at, f.from) > STILL;
+      if (this.hasCarried) reach.carry(f.at);
+    } else if (this.mode === "turn") {
       reach.turn(f.at.x - this.turned.x, f.at.y - this.turned.y);
       this.turned = f.at;
     } else if (this.mode === "map") {
@@ -318,6 +334,11 @@ export class Hands {
         this.mode = "none";
         this.reach.cancel();
       } else this.finish(true);
+    } else if (this.mode === "carry") {
+      this.hasCarried ||= far(f.at, f.from) > STILL;
+      if (this.hasCarried) this.reach.carry(f.at);
+      this.mode = "none";
+      this.reach.putDown(this.hasCarried);
     }
     this.down.delete(e.pointerId);
     if (this.mode === "map" && this.down.size) {
@@ -370,6 +391,7 @@ export class Hands {
   drop(): void {
     if (this.mode === "aim") this.reach.cancel();
     else if (this.mode === "work") this.reach.end(false);
+    else if (this.mode === "carry") this.reach.putDown(this.hasCarried);
     else if (this.mode !== "none") this.reach.letGo();
     this.mode = "none";
     this.path = [];

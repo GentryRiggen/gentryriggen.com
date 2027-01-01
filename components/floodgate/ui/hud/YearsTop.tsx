@@ -1,6 +1,7 @@
 import type { YearsView } from "../views";
 import { FOCUS, LEGIBLE, LineIcon, PersonIcon, PRESS, TYPE } from "./kit";
-import { askIcon, askWords, FLOODS } from "./yearWords";
+import WantIcon from "./WantIcon";
+import { FLOODS, WANTS } from "./yearWords";
 
 interface YearsTopProps {
   name: string;
@@ -9,11 +10,12 @@ interface YearsTopProps {
 }
 
 /** The town, its year, and the two things to know before the lever: what is
- * coming, and what they ask. */
+ * coming, and who wants some of it. */
 export default function YearsTop({ name, years, onOpen }: YearsTopProps) {
-  const { year, folk, flood, ask, stage, homes } = years;
+  const { year, folk, flood, wants, stage, homes } = years;
   const isOver = stage === "grow" || stage === "end";
   const { name: coming, icon } = FLOODS[flood];
+  const newest = wants.find((want) => want.isNew);
   return (
     <button
       type="button"
@@ -52,11 +54,27 @@ export default function YearsTop({ name, years, onOpen }: YearsTopProps) {
             {coming}
           </span>
           <span
-            data-testid="year-ask"
+            data-testid="year-wants"
+            data-n={wants.length}
             className="flex items-center gap-1.5 whitespace-nowrap"
           >
-            <LineIcon is={askIcon(ask)} className="size-5 fg-phone:size-4" />
-            {askWords(ask)}
+            {wants.map(({ id, isMet }) => (
+              <span
+                key={id}
+                role="img"
+                aria-label={`${WANTS[id].ask}${isMet ? ": done" : ""}`}
+                data-met={isMet}
+                className={
+                  isMet ? "text-[#7cc4dc] transition-colors" : undefined
+                }
+              >
+                <WantIcon id={id} className="size-5 fg-phone:size-4" />
+              </span>
+            ))}
+            {newest &&
+              wants.length < 4 &&
+              stage === "build" &&
+              WANTS[newest.id].ask}
           </span>
         </span>
       )}
