@@ -4,8 +4,8 @@ Picked on 2026-12-31, to be built in this order. Mark one off when it ships.
 
 1. ~~**Floodgate**~~ (1.0.0, 2026-12-31, `/floodgate`). Dig a valley with a finger and a real river goes
    where you let it. `docs/superpowers/specs/2026-12-31-floodgate-design.md`.
-2. **Tattletale** (being built, `/tattletale`). Hide from Gran, who reads the clues
-   the house gives away, so make it lie for you. Jumped the queue on 2027-01-01:
+2. **Tattletale** (being built, `/tattletale`). Prop hunt in a house: turn into a lamp while
+   Gran, who knows her own house, reads the clues it gives away. Jumped the queue on 2027-01-01:
    one of the boys asked for hide and seek.
    `docs/superpowers/specs/2027-01-01-tattletale-design.md`.
 3. **Gulp.** Start smaller than an ant and swallow things to grow: bugs, then
