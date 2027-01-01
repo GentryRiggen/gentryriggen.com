@@ -13,6 +13,7 @@ import { told } from "./options";
 type How = Extract<HouseCue, `how-${string}`>;
 
 const STAYS = 5200;
+const WAITS = 3300;
 /** A hint is let go after this many showings, done or not. */
 const TRIES = 2;
 
@@ -47,8 +48,11 @@ export function useHints(sound: TattleSound) {
     begin(rounds: number) {
       shown.current.clear();
       put(null);
-      if (!told.get().includes("how-become")) offer("how-become", false);
-      else if (rounds > 1) offer("how-shove", false);
+      // Once the night's own words have gone.
+      timer.current = window.setTimeout(() => {
+        if (!told.get().includes("how-become")) offer("how-become", false);
+        else if (rounds > 1) offer("how-shove", false);
+      }, WAITS);
     },
     hear(events: readonly RoundEvent[], r: Round) {
       for (const e of events) {

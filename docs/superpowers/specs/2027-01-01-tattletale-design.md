@@ -250,3 +250,48 @@ page, cloud saves, analytics (these touch `firestore.rules`), offline play.
 
 It feels random why she found you. She seems to cheat. One thing always works. A
 six-year-old always gets caught. It looks like a toy app. It is scary.
+
+## What playing changed (0.1.0)
+
+Written while it was built; where it differs from the above, this is right.
+
+- **Three storeys**, not three floors and an attic: nine rooms, with the
+  children's room and the attic on top. No windows anywhere in the house.
+- **A hunt is 46 to 60 s**, not 75, and the count skips ("skip a few") once you
+  are hidden and still. Waiting was the dull part.
+- **Gran calls "Coo-ee!"** once to three times a hunt, and you can't help peeping
+  back: she learns which room you are in, not what you are. So the far end of the
+  attic isn't a free win. From night 3 she also hears running while she counts.
+- **The clock lights up part-way through** the hunt ("the chime"). Only then can
+  you run home without having been seen: before it, home was the best plan every
+  time.
+- **Running leaves prints; tiptoeing wipes your feet.** Shoving a lamp unplugs it.
+  Biscuit would rather have his ball than you.
+- **Fooled, she doubts** what she sees for a while, so a lie pays at once as well
+  as at the end.
+- **All six nights are open from the start**; Play goes to the furthest reached.
+  Nothing here is locked.
+- **Her memory of where things stood gets sharper each night** (`sharp`), rather
+  than perfect from night 3, which beat every tidy plan.
+- She learns the secret way only if she sees you use it.
+- The **notebook** is one line on the result ("Gran wrote: ...") and a whole page
+  from the menu, not a stop between rounds.
+- The **replay** is told by the house itself, in another voice, one sentence a
+  moment, with the film run back in between.
+- Her thoughts are on a paper cloud in the world, in pictures.
+
+Bots, 160 rounds each, how often they get away (%):
+
+| Night | small child | careless | tidy | swaps with the real one | false clue |
+| ----- | ----------- | -------- | ---- | ----------------------- | ---------- |
+| 1     | 100         | 91       | 100  | 100                     | 100        |
+| 2     | 100         | 78       | 99   | 99                      | 99         |
+| 3     | 89          | 69       | 93   | 96                      | 94         |
+| 4     | 39          | 48       | 49   | 83                      | 62         |
+| 5     | 33          | 48       | 44   | 83                      | 60         |
+| 6     | 22          | 35       | 32   | 77                      | 46         |
+
+The same chair six times running on night 4: 91, 60, 45, 45, 49, 55. Tidy and the
+trickster are where they should be and the same trick wears out. **Not met:**
+careless gets away 48% of the time on night 4 (the aim was 25%): running about at
+random is hard to catch. Look at it once real children have played.

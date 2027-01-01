@@ -333,7 +333,11 @@ export class Game {
     this.old +=
       ((isTold ? (tale?.is === "back" ? 1 : 0.62) : 0) - this.old) *
       (1 - Math.exp(-dt * 7));
-    post.film(this.old < 0.01 ? 0 : this.old, this.look.frame);
+    // No flicker for somebody who asked for less of that.
+    post.film(
+      this.old < 0.01 ? 0 : this.old,
+      this.isCalm ? 1 : this.look.frame
+    );
     post.draw(this.gl, this.look.scene, this.eye.camera);
   }
 

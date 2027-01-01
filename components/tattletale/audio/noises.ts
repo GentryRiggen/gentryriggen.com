@@ -521,8 +521,8 @@ const ONES = {
     bell(e, t + 0.03, 587.3, 0.08, 1.1);
   },
   tap: (e, t) => PLUCK(e, t, 440, 0.16),
-  tick: (e, t) => click(e, t, 1900, 0.13),
-  tock: (e, t) => click(e, t, 1350, 0.13),
+  tick: (e, t) => click(e, t, 1900, 0.26),
+  tock: (e, t) => click(e, t, 1350, 0.26),
 } satisfies Record<string, Recipe>;
 
 /** A string, plucked. */

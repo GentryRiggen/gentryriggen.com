@@ -200,6 +200,30 @@ describe("Games console caching", () => {
   });
 });
 
+describe("Tattletale caching", () => {
+  it.each([
+    "/tattletale",
+    "/tattletale.html",
+    "/tattletale/versions",
+    "/tattletale/versions.html",
+    "/tattletale.webmanifest",
+    "/tattletale/version.json",
+    "/tattletale-icons/**",
+  ])("%s is revalidated, so deploys land", (source) => {
+    expect(headersFor(target("main"), source)).toContainEqual({
+      key: "Cache-Control",
+      value: "no-cache",
+    });
+  });
+
+  it("lists the icons rule after the year-long image rule so it wins", () => {
+    const sources = target("main").headers.map((h) => h.source);
+    expect(sources.indexOf("/tattletale-icons/**")).toBeGreaterThan(
+      sources.findIndex((s) => s.startsWith("**/*.@("))
+    );
+  });
+});
+
 describe("Floodgate caching", () => {
   it.each([
     "/floodgate",

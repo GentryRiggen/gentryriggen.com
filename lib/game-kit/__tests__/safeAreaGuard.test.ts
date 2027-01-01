@@ -27,6 +27,7 @@ export const GAME_DIRS = [
   "components/bug-safari",
   "components/tides-out",
   "components/floodgate",
+  "components/tattletale",
   "components/quiz",
   "components/games-console",
   "components/game-kit/menu",
