@@ -51,11 +51,12 @@ export function learn(r: Round): Memory {
   if (last) been[last.kind] = (been[last.kind] ?? 0) + 1;
   // Everywhere you were something for a while, and not only the last of them.
   const folds = r.log.flatMap(({ event, t }) =>
-    event.is === "fold" ? [{ event, t }] : []
+    event.is === "fold" || event.is === "hid" ? [{ event, t }] : []
   );
   const nooks = new Set(
     folds.flatMap(({ event, t }, i) =>
-      event.kind && (folds[i + 1]?.t ?? Infinity) - t > A_WHILE
+      (event.is === "hid" || event.kind) &&
+      (folds[i + 1]?.t ?? Infinity) - t > A_WHILE
         ? [nookOf(event.at)]
         : []
     )
@@ -73,9 +74,11 @@ export function learn(r: Round): Memory {
 /** What you were when it ended, or last before that, and where. */
 export function lastGuise(r: Round): { kind: KindId; at: Place } | null {
   const { kid } = r;
+  if (!kid.as && kid.spot) return null;
   if (kid.as) return { kind: kid.as, at: { f: kid.at.f, x: kid.at.x } };
   for (let i = r.log.length - 1; i >= 0; i -= 1) {
     const { event } = r.log[i];
+    if (event.is === "hid") return null;
     if (event.is === "fold" && event.kind)
       return { kind: event.kind, at: event.at };
   }

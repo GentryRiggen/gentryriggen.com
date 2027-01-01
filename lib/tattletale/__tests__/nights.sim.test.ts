@@ -4,6 +4,7 @@ import {
   clockStander,
   dumper,
   giggler,
+  hider,
   homebird,
   middler,
   natural,
@@ -42,6 +43,14 @@ describe("the nights", () => {
     // Being found at all tells them apart more sharply still.
     expect(score(dumper, 4, N).found).toBeGreaterThanOrEqual(75);
     expect(score(clever, 4, N).found).toBeLessThanOrEqual(45);
+  });
+
+  it("is as good a game for somebody who only hides", () => {
+    const nights = [1, 2, 3, 4, 5, 6].map((n) => away(hider, n));
+    for (const n of [0, 1, 2]) expect(nights[n]).toBeGreaterThanOrEqual(80);
+    expect(nights[2]).toBeGreaterThan(nights[3]);
+    expect(nights[3]).toBeGreaterThan(nights[5]);
+    expect(nights[5]).toBeGreaterThanOrEqual(42);
   });
 
   it("gets harder, and never hopeless", () => {

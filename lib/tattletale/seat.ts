@@ -65,6 +65,14 @@ export function seatAt(
   return { f, x, isUp: false, spot: null };
 }
 
+/** You yourself, there: behind what is there to get behind, or on the floor. */
+export function seatOfYou(house: House, f: number, x: number): Seat {
+  const spot = coverAt(house, f, x);
+  return spot
+    ? { f, x: spot.x, isUp: false, spot: spot.id }
+    : { f, x: keepIn(house, f, x, 0.2), isUp: false, spot: null };
+}
+
 /** How high off its floor something in that seat stands. */
 export const riseOf = (house: House, at: Seat): number =>
   at.isUp ? (surfaceAt(house, at.f, at.x)?.y ?? 0) : 0;

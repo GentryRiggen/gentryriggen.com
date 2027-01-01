@@ -121,13 +121,17 @@ export function freeSeat(
   return settle(r.house, others, kind, seatAt(r.house, kind, f, x, y));
 }
 
+/** As a thing, or behind one: she doesn't see you. */
+export const isHid = ({ kid }: Round): boolean =>
+  kid.as !== null || kid.spot !== null;
+
 /** Is it in your pocket, and not found out yet? */
 export const mayBe = (r: Round, kind: KindId): boolean =>
   r.pocket.some((o) => o.kind === kind && !o.isUsed);
 
 export function unfold(r: Round, say: Say): void {
   const { kid } = r;
-  if (!kid.as) return;
+  if (!isHid(r)) return;
   const { isUp, spot } = kid;
   kid.as = null;
   kid.isUp = false;
@@ -148,6 +152,7 @@ export function command(r: Round, c: Command, say: Say): void {
       if (kid.stick) stop(r);
       return;
     }
+    if (!kid.as) unfold(r, say);
     kid.reach = 0;
     kid.stick = { x: c.x, y: c.y, isRun: c.isRun };
     kid.errand = { do: "stand" };
@@ -155,12 +160,12 @@ export function command(r: Round, c: Command, say: Say): void {
     return;
   }
   if (c.do === "self") {
-    if (kid.as) {
-      stop(r);
-      unfold(r, say);
-    } else stop(r);
+    stop(r);
+    unfold(r, say);
     return;
   }
+  // Nobody walks about behind a curtain.
+  if (!kid.as) unfold(r, say);
   switch (c.do) {
     case "go": {
       kid.reach = c.y ?? 0;
@@ -193,6 +198,14 @@ export function command(r: Round, c: Command, say: Say): void {
       // You know where you are going, and she isn't looking: be quick.
       send(r, seat, Boolean(c.isRun), { do: "be", kind: c.kind, seat });
       kid.reach = y;
+      return;
+    }
+    case "hide": {
+      const spot = house.spots.find((s) => s.id === c.spot);
+      if (!spot) return;
+      if (kid.as) unfold(r, say);
+      if (kid.carrying !== null) putDown(r, null, say);
+      send(r, spot, Boolean(c.isRun), { do: "hide", spot: spot.id });
       return;
     }
     case "lift": {
@@ -488,6 +501,13 @@ function arrive(r: Round, say: Say): void {
     putDown(r, e.seat, say);
   } else if (e.do === "be") {
     if (mayBe(r, e.kind)) become(r, e.kind, e.seat, say);
+  } else if (e.do === "hide") {
+    kid.spot = e.spot;
+    kid.fold = FOLD;
+    say({
+      is: "hid",
+      at: { f: kid.at.f, x: kid.at.x, isUp: false, spot: e.spot },
+    });
   } else if (e.do === "squeak") say({ is: "squeak", at: { ...r.toy } });
 }
 
@@ -502,7 +522,7 @@ export function stepGiggle(
   say: Say
 ): void {
   const { kid, night } = r;
-  const isHidden = kid.as !== null;
+  const isHidden = isHid(r);
   const isNear = isHidden && gap < 2.6;
   if (kid.isHolding && kid.breath > 0 && (isNear || isUsed)) {
     kid.breath = Math.max(0, kid.breath - DT / BREATH);

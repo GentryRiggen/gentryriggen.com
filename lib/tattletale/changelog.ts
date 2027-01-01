@@ -8,6 +8,31 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.5.0",
+    date: "2027-01-01",
+    title: "Ten things in your pocket",
+    highlights: [
+      "Prop hunt! Every night you get ten things to be, and next time they are different ones. Tap one to be it right where you stand, or drag it into the house and put it just where you want it",
+      "Nothing shows you where to go any more. Look round, and find the place where your thing looks as if it has always been there",
+      "Gran has rules, and you can work them out. Does it live in this room? Is it standing in the way? Is a teapot on the floor? Is it all alone in the middle?",
+      "No thing you like tonight? Just hide. There are eleven places to tuck yourself into: curtains, coats, under tables, behind the sofa",
+      "Being found isn't the end. That thing is used up, so run, and be another or hide again. The hats by the kettle show how many chances you have",
+      "Some nights Gran has counted a few of her things. Look in the corner to see which, and how many she owns",
+      "She remembers the places you go back to",
+    ],
+  },
+  {
+    version: "0.4.0",
+    date: "2027-01-01",
+    title: "Keep your marks anywhere",
+    highlights: [
+      "Sign in from the menu, with a grown-up's email and no password, and your marks, your nights and Gran's notebook are on every iPad you play on. You never have to",
+      "Played on two iPads already? Every mark from both is kept",
+      "Tattletale is on the games page now, with all the others",
+      "When there is a new version, the card that says so stays off the nights and the Play button, and waits until your round is over",
+    ],
+  },
+  {
     version: "0.3.0",
     date: "2027-01-01",
     title: "The band moves in",

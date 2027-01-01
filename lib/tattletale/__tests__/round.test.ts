@@ -4,12 +4,13 @@ import { roomAt, route, TIPTOE } from "../house/space";
 import { KIND_IDS, KINDS, suits } from "../kinds";
 import { learn, newMemory } from "../memory";
 import { newRound, step } from "../round";
-import { looksLike } from "../gran/view";
+import { looksLike, seesKid } from "../gran/view";
 import { marksOf, tell } from "../story";
 import {
   clever,
   dumper,
   giggler,
+  hider,
   isNatural,
   nooksFor,
   play,
@@ -77,6 +78,34 @@ test("you can be what is in your pocket, and nothing else", () => {
   expect(r.kid.at.x).toBeCloseTo(9.4, 0);
   run(r, 1, { do: "self" });
   expect(r.kid.as).toBeNull();
+});
+
+test("behind every cover there is room for you yourself", () => {
+  for (const spot of GRANS_HOUSE.spots) {
+    const r = open();
+    r.toCount = 60;
+    run(r, 20, { do: "hide", spot: spot.id });
+    expect([r.kid.as, r.kid.spot]).toEqual([null, spot.id]);
+    // She sees nobody there, and nothing that would say so.
+    expect(seesKid(r)).toBe(false);
+    expect(looksLike(r)).toHaveLength(r.things.length);
+    run(r, 1, { do: "self" });
+    expect(r.kid.spot).toBeNull();
+  }
+});
+
+test("she looks behind things, and there you are; nothing is used up", () => {
+  let found = 0;
+  let clean = 0;
+  for (let seed = 1; seed < 40; seed += 1) {
+    const r = play(hider, 4, seed);
+    if (r.foundBy === "spot") found += 1;
+    if (!r.wasFound) clean += 1;
+    expect(r.pocket.every((o) => !o.isUsed)).toBe(true);
+    for (const b of tell(r)) expect(b.t).toBeLessThanOrEqual(r.tick / 30);
+  }
+  expect(found).toBeGreaterThan(5);
+  expect(clean).toBeGreaterThan(8);
 });
 
 test("somewhere else is a walk, and small things go up on the table", () => {

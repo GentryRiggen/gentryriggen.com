@@ -29,6 +29,9 @@ export type KindId =
   | "wool"
   | "broom";
 
+/** One of those, or nobody but yourself. */
+export type Own = KindId | "me";
+
 /** What Gran does with one. */
 export type UseId =
   | "sit"
@@ -185,6 +188,8 @@ export type Errand =
   | { do: "stand" }
   /** Be this, there. */
   | { do: "be"; kind: KindId; seat: Seat }
+  /** Get behind it, or under it, as yourself. */
+  | { do: "hide"; spot: SpotId }
   | { do: "lift"; key: number }
   | { do: "put"; seat: Seat }
   | { do: "squeak" }
@@ -194,7 +199,10 @@ export interface Kid {
   at: Body;
   gait: Gait;
   as: KindId | null;
-  /** As a thing: up on something, or tucked behind something. */
+  /**
+   * As a thing: up on something, or tucked behind something. With nothing in
+   * `as`, it is you yourself behind the curtain.
+   */
   isUp: boolean;
   spot: SpotId | null;
   /** How high up the last tap was: on the table, or under it. */
@@ -327,7 +335,13 @@ export type Doing =
   | { do: "gasp"; left: number }
   /** She has touched you: eyes shut, and you get a start. */
   | { do: "tag"; left: number }
-  | { do: "chase"; legs: Leg[]; to: Place }
+  | {
+      do: "chase";
+      legs: Leg[];
+      to: Place;
+      /** She saw you get in there. */
+      into?: SpotId;
+    }
   | { do: "huff"; left: number }
   | { do: "bluff"; legs: Leg[]; left: number; room: RoomId; then: Intent }
   | { do: "done" };
@@ -413,6 +427,8 @@ export type Command =
       at?: { f: number; x: number; y: number };
       isRun?: boolean;
     }
+  /** As yourself, behind or under that. */
+  | { do: "hide"; spot: SpotId; isRun?: boolean }
   | { do: "lift"; key: number; isRun: boolean }
   /** Put down what you carry: there, or here where you are. */
   | { do: "put"; f: number; x: number; y: number }
@@ -428,6 +444,8 @@ export type Ending = "caught" | "kettle" | "home";
 export type RoundEvent =
   | { is: "hunt" }
   | { is: "fold"; kind: KindId | null; at: Seat }
+  /** Behind something, as yourself. */
+  | { is: "hid"; at: Seat }
   | { is: "step"; who: "kid" | "gran"; gait: Gait; at: Place }
   | {
       is: "door";
@@ -476,7 +494,7 @@ export type RoundEvent =
   | { is: "over"; how: Ending };
 
 /** How she found you: the clue that sent her, or what she saw. */
-export type Found = ClueKind | "saw";
+export type Found = ClueKind | "saw" | "spot";
 
 /** An event, when it was, and what was so at the time. */
 export interface Logged {

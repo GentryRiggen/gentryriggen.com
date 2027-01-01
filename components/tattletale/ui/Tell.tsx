@@ -14,7 +14,7 @@ export function cueOf(b: Beat): HouseCue {
         ? `told-${b.odd ?? "alone"}`
         : `told-${b.clue ?? "saw"}`;
     case "lied":
-      return `lied-${b.clue ?? "any"}`;
+      return `lied-${b.clue && b.clue !== "spot" ? b.clue : "any"}`;
     case "used":
       return b.thing ? `used-${KINDS[b.thing].use}` : "tell-never";
     case "never":

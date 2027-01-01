@@ -1,20 +1,24 @@
 /**
  * Takes Tattletale's pictures from the game itself: the home-screen icons (you,
- * as a lamp) and the cover in the site's menu (the title, with no words).
+ * as a lamp) and both covers, the site's menu's and the large one for the games
+ * console (the title, with no words).
  *
  *   npx next dev -p 3461
- *   node scripts/tattletale-pictures.mjs [icons|cover]
+ *   node scripts/tattletale-pictures.mjs [icons|cover|wide]
  *
  * They are cached for a long time: one that has shipped and changes needs a new
  * name (`iconVersion` in app/tattletale/page.tsx, or the cover's folder).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
+import sharp from "sharp";
 
 const URL = process.env.TATTLETALE_URL ?? "http://localhost:3461/tattletale";
 const only = process.argv[2];
 const ICONS = "public/tattletale-icons";
 const COVER = "public/game-covers/v1/tattletale.webp";
+/** "wide" takes only this one: the small one is cached for a year. */
+const WIDE = "public/game-covers/v1/wide/tattletale.webp";
 
 const browser = await chromium.launch({
   channel: "chrome",
@@ -55,7 +59,7 @@ async function shrink(page, png, width, height, type) {
   return Buffer.from(url.split(",")[1], "base64");
 }
 
-if (only !== "cover") {
+if (only !== "cover" && only !== "wide") {
   const page = await open(512, 512);
   const shot = async (tall) => {
     await page.evaluate((tall) => {
@@ -113,10 +117,10 @@ if (only !== "icons") {
     g.eye.cut(g.watch);
   });
   await page.waitForTimeout(6000);
-  writeFileSync(
-    COVER,
-    await shrink(page, await page.screenshot(), 960, 600, "image/webp")
-  );
+  const shot = await page.screenshot();
+  await sharp(shot).resize(1440, 900).webp({ quality: 78 }).toFile(WIDE);
+  if (only !== "wide")
+    writeFileSync(COVER, await shrink(page, shot, 960, 600, "image/webp"));
   await page.close();
 }
 await browser.close();

@@ -74,7 +74,7 @@ export default function GameMenuPanel(props: GameMenuPanelProps) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [onClose, isAccountOpen]);
 
-  const name = look.name ?? GAMES.find((g) => g.id === look.slug)?.name;
+  const name = GAMES.find((g) => g.id === look.slug)?.name;
   const row = `${ROW} ${look.row} ${look.focus}`;
 
   return createPortal(

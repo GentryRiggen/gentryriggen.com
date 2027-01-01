@@ -1,5 +1,5 @@
 import { roomAt, roomOf } from "../house/space";
-import { kidRoom } from "../kid";
+import { isHid, kidRoom } from "../kid";
 import { KINDS } from "../kinds";
 import type {
   Door,
@@ -101,7 +101,7 @@ function inSight(r: Round): boolean {
 
 /** She sees you, as you. */
 export const seesKid = (r: Round): boolean =>
-  (r.kid.as === null || r.kid.fold > 0) && inSight(r);
+  (!isHid(r) || r.kid.fold > 0) && inSight(r);
 
 /** She sees a thing move that shouldn't. */
 export const seesStir = (r: Round): boolean =>

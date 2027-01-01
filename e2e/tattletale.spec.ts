@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Game } from "../components/tattletale/engine/Game";
 import type { Save } from "../lib/tattletale/save";
+import { AccountServer } from "./support/accountMock";
 
 declare global {
   interface Window {
@@ -112,8 +113,14 @@ test("one of the ten, dragged to a good place, and she walks past", async ({
   page,
 }) => {
   await open(page);
+  // The same house and the same ten every time.
+  await page.evaluate(() => {
+    const real = Math.random;
+    Math.random = () => 0.42;
+    setTimeout(() => (Math.random = real), 1500);
+  });
   await play(page);
-  await expect(page.locator('[data-testid^="own-"]')).toHaveCount(10);
+  await expect(page.locator('[data-testid^="own-"]')).toHaveCount(11);
   const kind = await plan(page);
   expect((await round(page)).as).toBeNull();
   await ready(page);
@@ -124,10 +131,13 @@ test("one of the ten, dragged to a good place, and she walks past", async ({
     if ((await round(page)).mode !== "play") break;
     await page.evaluate(() => {
       const { game } = window.__tattletale!;
-      const { giggle, isHolding } = game.round.kid;
-      const isOn = isHolding ? giggle > 0.1 : giggle > 0.55;
-      if (isOn !== isHolding) game.hands.key("Space", isOn);
-      game.skip(0.4);
+      for (let n = 0; n < 10; n += 1) {
+        const { giggle, isHolding } = game.round.kid;
+        // Only while it is high: a breath held for nothing runs out.
+        const isOn = giggle > 0.6;
+        if (isOn !== isHolding) game.hands.key("Space", isOn);
+        game.skip(0.1);
+      }
     });
   }
   expect((await round(page)).ending).toBe("kettle");
@@ -204,6 +214,51 @@ test("a thing can be picked up and carried upstairs", async ({ page }) => {
   expect(f).toBe(1);
 });
 
+test("a tap on the coats, and you are behind them as yourself", async ({
+  page,
+}) => {
+  await open(page);
+  await play(page);
+  await ready(page);
+  const spot = () =>
+    page.evaluate(() => window.__tattletale!.game.round.kid.spot);
+  const to = await page.evaluate(() =>
+    window.__tattletale!.game.eye.toScreen(12, 1, -0.9)
+  );
+  await page.mouse.click(to.x, to.y);
+  await expect.poll(spot, SLOW).toBe("coats");
+  expect((await round(page)).as).toBeNull();
+  await page.getByTestId("hop-out").click();
+  await expect.poll(spot, SLOW).toBeNull();
+});
+
+test("one held over the house stays in hand while you become another", async ({
+  page,
+}) => {
+  await open(page);
+  await play(page);
+  await ready(page);
+  const [first, second] = await page.evaluate(() =>
+    window.__tattletale!.game.round.pocket.map((o) => o.kind)
+  );
+  // On the way to be the first of them, with the second under a finger.
+  const own = (await page.getByTestId(`own-${second}`).boundingBox())!;
+  await page.getByTestId(`own-${first}`).click();
+  await page.mouse.move(own.x + own.width / 2, own.y + own.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(600, 420, { steps: 6 });
+  await skip(page, 2);
+  await expect.poll(async () => (await round(page)).as, SLOW).toBe(first);
+  await page.mouse.move(560, 420, { steps: 3 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => {
+      await skip(page, 1);
+      return (await round(page)).as;
+    }, SLOW)
+    .toBe(second);
+});
+
 test("found isn't over: it is used up, and another is a tap away", async ({
   page,
 }) => {
@@ -271,6 +326,78 @@ test("the keys walk you about, and the menu stops the clock", async ({
   await expect(page.getByTestId("notebook")).toContainText("Nothing yet");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("notebook")).toBeHidden();
+});
+
+test("marks follow the account, and another player's stay their own", async ({
+  browser,
+}) => {
+  const server = new AccountServer();
+  const KEY = "tattletale:v1";
+  const mark = { never: true, fooled: false, home: false };
+  const device = async (night?: number) => {
+    const context = await browser.newContext();
+    await server.attach(context);
+    const page = await context.newPage();
+    await open(page);
+    if (night) {
+      await page.evaluate(
+        ([key, n, m]) =>
+          localStorage.setItem(
+            key,
+            JSON.stringify({ v: 1, reached: n, rounds: 1, marks: { [n]: m } })
+          ),
+        [KEY, night, mark] as const
+      );
+      await page.reload();
+      await expect(page.getByTestId("play")).toBeVisible(SLOW);
+    }
+    return page;
+  };
+  const signIn = async (page: Page, email: string) => {
+    await page.getByTestId("game-menu-open").click();
+    await page.getByTestId("account-button").click();
+    await page.getByTestId("account-email").fill(email);
+    await page.getByTestId("account-send").click();
+    await expect(page.getByTestId("account-waiting")).toBeVisible();
+    await page.goto(server.lastLink());
+    await expect(page).toHaveURL(/\/tattletale$/, SLOW);
+  };
+  const nights = (page: Page) => async () =>
+    page.evaluate(() =>
+      Object.keys(window.__tattletale?.save().marks ?? {}).join()
+    );
+
+  const tablet = await device(1);
+  await signIn(tablet, "ann@example.com");
+  await expect
+    .poll(
+      () => server.keysOf("ann@example.com", "tattletale")?.[KEY] ?? "",
+      SLOW
+    )
+    .toContain('"never":true');
+
+  // Played on a second device before signing in there: joined.
+  const phone = await device(4);
+  await signIn(phone, "ann@example.com");
+  await expect.poll(nights(phone), SLOW).toBe("1,4");
+  await expect
+    .poll(
+      () => server.keysOf("ann@example.com", "tattletale")?.[KEY] ?? "",
+      SLOW
+    )
+    .toContain('"4":');
+
+  // Somebody else on that phone: what is there isn't put in their account.
+  await phone.goto("/account");
+  await phone.getByTestId("account-sign-out").click();
+  await phone.goto("/tattletale");
+  await expect(phone.getByTestId("play")).toBeVisible(SLOW);
+  await signIn(phone, "bob@example.com");
+  await expect(phone.getByTestId("play")).toBeVisible(SLOW);
+  await phone.waitForTimeout(3000);
+  expect(server.keysOf("bob@example.com", "tattletale")).toBeNull();
+  await tablet.context().close();
+  await phone.context().close();
 });
 
 for (const [name, size] of [
