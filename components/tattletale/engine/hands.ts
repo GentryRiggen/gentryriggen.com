@@ -285,9 +285,13 @@ export class Hands {
   }
 
   cancel(): void {
-    if (this.down) this.release(this.down.id);
+    // Whatever the finger was about to do, it didn't.
     this.down = null;
     this.keys.clear();
+    this.wasKeys = false;
+    if (!this.round()) return;
+    this.send({ do: "hold", isOn: false });
+    this.send({ do: "stick", x: 0, y: 0, isRun: false });
   }
 
   key(code: string, isDown: boolean): boolean {
@@ -332,6 +336,12 @@ export class Hands {
 
   /** Each frame: keys and a game controller are a stick too. */
   tick(): void {
+    // A finger that was down before she came near holds the giggle in too.
+    const r = this.round();
+    if (r && this.down?.is === "maybe" && this.isHidden && this.isNear(r)) {
+      this.down.is = "hold";
+      this.send({ do: "hold", isOn: true });
+    }
     const has = (...codes: string[]) => codes.some((c) => this.keys.has(c));
     let x =
       (has("ArrowRight", "KeyD") ? 1 : 0) - (has("ArrowLeft", "KeyA") ? 1 : 0);

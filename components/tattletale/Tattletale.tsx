@@ -23,7 +23,7 @@ import { Game } from "./engine/Game";
 import { pointers } from "./engine/pointers";
 import { tattleDisplay, tattleText } from "./fonts";
 import { TATTLETALE_MENU } from "./menuLook";
-import { captions } from "./options";
+import { captions, told } from "./options";
 import { readSave, startOver, useSave, writeSave } from "./progress";
 import Done, { type Result } from "./ui/Done";
 import Hud, { type Frames } from "./ui/Hud";
@@ -34,6 +34,7 @@ import { DISPLAY, SHADE, TEXT } from "./ui/style";
 import Tell, { cueOf } from "./ui/Tell";
 import Title from "./ui/Title";
 import { useHints } from "./useHints";
+import { useLater } from "./useLater";
 
 type Screen = "title" | "play" | "tell" | "done";
 
@@ -79,7 +80,6 @@ export default function Tattletale() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const game = useRef<Game | null>(null);
   const ear = useRef<Ear | null>(null);
-  const timer = useRef(0);
   const [frames] = useState<Frames>(() => new Set());
   const night = picked ?? save?.reached ?? 1;
 
@@ -92,10 +92,13 @@ export default function Tattletale() {
     onVisible: () => setIsHidden(false),
   });
 
+  const isPaused = page !== null || isHidden;
+  const later = useLater(isPaused);
+
   // ---- The telling, and how it went
 
   const done = useCallback(() => {
-    window.clearTimeout(timer.current);
+    later.drop();
     sound.hush();
     game.current?.rest();
     setScreen("done");
@@ -106,7 +109,7 @@ export default function Tattletale() {
     [won.never, won.fooled, won.home].forEach((isOn, i) => {
       if (isOn) sound.noise("stamp", 0, 1, 0.62 + i * 0.3);
     });
-  }, [sound]);
+  }, [later, sound]);
   const tell = useCallback(() => {
     const g = game.current;
     if (!g) return;
@@ -123,13 +126,13 @@ export default function Tattletale() {
   const onNext = useCallback(() => {
     const g = game.current;
     if (!g?.tale) return;
-    window.clearTimeout(timer.current);
+    later.drop();
     sound.hush();
     setIsHeld(false);
     if (!g.tellOn()) return done();
     setBeat(g.tale!.index);
     sound.noise("rewind");
-  }, [done, sound]);
+  }, [done, later, sound]);
 
   // ---- What the round says
 
@@ -157,7 +160,7 @@ export default function Tattletale() {
         picture: note.kind ? (game.current?.picture(note.kind) ?? null) : null,
       },
     });
-    timer.current = window.setTimeout(tell, ENDS_MS);
+    later.in(ENDS_MS, tell);
   };
 
   const onEvents = (events: readonly RoundEvent[], r: Round) => {
@@ -169,7 +172,7 @@ export default function Tattletale() {
     setIsHeld(true);
     sound.noise("clack");
     sound.say(cueOf(b), true);
-    timer.current = window.setTimeout(onNext, HELD_MS);
+    later.in(HELD_MS, onNext);
   };
   const onFrame = (g: Game, dt: number) => {
     for (const f of frames) f(g);
@@ -235,23 +238,24 @@ export default function Tattletale() {
     };
   }, [sound]);
 
-  const isPaused = page !== null || isHidden;
   useEffect(() => {
     const g = game.current;
     if (!g) return;
     g.isPaused = isPaused;
     g.isCalm = isCalm;
     if (isPaused) g.hands.cancel();
+    // Closing the menu gives its button the keys back: the game wants them.
+    else if (g.mode === "play")
+      (document.activeElement as HTMLElement | null)?.blur();
   }, [isPaused, isCalm, isReady]);
   useEffect(() => {
     if (screen === "title") sound.play("title");
   }, [screen, sound]);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   // ---- From one screen to the next
 
   const begin = (n: number) => {
-    window.clearTimeout(timer.current);
+    later.drop();
     sound.hush();
     sound.noise("tap");
     setPicked(n);
@@ -265,7 +269,7 @@ export default function Tattletale() {
     hints.begin(rounds);
   };
   const toTitle = () => {
-    window.clearTimeout(timer.current);
+    later.drop();
     sound.hush();
     sound.muffle(0);
     sound.steam(0);
@@ -415,6 +419,7 @@ export default function Tattletale() {
             onTitle={toTitle}
             onStartOver={() => {
               startOver();
+              told.set([]);
               toTitle();
             }}
             onClose={() => setPage(null)}

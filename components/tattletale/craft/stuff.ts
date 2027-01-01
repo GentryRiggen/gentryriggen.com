@@ -263,7 +263,6 @@ export function makeSet(house: House, prints: DataArrayTexture): Set3 {
       uKeyDir: { value: new Vector3(-0.42, 0.62, 0.66).normalize() },
       uKeyColor: { value: new Color("#b4c3e2").multiplyScalar(0.62) },
       uSky: { value: new Color("#46607f").multiplyScalar(0.42) },
-      uGlowUp: { value: 1 },
     },
   };
 }
@@ -287,6 +286,8 @@ export function stuffOf(set: Set3, ways: Ways = {}): ShaderMaterial {
         uMixAmount: { value: 0 },
         uLift: { value: 0 },
         uOutline: { value: 0 },
+        /** A lamp of its own: on, or off. */
+        uGlowUp: { value: 1 },
         uShell: { value: ways.shell ?? 0 },
         uFuzz: { value: ways.fuzz ?? 0.03 },
       },

@@ -44,7 +44,7 @@ export default function Tell({
         aria-label="Next"
         data-testid="tell-next"
         onClick={onNext}
-        className="absolute inset-0 cursor-pointer touch-manipulation focus-visible:outline-none"
+        className="absolute inset-0 cursor-pointer touch-manipulation outline-offset-[-6px] focus-visible:outline-3 focus-visible:outline-[#ffcf7a]/70"
       />
       <div
         className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between pr-16 ${SAFE_TOP} ${SAFE_SIDES}`}

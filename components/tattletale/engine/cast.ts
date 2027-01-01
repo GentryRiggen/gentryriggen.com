@@ -184,6 +184,7 @@ export class Cast {
   private wear(kind: KindId | null): void {
     if (kind === this.guiseKind) return;
     this.guiseKind = kind;
+    this.guiseMesh?.material.dispose();
     if (this.guiseMesh) this.guise.remove(this.guiseMesh);
     this.guiseMesh = null;
     if (!kind) return;

@@ -254,7 +254,8 @@ export class Post {
     r.render(world, camera);
     const u = this.lastM.uniforms;
     u.uExposure.value = r.toneMappingExposure;
-    const isSoft = !this.plain || this.tilt > 0.02;
+    if (this.plain) this.tilt = Math.max(0, this.tilt - 0.03);
+    const isSoft = this.tilt > 0.02;
     u.uTilt.value = isSoft ? this.tilt : 0;
     u.uGlow.value = GLOW * (this.plain ? Math.min(1, this.tilt * 3) : 1);
     // With nothing there, three reads black.

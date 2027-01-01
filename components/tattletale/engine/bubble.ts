@@ -30,6 +30,7 @@ let ink = "Georgia, serif";
 export const setInk = (family: string): void => {
   ink = family;
 };
+const SHEET = new PlaneGeometry(0.42, 0.42);
 const marks = new Map<string, MeshBasicMaterial>();
 
 /** A mark in ink: letters in the game's own hand. */
@@ -109,7 +110,8 @@ function mark(text: string, color = INK): Mesh {
     marks.set(key, m);
   }
   const w = m.userData.w as number;
-  const o = new Mesh(new PlaneGeometry(0.42 * w, 0.42), m);
+  const o = new Mesh(SHEET, m);
+  o.scale.set(w, 1, 1);
   o.userData.wide = 0.3 * w;
   o.renderOrder = 6;
   return o;
@@ -124,6 +126,8 @@ const ICON: Partial<Record<Bubble["clue"], string>> = {
 export class ThoughtCloud {
   readonly group = new Group();
   private readonly inside = new Group();
+  /** What the small things are made of, this time. */
+  private readonly lent: ShaderMaterial[] = [];
   private readonly cloud: Mesh;
   private readonly dots: Mesh;
   private now = "";
@@ -184,6 +188,8 @@ export class ThoughtCloud {
   }
 
   private build(b: Bubble): void {
+    for (const m of this.lent) m.dispose();
+    this.lent.length = 0;
     this.inside.clear();
     const row: { o: Mesh; w: number }[] = [];
     const put = (o: Mesh, w = (o.userData.wide as number | undefined) ?? 0.3) =>
@@ -194,6 +200,7 @@ export class ThoughtCloud {
       half: number
     ) => {
       if (!o) return;
+      this.lent.push(o.material);
       const s = Math.min(0.42 / tall, 0.25 / half);
       o.scale.set(s, s, s * 0.35);
       o.position.y = (-tall * s) / 2;

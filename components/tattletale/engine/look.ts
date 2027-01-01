@@ -346,6 +346,7 @@ export class Look {
   }
 
   open(r: Round): void {
+    for (const o of this.things.values()) o.material.dispose();
     this.moving.clear();
     this.things.clear();
     this.feet.clear();

@@ -484,6 +484,10 @@ export interface Round {
   gran: Gran;
   dog: Dog | null;
   isClockLit: boolean;
+  /** You have hidden since she came looking: nobody is home who never hid. */
+  hasHid: boolean;
+  /** Seconds into the hunt when she last found you, or null. */
+  foundAt: number | null;
   ending: Ending | null;
   wasFound: boolean;
   foundBy: Found | null;

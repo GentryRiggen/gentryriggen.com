@@ -63,7 +63,7 @@ export function useHints(sound: TattleSound) {
         else if (e.is === "hunt") {
           done("how-still");
           if (!r.kid.as && !r.kid.spot) offer("how-become");
-        } else if (e.is === "gasp") offer("how-run");
+        } else if (e.is === "gasp" && r.hasHid) offer("how-run");
         else if (e.is === "chime" && !r.wasFound) offer("how-clock");
         else if (e.is === "step" && e.who === "kid" && e.gait === "shove")
           done("how-shove");

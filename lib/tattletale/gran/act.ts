@@ -216,6 +216,7 @@ export function gasp(r: Round, how: Found, say: Say): void {
   unfold(r, () => {});
   r.wasFound = true;
   r.foundBy = r.foundBy ?? how;
+  r.foundAt = r.hunted;
   const gap = kid.at.x - gran.at.x;
   if (Math.abs(gap) > 0.05) gran.at.face = gap > 0 ? 1 : -1;
   gran.doing = { do: "gasp", left: r.night.gasp };
@@ -238,10 +239,9 @@ function fooled(
   const { mind } = gran;
   mind.cleared.push({ target, at: now(r) });
   const lie = isLie(r, kind, target);
-  if (lie) {
-    r.fooledHer = true;
-    mind.doubt = now(r) + 40;
-  }
+  if (lie) r.fooledHer = true;
+  // Lie or not, she was sure and she was wrong: that is all she knows.
+  if (kind) mind.doubt = now(r) + 40;
   // "Not that one. Then THAT one": what you have been, she looks at in turn.
   mind.clues = mind.clues
     .filter(
@@ -272,8 +272,8 @@ function arrive(r: Round, intent: Intent, say: Say): void {
   );
   if (at) gran.at.face = at.x >= gran.at.x ? 1 : -1;
   if (intent.go === "room") {
-    if (intent.clue)
-      gran.mind.clues = gran.mind.clues.filter((c) => c !== intent.clue);
+    const { clue } = intent;
+    if (clue) gran.mind.clues = gran.mind.clues.filter((c) => c.id !== clue.id);
     look(r);
   } else if (intent.go === "target") {
     gran.doing = {
@@ -513,9 +513,22 @@ export function stepGran(r: Round, say: Say): void {
     gasp(r, "saw", say);
     return;
   }
-  if (seesStir(r) && d.do !== "use" && d.do !== "poke") {
+  const you = r.things.length;
+  const isOnto =
+    d.do === "lean"
+      ? d.target === you
+      : d.do === "go"
+        ? d.intent.go === "target" && d.intent.target === you
+        : d.do === "think" && d.then.go === "target" && d.then.target === you;
+  if (seesStir(r) && isOnto) {
+    // Nose to nose, and it walks off: no lamp does that.
+    if (d.do === "lean") {
+      gasp(r, "stir", say);
+      return;
+    }
+  } else if (seesStir(r) && d.do !== "use" && d.do !== "poke") {
     if (d.do !== "stare") {
-      const key = r.things.length;
+      const key = you;
       gran.at.face = kid.at.x >= gran.at.x ? 1 : -1;
       gran.doing = { do: "stare", left: 1.35, key };
       bubble(r, "huh", 1.35, { thing: kid.as ?? undefined });
@@ -618,7 +631,13 @@ export function stepGran(r: Round, say: Say): void {
       d.left -= DT;
       const at = whereIs(r, d.target);
       if (!at || at.f !== gran.at.f || Math.abs(at.x - gran.at.x) > ARM + 0.5) {
-        plan(r, say);
+        // Gone! Then it isn't there any more, and she looks round.
+        const { mind } = gran;
+        mind.known = mind.known.filter((k) => k.key !== d.target);
+        mind.clues = mind.clues.filter(
+          (c) => !c.targets.some((o) => o.target === d.target)
+        );
+        look(r);
         return;
       }
       if (d.left <= 0) {

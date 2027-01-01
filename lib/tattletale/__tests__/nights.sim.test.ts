@@ -1,7 +1,10 @@
 import {
+  camper,
   careless,
+  clockStander,
   decoy,
   score,
+  shuffler,
   small,
   streak,
   swapper,
@@ -29,7 +32,7 @@ describe("the nights", () => {
     expect(plain).toBeLessThanOrEqual(65);
     expect(swapped).toBeGreaterThanOrEqual(75);
     expect(away(decoy, 4)).toBeGreaterThan(plain);
-    expect(away(careless, 4)).toBeLessThanOrEqual(58);
+    expect(away(careless, 4)).toBeLessThanOrEqual(plain - 8);
   });
 
   it("gets harder, and never hopeless", () => {
@@ -41,5 +44,16 @@ describe("the nights", () => {
     const five = streak(swapper("chair"), 4, 5, 80);
     expect(five[4]).toBeLessThan(five[0] - 25);
     expect(five[4]).toBeLessThan(55);
+  });
+
+  it("gives nothing away for nothing", () => {
+    for (const night of [1, 4, 6]) {
+      // Standing at the clock isn't hide and seek, and a lamp that dances
+      // is no lamp.
+      expect(away(clockStander, night)).toBeLessThanOrEqual(5);
+      expect(away(shuffler, night)).toBeLessThanOrEqual(20);
+    }
+    // Hiding at home's own door is no better than hiding well.
+    expect(away(camper, 4)).toBeLessThanOrEqual(away(tidy, 4) + 10);
   });
 });

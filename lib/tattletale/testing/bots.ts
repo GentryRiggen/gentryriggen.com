@@ -254,3 +254,43 @@ export function streak(
   }
   return away.map((n) => Math.round((100 * n) / tries));
 }
+
+/** Never hides: stands at the clock and waits to be seen. */
+export const clockStander: BotMaker = () => {
+  let isSent = false;
+  return (r) => {
+    if (isSent && r.tick % 30 !== 0) return [];
+    isSent = true;
+    return [{ do: "home", isRun: true }];
+  };
+};
+
+/** Is something in the hall, and never keeps still. */
+export const shuffler: BotMaker = () => {
+  let isSent = false;
+  return (r) => {
+    if (!isSent) {
+      isSent = true;
+      const hall = r.things.find((t) => roomAt(r.house, t).id === "hall");
+      return [{ do: "become", key: (hall ?? r.things[0]).key, isRun: false }];
+    }
+    if (r.phase !== "hunt" || !r.kid.as) return [];
+    const x = Math.floor(r.tick / 30) % 2 === 0 ? 1 : -1;
+    return [{ do: "stick", x, y: 0, isRun: false }];
+  };
+};
+
+/** Becomes whatever stands nearest to the clock, and lunges for it if found. */
+export const camper: BotMaker = () => {
+  let isSent = false;
+  return (r) => {
+    const out = reflexes(r, 0.5);
+    if (isSent) return out;
+    isSent = true;
+    const { clock } = r.house;
+    const near = r.things
+      .filter((t) => t.f === clock.f)
+      .sort((a, b) => Math.abs(a.x - clock.x) - Math.abs(b.x - clock.x));
+    return [{ do: "become", key: near[0].key, isRun: false }, ...out];
+  };
+};

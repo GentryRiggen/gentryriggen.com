@@ -119,6 +119,8 @@ export function newRound(
     },
     dog: night.hasDog ? dogIn(house) : null,
     isClockLit: false,
+    hasHid: false,
+    foundAt: null,
     ending: null,
     wasFound: false,
     foundBy: null,
@@ -226,6 +228,12 @@ function call(r: Round, say: Say): void {
   hear(r, { f: kid.at.f, x: (x0 + x1) / 2 }, 1.2, "noise", say);
 }
 
+/**
+ * Seconds from being found until the clock is home. Enough to get there from
+ * anywhere but the hall, where you would only have to put a hand out.
+ */
+const WAKES = 2.2;
+
 /** One thirtieth of a second. */
 export function step(r: Round, commands: readonly Command[] = []): void {
   r.events = [];
@@ -250,9 +258,18 @@ export function step(r: Round, commands: readonly Command[] = []): void {
   if (r.phase === "hunt") r.hunted += DT;
   const { hunted } = r;
   call(r, say);
-  if (r.phase === "hunt" && !r.isClockLit && hunted >= night.chime) {
-    r.isClockLit = true;
-    say({ is: "chime", at: house.clock });
+  if (r.phase === "hunt") {
+    if (kid.as || kid.spot) r.hasHid = true;
+    // Found, you may run home early: once the clock has had time to wake.
+    const isHunted = gran.doing.do === "chase" || gran.doing.do === "gasp";
+    const isLit =
+      hunted >= night.chime ||
+      (isHunted &&
+        r.hasHid &&
+        r.foundAt !== null &&
+        hunted >= r.foundAt + WAKES);
+    if (isLit && !r.isClockLit) say({ is: "chime", at: house.clock });
+    r.isClockLit = isLit;
   }
   for (const event of [...r.events]) ears(r, event, say);
   if (r.phase === "hunt") {
@@ -280,7 +297,12 @@ export function step(r: Round, commands: readonly Command[] = []): void {
       kid.as === null &&
       kid.spot === null &&
       kid.fold === 0;
-    if (isAtClock && (isChased || (r.isClockLit && (wasHome || kid.isMoving))))
+    if (
+      isAtClock &&
+      r.isClockLit &&
+      r.hasHid &&
+      (isChased || wasHome || kid.isMoving)
+    )
       finish(r, "home", say);
     else if (hunted >= night.hunt && !isChased) finish(r, "kettle", say);
   }

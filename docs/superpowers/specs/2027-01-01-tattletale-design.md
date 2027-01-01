@@ -4,7 +4,7 @@ Design, 2027-01-01. Route `/tattletale`, slug `tattletale`.
 
 ## Why
 
-Gentry's kid "wants to hide in a house, maybe many houses". Gentry asked for a
+One of the players asked for a game about hiding in a house. Gentry asked for a
 hide and seek game that is fun, clever and unique, and picked this idea ("Go w
 1"). Then: "I like prop hunt", and on two children playing at once, "we can do
 that later". The players are 6 and 8.
@@ -262,13 +262,13 @@ Written while it was built; where it differs from the above, this is right.
 - **Gran calls "Coo-ee!"** once to three times a hunt, and you can't help peeping
   back: she learns which room you are in, not what you are. So the far end of the
   attic isn't a free win. From night 3 she also hears running while she counts.
-- **The clock lights up part-way through** the hunt ("the chime"). Only then can
-  you run home without having been seen: before it, home was the best plan every
-  time.
+- **The clock is home only once it is lit.** It lights part-way through the hunt
+  ("the chime"), or two seconds after she finds you, and only for somebody who
+  has hidden. Before that, standing at the clock won every night.
 - **Running leaves prints; tiptoeing wipes your feet.** Shoving a lamp unplugs it.
   Biscuit would rather have his ball than you.
 - **Fooled, she doubts** what she sees for a while, so a lie pays at once as well
-  as at the end.
+  as at the end. Any wrong poke at a clue does it.
 - **All six nights are open from the start**; Play goes to the furthest reached.
   Nothing here is locked.
 - **Her memory of where things stood gets sharper each night** (`sharp`), rather
@@ -284,14 +284,16 @@ Bots, 160 rounds each, how often they get away (%):
 
 | Night | small child | careless | tidy | swaps with the real one | false clue |
 | ----- | ----------- | -------- | ---- | ----------------------- | ---------- |
-| 1     | 100         | 91       | 100  | 100                     | 100        |
-| 2     | 100         | 78       | 99   | 99                      | 99         |
-| 3     | 89          | 69       | 93   | 96                      | 94         |
-| 4     | 39          | 48       | 49   | 83                      | 62         |
-| 5     | 33          | 48       | 44   | 83                      | 60         |
-| 6     | 22          | 35       | 32   | 77                      | 46         |
+| 1     | 100         | 87       | 100  | 100                     | 100        |
+| 2     | 100         | 71       | 99   | 99                      | 94         |
+| 3     | 76          | 59       | 93   | 96                      | 89         |
+| 4     | 23          | 33       | 50   | 83                      | 56         |
+| 5     | 32          | 34       | 45   | 83                      | 54         |
+| 6     | 22          | 23       | 33   | 77                      | 42         |
 
-The same chair six times running on night 4: 91, 60, 45, 45, 49, 55. Tidy and the
-trickster are where they should be and the same trick wears out. **Not met:**
-careless gets away 48% of the time on night 4 (the aim was 25%): running about at
-random is hard to catch. Look at it once real children have played.
+The same chair six times running on night 4: 89, 59, 40, 39, 43, 49. Two bots that
+try to win without hiding (standing at the clock, shuffling about it) never do; one
+that camps in the same far spot gets 38 on night 4. Tidy and the trickster are where
+they should be and the same trick wears out. **Not quite met:** careless gets away
+33% of the time on night 4 (the aim was 25%). Look at it once real children have
+played.
