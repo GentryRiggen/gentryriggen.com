@@ -9,6 +9,7 @@ declare global {
       save: () => Save;
       at: (key: number) => { x: number; y: number };
       spot: (id: string) => { x: number; y: number };
+      place: (f: number, x: number) => { x: number; y: number };
     };
   }
 }
@@ -53,6 +54,12 @@ async function play(page: Page, night = 1) {
   await isOn(page, "play");
 }
 
+/** Done looking: she counts. */
+async function ready(page: Page) {
+  await page.getByTestId("ready").click();
+  await expect.poll(async () => (await round(page)).mode, SLOW).toBe("play");
+}
+
 /** What is so in the round just now. */
 const round = (page: Page) =>
   page.evaluate(() => {
@@ -83,6 +90,7 @@ async function toResult(page: Page) {
 test("a tap on a thing makes you one, and she walks past", async ({ page }) => {
   await open(page);
   await play(page);
+  await ready(page);
   // Something in the picture that doesn't stand where a button is.
   const at = await page.evaluate(() => {
     const t = window.__tattletale!;
@@ -127,18 +135,82 @@ test("a tap on a thing makes you one, and she walks past", async ({ page }) => {
   expect(save.reached).toBe(2);
 });
 
+test("looking moves the picture and never you, and nobody counts", async ({
+  page,
+}) => {
+  await open(page);
+  await play(page);
+  const was = await round(page);
+  expect(was.mode).toBe("plan");
+  const shot = () =>
+    page.evaluate(() => ({ ...window.__tattletale!.game.eye.shot }));
+  const from = await shot();
+  await page.mouse.move(800, 300);
+  await page.mouse.down();
+  await page.mouse.move(450, 300, { steps: 8 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await shot()).x, SLOW)
+    .toBeGreaterThan(from.x + 0.5);
+  // A tap says what it is.
+  const key = await page.evaluate(() => {
+    const t = window.__tattletale!;
+    const isSeen = (p: { x: number; y: number }) =>
+      p.x > 80 && p.x < innerWidth - 80 && p.y > 120 && p.y < innerHeight - 160;
+    return t.game.round.things.find((o) => isSeen(t.at(o.key)))!.key;
+  });
+  const p = await page.evaluate((k) => window.__tattletale!.at(k), key);
+  await page.mouse.click(p.x, p.y);
+  await expect(page.getByTestId("look-at")).toBeVisible(SLOW);
+  const now = await round(page);
+  expect([now.mode, now.x, now.as]).toEqual(["plan", was.x, null]);
+  // By key: in dev, Next's own badge lies over that corner.
+  await expect(page.getByTestId("find-me")).toBeVisible();
+  await page.keyboard.press("f");
+  await expect(page.getByTestId("find-me")).toBeHidden(SLOW);
+});
+
+test("a thing can be picked up and carried upstairs", async ({ page }) => {
+  await open(page);
+  await play(page);
+  await ready(page);
+  const key = await page.evaluate(() => {
+    const { round: r } = window.__tattletale!.game;
+    const near = r.things
+      .filter((t) => t.f === 0 && t.kind !== "lamp")
+      .sort(
+        (a, b) => Math.abs(a.x - r.kid.at.x) - Math.abs(b.x - r.kid.at.x)
+      )[0];
+    window.__tattletale!.game.hands.lift(near.key);
+    return near.key;
+  });
+  const carried = () =>
+    page.evaluate(() => window.__tattletale!.game.round.kid.carrying);
+  await expect.poll(carried, SLOW).toBe(key);
+  await expect(page.getByTestId("put-down")).toBeVisible(SLOW);
+  const to = await page.evaluate(() => window.__tattletale!.place(1, 9));
+  await page.mouse.click(to.x, to.y);
+  await expect.poll(carried, SLOW).toBeNull();
+  const f = await page.evaluate(
+    (k) => window.__tattletale!.game.round.things.find((t) => t.key === k)!.f,
+    key
+  );
+  expect(f).toBe(1);
+});
+
 test("standing in the open gets you found; once more is one tap", async ({
   page,
 }) => {
   await open(page);
   await play(page);
+  await ready(page);
   await skip(page, 120);
   expect((await round(page)).ending).toBe("caught");
   await toResult(page);
   await expect(page.getByTestId("result")).toHaveText("Found you");
   await page.getByTestId("again").click();
   await isOn(page, "play");
-  expect((await round(page)).phase).toBe("count");
+  expect((await round(page)).mode).toBe("plan");
   // The round that was told doesn't go on behind the new one.
   const { rounds } = await page.evaluate(() => window.__tattletale!.save());
   expect(rounds).toBe(1);
@@ -149,6 +221,7 @@ test("the keys walk you about, and the menu stops the clock", async ({
 }) => {
   await open(page);
   await play(page, 2);
+  await ready(page);
   const { x } = await round(page);
   await page.keyboard.down("ArrowRight");
   await expect

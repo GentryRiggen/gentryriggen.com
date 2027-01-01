@@ -48,8 +48,8 @@ export function inside(house: House, at: Place): Place {
 }
 
 /** How long a link takes at a speed. A slide goes as fast as it goes. */
-export const linkSecs = (link: Link, speed: number): number =>
-  link.kind === "slide" ? link.secs : (link.secs * TIPTOE) / speed;
+export const linkSecs = (link: Link, speed: number, climb = 1): number =>
+  link.kind === "slide" ? link.secs : (link.secs * TIPTOE) / (speed * climb);
 
 interface Stop {
   at: Place;
@@ -63,12 +63,13 @@ export function route(
   from: Body,
   to: Place,
   canUse: (link: Link) => boolean = () => true,
-  speed = TIPTOE
+  speed = TIPTOE,
+  climb = 1
 ): Leg[] | null {
   const open: Stop[] = [];
   if (from.link) {
     const link = linkOf(house, from.link);
-    const secs = linkSecs(link, speed);
+    const secs = linkSecs(link, speed, climb);
     open.push({
       at: link.b,
       cost: (1 - from.t) * secs,
@@ -108,7 +109,7 @@ export function route(
           cost:
             stop.cost +
             Math.abs(a.x - stop.at.x) / speed +
-            linkSecs(link, speed),
+            linkSecs(link, speed, climb),
           legs: [...stop.legs, { walk: a.x }, { link: link.id, isUp }],
         });
       }
@@ -160,7 +161,8 @@ export function advance(
   at: Body,
   legs: Leg[],
   speed: number,
-  dt: number
+  dt: number,
+  climb = 1
 ): Crossed {
   const out: Crossed = { door: null, took: null, isThere: false, moved: 0 };
   const leg = legs[0];
@@ -184,7 +186,7 @@ export function advance(
       at.t = leg.isUp ? 0 : 1;
       out.took = link;
     }
-    ride(link, at, leg.isUp, linkSecs(link, speed), dt);
+    ride(link, at, leg.isUp, linkSecs(link, speed, climb), dt);
     out.moved = speed * dt;
     if (!at.link) legs.shift();
   }

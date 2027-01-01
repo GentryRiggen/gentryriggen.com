@@ -1,6 +1,6 @@
 import { advance, linkOf, roomAt, route } from "../house/space";
 import { KINDS } from "../kinds";
-import { DT, kidRoom, unfold, type Say } from "../kid";
+import { DT, kidRoom, putDown, unfold, type Say } from "../kid";
 import { next } from "../rng";
 import type {
   Clue,
@@ -20,6 +20,8 @@ import { gapTo, granView, looksLike, seesKid, seesStir } from "./view";
 
 const USE_SECS = 3.1;
 const ARM = 0.62;
+/** After you up the stairs she is quick as well. */
+const PUFF = 1.35;
 
 const now = (r: Round): number => r.tick / 30;
 
@@ -210,7 +212,7 @@ function whereIs(r: Round, target: Target): Place | null {
 export function gasp(r: Round, how: Found, say: Say): void {
   const { gran, kid } = r;
   kid.stick = null;
-  kid.shoving = null;
+  if (kid.carrying !== null) putDown(r, null, () => {});
   if (!kid.at.link) kid.legs = [];
   kid.errand = { do: "stand" };
   unfold(r, () => {});
@@ -356,7 +358,7 @@ function chase(r: Round, say: Say): void {
     gran.mind.memory.knowsSecret = true;
     say({ is: "sawSecret", at: { f: kid.at.f, x: kid.at.x } });
   }
-  const out = advance(house, gran.at, d.legs, r.night.chase, DT);
+  const out = advance(house, gran.at, d.legs, r.night.chase, DT, PUFF);
   doorsFor(r, out.door, say);
   if (out.took?.kind === "secret")
     say({ is: "secret", at: { f: gran.at.f, x: gran.at.x }, who: "gran" });

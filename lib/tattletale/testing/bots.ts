@@ -100,76 +100,114 @@ function tidyWith(skill: number): Bot {
   };
 }
 
-/** Shoves the real one along, and stands where it stood. */
+/**
+ * Takes the real one off to another room, puts it down there, and is it where
+ * it stood.
+ */
 export const swapper =
   (only?: Thing["kind"]): BotMaker =>
   () => {
     let stage = 0;
     let key = 0;
-    let mark = { f: 0, x: 0 };
     return (r, rng) => {
       const out = reflexes(r, 0.6);
-      const { kid } = r;
+      const { kid, house } = r;
       if (stage === 0) {
         const been = r.gran.mind.memory.been;
         const ok = r.things.filter(
           (t) =>
             free(r, t) &&
-            !(roomAt(r.house, t).id === "hall") &&
+            !(roomAt(house, t).id === "hall") &&
             (only ? t.kind === only : !been[t.kind] && !KINDS[t.kind].isLight)
         );
         const near =
           ok.length > 0 ? ok : r.things.filter((t) => !only || t.kind === only);
-        const t = pick(rng, near);
-        key = t.key;
-        mark = { f: t.f, x: t.x };
-        const room = roomAt(r.house, t);
-        const side = room.x1 - t.x > t.x - room.x0 ? 1 : -1;
-        out.push({ do: "shove", key, x: t.x + side * 1.3 });
+        key = pick(rng, near).key;
+        out.push({ do: "lift", key, isRun: false });
         stage = 1;
-      } else if (stage === 1 && kid.shoving === key && kid.gait === "still") {
-        out.push({ do: "become", key, isRun: false });
+      } else if (stage === 1 && kid.carrying === key) {
+        const from = roomAt(house, kid.at);
+        // Through the nearest door, and a step or two more.
+        const [x] = house.doors
+          .filter((d) => d.f === kid.at.f)
+          .sort((p, q) => Math.abs(p.x - kid.at.x) - Math.abs(q.x - kid.at.x))
+          .map((d) => d.x + (d.x > (from.x0 + from.x1) / 2 ? 1 : -1));
+        out.push({ do: "put", f: kid.at.f, x });
         stage = 2;
-      } else if (stage === 2 && kid.as && kid.fold === 0) {
-        out.push({ do: "go", ...mark, isRun: false });
+      } else if (stage === 2 && kid.carrying === null && idle(r)) {
+        out.push({ do: "fill", key, isRun: false });
         stage = 3;
       }
       return out;
     };
   };
 
-/** Sends her to something silly in another room, and hides well elsewhere. */
-export const decoy: BotMaker = () => {
+/** Only shifts it along, in the same room, and stands where it stood. */
+export const nudger: BotMaker = () => {
   let stage = 0;
   let key = 0;
   return (r, rng) => {
     const out = reflexes(r, 0.6);
-    const { kid } = r;
+    const { kid, house } = r;
+    if (stage === 0) {
+      const ok = r.things.filter(
+        (t) =>
+          free(r, t) && roomAt(house, t).id !== "hall" && !KINDS[t.kind].isLight
+      );
+      key = pick(rng, ok).key;
+      out.push({ do: "lift", key, isRun: false });
+      stage = 1;
+    } else if (stage === 1 && kid.carrying === key) {
+      const room = roomAt(house, kid.at);
+      const { x } = r.gran.mind.marks.find((k) => k.key === key)!;
+      const side = room.x1 - x > x - room.x0 ? 1 : -1;
+      out.push({ do: "put", f: kid.at.f, x: x + side * 1.3 });
+      stage = 2;
+    } else if (stage === 2 && kid.carrying === null && idle(r)) {
+      out.push({ do: "fill", key, isRun: false });
+      stage = 3;
+    }
+    return out;
+  };
+};
+
+/** Sends her to something silly in another room, and hides well elsewhere. */
+export const decoy: BotMaker = () => {
+  let stage = 0;
+  let key = 0;
+  let to = { f: 0, x: 0 };
+  return (r, rng) => {
+    const out = reflexes(r, 0.6);
+    const { kid, house } = r;
     if (stage === 0) {
       // Something by a door, into a room where it is silly.
       const ok = r.things.flatMap((t) =>
-        r.house.doors
+        house.doors
           .filter((d) => d.f === t.f && Math.abs(d.x - t.x) < 2.6)
           .map((d) => ({ t, x: d.x + Math.sign(d.x - t.x) * 0.9 }))
-          .filter(({ x }) => !suits(t.kind, roomAt(r.house, { f: t.f, x }).id))
+          .filter(({ x }) => !suits(t.kind, roomAt(house, { f: t.f, x }).id))
       );
       const one = pick(rng, ok);
       key = one.t.key;
-      out.push({ do: "shove", key, x: one.x });
+      to = { f: one.t.f, x: one.x };
+      out.push({ do: "lift", key, isRun: false });
       stage = 1;
-    } else if (stage === 1 && kid.shoving === key && kid.gait === "still") {
+    } else if (stage === 1 && kid.carrying === key) {
+      out.push({ do: "put", ...to });
+      stage = 2;
+    } else if (stage === 2 && kid.carrying === null && idle(r)) {
       const been = r.gran.mind.memory.been;
-      const from = roomAt(r.house, kid.at).id;
+      const from = roomAt(house, kid.at).id;
       const ok = r.things.filter(
         (t) =>
           free(r, t) &&
           !been[t.kind] &&
           t.key !== key &&
-          roomAt(r.house, t).id !== from &&
-          (route(r.house, kid.at, t)?.length ?? 9) < 6
+          roomAt(house, t).id !== from &&
+          (route(house, kid.at, t)?.length ?? 9) < 6
       );
       out.push({ do: "become", key: pick(rng, ok).key, isRun: false });
-      stage = 2;
+      stage = 3;
     }
     return out;
   };

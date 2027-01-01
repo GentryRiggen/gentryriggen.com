@@ -126,6 +126,8 @@ export class Cast {
   private sprayed = 0;
   /** For telling what happened: nobody hides from the camera. */
   isTold = false;
+  /** Nobody is counting yet. */
+  isWaiting = false;
 
   constructor(
     private readonly house: House,
@@ -192,6 +194,11 @@ export class Cast {
     this.guise.add(this.guiseMesh);
     this.eyes.wear(this.shop.model(kind).model);
     this.guiseMesh.add(this.eyes.group);
+  }
+
+  /** You, as the thing you are. */
+  get body(): Stuffed | null {
+    return this.guiseMesh;
   }
 
   fold(time: number): void {
@@ -274,7 +281,7 @@ export class Cast {
         mesh = isKid ? this.guise : (this.shop.things.get(key) ?? null);
       }
     }
-    const act = granAct(r, time, target, isKid);
+    const act = granAct(r, time, target, isKid, this.isWaiting);
     this.act = act;
     const quick =
       d.do === "gasp" || d.do === "poke" || d.do === "chase"

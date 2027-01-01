@@ -319,7 +319,7 @@ const ONES = {
     knock(e, t, 150 + Math.random() * 25, 0.14);
   },
   shuffle: (e, t) => knock(e, t, 250 + Math.random() * 60, 0.16),
-  shove: (e, t) =>
+  carry: (e, t) =>
     void noise(e, {
       buffer: e.brown,
       start: t,
@@ -330,6 +330,14 @@ const ONES = {
       attack: 0.04,
       chop: 0.02,
     }),
+  lift: (e, t) => {
+    knock(e, t, 240, 0.12);
+    knock(e, t + 0.09, 330, 0.1);
+  },
+  put: (e, t) => {
+    knock(e, t, 130, 0.3);
+    knock(e, t + 0.05, 205, 0.12);
+  },
   open: (e, t) => {
     click(e, t, 2100, 0.3);
     creak(e, t + 0.03, 260, 0.3, 0.05);

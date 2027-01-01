@@ -3,6 +3,7 @@ import {
   careless,
   clockStander,
   decoy,
+  nudger,
   score,
   shuffler,
   small,
@@ -28,10 +29,14 @@ describe("the nights", () => {
   it("pays for a plan on night 4", () => {
     const plain = away(tidy, 4);
     const swapped = away(swapper(), 4);
+    const nudged = away(nudger, 4);
     expect(plain).toBeGreaterThanOrEqual(38);
     expect(plain).toBeLessThanOrEqual(65);
     expect(swapped).toBeGreaterThanOrEqual(75);
     expect(away(decoy, 4)).toBeGreaterThan(plain);
+    // Carrying the real one right out of the room beats only shifting it.
+    expect(nudged).toBeGreaterThan(plain + 8);
+    expect(swapped).toBeGreaterThan(nudged);
     expect(away(careless, 4)).toBeLessThanOrEqual(plain - 8);
   });
 

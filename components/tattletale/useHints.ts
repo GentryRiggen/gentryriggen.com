@@ -45,19 +45,38 @@ export function useHints(sound: TattleSound) {
   return {
     hint,
     clear: () => put(null),
-    begin(rounds: number) {
+    /** You are looking round; nobody is counting. */
+    plan() {
       shown.current.clear();
       put(null);
       // Once the night's own words have gone.
-      timer.current = window.setTimeout(() => {
-        if (!told.get().includes("how-become")) offer("how-become", false);
-        else if (rounds > 1) offer("how-shove", false);
-      }, WAITS);
+      timer.current = window.setTimeout(() => offer("how-look"), WAITS);
+    },
+    /** Something was looked at: that is how it is done. */
+    looked() {
+      if (told.get().includes("how-look")) return;
+      done("how-look");
+      timer.current = window.setTimeout(() => offer("how-ready"), WAITS * 1.6);
+    },
+    begin(rounds: number) {
+      done("how-look");
+      done("how-ready");
+      if (!told.get().includes("how-become")) offer("how-become");
+      else if (rounds > 1)
+        timer.current = window.setTimeout(() => offer("how-walk", false), 900);
     },
     hear(events: readonly RoundEvent[], r: Round) {
       for (const e of events) {
-        if (e.is === "fold" && e.kind) {
+        if (e.is === "lift") {
+          done("how-carry");
+          offer("how-put");
+        } else if (e.is === "put") {
+          done("how-put");
+          if (!r.gran.mind.marks.every((m) => m.key !== e.key))
+            offer("how-gap");
+        } else if (e.is === "fold" && e.kind) {
           done("how-become");
+          if (r.things.some((t) => t.isTouched)) done("how-gap");
           offer("how-still");
         } else if (e.is === "fold") done("how-out");
         else if (e.is === "hunt") {
@@ -65,8 +84,8 @@ export function useHints(sound: TattleSound) {
           if (!r.kid.as && !r.kid.spot) offer("how-become");
         } else if (e.is === "gasp" && r.hasHid) offer("how-run");
         else if (e.is === "chime" && !r.wasFound) offer("how-clock");
-        else if (e.is === "step" && e.who === "kid" && e.gait === "shove")
-          done("how-shove");
+        else if (e.is === "step" && e.who === "kid" && e.gait === "run")
+          done("how-walk");
         else if (e.is === "over") {
           if (e.how === "home") done("how-run");
           if (e.how === "home") done("how-clock");

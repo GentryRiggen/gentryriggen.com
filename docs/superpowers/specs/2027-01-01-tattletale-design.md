@@ -22,7 +22,7 @@ A house is cut open like a dollhouse. Gran, a retired detective, covers her eyes
 and counts. You **turn into something in the house**, a lamp, a chair, a teapot,
 and hold still. She never cheats: she knows her own house ("Two lamps? I own one
 lamp") and reads what it tells her (an open door, muddy prints to an umbrella
-stand). So be careful, or **make the house lie for you**: shove the real chair in
+stand). So be careful, or **make the house lie for you**: carry the real chair to
 the pantry and be the chair. Afterwards you see the round again through her eyes:
 what told on you, and how you fooled her.
 
@@ -46,16 +46,38 @@ deterministic (a seed plus a list of inputs), which the replay needs anyway.
 
 ## Controls
 
-No buttons during play. The world fills the screen.
+Rewritten in 0.2.0 after Gentry played it ("I don't understand pushing things
+like when I push versus when I'm trying to go around things... I need to be able
+to pan around the house. I need to be able to switch into modes").
 
-- **Tap a place to go there**, or **push anywhere** and a faint stick appears
-  under your thumb. A small push is tiptoe, a big push is run; two quick taps run
-  too. Up and down take stairs.
-- **Tap a thing to walk over and become it.** Tap yourself to change back. You
-  keep a shape while you move.
-- **Drag a thing to shove it** along the floor; you have to be beside it, as you.
-- **When Gran is close, press and hold: hold the giggle in.**
-- Keyboard and a game controller where cheap.
+**A tap tells them what to do, a drag always looks round, and anything else you
+can do is a small control you can see, beside what it is about.** Nothing changes
+its meaning with distance or timing.
+
+- **Look round.** A drag moves the picture, in every state, and never moves you;
+  two fingers (or a wheel) go in and out. The picture stays where it was put:
+  "Find me" brings it back, and so does being chased.
+- **Two ways, Look and Hide**, a slim switch at the edge. In Look a tap only says
+  what a thing is. In Hide a tap acts.
+- **Plan first.** A round opens in Look with no clock running. **Ready!** turns
+  Gran to the clock and she counts. In the engine nothing is stepped until then,
+  so the replay knows nothing of it.
+- **Stairs.** A tap on any floor finds its own way there, with a dotted line to
+  show it; a tap on the stairs goes to their other end. An arrow marks each foot
+  and head. (In 0.1.0 only 58% of finger taps on the main stairs hit them: you
+  stood in front of them, and so did a strip of floor. Now 95 to 100% do.)
+- **Nothing is pushed and nothing blocks you.** You **carry**: a hand floats over
+  what you are going to or stand beside, a tap on it picks the thing up, and the
+  next tap says where it goes. Slower, a bit noisy, lamps come unplugged, and a
+  fright makes you drop it.
+- **Hidden**: two arrows at your feet to shuffle, "Hop out", and **Shh** by the
+  thumb to hold. Other taps do nothing, but a lit clock is always a run for home.
+- **Gran** is shown at the edge when she is out of the picture, the room she is
+  reading has a line along its ceiling, and what she is about to touch is lit.
+- **Nothing that could be something is ever lit or marked** ("The highlighting of
+  what can be hidden kind of just makes the game too simple"). Look says what a
+  thing is called, never how many Gran owns: counting is the player's job.
+- Keyboard and a game controller too.
 
 **Running is fast, loud, and leaves doors swinging. Tiptoeing is slow, silent,
 and shuts them behind you.**
@@ -205,7 +227,7 @@ you can hear where she is), muffled when you are a thing. Gran's voice is record
 through the repo's Kokoro setup (`scripts/quiz/voice`), warm and theatrical;
 captions small, never over a character.
 
-**Music** (0.2; Gentry, after playing 0.1: "there needs to be music", "the
+**Music** (0.3; Gentry, after playing 0.1: "there needs to be music", "the
 intensity needs to pick up as she gets closer"). It overrules the first idea here,
 which was music that went quiet as she came near. The tune is the playground taunt
 in a minor key, for a small sly band of real instruments; it turns into the taunt
@@ -277,7 +299,7 @@ Written while it was built; where it differs from the above, this is right.
 - **The clock is home only once it is lit.** It lights part-way through the hunt
   ("the chime"), or two seconds after she finds you, and only for somebody who
   has hidden. Before that, standing at the clock won every night.
-- **Running leaves prints; tiptoeing wipes your feet.** Shoving a lamp unplugs it.
+- **Running leaves prints; tiptoeing wipes your feet.** Carrying a lamp unplugs it.
   Biscuit would rather have his ball than you.
 - **Fooled, she doubts** what she sees for a while, so a lie pays at once as well
   as at the end. Any wrong poke at a clue does it.
@@ -292,16 +314,16 @@ Written while it was built; where it differs from the above, this is right.
   moment, with the film run back in between.
 - Her thoughts are on a paper cloud in the world, in pictures.
 
-Bots, 160 rounds each, how often they get away (%):
+Bots, 300 rounds each, how often they get away (%), since carrying (0.2.0):
 
-| Night | small child | careless | tidy | swaps with the real one | false clue |
-| ----- | ----------- | -------- | ---- | ----------------------- | ---------- |
-| 1     | 100         | 87       | 100  | 100                     | 100        |
-| 2     | 100         | 71       | 99   | 99                      | 94         |
-| 3     | 76          | 59       | 93   | 96                      | 89         |
-| 4     | 23          | 33       | 50   | 83                      | 56         |
-| 5     | 32          | 34       | 45   | 83                      | 54         |
-| 6     | 22          | 23       | 33   | 77                      | 42         |
+| Night | small child | careless | tidy | nudges it along | swaps, next room | false clue |
+| ----- | ----------- | -------- | ---- | --------------- | ---------------- | ---------- |
+| 1     | 100         | 84       | 100  | 95              | 100              | 100        |
+| 2     | 100         | 74       | 99   | 87              | 100              | 95         |
+| 3     | 76          | 60       | 93   | 85              | 98               | 92         |
+| 4     | 29          | 33       | 51   | 71              | 91               | 59         |
+| 5     | 36          | 38       | 39   | 71              | 90               | 51         |
+| 6     | 27          | 21       | 25   | 72              | 90               | 42         |
 
 The same chair six times running on night 4: 89, 59, 40, 39, 43, 49. Two bots that
 try to win without hiding (standing at the clock, shuffling about it) never do; one

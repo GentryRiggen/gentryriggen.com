@@ -1,6 +1,6 @@
 import { KINDS } from "@/lib/tattletale/kinds";
 import type { Game } from "./Game";
-import { bodyPoint, floorY, thingPoint } from "./layout";
+import { bodyPoint, floorY, linkPoint, thingPoint } from "./layout";
 
 /** For tests: where on the screen things are. */
 export const pointers = (g: Game) => {
@@ -15,6 +15,16 @@ export const pointers = (g: Game) => {
       else bodyPoint(r.house, r.kid.at, v);
       const tall = kind ? KINDS[kind].tall : 1.1;
       return g.eye.toScreen(v.x, v.y + tall / 2, v.z);
+    },
+    /** Some way along the stairs. */
+    link(id: string, t = 0.5) {
+      const l = g.round!.house.links.find((o) => o.id === id)!;
+      linkPoint(l, t, v);
+      return g.eye.toScreen(v.x, v.y + 0.2, v.z);
+    },
+    /** A bit of wall, on any floor. */
+    place(f: number, x: number) {
+      return g.eye.toScreen(x, floorY(f) + 0.1, 0.56);
     },
     spot(id: string) {
       const s = g.round!.house.spots.find((o) => o.id === id)!;

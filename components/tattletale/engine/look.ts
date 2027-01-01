@@ -10,12 +10,15 @@ import {
   type ShaderMaterial,
   type Vector4,
 } from "three";
+import { aimOf } from "@/lib/tattletale/gran/aim";
+import { BALL } from "@/lib/tattletale/kid";
 import { KINDS } from "@/lib/tattletale/kinds";
 import type { House, KindId, Round, RoundEvent } from "@/lib/tattletale/types";
 import { ball, clay, Craft, felt, paint } from "../craft/mesh";
 import { drawPrints } from "../craft/prints";
 import { egg, limb, melt, sculpt } from "../craft/sculpt";
 import {
+  edgeOf,
   LAMPS,
   makeSet,
   printTexture,
@@ -48,6 +51,7 @@ import { MODELS, type Model } from "../models/things";
 import { ThoughtCloud } from "./bubble";
 import { Cast, TWOS } from "./cast";
 import type { Eye } from "./eye";
+import type { Mode } from "./Game";
 import { floorY, TALL, thingPoint, Z_WALK, Z_WALL } from "./layout";
 
 /** The film set: the house, what is in it, everybody, and the light. */
@@ -68,6 +72,8 @@ const BOUNCE: Record<string, string> = {
 const OPEN: Record<string, number> = { "kitchen-hall": Math.PI - 0.72 };
 
 const grey = new Color();
+/** What she is after. */
+const HERS = new Color("#ff8158");
 
 type Stuffed = Mesh<BufferGeometry, ShaderMaterial>;
 
@@ -115,6 +121,10 @@ export class Look {
   private mouseSquash = 0;
   private tick = -1;
   private time = 0;
+  /** The line of light round whatever she is about to touch. */
+  private edge: Stuffed | null = null;
+  private lit: Stuffed[] = [];
+  private isShown = false;
   /** Poses so far: the film's own count of pictures. */
   frame = 0;
 
@@ -347,6 +357,9 @@ export class Look {
 
   open(r: Round): void {
     for (const o of this.things.values()) o.material.dispose();
+    this.edge?.material.dispose();
+    this.edge = null;
+    this.lit = [];
     this.moving.clear();
     this.things.clear();
     this.feet.clear();
@@ -377,8 +390,9 @@ export class Look {
       if (e.is === "fold") {
         this.cast.fold(time);
         bits.send("snips", at(r.kid.at, 0.5, 0.1), 12, 1.5, time, 0.6);
-      } else if (e.is === "splat")
-        bits.send("dust", at(e.at), 5, 0.6, time, 0.6);
+      } else if (e.is === "lift" || e.is === "put")
+        bits.send("dust", at(e.at, 0.1), 3, 0.5, time, 0.5);
+      else if (e.is === "splat") bits.send("dust", at(e.at), 5, 0.6, time, 0.6);
       else if (e.is === "step" && e.gait === "run")
         bits.send("dust", at(e.at, 0.05), 1, 0.3, time, 0.45, 0.8);
       else if (e.is === "gasp")
@@ -433,6 +447,75 @@ export class Look {
     });
   }
 
+  /** What the picture is for, just now. */
+  mood(mode: Mode): void {
+    this.cast.isWaiting = mode === "plan";
+    this.isShown = mode === "play";
+  }
+
+  /**
+   * What she is about to touch, in time to do something about it. Nothing else
+   * is ever lit: what could be something, and where, is for you to see.
+   */
+  private rim(r: Round, time: number, eye: Eye): void {
+    const aim = this.isShown ? aimOf(r) : null;
+    for (const m of this.lit) m.material.uniforms.uOutline.value = 0;
+    this.lit = [];
+    if (this.edge) this.edge.visible = false;
+    if (aim === null) return;
+    const veil = this.veils.find((o) => o.id === aim);
+    const thing =
+      aim === r.things.length
+        ? this.cast.body
+        : typeof aim === "number"
+          ? this.things.get(aim)
+          : null;
+    for (const m of [thing, veil?.mesh, veil?.lump]) {
+      if (!m) continue;
+      m.material.uniforms.uMix.value = HERS;
+      m.material.uniforms.uOutline.value = 1.25 + Math.sin(time * 7) * 0.35;
+      this.lit.push(m);
+    }
+    if (!thing) return;
+    this.edge ??= new Mesh(thing.geometry, edgeOf(HERS));
+    const { edge } = this;
+    if (edge.parent !== thing) {
+      thing.add(edge);
+      edge.geometry = thing.geometry;
+    }
+    edge.visible = true;
+    edge.material.uniforms.uWide.value = 1.7 / eye.scale;
+    edge.material.uniforms.uPower.value = 0.75 + Math.sin(time * 7) * 0.25;
+  }
+
+  /** In your arms: hugged if it is small, over your hat if it isn't. */
+  private carry(r: Round, time: number): void {
+    const { carrying: key, at } = r.kid;
+    if (key === null) return;
+    const o = key === BALL ? this.ball : this.things.get(key);
+    if (!o) return;
+    const thing = r.things.find((t) => t.key === key);
+    const kind = thing ? KINDS[thing.kind] : null;
+    const p = this.cast.kid.root.position;
+    const sway = Math.sin(time * 2.3) * 0.05;
+    if (!kind || kind.size === "small") {
+      o.position.set(p.x + at.face * 0.2, p.y + 0.3, p.z + 0.16);
+      o.rotation.set(0, 0, sway);
+    } else if (kind.tall > 1.3) {
+      // The long way round: it would never go through a door standing up.
+      const turn = at.face * (Math.PI / 2 - 0.12) + sway;
+      o.rotation.set(0, 0, turn);
+      o.position.set(
+        p.x + Math.sin(turn) * kind.tall * 0.5,
+        p.y + 1.24 + kind.half * 0.5,
+        p.z
+      );
+    } else {
+      o.position.set(p.x, p.y + 1.06, p.z);
+      o.rotation.set(0, 0, sway * 1.6);
+    }
+  }
+
   /** Each picture: places every time, poses on twos. */
   sync(r: Round, time: number, dt: number, eye: Eye): boolean {
     this.time = time;
@@ -444,7 +527,9 @@ export class Look {
       this.tick = tick;
       this.frame += 1;
       this.pose(r, time);
+      this.rim(r, time, eye);
     }
+    this.carry(r, time);
     const g = this.cast.gran.root.position;
     const size = Math.max(1, 74 / eye.scale / 0.62);
     this.cloud.group.position.set(

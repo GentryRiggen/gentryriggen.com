@@ -1,9 +1,12 @@
 import type { ClueKind, SpotKind, UseId } from "../types";
+import { WHAT } from "./what";
 
 /**
  * Everything that is said. Gran talks to herself, and the house (`tell-`,
  * `how-`, `night-`) talks to you. What is heard is what is written: nothing
  * else is ever put into a line, so no number and no name.
+ *
+ * `what-` (what.ts) is for somebody looking round.
  *
  * The screens ask for a cue, never for a line; the version not heard for
  * longest comes. After a change run `npm run voices:tattletale`.
@@ -174,17 +177,22 @@ const HOUSE = {
   ...TOLD,
   ...LIED,
   ...USED,
+  ...WHAT,
   "tell-doubted": ["It was you. She wouldn't believe it."],
   "tell-close": ["She was this close."],
   "tell-home": ["And you ran for it."],
   "how-become": ["Tap something, and be it."],
   "how-still": ["Now stay still."],
-  "how-hold": ["Press and hold. Keep the giggle in."],
-  "how-out": ["Tap yourself to get out."],
+  "how-look": ["Look round first. Nobody is counting yet."],
+  "how-ready": ["Got a plan? Press Ready, and she counts."],
+  "how-hold": ["Hold Shh. Keep the giggle in."],
+  "how-out": ["Hop out when you want to be you again."],
   "how-run": ["She's seen you. Run to the clock!"],
-  "how-clock": ["The clock is lit. Run home, or stay hidden."],
-  "how-walk": ["Tap where you want to go. Twice to run."],
-  "how-shove": ["Drag a thing to push it."],
+  "how-clock": ["The clock is lit. Tap it to run home, or stay hidden."],
+  "how-walk": ["Tap where you want to go. Tap again to run."],
+  "how-carry": ["Tap the hand, and carry it off."],
+  "how-put": ["Now tap where it should go."],
+  "how-gap": ["Its place is empty. Tap there, and be it."],
   "night-1": ["Gran knows where everything lives."],
   "night-2": ["Tonight, she counts."],
   "night-3": ["Tonight, she remembers."],
