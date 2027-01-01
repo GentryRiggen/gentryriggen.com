@@ -184,7 +184,7 @@ export default function Tattletale() {
   };
   const onFrame = (g: Game, dt: number) => {
     for (const f of frames) f(g);
-    if (g.mode === "plan") sound.play("title");
+    if (g.mode === "plan") sound.play("plan");
     else if (g.mode === "play") {
       sound.play(ear.current!.beat(g.round, dt));
       hints.watch(g.round);
