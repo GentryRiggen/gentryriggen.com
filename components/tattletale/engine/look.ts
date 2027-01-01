@@ -1,0 +1,361 @@
+import {
+  Color, DirectionalLight, FrontSide, Group, Mesh, Scene, type BufferGeometry, type DataArrayTexture, type ShaderMaterial, type Vector4,
+} from "three";
+import { KINDS } from "@/lib/tattletale/kinds";
+import type { House, KindId, Round, RoundEvent } from "@/lib/tattletale/types";
+import { block, brass, Craft } from "../craft/mesh";
+import { drawPrints } from "../craft/prints";
+import { LAMPS, makeSet, printTexture, stuffOf, type Set3 } from "../craft/stuff";
+import { Bits, buildBall, buildMouse, buildPrint, buildSpill } from "../models/bits";
+import { buildCurtain, buildDoor, buildHouse, buildKettle, buildLongClock, buildQuilt, PENDANTS } from "../models/house";
+import { buildHalo, buildOutside, buildSky, buildSnow } from "../models/outside";
+import { MODELS, type Model } from "../models/things";
+import { ThoughtCloud } from "./bubble";
+import { Cast, TWOS } from "./cast";
+import type { Eye } from "./eye";
+import { bodyPoint, floorY, TALL, thingPoint, Z_WALK, Z_WALL } from "./layout";
+
+/** The film set: the house, what is in it, everybody, and the light. */
+
+const BOUNCE: Record<string, string> = {
+  pantry: "#a89a6c", kitchen: "#d0a050", hall: "#a04a38", living: "#4f7460", bathroom: "#a0c4b8",
+  landing: "#83647c", bedroom: "#c8887a", children: "#5876a0", attic: "#8a6442",
+};
+
+/** How far a door stands open, and to which side. */
+const OPEN: Record<string, number> = { "kitchen-hall": Math.PI - 0.72 };
+
+const grey = new Color();
+
+type Stuffed = Mesh<BufferGeometry, ShaderMaterial>;
+
+interface Veil {
+  id: string;
+  kind: string;
+  x: number;
+  mesh: Stuffed;
+  lump: Stuffed | null;
+  /** How far it is pulled aside or stirred. */
+  stir: number;
+}
+
+export class Look {
+  readonly scene = new Scene();
+  readonly set: Set3;
+  private readonly prints: DataArrayTexture;
+  private readonly models = new Map<KindId, { geometry: BufferGeometry; model: Omit<Model, "craft"> }>();
+  private readonly icons = new Map<string, BufferGeometry>();
+  private readonly moving = new Group();
+  readonly things = new Map<number, Stuffed>();
+  private readonly snow = buildSnow(900);
+  readonly key = new DirectionalLight("#ffffff", 1);
+  readonly cast: Cast;
+  readonly bits: Bits;
+  private readonly cloud: ThoughtCloud;
+  private readonly doors: { mesh: Stuffed; open: number; at: number }[] = [];
+  private readonly veils: Veil[] = [];
+  private readonly clock = { hour: new Group(), minute: new Group(), bob: new Group(), mesh: null as Stuffed | null };
+  private readonly kettle = { group: new Group(), lid: new Group() };
+  private readonly halo = buildHalo("#ffb64a", 3.4);
+  private readonly feet = new Group();
+  private readonly footprints: Partial<Record<"mud" | "flour", Stuffed>> = {};
+  private readonly spills: { mud: Stuffed; flour: Stuffed };
+  private readonly mouse: Stuffed;
+  private readonly ball: Stuffed;
+  private mouseSquash = 0;
+  private tick = -1;
+  private time = 0;
+  /** Poses so far: the film's own count of pictures. */
+  frame = 0;
+
+  constructor(private readonly house: House) {
+    this.prints = printTexture(drawPrints());
+    this.set = makeSet(house, this.prints);
+    this.scene.add(buildSky(), this.moving, this.snow.points, this.feet);
+    const { solid, soft } = buildHouse(house);
+    this.scene.add(this.piece(solid, "set"), this.piece(soft, "cloth"), this.piece(buildOutside(), "set"));
+    this.bits = new Bits(stuffOf(this.set));
+    this.cast = new Cast(house, {
+      make: (c) => this.piece(c),
+      thing: (k) => this.thing(k),
+      model: (k) => this.model(k),
+      things: this.things,
+      bits: this.bits,
+    });
+    this.cloud = new ThoughtCloud({ thing: (k) => this.thing(k), piece: (c) => this.piece(c), icon: (n) => this.icon(n) });
+    this.scene.add(this.cast.group, this.bits.group, this.cloud.group);
+    this.mouse = this.piece(buildMouse());
+    this.ball = this.piece(buildBall());
+    this.spills = { mud: this.piece(buildSpill("mud")), flour: this.piece(buildSpill("flour")) };
+    this.scene.add(this.mouse, this.ball, this.spills.mud, this.spills.flour);
+    this.fit();
+    const k = this.key;
+    k.position.set(9.1 - 13, 4.5 + 19, 20);
+    k.target.position.set(9.1, 4.2, 0);
+    k.castShadow = true;
+    k.shadow.mapSize.set(2048, 2048);
+    Object.assign(k.shadow.camera, { left: -14, right: 14, top: 9, bottom: -9, near: 4, far: 52 });
+    k.shadow.bias = -0.0006;
+    k.shadow.normalBias = 0.02;
+    k.shadow.radius = 3;
+    this.scene.add(k, k.target);
+  }
+
+  /** What is part of the house, and moves. */
+  private fit(): void {
+    for (const d of this.house.doors) {
+      const mesh = this.piece(buildDoor(d.f));
+      mesh.position.set(d.x, floorY(d.f) + 0.01, 0.01);
+      this.scene.add(mesh);
+      this.doors.push({ mesh, open: 0, at: OPEN[d.id] ?? 0.62 });
+    }
+    for (const s of this.house.spots) {
+      const y = floorY(s.f);
+      if (s.kind === "bed") {
+        const top = this.house.surfaces.find((o) => o.f === s.f && s.x > o.x0 && s.x < o.x1)!;
+        const make = (isTucked: boolean) => {
+          const m = this.piece(buildQuilt((top.x1 - top.x0) * 0.72, isTucked), "cloth");
+          m.position.set((top.x0 + top.x1) / 2 + (s.f === 1 ? -0.2 : 0.2), y + top.y + 0.045, Z_WALL);
+          this.scene.add(m);
+          return m;
+        };
+        this.veils.push({ id: s.id, kind: s.kind, x: s.x, mesh: make(true), lump: make(false), stir: 0 });
+        continue;
+      }
+      const c = buildCurtain(s.kind);
+      if (!c) continue;
+      const m = this.piece(c.craft, "cloth");
+      const x = s.x + c.at[0];
+      m.position.set(x, y + c.at[1], c.at[2]);
+      this.scene.add(m);
+      this.veils.push({ id: s.id, kind: s.kind, x, mesh: m, lump: null, stir: 0 });
+    }
+    const { body, hour, minute, bob } = buildLongClock();
+    const at = [this.house.clock.x, 0, -1.28] as const;
+    this.clock.mesh = this.piece(body);
+    this.clock.mesh.position.set(...at);
+    this.clock.hour.add(this.piece(hour));
+    this.clock.minute.add(this.piece(minute));
+    this.clock.bob.add(this.piece(bob));
+    this.clock.hour.position.set(at[0], 1.76, at[2] + 0.2);
+    this.clock.minute.position.set(at[0], 1.76, at[2] + 0.207);
+    this.clock.bob.position.set(at[0], 1.42, at[2] + 0.02);
+    this.halo.position.set(at[0], 1.7, at[2] + 0.45);
+    this.scene.add(this.clock.mesh, this.clock.hour, this.clock.minute, this.clock.bob, this.halo);
+    const k = buildKettle();
+    this.kettle.group.add(this.piece(k.body));
+    this.kettle.lid.add(this.piece(k.lid));
+    this.kettle.lid.position.y = 0.2;
+    this.kettle.group.add(this.kettle.lid);
+    this.kettle.group.position.set(6.63, 0.965, Z_WALL);
+    this.scene.add(this.kettle.group);
+  }
+
+  piece(craft: Craft, as: "thing" | "set" | "cloth" = "thing"): Stuffed {
+    const m = new Mesh(craft.done(as === "thing" ? 0.002 : 0.006, as === "set"), stuffOf(this.set, { isDouble: as === "cloth" }));
+    if (as === "set") m.material.shadowSide = FrontSide;
+    m.castShadow = true;
+    m.receiveShadow = true;
+    return m;
+  }
+
+  private icon(name: string): Stuffed | null {
+    let g = this.icons.get(name);
+    if (!g) {
+      const c = new Craft();
+      if (name === "prints") for (const [x, y] of [[-0.12, 0.06], [0.14, 0.24]]) c.take(buildPrint("mud"), { at: [x, y, 0], turn: [Math.PI / 2, 0, 0], size: [1.5, 1, 1.8] });
+      else if (name === "door") c.take(buildDoor(0), { at: [-0.5, 0, 0] });
+      else if (name === "dog") {
+        c.add(block(0.1, 0.1, 0.1), "#c98a4a", brass);
+      } else {
+        const v = buildCurtain(name);
+        if (v) c.take(v.craft);
+        else if (name === "bed") c.take(buildQuilt(1, false), { at: [0, 0.9, 0], turn: [0.7, 0, 0] });
+        else if (name === "sofa") c.take(MODELS.cushion().craft, { size: 3.4 });
+      }
+      g = c.done(0);
+      this.icons.set(name, g);
+    }
+    return new Mesh(g, stuffOf(this.set, { isDouble: true }));
+  }
+
+  model(kind: KindId) {
+    let o = this.models.get(kind);
+    if (!o) {
+      const { craft, ...rest } = MODELS[kind]();
+      o = { geometry: craft.done(0.004), model: rest };
+      this.models.set(kind, o);
+    }
+    return o;
+  }
+
+  thing(kind: KindId): Mesh<BufferGeometry, ShaderMaterial> {
+    const m = new Mesh(this.model(kind).geometry, stuffOf(this.set));
+    m.castShadow = true;
+    m.receiveShadow = true;
+    return m;
+  }
+
+  open(r: Round): void {
+    this.moving.clear();
+    this.things.clear();
+    this.feet.clear();
+    this.bits.clear();
+    for (const t of r.things) {
+      const o = this.thing(t.kind);
+      this.things.set(t.key, o);
+      this.moving.add(o);
+    }
+    for (const kind of ["mud", "flour"] as const) {
+      const at = r.spills.find((o) => o.kind === kind);
+      this.spills[kind].visible = Boolean(at);
+      if (at) this.spills[kind].position.set(at.x, floorY(at.f) + 0.025, 0.5);
+    }
+    this.cast.open(r);
+    this.tick = -1;
+  }
+
+  /** What is seen of what just happened. */
+  hear(events: readonly RoundEvent[], r: Round): void {
+    const { bits, time } = this;
+    const at = (p: { f: number; x: number }, y = 0.1, z = Z_WALK): [number, number, number] => [p.x, floorY(p.f) + y, z];
+    for (const e of events) {
+      if (e.is === "fold") {
+        this.cast.fold(time);
+        bits.send("snips", at(r.kid.at, 0.5, 0.1), 12, 1.5, time, 0.6);
+      } else if (e.is === "splat") bits.send("dust", at(e.at), 5, 0.6, time, 0.6);
+      else if (e.is === "step" && e.gait === "run") bits.send("dust", at(e.at, 0.05), 1, 0.3, time, 0.45, 0.8);
+      else if (e.is === "gasp") bits.send("star", at(e.at, 0.9), 8, 1.9, time, 0.7);
+      else if (e.is === "slide") bits.send("star", at(e.at, 0.3), 3, 1, time, 0.6);
+      else if (e.is === "squeak") this.mouseSquash = 1;
+      else if (e.is === "over" && e.how !== "caught") bits.send("snips", at(r.kid.at, 1.1), 26, 2.6, time, 1.5, 1.2);
+    }
+  }
+
+  private light(r: Round): void {
+    const doing = r.gran.doing;
+    const fiddled = doing.do === "use" ? doing.key : -1;
+    const at = this.set.uniforms.uLampAt.value as Vector4[];
+    const color = this.set.uniforms.uLampColor.value as Color[];
+    const bounce = this.set.uniforms.uBounce.value as Color[];
+    this.house.rooms.forEach((room, i) => {
+      const p = PENDANTS[room.id];
+      const big = Math.max(0.75, Math.min(1.25, (room.x1 - room.x0) / 5));
+      at[i * LAMPS].set(p.x, floorY(room.f) + TALL - p.drop - 0.25, 0.35, 0.36 / big);
+      color[i * LAMPS].set(p.color).multiplyScalar(1.25 * big);
+      let power = 0.55;
+      let j = 1;
+      for (const t of r.things) {
+        if (!KINDS[t.kind].isLight || !t.isLit || t.f !== room.f || t.x < room.x0 || t.x > room.x1 || j >= LAMPS) continue;
+        at[i * LAMPS + j].set(t.x, floorY(t.f) + 1.3, 0.25, 0.55);
+        const shake = fiddled === t.key && this.cast.flicker < 0 ? 0.05 : 1;
+        color[i * LAMPS + j].set("#ffa552").multiplyScalar(0.9 * shake);
+        power += 0.35;
+        j += 1;
+      }
+      for (; j < LAMPS; j += 1) color[i * LAMPS + j].setScalar(0);
+      bounce[i].set(BOUNCE[room.id]).lerp(grey.set("#a5978a"), 0.35).multiplyScalar(power * 0.66);
+    });
+  }
+
+  /** Each picture: places every time, poses on twos. */
+  sync(r: Round, time: number, dt: number, eye: Eye): boolean {
+    this.time = time;
+    this.snow.uniforms.uTime.value = time;
+    this.cast.place(r, 1 - Math.exp(-dt * 22));
+    const tick = Math.floor(time * TWOS);
+    const isPose = tick !== this.tick;
+    if (isPose) {
+      this.tick = tick;
+      this.frame += 1;
+      this.pose(r, time);
+    }
+    const g = this.cast.gran.root.position;
+    const size = Math.max(1, 74 / eye.scale / 0.62);
+    this.cloud.group.position.set(Math.max(0.9, Math.min(17.4, g.x + this.cast.gran.root.scale.x * 0.16)), g.y + 1.66 + 0.5 * size, 1.2);
+    this.cloud.group.scale.multiplyScalar(size);
+    return isPose;
+  }
+
+  private pose(r: Round, time: number): void {
+    const v = { x: 0, y: 0, z: 0 };
+    for (const t of r.things) {
+      const o = this.things.get(t.key)!;
+      thingPoint(r.house, t.kind, t, v);
+      o.position.set(v.x, v.y, v.z);
+      if (KINDS[t.kind].isLight) o.material.uniforms.uGlowUp.value = t.isLit ? 1 : 0.07;
+    }
+    this.cast.step(r, time);
+    this.cloud.step(r.gran.bubble, 1);
+    this.bits.step(time);
+    this.light(r);
+
+    r.doors.forEach((d, i) => {
+      const o = this.doors[i];
+      const to = d.isOpen || d.swing > 0 ? 1 : 0;
+      o.open += (to - o.open) * 0.5;
+      o.mesh.rotation.y = -Math.PI / 2 + o.open * (Math.PI / 2 + o.at);
+    });
+    for (const c of this.veils) {
+      const isIn = r.kid.spot === c.id;
+      const isChecked = r.gran.doing.do === "check" && r.gran.doing.spot === c.id;
+      c.stir += ((isChecked ? 1 : isIn ? 0.25 : 0) - c.stir) * 0.4;
+      if (c.lump) {
+        c.lump.visible = isIn;
+        c.mesh.visible = !isIn;
+        if (isIn) c.lump.scale.y = 1 + Math.sin(time * 3) * 0.04 + r.kid.giggle * Math.sin(time * 60) * 0.06;
+      } else if (c.kind === "screen") c.mesh.rotation.y = c.stir * 0.18 + Math.sin(time * 40) * 0.01 * (isIn ? r.kid.giggle : 0);
+      else {
+        // Pulled to one side, from the rail.
+        const shake = isIn ? Math.sin(time * 50) * r.kid.giggle * 0.03 : 0;
+        const pull = isChecked ? c.stir * 0.62 : 0;
+        c.mesh.scale.x = 1 - pull + shake + Math.sin(time * 1.1 + c.x) * 0.012;
+        c.mesh.position.x = c.x - pull * 0.42;
+      }
+    }
+
+    // The clock says how long there is: midnight is tea time.
+    const left = r.phase === "count" ? 1 : Math.max(0, 1 - r.hunted / r.night.hunt);
+    this.clock.minute.rotation.z = left * Math.PI * 0.82 + Math.sin(time * TWOS) * 0.01;
+    this.clock.hour.rotation.z = left * 0.35;
+    this.clock.bob.rotation.z = Math.sin(time * 3.4) * 0.13;
+    const lit = r.isClockLit && !r.ending ? 1 : 0;
+    this.clock.mesh!.material.uniforms.uLift.value = lit * (0.55 + Math.sin(time * 5) * 0.25);
+    this.halo.visible = lit > 0;
+    (this.halo.material as ShaderMaterial).uniforms.uPower.value = 0.55 + Math.sin(time * 5) * 0.2;
+
+    // And the kettle says it too, louder and louder.
+    const boil = r.phase === "count" ? 0 : Math.pow(1 - left, 2);
+    this.kettle.group.rotation.z = Math.sin(time * 47) * boil * 0.05;
+    this.kettle.lid.position.y = 0.2 + Math.abs(Math.sin(time * 31)) * boil * 0.05;
+    this.kettle.lid.rotation.z = Math.sin(time * 37) * boil * 0.2;
+    if (boil > 0.12 && Math.random() < 0.15 + boil) this.bits.send("steam", [6.87, 1.18, Z_WALL], 1, 0.3, time, 0.8, 0.5 + boil);
+    if (Math.random() < 0.2) this.bits.send("steam", [this.tick % 2 ? 3.85 : 4.35, 10.5, -0.5], 1, 0.25, time, 2.4, 2.6);
+
+    this.mouseSquash *= 0.6;
+    this.mouse.position.set(r.toy.x, floorY(r.toy.f), 0.12);
+    this.mouse.scale.set(1 + this.mouseSquash * 0.3, 1 - this.mouseSquash * 0.6, 1 + this.mouseSquash * 0.3);
+    this.ball.visible = Boolean(r.ball);
+    if (r.ball) {
+      this.ball.position.set(r.ball.x, floorY(r.ball.f), 0.1);
+      this.ball.rotation.z = -r.ball.x * 9;
+    }
+    while (this.feet.children.length < r.prints.length) {
+      const p = r.prints[this.feet.children.length];
+      const first = (this.footprints[p.kind] ??= this.piece(buildPrint(p.kind)));
+      const m = new Mesh(first.geometry, first.material);
+      m.receiveShadow = true;
+      m.position.set(p.x, floorY(p.f) + 0.022, 0.5 + (this.feet.children.length % 2 ? 0.07 : -0.07));
+      if (p.face < 0) m.rotation.y = Math.PI;
+      this.feet.add(m);
+    }
+  }
+
+  resize(h: number, ratio: number): void {
+    this.snow.uniforms.uScale.value = h * ratio;
+  }
+
+  dispose(): void {
+    this.prints.dispose();
+  }
+}
