@@ -3,6 +3,7 @@ import {
   SHIPWRECK_THEME_COLOR,
   BUG_SAFARI_THEME_COLOR,
   FLOODGATE_THEME_COLOR,
+  GAMES_THEME_COLOR,
   TIDES_OUT_THEME_COLOR,
   WINGWORKS_THEME_COLOR,
   DUNNO_PARENT_THEME_COLORS,
@@ -224,4 +225,12 @@ it("has the grown-up's Dunno page light or dark as the phone is", () => {
   expect(run("/dunno/parent", "dark", other.id).droppedTermTheme).toBe(
     undefined
   );
+});
+
+it("keeps the games console near-black in light and dark", () => {
+  for (const mode of ["light", "dark"])
+    for (const path of ["/games", "/games.html"])
+      expect(run(path, mode).themeColor).toBe(GAMES_THEME_COLOR);
+  expect(run("/gamesx", "light").themeColor).toBe("#ffffff");
+  expect(fixedThemeColor("/games")).toBe(GAMES_THEME_COLOR);
 });

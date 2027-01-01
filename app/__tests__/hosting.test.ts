@@ -177,6 +177,29 @@ describe("Tide's Out caching", () => {
   });
 });
 
+describe("Games console caching", () => {
+  it.each([
+    "/games",
+    "/games.html",
+    "/games.webmanifest",
+    "/games/version.json",
+    "/games/releases.json",
+    "/games-icons/**",
+  ])("%s is revalidated, so a release shows at once", (source) => {
+    expect(headersFor(target("main"), source)).toContainEqual({
+      key: "Cache-Control",
+      value: "no-cache",
+    });
+  });
+
+  it("lists the icons rule after the year-long image rule so it wins", () => {
+    const sources = target("main").headers.map((h) => h.source);
+    expect(sources.indexOf("/games-icons/**")).toBeGreaterThan(
+      sources.findIndex((s) => s.startsWith("**/*.@("))
+    );
+  });
+});
+
 describe("Floodgate caching", () => {
   it.each([
     "/floodgate",

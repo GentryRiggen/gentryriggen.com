@@ -77,6 +77,11 @@ iconVersion: 1 })` from `@/lib/game-kit/metadata`; render one client
 11. **Site links**: `app/sitemap.ts` (and its test), a home-page line in
     `components/designs/design1/Hobbies.tsx`, a terminal command in
     `commandResponses.tsx` with tests.
+    11b. **Games console** (/games): an entry in `lib/games-console/catalog.ts`,
+    its figures in `lib/games-console/progress.ts`, a card with no counts in
+    `components/designs/design1/portfolio/games.ts`, both covers
+    (`scripts/game-covers.mjs`), then `node scripts/games-console-art.mjs`.
+    `lib/games-console/__tests__/upToDate.test.ts` fails until they are there.
 12. **Analytics**: a `site` in `lib/analytics/{types,site}.ts`, events in
     `lib/analytics/gameEvents.ts`, mirrored in `firestore.rules`,
     `firestore-tests`, the admin Games tab; a `lib/<slug>/analytics.ts`

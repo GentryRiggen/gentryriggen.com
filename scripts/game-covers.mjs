@@ -1,10 +1,11 @@
 /**
  * Shoots the clean pictures (no buttons, no text) the shared game menu and
- * the What's new pages wear: public/game-covers/v1/<slug>.webp, 960x600.
- * Bug Safari and Wingworks use their painted covers, Hardpoint its art.
+ * the What's new pages wear: public/game-covers/v1/<slug>.webp, 960x600, and
+ * the same picture large for the games console (/games) in v1/wide/, 1440x900.
+ * Bug Safari, Wingworks, Tide's Out and Floodgate use their homepage pictures, Hardpoint its art.
  *
  *   npx next dev -p 3417        (in another terminal)
- *   node scripts/game-covers.mjs [slug...]
+ *   node scripts/game-covers.mjs [--wide] [slug...]
  *
  * The files are cached for a year: a changed picture needs a new folder
  * (COVER_VERSION in lib/game-kit/covers.ts and OUT below).
@@ -15,7 +16,10 @@ import sharp from "sharp";
 
 const BASE = process.env.GAMES_URL ?? "http://localhost:3417";
 const OUT = "public/game-covers/v1";
-const only = process.argv.slice(2);
+const args = process.argv.slice(2);
+/** --wide leaves the small pictures (already cached for a year) alone. */
+const wideOnly = args.includes("--wide");
+const only = args.filter((arg) => !arg.startsWith("--"));
 
 const CANVAS_ONLY =
   "body *{visibility:hidden!important}canvas{visibility:visible!important;opacity:1!important}nextjs-portal{display:none}";
@@ -105,10 +109,18 @@ const shots = {
   },
 };
 
-fs.mkdirSync(OUT, { recursive: true });
+fs.mkdirSync(`${OUT}/wide`, { recursive: true });
 const wants = (slug) => only.length === 0 || only.includes(slug);
-const save = (image, slug) =>
-  image.resize(960, 600).webp({ quality: 82 }).toFile(`${OUT}/${slug}.webp`);
+const save = async (image, slug) => {
+  const picture = await image.toBuffer();
+  const at = (width, height, quality, file) =>
+    sharp(picture)
+      .resize(width, height)
+      .webp({ quality })
+      .toFile(`${OUT}/${file}`);
+  if (!wideOnly) await at(960, 600, 82, `${slug}.webp`);
+  await at(1440, 900, 78, `wide/${slug}.webp`);
+};
 
 if (wants("hardpoint"))
   await save(
@@ -117,7 +129,7 @@ if (wants("hardpoint"))
     ),
     "hardpoint"
   );
-for (const slug of ["bug-safari", "wingworks"])
+for (const slug of ["bug-safari", "wingworks", "tides-out", "floodgate"])
   if (wants(slug)) await save(sharp(`public/home/games/${slug}.jpg`), slug);
 
 const browser = await chromium.launch({

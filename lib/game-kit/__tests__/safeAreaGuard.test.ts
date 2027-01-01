@@ -28,6 +28,7 @@ export const GAME_DIRS = [
   "components/tides-out",
   "components/floodgate",
   "components/quiz",
+  "components/games-console",
   "components/game-kit/menu",
 ];
 

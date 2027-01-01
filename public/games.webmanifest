@@ -1,0 +1,33 @@
+{
+  "name": "Games",
+  "short_name": "Games",
+  "description": "Every Gentry Riggen game on one console.",
+  "id": "/games",
+  "start_url": "/games",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "categories": ["games", "kids"],
+  "theme_color": "#07090c",
+  "background_color": "#07090c",
+  "icons": [
+    {
+      "src": "/games-icons/icon-192-v1.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/games-icons/icon-512-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/games-icons/icon-512-maskable-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

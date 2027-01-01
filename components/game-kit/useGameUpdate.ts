@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { useServiceWorkerUpdate } from "@/components/update/useServiceWorkerUpdate";
 import { useStaleChunkRecovery } from "@/components/update/useStaleChunkRecovery";
 import { useUpdateCheck } from "@/components/update/useUpdateCheck";
+import { notePlayed } from "@/lib/games-console/played";
 
 interface GameUpdateOptions {
   /** Saves the game; runs before every reload this hook causes. */
@@ -34,6 +35,9 @@ interface GameUpdateOptions {
  * - recovers from a stale chunk after any deploy (a failed chunk load saves
  *   and reloads), so an unprompted game keeps working.
  *
+ * It also notes on the device that this game was opened, and at which version,
+ * for the games console (/games): Continue, and what is new since.
+ *
  * `update` is for the player's tap; nothing reloads on its own mid-play
  * except the stale-chunk case, where the page is already broken.
  */
@@ -49,6 +53,7 @@ export function useGameUpdate(
     enabled: serviceWorker && isServiceWorkerActive(),
   });
   useStaleChunkRecovery(saveNow);
+  useEffect(() => notePlayed(slug, version), [slug, version]);
 
   const { applyUpdate } = worker;
   const update = useCallback(() => {

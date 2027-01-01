@@ -97,6 +97,15 @@ Eight rules for how every game should play (clear goal, danger shown first, inst
 
 Every game shares one menu (`components/game-kit/menu/`: `GameMenu`, `GameMenuPanel`, `GameVersions`) and wears it its own way (`components/<slug>/menuLook.ts`, a `GameMenuLook`). The order, words, icons and behaviour are the site's; the ground, letters, shapes and one ornament are the game's. A new setting goes in the menu, never as another button on the title screen. Rules in `docs/games/foundation.md` ("Design language"). The pictures are `public/game-covers/v1/` (`scripts/game-covers.mjs`).
 
+### Games console (/games)
+
+The home screen of every game (`components/games-console/`, `lib/games-console/`), and the one link to share. It keeps itself up to date, so a release needs nothing done there:
+
+- **By itself**: versions, news, dates, order ("New", "Updated"), the release grid and the search inside the games come from `GAMES` and the changelogs at build time (`shelf.ts`; every release is `/games/releases.json`, fetched only for All games and Stats). A console left open or pinned reloads when any game's version changes (`CONSOLE_VERSION`, nobody bumps it). "Continue" comes from `gr:played:v1`, which every game writes through `useGameUpdate`; your numbers come from each game's own save through its own parser (`progress.ts`, read only, loaded only for games played here). None of it leaves the device.
+- **A new or retired game** needs its entry in `catalog.ts` (kinds, search words, light, title letters, what drifts in the air), its figures in `progress.ts`, its card in `portfolio/games.ts`, both covers (`scripts/game-covers.mjs`), and `node scripts/games-console-art.mjs` for the link preview. `lib/games-console/__tests__/upToDate.test.ts` fails until all but the preview are there.
+- **Never write a count in a game's card** ("26 bugs"): the same test fails on one. When a release changes what a game is, or how it looks, rewrite its card and reshoot its cover (new `COVER_VERSION`).
+- It is not a game: no version, no changelog. Dunno is left out on purpose (unlisted).
+
 ### Ship Builder releases
 
 Every Ship Builder change that ships to users (anything in `components/ship-builder`, `lib/ship-builder`, `app/ship-builder`, `public/ship-builder/models` or `public/ship-builder-sw.js`) is a release:

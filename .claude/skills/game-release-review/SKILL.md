@@ -33,6 +33,12 @@ Version bumped and changelog entry written in plain words for a child or
 parent (every shipped change, compat fixes included); changelog test green; the
 Versions page lists it.
 
+The games console (/games) picks the release up by itself. Look at the two
+things it can't know: does the game's card
+(`components/designs/design1/portfolio/games.ts`) still say what the game is,
+and does its cover still look like it? If the save changed shape, check its
+figures in `lib/games-console/progress.ts`.
+
 ## 4. Look at it (screenshots, then open and read them)
 
 - iPad portrait 744x1133 and landscape 1133x744, and a phone 390x844.

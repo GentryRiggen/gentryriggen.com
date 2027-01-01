@@ -4890,3 +4890,38 @@ button:focus-visible {
     animation-name: fg-fade;
   }
 }
+
+/* The games console (/games). */
+.gc a:focus-visible,
+.gc button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 4px;
+  /* Its own corners, not the site's 0.5rem. */
+  border-radius: revert-layer;
+}
+/* A game on the shelf shows it is chosen with its own ring. */
+.gc [data-game]:focus-visible {
+  outline: none;
+}
+@keyframes gc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes gc-breathe {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+@keyframes gc-iris {
+  from {
+    clip-path: circle(0% at 22% 62%);
+  }
+  to {
+    clip-path: circle(130% at 22% 62%);
+  }
+}

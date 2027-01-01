@@ -11,6 +11,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1,
     },
     {
+      url: "https://gentryriggen.com/games",
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
       url: "https://gentryriggen.com/ship-builder",
       lastModified: new Date(),
       changeFrequency: "monthly",

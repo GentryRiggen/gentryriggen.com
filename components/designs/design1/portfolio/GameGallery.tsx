@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { coverUrl } from "@/lib/game-kit/covers";
+import { CONSOLE_GAMES } from "@/lib/games-console/catalog";
 import { GAMES } from "../games";
 import type { ShippedRelease } from "../releases";
 import { FEATURED_GAME_IDS, GAME_CARDS } from "./games";
@@ -20,6 +22,7 @@ export default function GameGallery({ latest }: GameGalleryProps) {
         Each one is a home-screen app on their iPads, with its own version
         number and a changelog a kid can follow.
       </p>
+      <ConsoleLink />
       <ul className="mt-10 grid gap-6 sm:grid-cols-2">
         {featured.map((game) => {
           const card = GAME_CARDS[game.id];
@@ -98,5 +101,48 @@ export default function GameGallery({ latest }: GameGalleryProps) {
         </a>
       </p>
     </>
+  );
+}
+
+/** The way to /games: every game's picture, side by side. */
+function ConsoleLink() {
+  return (
+    <a
+      href="/games"
+      data-testid="console-link"
+      className="group mt-8 block overflow-hidden rounded-xl border border-term-border bg-term-bg transition duration-300 hover:border-term-accent/60 hover:shadow-[0_0_30px_color-mix(in_srgb,var(--term-accent)_20%,transparent)]"
+    >
+      <span aria-hidden="true" className="flex h-28 gap-0.5 sm:h-40">
+        {GAMES.map((game) => (
+          <span
+            key={game.id}
+            className="min-w-0 flex-1 overflow-hidden transition-[flex-grow] duration-500 hover:grow-[3] motion-reduce:transition-none"
+          >
+            <Image
+              src={coverUrl(game.id)}
+              alt=""
+              width={960}
+              height={600}
+              unoptimized
+              className={`h-full w-full object-cover ${CONSOLE_GAMES[game.id]?.focus ?? ""}`}
+            />
+          </span>
+        ))}
+      </span>
+      <span className="flex items-center justify-between gap-4 p-5">
+        <span className="text-lg font-semibold text-term-fg">
+          All {GAMES.length} games on one console
+        </span>
+        <span className="shrink-0 font-semibold text-term-accent">
+          Turn it on{" "}
+          <span
+            aria-hidden="true"
+            className="inline-block transition group-hover:translate-x-1 motion-reduce:transition-none"
+          >
+            →
+          </span>
+        </span>
+      </span>
+    </a>
   );
 }
