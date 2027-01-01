@@ -209,3 +209,28 @@ it("shows the Tide's Out section", () => {
   expect(screen.getByTestId("tides-out-secrets")).toHaveTextContent("1");
   expect(screen.getByText("coral-race")).toBeInTheDocument();
 });
+
+it("shows the Floodgate section", () => {
+  const ev = (
+    name: GameEvent["name"],
+    props: GameEvent["props"]
+  ): GameEvent => ({ site: "floodgate", name, props, day: "2026-12-31" });
+  render(
+    <GamesView
+      events={[
+        ev("fg_awake", { valley: "volcano" }),
+        ev("fg_find", { find: "submarine" }),
+        ev("fg_hold", { valley: "creek", held: 4 }),
+        ev("fg_hold", { valley: "creek", held: 7 }),
+        ev("fg_dare", { dare: "canyon-4", drops: 3 }),
+        ev("fg_dare", { dare: "canyon-5", drops: 2 }),
+      ]}
+    />
+  );
+  expect(screen.getByTestId("floodgate-awake")).toHaveTextContent("1");
+  expect(screen.getByTestId("floodgate-held")).toHaveTextContent("5.5");
+  expect(screen.getByText("submarine")).toBeInTheDocument();
+  expect(screen.getByTestId("floodgate-dares")).toHaveTextContent("2");
+  expect(screen.getByTestId("floodgate-three")).toHaveTextContent("1");
+  expect(screen.getByText("canyon-4")).toBeInTheDocument();
+});

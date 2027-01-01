@@ -4,6 +4,7 @@
  */
 
 import { BUG_SAFARI_VERSION } from "@/lib/bug-safari/version";
+import { FLOODGATE_VERSION } from "@/lib/floodgate/version";
 import { HARDPOINT_VERSION } from "@/lib/hardpoint/version";
 import { PLANE_BUILDER_VERSION } from "@/lib/plane-builder/version";
 import { PLANET_SMASHER_VERSION } from "@/lib/planet-smasher/version";
@@ -34,6 +35,20 @@ export interface Game {
 }
 
 export const GAMES: readonly Game[] = [
+  {
+    id: "floodgate",
+    name: "Floodgate",
+    emoji: "🌊",
+    tagline: "dig a valley, let the river loose",
+    href: "/floodgate",
+    version: FLOODGATE_VERSION,
+    command: "floodgate",
+    aliases: ["flood", "river", "dam"],
+    blurb:
+      "Floodgate: a real river in a valley you dig with your finger. Lead it, hold it back, or let it all go 🌊",
+    launch: "Opening the gate...",
+    help: "Dig a valley and lead a river",
+  },
   {
     id: "tides-out",
     name: "Tide's Out",

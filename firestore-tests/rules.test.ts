@@ -193,6 +193,7 @@ describe("create", () => {
     ["a ship-builder subpath", { path: "/ship-builder/versions" }],
     ["a bug-safari event", { site: "bug-safari", path: "/bug-safari" }],
     ["a tides-out event", { site: "tides-out", path: "/tides-out" }],
+    ["a floodgate event", { site: "floodgate", path: "/floodgate" }],
     [
       "a plane-builder event",
       { site: "plane-builder", path: "/plane-builder" },
@@ -274,6 +275,10 @@ describe("create", () => {
     [
       "tides-out with a lookalike path",
       { site: "tides-out", path: "/tides-outs" },
+    ],
+    [
+      "floodgate with a lookalike path",
+      { site: "floodgate", path: "/floodgates" },
     ],
     [
       "plane-builder with a ship-builder path",

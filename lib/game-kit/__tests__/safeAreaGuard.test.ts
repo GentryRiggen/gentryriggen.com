@@ -26,6 +26,7 @@ export const GAME_DIRS = [
   "components/wingworks",
   "components/bug-safari",
   "components/tides-out",
+  "components/floodgate",
   "components/quiz",
   "components/game-kit/menu",
 ];

@@ -1,5 +1,6 @@
 import {
   summarizeBugSafari,
+  summarizeFloodgate,
   summarizePlane,
   summarizeShip,
   summarizeShipwreck,
@@ -106,6 +107,7 @@ export default function GamesView({ events }: GamesViewProps) {
   const wreck = useMemo(() => summarizeShipwreck(events), [events]);
   const safari = useMemo(() => summarizeBugSafari(events), [events]);
   const tides = useMemo(() => summarizeTidesOut(events), [events]);
+  const flood = useMemo(() => summarizeFloodgate(events), [events]);
   const playedWorlds = plane.worlds.filter(
     (world) => world.flights > 0 || world.quits > 0
   );
@@ -269,6 +271,63 @@ export default function GamesView({ events }: GamesViewProps) {
             rows={wreck.cameras}
             unit="picks"
           />
+        </div>
+      </Section>
+
+      <Section title="Floodgate">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {[
+            {
+              id: "awake",
+              label: "Valleys all awake",
+              value: flood.awake.reduce((sum, row) => sum + row.views, 0),
+            },
+            { id: "holds", label: "Games of Hold it!", value: flood.holds },
+            {
+              id: "held",
+              label: "Floods held on average",
+              value: Math.round((flood.averageHeld ?? 0) * 10) / 10,
+            },
+            { id: "dares", label: "Dares won", value: flood.daresWon },
+            {
+              id: "three",
+              label: "With all three drops",
+              value: flood.threeDrops,
+            },
+          ].map((tile) => (
+            <div
+              key={tile.id}
+              className="rounded-lg border border-gray-200 p-4 dark:border-gray-800"
+            >
+              <div className="text-sm text-gray-600 dark:text-gray-400">
+                {tile.label}
+              </div>
+              <div
+                data-testid={`floodgate-${tile.id}`}
+                className="mt-1 text-3xl font-semibold tabular-nums"
+              >
+                {tile.value.toLocaleString()}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <BreakdownList
+            title="Opened (once a visit)"
+            rows={flood.opens}
+            unit="visits"
+          />
+          <BreakdownList
+            title="Places woken"
+            rows={flood.goals}
+            unit="places"
+          />
+          <BreakdownList
+            title="Things dug up"
+            rows={flood.finds}
+            unit="finds"
+          />
+          <BreakdownList title="Dares won" rows={flood.dares} unit="wins" />
         </div>
       </Section>
 

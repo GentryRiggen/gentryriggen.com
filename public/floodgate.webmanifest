@@ -1,0 +1,33 @@
+{
+  "name": "Floodgate",
+  "short_name": "Floodgate",
+  "description": "Dig a valley with your finger, open the gate and lead a real river through it.",
+  "id": "/floodgate",
+  "start_url": "/floodgate",
+  "scope": "/floodgate",
+  "display": "standalone",
+  "orientation": "any",
+  "categories": ["games", "kids"],
+  "theme_color": "#0d1a24",
+  "background_color": "#0d1a24",
+  "icons": [
+    {
+      "src": "/floodgate-icons/icon-192-v1.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/floodgate-icons/icon-512-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/floodgate-icons/icon-512-maskable-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -2,6 +2,7 @@ import {
   HARDPOINT_THEME_COLOR,
   SHIPWRECK_THEME_COLOR,
   BUG_SAFARI_THEME_COLOR,
+  FLOODGATE_THEME_COLOR,
   TIDES_OUT_THEME_COLOR,
   WINGWORKS_THEME_COLOR,
   DUNNO_PARENT_THEME_COLORS,
@@ -182,6 +183,20 @@ it("keeps Tide's Out its own sea teal, light or dark", () => {
   }
   expect(run("/tides-outx", "light").themeColor).toBe("#ffffff");
   expect(fixedThemeColor("/tides-out/versions")).toBe(TIDES_OUT_THEME_COLOR);
+});
+
+it("keeps Floodgate its own blue-black, light or dark", () => {
+  for (const path of [
+    "/floodgate",
+    "/floodgate/",
+    "/floodgate.html",
+    "/floodgate/versions",
+  ]) {
+    expect(run(path).themeColor).toBe(FLOODGATE_THEME_COLOR);
+    expect(run(path, "light").themeColor).toBe(FLOODGATE_THEME_COLOR);
+  }
+  expect(run("/floodgatex", "light").themeColor).toBe("#ffffff");
+  expect(fixedThemeColor("/floodgate/versions")).toBe(FLOODGATE_THEME_COLOR);
 });
 
 it("keeps the children's Dunno page its own color, whatever the site is set to", () => {

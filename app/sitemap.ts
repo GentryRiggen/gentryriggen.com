@@ -53,6 +53,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     },
     {
+      url: "https://gentryriggen.com/floodgate",
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
       url: "https://gentryriggen.com/bug-safari",
       lastModified: new Date(),
       changeFrequency: "monthly",

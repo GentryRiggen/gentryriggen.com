@@ -65,10 +65,13 @@ export default function GameMenuPanel(props: GameMenuPanelProps) {
     // The account sheet closes itself on Escape first.
     if (isAccountOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      onClose();
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // On the way down: `keepIn` stops every key on its way back up.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [onClose, isAccountOpen]);
 
   const game = GAMES.find((g) => g.id === look.slug);

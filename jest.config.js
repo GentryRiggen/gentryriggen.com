@@ -39,6 +39,7 @@ const customJestConfig = {
     // The quiz's function has its own packages: npm run test:quiz.
     "<rootDir>/functions/",
     "/__tests__/fixtures\\.ts$",
+    "<rootDir>/lib/floodgate/__tests__/player\\.ts$",
     "/__tests__/parent(Fixtures|Harness)\\.tsx?$",
     "/__tests__/drawnBounds\\.ts$",
     "/__tests__/nightSim\\.ts$",

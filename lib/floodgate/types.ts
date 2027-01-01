@@ -1,0 +1,503 @@
+/**
+ * What the parts of Floodgate say to each other. The rules are in `lib/`,
+ * pure and with no picture; the engine draws a `Session`; React only says what
+ * to do and shows what happened.
+ */
+
+/* ---------- the ground and what runs on it ---------- */
+
+/** What the ground is made of, for its look and how fast water takes it. */
+export const STUFF = {
+  earth: 0,
+  sand: 1,
+  rock: 2,
+  /** Lava gone hard. */
+  basalt: 3,
+  /** Piled up by the player. */
+  heap: 4,
+  /** Laid by the player; water hardly takes it. */
+  stone: 5,
+  grass: 6,
+  red: 7,
+} as const;
+export type Stuff = (typeof STUFF)[keyof typeof STUFF];
+
+/** Lists of N * N. Heights are world units. */
+export interface Field {
+  /** The top of the solid ground. */
+  readonly ground: Float32Array;
+  /** As it was when the valley opened: for the look and "put it back". */
+  readonly first: Float32Array;
+  /** Nothing digs or wears below this. */
+  readonly bed: Float32Array;
+  /** 0 runs away like dry sand, 1 never wears. */
+  readonly hard: Float32Array;
+  readonly stuff: Uint8Array;
+  /** Depths, not levels. */
+  readonly water: Float32Array;
+  readonly lava: Float32Array;
+  /** Earth carried in the water (a depth): makes it brown. */
+  readonly silt: Float32Array;
+  /** The water's speed, units a second. */
+  readonly vx: Float32Array;
+  readonly vz: Float32Array;
+  /** 0 to 1: how wet the ground is, dries slowly. For the look. */
+  readonly damp: Float32Array;
+  /** 0 to 1: grass and flowers. Spreads by itself where it is damp. */
+  readonly green: Float32Array;
+}
+
+export interface Source {
+  readonly kind: "water" | "lava";
+  readonly x: number;
+  readonly z: number;
+  readonly r: number;
+  /** Volume a second at gate 1 (cubic units). */
+  readonly rate: number;
+}
+
+/** Edges kept at a level, with waves if it has any. No sea: water runs off. */
+export interface Sea {
+  readonly level: number;
+  /** Which edges are sea. */
+  readonly sides: readonly ("north" | "south" | "east" | "west")[];
+  readonly wave: { readonly height: number; readonly every: number } | null;
+}
+
+/* ---------- valleys ---------- */
+
+export const VALLEY_IDS = ["creek", "canyon", "volcano", "beach"] as const;
+export type ValleyId = (typeof VALLEY_IDS)[number];
+
+export const MODES = ["play", "hold", "dare"] as const;
+/**
+ * `hold`: build a dam, then see how many floods it holds. `dare`: one small
+ * puzzle in the valley, scored in swipes.
+ */
+export type Mode = (typeof MODES)[number];
+
+export const TOOLS = ["dig", "pile", "stone", "boom", "toy"] as const;
+export type Tool = (typeof TOOLS)[number];
+
+/** Everything that stands on the ground or floats. */
+export const THING_IDS = [
+  // Built things: the flood can lift them.
+  "house",
+  "shed",
+  "barn",
+  "windmill",
+  "bridge",
+  "fence",
+  "outhouse",
+  "tent",
+  "beachhut",
+  "sandcastle",
+  "lighthouse",
+  "jetty",
+  "watertower",
+  "signpost",
+  // Grown things and stones.
+  "oak",
+  "pine",
+  "palm",
+  "cactus",
+  "bush",
+  "boulder",
+  // Toys to drop in.
+  "duck",
+  "bathtub",
+  "rowboat",
+  "piano",
+  "beachball",
+  "barrel",
+  "log",
+  "canoe",
+  "toilet",
+  "gnome",
+] as const;
+export type ThingId = (typeof THING_IDS)[number];
+export const TOY_IDS = [
+  "duck",
+  "bathtub",
+  "rowboat",
+  "beachball",
+  "piano",
+  "toilet",
+  "barrel",
+  "log",
+  "canoe",
+  "gnome",
+] as const satisfies readonly ThingId[];
+export type ToyId = (typeof TOY_IDS)[number];
+
+/** How a kind of thing behaves. The list is `lib/floodgate/things.ts`. */
+export interface ThingKind {
+  /** Half its width on the ground, and its height, in world units. */
+  readonly r: number;
+  readonly h: number;
+  /** Depth of water that lifts it off the ground. */
+  readonly floatsAt: number;
+  /** 0 sinks to the bottom and rolls, 1 rides high. */
+  readonly buoyancy: number;
+  /** Rooted: needs this much current as well as depth. 0 for a loose toy. */
+  readonly grip: number;
+}
+
+export interface ThingPut {
+  readonly kind: ThingId;
+  readonly x: number;
+  readonly z: number;
+  /** Radians round. */
+  readonly yaw?: number;
+  readonly size?: number;
+}
+
+export const FIND_IDS = [
+  "trex",
+  "minecart",
+  "mammoth",
+  "pot",
+  "submarine",
+  "pharaoh",
+  "rocket",
+  "stonehead",
+  "treasure",
+  "anchor",
+  "whale",
+  "bottle",
+] as const;
+export type FindId = (typeof FIND_IDS)[number];
+
+/**
+ * Something buried. It is always really there: the engine draws it under the
+ * ground, so digging or the river uncovers it for real.
+ */
+export interface Find {
+  readonly id: FindId;
+  readonly x: number;
+  readonly z: number;
+  /** Where its middle lies (y), and half its width. */
+  readonly y: number;
+  readonly r: number;
+  readonly yaw: number;
+}
+
+/**
+ * What the river (or lava) has to do. `drawn` is what stands there: it moves
+ * once it is done (a wheel turns, a fountain plays, a lamp lights).
+ */
+export interface Goal {
+  readonly id: string;
+  readonly kind: "water" | "land";
+  readonly drawn:
+    | "wheel"
+    | "fountain"
+    | "pond"
+    | "field"
+    | "oasis"
+    | "moat"
+    | "lamp"
+    | "steps"
+    | "rockpool";
+  readonly x: number;
+  readonly z: number;
+  readonly r: number;
+  /** water: this deep for a second or two. land: ground up to this height. */
+  readonly need: number;
+  /** Seconds of enough water that wake it, where a wave going by won't do. */
+  readonly takes?: number;
+}
+
+export interface Look {
+  readonly grass: number;
+  readonly dry: number;
+  readonly earth: number;
+  readonly rock: number;
+  readonly sand: number;
+  readonly shallow: number;
+  readonly deep: number;
+  readonly skyTop: number;
+  readonly skyLow: number;
+  readonly sun: number;
+  /** Radians: where the sun is. */
+  readonly sunYaw: number;
+  readonly sunHigh: number;
+}
+
+export interface Ground {
+  readonly ground: number;
+  readonly bed: number;
+  readonly hard: number;
+  readonly stuff: Stuff;
+}
+
+export interface Valley {
+  readonly id: ValleyId;
+  readonly name: string;
+  /** Pure: the same place always gives the same ground. */
+  shape(x: number, z: number): Ground;
+  readonly look: Look;
+  readonly sources: readonly Source[];
+  /** How big the wave of a full tank is here; 1, if it isn't said. */
+  readonly tank?: number;
+  readonly sea: Sea | null;
+  readonly goals: readonly Goal[];
+  readonly finds: readonly Find[];
+  readonly things: readonly ThingPut[];
+  /** The gate itself, drawn where the river comes in; it faces `yaw`. */
+  readonly gate: {
+    readonly x: number;
+    readonly z: number;
+    readonly yaw: number;
+  };
+  readonly view: {
+    readonly yaw: number;
+    readonly pitch: number;
+    readonly far: number;
+    readonly x: number;
+    readonly z: number;
+  };
+  /** Hold it!: the houses to keep dry are the `house` things here. */
+  readonly hold: {
+    readonly town: {
+      readonly x: number;
+      readonly z: number;
+      readonly r: number;
+    };
+    /** Earth to build with, in cubic units. */
+    readonly earth: number;
+    /** What each flood adds to the river, over gate 1. */
+    readonly step: number;
+    /** How hard its floods are on walls, 1 if not said: more where they come
+     * slowly, or late. */
+    readonly wear?: number;
+  };
+}
+
+/* ---------- dares ---------- */
+
+export interface Spot {
+  readonly x: number;
+  readonly z: number;
+  readonly r: number;
+}
+
+/** One thing a dare wants. The rules tell by the field and the things alone. */
+export type Want =
+  /** This goal of the valley is awake. */
+  | { readonly kind: "goal"; readonly id: string }
+  /** Water (or lava) at least `need` deep on average here, for a second. */
+  | {
+      readonly kind: "fill";
+      readonly at: Spot;
+      readonly need: number;
+      readonly of?: "lava";
+    }
+  /** The thing the dare put down as `tag` gets here, or over the edge. */
+  | {
+      readonly kind: "carry";
+      readonly tag: string;
+      readonly to: Spot | "edge";
+    }
+  /** At least this many of the valley's houses, sheds and so on set afloat. */
+  | { readonly kind: "afloat"; readonly of: ThingId; readonly n: number }
+  /** The dam the dare built gives way. */
+  | { readonly kind: "burst" }
+  /** This many waves of the sea have come in, and nothing is spoiled. */
+  | { readonly kind: "waves"; readonly n: number }
+  | { readonly kind: "find"; readonly id: FindId };
+
+/** What spoils a dare. Few have one. */
+export type Mustnt =
+  | {
+      readonly kind: "wet";
+      readonly at: Spot;
+      readonly name: string;
+      /** It is the lava that must not get there; water may. */
+      readonly of?: "lava";
+    }
+  | { readonly kind: "lose"; readonly tag: string; readonly name: string };
+
+export interface Dare {
+  /** `creek-1` to `beach-6`: saved, so never changed or used again. */
+  readonly id: DareId;
+  readonly valley: ValleyId;
+  /** Two to four words, for its sign. */
+  readonly name: string;
+  /** What to do, in one short sentence. Also what is said. */
+  readonly ask: string;
+  /** Lays its own dams, trenches and lakes on the fresh valley. */
+  readonly land?: (field: Field) => void;
+  /** Put down besides (or, with `isBare`, instead of) the valley's things. */
+  readonly things?: readonly (ThingPut & { readonly tag?: string })[];
+  readonly isBare?: boolean;
+  readonly tools: readonly Tool[];
+  /** The lever as it opens, and whether the player may move it. */
+  readonly gate: Gate;
+  readonly isGateFixed?: boolean;
+  /** How full the tank is as it opens, 0 to 1. */
+  readonly tank?: number;
+  readonly wants: readonly Want[];
+  readonly mustnt?: readonly Mustnt[];
+  /** Swipes (blasts and toys too, pulls of the lever not) for three drops. */
+  readonly par: number;
+  /** Its sign stands here, if what it wants has no place: a dam, the way out. */
+  readonly mark?: { readonly x: number; readonly z: number };
+  /** Where to look as it opens; else the whole block. */
+  readonly look?: {
+    readonly x: number;
+    readonly z: number;
+    readonly near: number;
+  };
+}
+
+export type DareId = `${ValleyId}-${1 | 2 | 3 | 4 | 5 | 6}`;
+/** Three for par or better, two up to two over, one for doing it at all. */
+export type Drops = 1 | 2 | 3;
+
+export interface DareNow {
+  readonly dare: Dare;
+  stage: "on" | "won" | "lost";
+  swipes: number;
+  /** For each of `dare.wants`, 0 to 1. */
+  readonly parts: number[];
+  /** Once lost: what spoiled it. */
+  why: string | null;
+}
+
+/* ---------- help from the town (Hold it!) ---------- */
+
+/** One is picked of three after every flood held. */
+export const BOON_IDS = [
+  /** A cartload of earth. */
+  "cart",
+  /** Stone costs no more than earth from now on. */
+  "masons",
+  /** The houses stand more water. */
+  "sandbags",
+  /** Piled earth wears far slower. */
+  "clay",
+  /** Water in town is pumped out: longer before it counts as wet. */
+  "pumps",
+  /** Digging gives twice the earth. */
+  "spade",
+] as const;
+export type BoonId = (typeof BOON_IDS)[number];
+
+/* ---------- a game going on ---------- */
+
+/** Shut, a river, a FLOOD. */
+export type Gate = 0 | 1 | 2;
+
+export interface Thing {
+  readonly n: number;
+  readonly kind: ThingId;
+  readonly size: number;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  yaw: number;
+  /** Radians, how it leans. */
+  pitch: number;
+  roll: number;
+  spin: number;
+  /** fixed: as put. loose: the water has it. gone: over the edge. */
+  state: "fixed" | "loose" | "gone";
+}
+
+export interface GoalNow {
+  readonly goal: Goal;
+  /** 0 to 1; stays at 1 once done. */
+  part: number;
+  isDone: boolean;
+}
+
+export interface FindNow {
+  readonly find: Find;
+  /** 0 to 1: how much of it shows. */
+  shown: number;
+  isFound: boolean;
+}
+
+export interface Hold {
+  stage: "build" | "flood" | "over";
+  earthLeft: number;
+  /** The flood that is coming down now, from 1. */
+  flood: number;
+  /** Floods held. */
+  held: number;
+  /** Seconds left of this one. */
+  left: number;
+  /** After a flood held: the three to pick from. Building waits for it. */
+  offer: readonly BoonId[] | null;
+  /** What has been picked, in order; one may be there more than once. */
+  readonly boons: BoonId[];
+}
+
+export interface Session {
+  readonly valley: Valley;
+  readonly mode: Mode;
+  readonly field: Field;
+  t: number;
+  gate: Gate;
+  readonly goals: GoalNow[];
+  readonly finds: FindNow[];
+  readonly things: Thing[];
+  hold: Hold | null;
+  /** Set in `dare` mode. */
+  dare: DareNow | null;
+  /** 0 to 1: how much river has backed up behind the shut gate. */
+  tank: number;
+  /** 0 to 1: how much of a let-go tank is still on its way out. */
+  surge: number;
+  /** Swipes that can be taken back. */
+  undos: number;
+  /** The next toy the toy tool drops. */
+  toy: ToyId;
+  /** How hard the water is running anywhere, 0 to 1, eased: for the sound. */
+  rush: number;
+}
+
+/** `x`, `z`: where on the map. */
+export type SessionEvent =
+  | { readonly kind: "goal"; readonly goal: Goal }
+  | { readonly kind: "awake" }
+  | { readonly kind: "find"; readonly find: Find }
+  /** A dam gave way. `size` 0 to 1. */
+  | {
+      readonly kind: "burst";
+      readonly x: number;
+      readonly z: number;
+      readonly size: number;
+    }
+  | { readonly kind: "boom"; readonly x: number; readonly z: number }
+  | { readonly kind: "steam"; readonly x: number; readonly z: number }
+  /** Something was lifted off its place, or fell in. */
+  | {
+      readonly kind: "afloat" | "splash" | "over-the-edge";
+      readonly thing: ThingId;
+      readonly x: number;
+      readonly z: number;
+    }
+  | { readonly kind: "dug" | "piled"; readonly x: number; readonly z: number }
+  | { readonly kind: "no-earth" }
+  /** A swipe met rock that only a blast breaks. Not told more than now and then. */
+  | { readonly kind: "too-hard"; readonly x: number; readonly z: number }
+  | { readonly kind: "tank-full" }
+  /** FLOOD pulled with something in the tank; `size` 0 to 1. */
+  | { readonly kind: "surge"; readonly size: number }
+  | { readonly kind: "undone" }
+  | { readonly kind: "offer"; readonly boons: readonly BoonId[] }
+  | {
+      readonly kind: "dare-won";
+      readonly swipes: number;
+      readonly drops: Drops;
+    }
+  | { readonly kind: "dare-lost"; readonly why: string }
+  | { readonly kind: "wave"; readonly size: number }
+  | { readonly kind: "flood"; readonly n: number }
+  | { readonly kind: "held"; readonly n: number }
+  | { readonly kind: "hold-over"; readonly held: number };

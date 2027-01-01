@@ -19,6 +19,8 @@ Chrome:
 | `andika-{400,700}-latin.woff2`                    | Andika (made for people learning to read) | 400, 700           | Dunno reading      |
 | `shrikhand-latin.woff2`                           | Shrikhand                                 | 400                | Tide's Out display |
 | `rubik-latin.woff2`                               | Rubik                                     | 400–900 (variable) | Tide's Out text    |
+| `league-gothic-latin.woff2`                       | League Gothic                             | 400                | Floodgate display  |
+| `cabin-condensed-{600,700}-latin.woff2`           | Cabin Condensed                           | 600, 700           | Floodgate text     |
 
 All are under the SIL Open Font License 1.1 (https://openfontlicense.org).
 To add a weight or a family, download its latin woff2 the same way and point a
