@@ -14,7 +14,7 @@ import type {
 } from "@/lib/tattletale/types";
 import { Eye, type Shot } from "./eye";
 import { Hands, type Hit, type Way } from "./hands";
-import { floorY, kidPoint, type Vec } from "./layout";
+import { floorY, kidPoint, Z_WALK, type Vec } from "./layout";
 import { Look } from "./look";
 import { Pace } from "./pace";
 import { pictureOf } from "./picture";
@@ -83,6 +83,7 @@ export class Game {
   private coast = { x: 0, y: 0 };
   private closeness = 0;
   private old = 0;
+  private torch = 0;
   private isDirty = true;
   time = 0;
   isPaused = false;
@@ -390,7 +391,7 @@ export class Game {
     const y = floorY(f) + 1.25 - size * up;
     const shot = this.eye.within({ x: mid, y, tall: size });
     // How it went is written over the snow, and whoever it is about above it.
-    return this.mode === "rest" ? { ...shot, y } : shot;
+    return this.mode === "rest" || this.mode === "tell" ? { ...shot, y } : shot;
   }
 
   private aim(): Shot {
@@ -414,14 +415,12 @@ export class Game {
     }
     if (this.mode === "tell" && this.tale?.beat) {
       const t = this.tale;
-      if (t.is === "back")
-        return this.both(t.round, t.beat!.at.x, t.beat!.at.f, 6.4);
-      return this.both(
-        t.round,
-        t.beat!.at.x,
-        t.beat!.at.f,
-        t.is === "held" ? 4.3 : 4.9
-      );
+      const { width: w, height: h } = this.eye;
+      // Over what the house has to say about it.
+      const under = w < 640 && h > w ? -0.03 : (h < 500 ? 88 : 150) / h / 2;
+      const { at } = t.beat!;
+      const tall = t.is === "back" ? 6.4 : t.is === "held" ? 4.3 : 4.9;
+      return this.both(t.round, at.x, at.f, tall, under);
     }
     if (this.mode === "end" || this.mode === "rest")
       return this.both(
@@ -527,15 +526,37 @@ export class Game {
       return;
     }
     const isTold = this.mode === "tell";
-    this.old +=
-      ((isTold ? (tale?.is === "back" ? 1 : 0.62) : 0) - this.old) *
-      (1 - Math.exp(-dt * 7));
-    // No flicker for somebody who asked for less of that.
+    this.old += ((isTold ? 1 : 0) - this.old) * (1 - Math.exp(-dt * 6));
     post.film(
       this.old < 0.01 ? 0 : this.old,
-      this.isCalm ? 1 : this.look.frame
+      // Nothing tears for somebody who asked for less of that.
+      this.isCalm ? 0 : (tale?.rush ?? 0),
+      this.look.frame
     );
+    if (tale?.beat) this.shine(tale, dt);
     post.draw(this.gl, this.look.scene, this.eye.camera);
+  }
+
+  /** The torch the house tells by: on what gave you away, and on her. */
+  private shine(tale: Tale, dt: number): void {
+    const { eye, post } = this;
+    const spot = (x: number, y: number) => {
+      const p = eye.toScreen(x, y, Z_WALK);
+      return [p.x / eye.width, 1 - p.y / eye.height] as const;
+    };
+    const { at } = tale.beat!;
+    const { gran } = tale.round;
+    const isSeen = gran.at.f === at.f && !gran.at.link;
+    // It is dark while it runs back; then the light comes up.
+    const on = tale.is === "back" ? 0 : 1;
+    this.torch += (on - this.torch) * (1 - Math.exp(-dt * 5));
+    post!.shine(
+      spot(at.x, floorY(at.f) + 0.6),
+      spot(gran.at.x + 0.1, floorY(gran.at.f) + 1.3),
+      (1.25 / eye.shot.tall) * (0.5 + 0.5 * this.torch),
+      this.torch,
+      isSeen ? this.torch * 0.8 : 0
+    );
   }
 
   /** For tests: that many seconds, now. */

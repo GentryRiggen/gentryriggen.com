@@ -69,14 +69,14 @@ export default function Tell({
       </div>
       <div
         // safe-area-ok: a wash behind the words
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-[linear-gradient(to_top,rgba(20,12,8,.82),rgba(20,12,8,0))]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-[linear-gradient(to_top,rgba(7,10,26,.86),rgba(7,10,26,0))]"
       />
       <div
-        className={`pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-4 pb-6 ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+        className={`pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-4 pb-6 short:gap-2 short:pb-2 ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
         <p
           aria-live="polite"
-          className={`max-w-[22ch] text-center text-4xl leading-tight text-balance text-[#fff3d8] transition-[opacity,translate] duration-300 short:max-w-none short:text-2xl ${isHeld ? "opacity-100" : "translate-y-2 opacity-0"} ${DISPLAY} ${SHADE}`}
+          className={`max-w-[30ch] px-4 text-center text-3xl leading-tight text-balance text-[#ffeecb] max-sm:text-2xl transition-[opacity,translate] duration-300 short:max-w-none short:text-2xl ${isHeld ? "opacity-100" : "translate-y-2 opacity-0"} ${DISPLAY} ${SHADE}`}
         >
           {beat && isHeld ? SCRIPT[cueOf(beat)][0] : "\u00a0"}
         </p>

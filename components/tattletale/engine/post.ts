@@ -9,6 +9,8 @@ import {
   Scene,
   ShaderMaterial,
   Vector2,
+  Vector3,
+  Vector4,
   WebGLRenderTarget,
   type Camera,
   type IUniform,
@@ -66,11 +68,12 @@ uniform float uTilt;
 uniform float uGlow;
 uniform float uExposure;
 uniform float uAspect;
-/** Where the lens is looking, and how much it closes in on it. */
-uniform vec2 uAt;
-uniform float uClose;
-/** Old film: the house telling what happened. */
+/** The house telling what happened: lights out, and a torch on what matters:
+ * there, and on her. How wide, and how bright each is. */
 uniform float uOld;
+uniform float uRush;
+uniform vec4 uTorch;
+uniform vec3 uBeam;
 uniform float uFrame;
 varying vec2 vU;
 float rub(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -86,7 +89,13 @@ vec3 film(vec3 c) {
 void main() {
   vec2 q = vU - 0.5;
   float r = length(q * vec2(min(uAspect, 1.9), 1.0) / max(1.0, uAspect * 0.72));
-  vec3 c = clamp(texture2D(tScene, vU).rgb, 0.0, 64.0);
+  // Running back, it slips sideways in the gate a little.
+  vec2 at = vU;
+  if (uRush > 0.01) {
+    float row = floor(vU.y * 70.0);
+    at.x += uRush * 0.012 * (rub(vec2(row, uFrame)) - 0.5) * step(0.55, rub(vec2(uFrame, row)));
+  }
+  vec3 c = clamp(texture2D(tScene, at).rgb, 0.0, 64.0);
   float off = smoothstep(0.42, 0.95, r) * uTilt;
   if (off > 0.01) {
     float turn = rub(gl_FragCoord.xy) * 6.283;
@@ -108,19 +117,23 @@ void main() {
   c = mix(vec3(l), c, 0.93);
   c = film(c);
   c *= 1.0 - 0.42 * smoothstep(0.4, 1.02, r);
-  float near = length((vU - uAt) * vec2(uAspect, 1.0));
-  c *= 1.0 - uClose * 0.5 * smoothstep(0.16, 0.62, near);
-  // The house remembers in sepia, with a flicker and a scratch or two.
-  float g = dot(c, vec3(0.3, 0.59, 0.11));
-  c = mix(c, vec3(g) * vec3(1.16, 0.99, 0.74) + vec3(0.016, 0.008, 0.0), uOld * 0.62);
-  c *= 1.0 - uOld * 0.05 * rub(vec2(uFrame, 3.0));
-  float line = rub(vec2(uFrame, 1.0));
-  c += uOld * 0.05 * step(0.6, rub(vec2(uFrame, 9.0))) * smoothstep(0.0011, 0.0, abs(vU.x - line)) * (0.5 + 0.5 * rub(vec2(floor(vU.y * 40.0), uFrame)));
+  if (uOld > 0.0) {
+    vec2 k = vec2(uAspect, 1.0);
+    float a = smoothstep(1.3, 0.72, length((vU - uTorch.xy) * k) / uBeam.x) * uBeam.y;
+    float b = smoothstep(1.3, 0.6, length((vU - uTorch.zw) * k * vec2(1.0, 0.72)) / uBeam.x) * uBeam.z;
+    float lit = 1.0 - (1.0 - a) * (1.0 - b);
+    float g = dot(c, vec3(0.3, 0.59, 0.11));
+    vec3 dark = mix(vec3(g), c, 0.22) * vec3(0.3, 0.42, 0.86) * 0.82 + vec3(0.004, 0.007, 0.02);
+    c = mix(c, mix(dark, c * vec3(1.1, 1.04, 0.95), lit), uOld);
+    c += uOld * uRush * 0.05 * g * step(0.5, fract(vU.y * 70.0));
+  }
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
   float grain = rub(floor(gl_FragCoord.xy / 1.5) + fract(uFrame * 0.137) * 91.0) - 0.5;
-  gl_FragColor.rgb += grain * (0.022 + uOld * 0.03) * (1.0 - 0.5 * l);
+  gl_FragColor.rgb += grain * (0.022 + uOld * 0.012) * (1.0 - 0.5 * l);
 }`;
+
+type P2 = readonly [number, number];
 
 const STEPS = 5;
 const GLOW = 0.17;
@@ -196,9 +209,10 @@ export class Post {
       uGlow: v(GLOW),
       uExposure: v(1),
       uAspect: v(1),
-      uAt: v(new Vector2(0.5, 0.5)),
-      uClose: v(0),
       uOld: v(0),
+      uRush: v(0),
+      uTorch: v(new Vector4(0.5, 0.5, 0.5, 0.5)),
+      uBeam: v(new Vector3(0.3, 0, 0)),
       uFrame: v(0),
     });
     this.quad = new Mesh(new PlaneGeometry(2, 2), this.downM);
@@ -228,15 +242,19 @@ export class Post {
     this.scene.dispose();
   }
 
-  /** Close in on a spot (0 to 1 each way), by this much. */
-  close(x: number, y: number, much: number): void {
-    (this.lastM.uniforms.uAt.value as Vector2).set(x, y);
-    this.lastM.uniforms.uClose.value = much;
+  /** Lights out for the telling (0 to 1), how fast it runs back, and which
+   * picture of the film this is. */
+  film(old: number, rush: number, frame: number): void {
+    const { uOld, uRush, uFrame } = this.lastM.uniforms;
+    uOld.value = old;
+    uRush.value = rush;
+    uFrame.value = frame % 997;
   }
-  /** How old the film is, and which picture of it this is. */
-  film(old: number, frame: number): void {
-    this.lastM.uniforms.uOld.value = old;
-    this.lastM.uniforms.uFrame.value = frame % 997;
+  /** The torch, on two places (0 to 1 each way), so wide and so bright. */
+  shine(a: P2, b: P2, wide: number, one: number, two: number): void {
+    const { uTorch, uBeam } = this.lastM.uniforms;
+    (uTorch.value as Vector4).set(a[0], a[1], b[0], b[1]);
+    (uBeam.value as Vector3).set(wide, one, two);
   }
 
   private pass(

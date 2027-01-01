@@ -606,7 +606,7 @@ export class Look {
     this.carry(r, time);
     this.haunt(r, time);
     const g = this.cast.gran.root.position;
-    const size = Math.max(1, 74 / eye.scale / 0.62);
+    const size = Math.max(0.78, 74 / eye.scale / 0.62);
     this.cloud.group.position.set(
       Math.max(0.9, Math.min(17.4, g.x + this.cast.gran.root.scale.x * 0.16)),
       g.y + 1.66 + 0.5 * size,

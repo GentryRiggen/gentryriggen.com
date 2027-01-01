@@ -69,7 +69,7 @@ const spindle = (c: Craft, x: number, y: number, z: number, h: number) =>
         [0.01, h * 0.62],
         [0.012, h],
       ],
-      7,
+      5,
       6
     ),
     TRIM,

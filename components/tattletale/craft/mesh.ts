@@ -232,6 +232,8 @@ export function block(
   r = 0.018
 ): BufferGeometry {
   const soft = Math.min(r, w / 2.01, h / 2.01, d / 2.01);
+  // So little that nobody could see it: a plain box, a ninth of the work.
+  if (soft < 0.0065) return new BoxGeometry(w, h, d).translate(0, h / 2, 0);
   const n = soft > 0.024 ? 2 : 1;
   const g = new BoxGeometry(1, 1, 1, n * 2 + 1, n * 2 + 1, n * 2 + 1);
   const p = g.getAttribute("position");
