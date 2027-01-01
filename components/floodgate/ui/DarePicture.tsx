@@ -31,16 +31,10 @@ export default function DarePicture({ dare }: { dare: Dare }) {
     />
   );
   return (
-    <span className="relative block">
-      <Picture
-        src={darePicture(dare.id)}
-        className="aspect-[8/5] w-full rounded-2xl bg-[#f4eee0]/10 short:rounded-xl"
-      />
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,.3),inset_0_0_0_1px_rgba(255,255,255,.1)] short:rounded-xl"
-      />
-      {darePins(VALLEYS[dare.valley], dare).map((pin) => {
+    <Picture
+      src={darePicture(dare.id)}
+      className="aspect-[8/5] w-full rounded-2xl bg-[#f4eee0]/10 shadow-[0_0_0_1px_rgba(255,255,255,.12)] short:rounded-xl"
+      over={darePins(VALLEYS[dare.valley], dare).map((pin) => {
         if (pin.isLoose)
           return (
             <span
@@ -66,6 +60,6 @@ export default function DarePicture({ dare }: { dare: Dare }) {
           </span>
         );
       })}
-    </span>
+    />
   );
 }

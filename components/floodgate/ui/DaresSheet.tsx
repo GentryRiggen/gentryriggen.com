@@ -16,7 +16,7 @@ import {
   LineIcon,
   PRESS,
 } from "./hud/kit";
-import { darePicture } from "./pictures";
+import { fetchDares } from "./pictures";
 import Sheet from "./Sheet";
 import { dropsOf, standingIn } from "./standing";
 import { valleyBeside } from "./Title";
@@ -46,10 +46,8 @@ export default function DaresSheet({
     else if (e.key === "ArrowRight") go(1);
   });
   useEffect(() => {
-    // Those a swipe away, so that they are there when they come.
-    for (const way of [1, -1] as const)
-      for (const { id } of DARES[valleyBeside(valley, way)])
-        new Image().src = darePicture(id);
+    fetchDares(valleyBeside(valley, 1));
+    fetchDares(valleyBeside(valley, -1));
   }, [valley]);
   const { drops, allDrops } = standingIn(progress, valley);
   return (
@@ -86,7 +84,7 @@ export default function DaresSheet({
         </span>
         <ol
           key={valley}
-          className="fg-rise grid w-full max-w-[60rem] min-w-0 grid-cols-2 gap-x-3 gap-y-3 sm:gap-x-6 sm:gap-y-7 landscape:grid-cols-3 short:max-w-[42rem] short:gap-x-4 short:gap-y-2.5"
+          className="fg-rise grid w-full max-w-[60rem] min-w-0 grid-cols-2 gap-x-3 gap-y-3 sm:gap-x-6 sm:gap-y-7 landscape:grid-cols-3 short:max-w-[40rem] short:gap-x-4 short:gap-y-2.5"
         >
           {DARES[valley].map((dare) => (
             <Card
@@ -141,7 +139,7 @@ function Card({ dare, progress, onPick }: CardProps) {
         <DarePicture dare={dare} />
         <span className="flex items-center justify-between gap-1.5 px-1 pt-1.5 sm:pt-2.5 short:pt-1">
           <span
-            className={`${DISPLAY} min-w-0 truncate text-[.95rem] sm:text-2xl short:text-[.95rem] ${LEGIBLE}`}
+            className={`${DISPLAY} min-w-0 truncate text-[.95rem] max-[350px]:text-[.8rem] sm:text-2xl short:text-[.95rem] ${LEGIBLE}`}
           >
             {dare.name}
           </span>
@@ -150,7 +148,7 @@ function Card({ dare, progress, onPick }: CardProps) {
               <DropIcon
                 key={one}
                 isFull={one <= drops}
-                className="size-3.5 sm:size-6 short:size-3.5"
+                className="size-3.5 max-[350px]:size-3 sm:size-6 short:size-3.5"
               />
             ))}
           </span>

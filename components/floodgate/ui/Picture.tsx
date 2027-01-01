@@ -7,6 +7,8 @@ interface PictureProps {
   className?: string;
   /** Shown until the picture is there, and if it never comes. */
   children?: ReactNode;
+  /** Drawn on it, and not before it is there; or if it never comes. */
+  over?: ReactNode;
 }
 
 /** A picture that may not have been taken yet. */
@@ -14,9 +16,10 @@ export default function Picture({
   src,
   className = "",
   children,
+  over,
 }: PictureProps) {
   const [state, setState] = useState<"waiting" | "here" | "none">("waiting");
-  return (
+  const picture = (
     <span className={`relative block overflow-hidden ${className}`}>
       {state !== "here" && children}
       {state !== "none" && (
@@ -35,6 +38,13 @@ export default function Picture({
           className={`absolute inset-0 size-full object-cover ${state === "here" ? "" : "opacity-0"}`}
         />
       )}
+    </span>
+  );
+  if (over === undefined) return picture;
+  return (
+    <span className="relative block">
+      {picture}
+      {state !== "waiting" && over}
     </span>
   );
 }

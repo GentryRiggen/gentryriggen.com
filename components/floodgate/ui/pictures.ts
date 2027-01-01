@@ -1,4 +1,4 @@
-import { DARE_IDS } from "@/lib/floodgate/dareIds";
+import { DARE_IDS, valleyOf } from "@/lib/floodgate/dareIds";
 import {
   FIND_IDS,
   VALLEY_IDS,
@@ -11,6 +11,11 @@ import {
 const DIR = "/floodgate-art/v1";
 export const valleyPicture = (id: ValleyId) => `${DIR}/${id}.webp`;
 export const findPicture = (id: FindId) => `${DIR}/find-${id}.webp`;
+/** Fetched ahead, so that they are there when their screen comes. */
+export const fetchDares = (id: ValleyId): void => {
+  for (const dare of DARE_IDS)
+    if (valleyOf(dare) === id) new Image().src = darePicture(dare);
+};
 export const darePicture = (id: DareId) => `${DIR}/dare-${id}.webp`;
 
 /** For the offline worker. */

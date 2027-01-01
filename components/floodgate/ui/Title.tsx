@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import type { Progress } from "@/lib/floodgate/progress";
 import { VALLEY_IDS, type ValleyId } from "@/lib/floodgate/types";
 import { VALLEYS } from "@/lib/floodgate/valleys";
@@ -16,6 +16,7 @@ import {
   LineIcon,
   PRESS,
 } from "./hud/kit";
+import { fetchDares } from "./pictures";
 import { standingIn } from "./standing";
 import TitleLetters from "./TitleLetters";
 import { useSwipe, type Way } from "./useSwipe";
@@ -55,6 +56,9 @@ export default function Title({
 }: TitleProps) {
   const go = (way: Way) => onValley(valleyBeside(valley, way), way);
   const swipe = useSwipe(go);
+  useEffect(() => {
+    if (isReady) fetchDares(valley);
+  }, [isReady, valley]);
   useLatestKey((e) => {
     if (isCovered) return;
     if (e.key === "ArrowLeft") go(-1);
