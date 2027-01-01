@@ -208,6 +208,8 @@ export default function Floodgate() {
           break;
         case "hold-over":
           finishHold(id, e.held);
+          // The houses with wet feet, and then all of it again.
+          engine.current?.lookAt(s.valley.hold.town.x, s.valley.hold.town.z);
           break;
         case "dare-won":
           finishDare(e.swipes, e.drops);
@@ -365,6 +367,7 @@ export default function Floodgate() {
     ear.again();
     notices.clear();
     engine.current?.goAgain();
+    if (screen === "hold") engine.current?.lookAll();
     const s = engine.current?.session;
     if (!s) return;
     setGate(s.gate);

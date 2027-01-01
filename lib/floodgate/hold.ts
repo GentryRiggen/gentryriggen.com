@@ -25,6 +25,8 @@ const GOES_BY = 2;
 /** It comes as a wave, this much higher than what follows, for so long. */
 const WAVE = 0.7;
 const WAVE_FOR = 3;
+/** The first is this much of what it would be: it shows where water comes. */
+const FIRST = 0.75;
 /** Each flood grows by more than the one before did: nobody holds for ever. */
 const GROWS = 0.03;
 /** How fast the first flood wears walls; the second four times that, the third
@@ -104,7 +106,8 @@ export function floodFlow({ hold, valley }: HoldRun): number {
   if (hold.stage !== "flood") return 0;
   const since = RUNS + FALLS - hold.left;
   const n = hold.flood;
-  const full = 1 + (n + GROWS * n ** 3) * valley.hold.step;
+  const grown = 1 + (n + GROWS * n ** 3) * valley.hold.step;
+  const full = n === 1 ? grown * FIRST : grown;
   const dying = Math.max(0, (hold.left - GOES_BY) / (FALLS - GOES_BY));
   const wave = crest(since, Math.max(0, 1 - since / WAVE_FOR));
   return full * (1 + WAVE * wave) * Math.min(1, dying);

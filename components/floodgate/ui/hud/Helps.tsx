@@ -27,11 +27,11 @@ export default function Helps({
             type="button"
             data-testid={`help-${id}`}
             onClick={() => onTake(id)}
-            className={`pointer-events-auto flex h-64 w-44 cursor-pointer flex-col items-center justify-between rounded-[1.75rem] px-3 pt-9 pb-6 fg-phone:h-36 fg-phone:w-[min(7rem,calc((100vw-2.5rem)/3))] fg-phone:rounded-3xl fg-phone:px-1.5 fg-phone:pt-5 fg-phone:pb-3.5 ${DEEP_GLASS} ${PRESS} ${FOCUS}`}
+            className={`pointer-events-auto flex h-52 w-40 cursor-pointer flex-col items-center justify-between rounded-[1.75rem] px-3 pt-7 pb-5 fg-phone:h-26 fg-phone:w-[min(6.25rem,calc((100vw-2.5rem)/3))] fg-phone:rounded-2xl fg-phone:px-1.5 fg-phone:pt-3 fg-phone:pb-2.5 ${DEEP_GLASS} ${PRESS} ${FOCUS}`}
           >
             <BoonIcon
               id={id}
-              className="size-28 stroke-[1.3] fg-phone:size-16 fg-phone:stroke-[1.6]"
+              className="size-24 stroke-[1.3] fg-phone:size-12 fg-phone:stroke-[1.7]"
             />
             <span className={`${TYPE.line} text-center text-balance`}>
               {BOON_NAMES[id]}
