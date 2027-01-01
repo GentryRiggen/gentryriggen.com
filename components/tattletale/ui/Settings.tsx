@@ -46,6 +46,7 @@ export default function Settings({
           onToggle: () => captions.set(!hasCaptions),
         },
       ]}
+      account="tattletale"
       actions={[
         ...(isOut
           ? [

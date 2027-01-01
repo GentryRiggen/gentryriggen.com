@@ -10,6 +10,7 @@ import { PLANE_BUILDER_VERSION } from "@/lib/plane-builder/version";
 import { PLANET_SMASHER_VERSION } from "@/lib/planet-smasher/version";
 import { SHIP_BUILDER_VERSION } from "@/lib/ship-builder/version";
 import { SHIPWRECK_VERSION } from "@/lib/shipwreck/version";
+import { TATTLETALE_VERSION } from "@/lib/tattletale/version";
 import { TIDES_OUT_VERSION } from "@/lib/tides-out/version";
 import { WINGWORKS_VERSION } from "@/lib/wingworks/version";
 
@@ -25,6 +26,14 @@ export interface Game {
 }
 
 export const GAMES: readonly Game[] = [
+  {
+    id: "tattletale",
+    name: "Tattletale",
+    emoji: "🕵️",
+    tagline: "turn into a lamp, hide from Gran",
+    href: "/tattletale",
+    version: TATTLETALE_VERSION,
+  },
   {
     id: "floodgate",
     name: "Floodgate",

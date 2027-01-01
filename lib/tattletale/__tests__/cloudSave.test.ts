@@ -1,0 +1,103 @@
+import { type Bundle, isSameGame } from "@/lib/account/cloudGame";
+import { buildOf } from "@/lib/account/cloudSave";
+import { type Common, decide } from "@/lib/account/decide";
+import { TATTLETALE_CLOUD as game } from "../cloudSave";
+import { newMemory } from "../memory";
+import { newSave, parseSave, type Save, SAVE_KEY } from "../save";
+
+const bundle = (patch: Partial<Save> = {}): Bundle => ({
+  [SAVE_KEY]: JSON.stringify({ ...newSave(), ...patch }),
+});
+const hid = { never: true, fooled: false, home: false };
+const fooled = { never: false, fooled: true, home: false };
+const here = bundle({
+  reached: 2,
+  rounds: 3,
+  marks: { 1: hid },
+  memory: { ...newMemory(), been: { lamp: 2 } },
+});
+const there = bundle({
+  reached: 4,
+  rounds: 9,
+  marks: { 1: fooled, 3: hid },
+  memory: { ...newMemory(), been: { chair: 1 } },
+});
+const first: Common = {
+  rev: 0,
+  base: null,
+  changedAt: null,
+  hasStartedOver: false,
+};
+const cloud = (theirs: Bundle, patch: object = {}) => ({
+  bundle: theirs,
+  save: {
+    data: "",
+    rev: 4,
+    build: game.build,
+    wrote: "",
+    at: 1,
+    ...patch,
+  },
+});
+
+it("keeps every mark won on either device, whichever way round", () => {
+  for (const [a, b] of [
+    [here, there],
+    [there, here],
+  ]) {
+    const next = decide(game, a, cloud(b), first);
+    expect(next).toMatchObject({ to: "merge", rev: 5 });
+    const joined = parseSave(
+      (next as { merged: Bundle }).merged[SAVE_KEY] ?? null
+    )!;
+    expect(joined).toMatchObject({
+      reached: 4,
+      rounds: 9,
+      marks: { 1: { never: true, fooled: true, home: false }, 3: hid },
+    });
+    // The Gran you are playing against here.
+    expect(joined.memory).toEqual(parseSave(a[SAVE_KEY])!.memory);
+  }
+});
+
+it("knows an untouched game, a lost round, an unreadable one and a newer one", () => {
+  expect(game.isUntouched!({})).toBe(true);
+  expect(game.isUntouched!(bundle())).toBe(true);
+  expect(game.isUntouched!(bundle({ rounds: 1 }))).toBe(false);
+  expect(game.isUntouched!(here)).toBe(false);
+  const broken = { [SAVE_KEY]: "{oops" };
+  expect(game.isUntouched!(broken)).toBe(false);
+  expect(game.normalize!(broken)).toBeNull();
+  expect(game.merge!(broken, here)).toBeNull();
+  const newer = { [SAVE_KEY]: '{"v":99,"rounds":1}' };
+  expect(game.isNewer!(newer)).toBe(true);
+  expect(game.isNewer!(here)).toBe(false);
+  expect(game.merge!(newer, here)).toBeNull();
+  expect(decide(game, here, cloud(newer), first)).toEqual({ to: "update" });
+});
+
+it("gets further with marks and nights", () => {
+  expect(game.progressOf!(bundle())).toBe(0);
+  expect(game.progressOf!(here)).toBe(2);
+  expect(game.progressOf!(there)).toBe(5);
+});
+
+it("is the same game whatever order it was written in, and however it reads", () => {
+  const a = { [SAVE_KEY]: '{"reached":2,"rounds":1}' };
+  const b = { [SAVE_KEY]: '{"rounds":1,"reached":2,"marks":{},"junk":1}' };
+  expect(isSameGame(game, a, b)).toBe(true);
+});
+
+it("a new device takes the account's game, and an empty account takes this one's", () => {
+  expect(decide(game, {}, cloud(there), first)).toMatchObject({ to: "take" });
+  expect(decide(game, here, "none", first)).toMatchObject({ to: "put" });
+});
+
+it("an older game never goes over a newer one's, while the version is 0.x too", () => {
+  expect(buildOf("0.10.0")).toBeGreaterThan(buildOf("0.9.3"));
+  expect(buildOf("0.4.1")).toBe(buildOf("0.4.0"));
+  expect(buildOf("1.0.0")).toBeGreaterThan(buildOf("0.99.0"));
+  expect(
+    decide(game, here, cloud(there, { build: game.build + 1 }), first)
+  ).toEqual({ to: "update" });
+});

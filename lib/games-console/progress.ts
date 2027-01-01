@@ -176,6 +176,34 @@ export const PROGRESS: Readonly<Record<string, ProgressSource>> = {
       ];
     };
   }),
+  tattletale: lazyProgress("tattletale:v1", async () => {
+    const [{ parseSave }, score, { NIGHTS }] = await Promise.all([
+      import("@/lib/tattletale/save"),
+      import("@/lib/tattletale/score"),
+      import("@/lib/tattletale/nights"),
+    ]);
+    return (read) => {
+      const save = parseSave(read());
+      if (!save) return [];
+      return [
+        {
+          value: score.nightsMarked(save),
+          of: NIGHTS.length,
+          label: "nights with a mark",
+        },
+        {
+          value: score.marksWon(save),
+          of: NIGHTS.length * score.MARKS_A_NIGHT,
+          label: "marks won",
+        },
+        {
+          value: save.rounds,
+          label: "rounds of hide and seek",
+          one: "round of hide and seek",
+        },
+      ];
+    };
+  }),
   floodgate: lazyProgress("floodgate:v1", async () => {
     const [{ parseSave }, { goalsIn }, types, { DARE_IDS }] = await Promise.all(
       [

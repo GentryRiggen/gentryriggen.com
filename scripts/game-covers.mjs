@@ -2,7 +2,8 @@
  * Shoots the clean pictures (no buttons, no text) the shared game menu and
  * the What's new pages wear: public/game-covers/v1/<slug>.webp, 960x600, and
  * the same picture large for the games console (/games) in v1/wide/, 1440x900.
- * Bug Safari, Wingworks, Tide's Out and Floodgate use their homepage pictures, Hardpoint its art.
+ * Bug Safari, Wingworks, Tide's Out and Floodgate use their homepage pictures,
+ * Hardpoint its art, and Tattletale has scripts/tattletale-pictures.mjs.
  *
  *   npx next dev -p 3417        (in another terminal)
  *   node scripts/game-covers.mjs [--wide] [slug...]
