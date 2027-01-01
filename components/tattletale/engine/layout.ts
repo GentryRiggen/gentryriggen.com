@@ -51,7 +51,12 @@ export function bodyPoint(house: House, at: Body, out: Vec): Vec {
 }
 
 /** Where a thing stands: on the floor, or up on a table if it is small. */
-export function thingPoint(house: House, kind: KindId | null, at: Place, out: Vec): Vec {
+export function thingPoint(
+  house: House,
+  kind: KindId | null,
+  at: Place,
+  out: Vec
+): Vec {
   const top = kind && KINDS[kind].size === "small" ? topAt(house, at) : 0;
   out.x = at.x;
   out.y = floorY(at.f) + top;

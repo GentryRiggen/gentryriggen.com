@@ -18,7 +18,11 @@ export const pointers = (g: Game) => {
     },
     spot(id: string) {
       const s = g.round!.house.spots.find((o) => o.id === id)!;
-      return g.eye.toScreen(s.x, floorY(s.f) + (s.kind === "bed" ? 0.25 : 1), -0.9);
+      return g.eye.toScreen(
+        s.x,
+        floorY(s.f) + (s.kind === "bed" ? 0.25 : 1),
+        -0.9
+      );
     },
   };
 };

@@ -6,7 +6,13 @@ import { ball, Craft, felt, knit, paint, ring, rod } from "../craft/mesh";
 import { egg, melt, press, sculpt } from "../craft/sculpt";
 import type { Model } from "../models/things";
 import { Bits, PROPS } from "../models/bits";
-import { granAct, kidAct, type Act, type PropId, type Target3 } from "../puppets/acts";
+import {
+  granAct,
+  kidAct,
+  type Act,
+  type PropId,
+  type Target3,
+} from "../puppets/acts";
 import { DogPuppet } from "../puppets/dog";
 import { GranPuppet, standing, type GranPose } from "../puppets/gran";
 import { KidPuppet, waiting, type KidPose } from "../puppets/kid";
@@ -31,8 +37,27 @@ class Eyes {
 
   constructor(make: Maker) {
     for (let i = 0; i < 2; i += 1) {
-      const b = make(new Craft().add(ball(0.042, 14), "#fbf6ea", { ...paint, rough: 0.1 }, { glow: 0.22 }));
-      const p = make(new Craft().add(ball(0.023, 10), "#22130d", { ...paint, rough: 0.05 }, { size: [1, 1.1, 0.5] }).add(ball(0.0075, 6), "#ffffff", paint, { at: [0.008, 0.01, 0.011], glow: 1 }));
+      const b = make(
+        new Craft().add(
+          ball(0.042, 14),
+          "#fbf6ea",
+          { ...paint, rough: 0.1 },
+          { glow: 0.22 }
+        )
+      );
+      const p = make(
+        new Craft()
+          .add(
+            ball(0.023, 10),
+            "#22130d",
+            { ...paint, rough: 0.05 },
+            { size: [1, 1.1, 0.5] }
+          )
+          .add(ball(0.0075, 6), "#ffffff", paint, {
+            at: [0.008, 0.01, 0.011],
+            glow: 1,
+          })
+      );
       const l = make(new Craft().add(dome(0.0462), "#ffffff", felt));
       this.balls.push(b);
       this.pupils.push(p);
@@ -102,7 +127,10 @@ export class Cast {
   /** For telling what happened: nobody hides from the camera. */
   isTold = false;
 
-  constructor(private readonly house: House, private readonly shop: Shop) {
+  constructor(
+    private readonly house: House,
+    private readonly shop: Shop
+  ) {
     const { make } = shop;
     this.gran = new GranPuppet(make);
     this.kid = new KidPuppet(make);
@@ -112,9 +140,31 @@ export class Cast {
     for (const i of [0, 1]) {
       const [a, b] = i ? ["#c4473a", "#ecdcba"] : ["#3f8f88", "#e5bd68"];
       const k = new Craft();
-      k.add(sculpt(press(0.01, melt(0.03, egg(0, 0.032, 0.032, 0.043, 0.036, 0.075), egg(0, 0.05, -0.01, 0.039, 0.055, 0.042)), (_x, y) => y - 0.004), [-0.06, -0.01, -0.07, 0.06, 0.12, 0.13], 0.0125, (_x, _y, z) => (z > 0.075 ? "#ffffff" : null)), a, knit);
-      k.add(ring(0.037, 0.0125), b, knit, { at: [0, 0.09, -0.01], turn: [Math.PI / 2, 0, 0] });
-      k.add(rod(0.034, 0.034, 0.14, 9), "#3d5570", felt, { at: [0, 0.09, -0.01] });
+      k.add(
+        sculpt(
+          press(
+            0.01,
+            melt(
+              0.03,
+              egg(0, 0.032, 0.032, 0.043, 0.036, 0.075),
+              egg(0, 0.05, -0.01, 0.039, 0.055, 0.042)
+            ),
+            (_x, y) => y - 0.004
+          ),
+          [-0.06, -0.01, -0.07, 0.06, 0.12, 0.13],
+          0.0125,
+          (_x, _y, z) => (z > 0.075 ? "#ffffff" : null)
+        ),
+        a,
+        knit
+      );
+      k.add(ring(0.037, 0.0125), b, knit, {
+        at: [0, 0.09, -0.01],
+        turn: [Math.PI / 2, 0, 0],
+      });
+      k.add(rod(0.034, 0.034, 0.14, 9), "#3d5570", felt, {
+        at: [0, 0.09, -0.01],
+      });
       const m = make(k);
       this.socks.push(m);
       this.guise.add(m);
@@ -151,7 +201,11 @@ export class Cast {
   place(r: Round, k: number): void {
     const { v } = this;
     const go = (o: Group, x: number, y: number, z: number) => {
-      if (Math.abs(o.position.x - x) + Math.abs(o.position.y - y) > 1.2 || k >= 1) o.position.set(x, y, z);
+      if (
+        Math.abs(o.position.x - x) + Math.abs(o.position.y - y) > 1.2 ||
+        k >= 1
+      )
+        o.position.set(x, y, z);
       else {
         o.position.x += (x - o.position.x) * k;
         o.position.y += (y - o.position.y) * k;
@@ -190,23 +244,43 @@ export class Cast {
 
     // Gran, and what she is busy with.
     const d = gran.doing;
-    const key = d.do === "use" ? d.key : d.do === "poke" || d.do === "lean" || d.do === "oops" ? d.target : null;
+    const key =
+      d.do === "use"
+        ? d.key
+        : d.do === "poke" || d.do === "lean" || d.do === "oops"
+          ? d.target
+          : null;
     const isKid = key === r.things.length;
     let target: Target3 | null = null;
     let mesh: Group | Stuffed | null = null;
     if (typeof key === "number" && key >= 0) {
-      const t = isKid ? (kid.as ? { kind: kid.as, f: kid.at.f, x: kid.at.x } : null) : (r.things.find((o) => o.key === key) ?? null);
+      const t = isKid
+        ? kid.as
+          ? { kind: kid.as, f: kid.at.f, x: kid.at.x }
+          : null
+        : (r.things.find((o) => o.key === key) ?? null);
       if (t) {
         const kind = KINDS[t.kind];
         thingPoint(this.house, t.kind, t, v);
         const g = this.gran.root.position;
-        target = { x: v.x - g.x, y: v.y - g.y, z: v.z - g.z, tall: kind.tall, half: kind.half };
+        target = {
+          x: v.x - g.x,
+          y: v.y - g.y,
+          z: v.z - g.z,
+          tall: kind.tall,
+          half: kind.half,
+        };
         mesh = isKid ? this.guise : (this.shop.things.get(key) ?? null);
       }
     }
     const act = granAct(r, time, target, isKid);
     this.act = act;
-    const quick = d.do === "gasp" || d.do === "poke" || d.do === "chase" ? 0.8 : d.do === "go" ? 0.72 : 0.55;
+    const quick =
+      d.do === "gasp" || d.do === "poke" || d.do === "chase"
+        ? 0.8
+        : d.do === "go"
+          ? 0.72
+          : 0.55;
     settle(this.granPose, { ...act.pose, leftAt: null, rightAt: null }, quick);
     this.granPose.leftAt = act.pose.leftAt;
     this.granPose.rightAt = act.pose.rightAt;
@@ -232,11 +306,21 @@ export class Cast {
       mesh.rotation.set(...t.turn);
       mesh.scale.set(...t.size);
     }
-    if (act.spray && time - this.sprayed > (act.spray.is === "notes" ? 0.32 : 0.08)) {
+    if (
+      act.spray &&
+      time - this.sprayed > (act.spray.is === "notes" ? 0.32 : 0.08)
+    ) {
       this.sprayed = time;
       const g = this.gran.root.position;
       const [x, y, z] = act.spray.at;
-      this.shop.bits.send(act.spray.is, [g.x + x, g.y + y, g.z + z], act.spray.is === "drops" ? 2 : 1, 0.35, time, act.spray.is === "notes" ? 1.5 : 0.7);
+      this.shop.bits.send(
+        act.spray.is,
+        [g.x + x, g.y + y, g.z + z],
+        act.spray.is === "drops" ? 2 : 1,
+        0.35,
+        time,
+        act.spray.is === "notes" ? 1.5 : 0.7
+      );
     }
 
     this.you(r, time);
@@ -244,7 +328,10 @@ export class Cast {
   }
 
   /** How a prop sits in her hand. */
-  private hold(id: PropId | null, at: readonly [number, number, number] | null): void {
+  private hold(
+    id: PropId | null,
+    at: readonly [number, number, number] | null
+  ): void {
     const m = id ? this.props.get(id) : null;
     const { hold } = this.gran;
     if (!m) return;
@@ -265,27 +352,41 @@ export class Cast {
       m.position.set(0, -0.36, 0);
       m.rotation.set(0, face > 0 ? 0 : Math.PI, face * -0.45);
     } else if (id === "duster") m.rotation.set(0, 0, face * 1.9);
-    else if (id === "book") m.position.set(face * 0.08, 0.02, 0.08), m.rotation.set(0.75, face * 0.3, 0);
-    else if (id === "hat") m.position.set(0, -0.06, 0);
+    else if (id === "book") {
+      m.position.set(face * 0.08, 0.02, 0.08);
+      m.rotation.set(0.75, face * 0.3, 0);
+    } else if (id === "hat") m.position.set(0, -0.06, 0);
   }
 
   private you(r: Round, time: number): void {
     const { kid, gran } = r;
     const since = time - this.foldAt;
-    const isNear = gran.at.f === kid.at.f && Math.abs(gran.at.x - kid.at.x) < 7 && !gran.at.link;
-    const isWatched = isNear && Math.sign(kid.at.x - gran.at.x || 1) === gran.at.face && r.phase !== "count" && !r.ending;
+    const isNear =
+      gran.at.f === kid.at.f &&
+      Math.abs(gran.at.x - kid.at.x) < 7 &&
+      !gran.at.link;
+    const isWatched =
+      isNear &&
+      Math.sign(kid.at.x - gran.at.x || 1) === gran.at.face &&
+      r.phase !== "count" &&
+      !r.ending;
     this.wear(kid.as);
     this.guise.visible = Boolean(kid.as);
     this.kid.root.visible = !kid.as;
     if (kid.as && this.guiseMesh) {
       const lx = Math.max(-1, Math.min(1, (gran.at.x - kid.at.x) / 3));
       const ly = Math.max(-1, Math.min(1, gran.at.f - kid.at.f));
-      const isSat = gran.doing.do === "use" && gran.doing.key === r.things.length;
+      const isSat =
+        gran.doing.do === "use" && gran.doing.key === r.things.length;
       const blink = Math.sin(time * 1.9) > 0.988 ? 0 : 1;
       const [ex, ey, ez] = isSat ? (SAT_ON[kid.as] ?? [0, 0, 0]) : [0, 0, 0];
       const e = this.shop.model(kid.as).model.eyes;
       this.eyes.group.position.set(ex, e[0] + ey, e[1] - 0.012 + ez);
-      this.eyes.step(isSat ? 1 : isWatched && !this.isTold ? 0 : blink, isSat ? Math.sin(time * 5) * 0.8 : lx, isSat ? 0.8 : ly);
+      this.eyes.step(
+        isSat ? 1 : isWatched && !this.isTold ? 0 : blink,
+        isSat ? Math.sin(time * 5) * 0.8 : lx,
+        isSat ? 0.8 : ly
+      );
       // Up on your own two feet to shuffle along.
       const isOff = kid.isMoving ? 1 : 0;
       const a = this.walked * 17;
@@ -294,29 +395,44 @@ export class Cast {
       this.socks.forEach((m, i) => {
         const side = i ? -1 : 1;
         m.visible = isOff > 0;
-        m.position.set(side * Math.min(0.12, KINDS[kid.as!].half * 0.5), Math.max(0, side * s) * 0.05, 0.02);
+        m.position.set(
+          side * Math.min(0.12, KINDS[kid.as!].half * 0.5),
+          Math.max(0, side * s) * 0.05,
+          0.02
+        );
         m.rotation.y = kid.at.face * 1.1;
         m.scale.setScalar(small);
       });
       const g = this.guiseMesh;
       g.position.y = isOff * (0.13 * small + Math.abs(s) * 0.03);
       const tickle = kid.giggle;
-      const shiver = Math.sin(time * 71) * (tickle > 0.3 ? (tickle - 0.3) * 0.05 : 0);
+      const shiver =
+        Math.sin(time * 71) * (tickle > 0.3 ? (tickle - 0.3) * 0.05 : 0);
       g.rotation.z = isOff * s * 0.09 + shiver;
       g.position.x = shiver * 0.3;
       // New shapes land with a bounce.
       const k = Math.min(1, since / 0.42);
       const pop = k < 1 ? 1 + Math.sin(k * 9) * 0.3 * (1 - k) : 1;
-      g.scale.set((2 - pop) * (k < 0.15 ? 0.4 : 1), pop * (k < 0.15 ? 0.5 : 1), 2 - pop);
+      g.scale.set(
+        (2 - pop) * (k < 0.15 ? 0.4 : 1),
+        pop * (k < 0.15 ? 0.5 : 1),
+        2 - pop
+      );
       const puff = kid.isHolding ? 0.07 : 0;
       g.scale.x *= 1 + puff;
       g.scale.y *= 1 - puff * 0.4;
-      g.material.uniforms.uGlowUp.value = KINDS[kid.as].isLight ? 0.08 + Math.max(0, this.act?.thing && isSat ? this.act.thing.glow : 0) * 0.9 : 1;
+      g.material.uniforms.uGlowUp.value = KINDS[kid.as].isLight
+        ? 0.08 +
+          Math.max(0, this.act?.thing && isSat ? this.act.thing.glow : 0) * 0.9
+        : 1;
     }
     const p = kidAct(r, time, this.walked);
     if (kid.spot) this.peek(p, r, time, isWatched && !this.isTold);
     settle(this.kidPose, p, kid.isMoving ? 0.85 : 0.6);
-    const pop = since < FOLD && !kid.as ? 1 + Math.sin((since / FOLD) * Math.PI) * 0.16 : 1;
+    const pop =
+      since < FOLD && !kid.as
+        ? 1 + Math.sin((since / FOLD) * Math.PI) * 0.16
+        : 1;
     this.kid.root.scale.set(2 - pop, pop, 2 - pop);
     this.kid.pose(this.kidPose);
   }
@@ -332,7 +448,10 @@ export class Cast {
     p.right = [-0.1, 0.02, 0.1];
     p.lids = isWatched ? 0.1 : 1.1;
     p.mouth = isWatched ? "calm" : "smile";
-    p.look = [Math.sign(r.gran.at.x - r.kid.at.x) * 0.9, r.gran.at.f - r.kid.at.f];
+    p.look = [
+      Math.sign(r.gran.at.x - r.kid.at.x) * 0.9,
+      r.gran.at.f - r.kid.at.f,
+    ];
     if (kind === "bed") {
       p.lean = -1.35;
       p.sink = -0.2;
@@ -357,15 +476,29 @@ export class Cast {
     const isOff = gone > 0.01 && gone < 1;
     this.trot += isOff ? gone * 8.5 : 0;
     const isAsleep = r.phase === "count";
-    const wag = dog.isWagging ? Math.sin(time * 24) : isOff ? Math.sin(time * 12) * 0.4 : Math.sin(time * 3) * 0.1;
+    const wag = dog.isWagging
+      ? Math.sin(time * 24)
+      : isOff
+        ? Math.sin(time * 12) * 0.4
+        : Math.sin(time * 3) * 0.1;
     this.dog.pose({
       yaw: dog.at.face * (isOff ? 1.35 : 0.95),
       step: this.trot * 2,
       stride: isOff ? 1 : 0,
       wag: isAsleep ? 0 : wag,
-      headPitch: isAsleep ? 0.2 : dog.isWagging ? -0.25 : isOff ? 0.25 + Math.sin(time * 9) * 0.08 : 0,
+      headPitch: isAsleep
+        ? 0.2
+        : dog.isWagging
+          ? -0.25
+          : isOff
+            ? 0.25 + Math.sin(time * 9) * 0.08
+            : 0,
       headTip: dog.isWagging ? Math.sin(time * 5) * 0.25 : 0,
-      ears: dog.isWagging ? 0.5 + Math.sin(time * 24) * 0.1 : isOff ? Math.abs(Math.sin(this.trot)) * 0.4 : 0,
+      ears: dog.isWagging
+        ? 0.5 + Math.sin(time * 24) * 0.1
+        : isOff
+          ? Math.abs(Math.sin(this.trot)) * 0.4
+          : 0,
       down: isAsleep ? 1 : 0,
       hop: dog.isWagging ? Math.abs(Math.sin(time * 9)) * 0.05 : 0,
     });

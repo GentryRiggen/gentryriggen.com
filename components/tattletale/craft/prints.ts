@@ -5,12 +5,40 @@ import { dice } from "./detail";
 export const PRINT = 512;
 
 export type PrintName =
-  | "pantry" | "kitchen" | "hall" | "living" | "bathroom" | "landing" | "bedroom"
-  | "children" | "attic" | "boards" | "tiles" | "lino" | "rugRed" | "rugBlue" | "runner" | "quilt";
+  | "pantry"
+  | "kitchen"
+  | "hall"
+  | "living"
+  | "bathroom"
+  | "landing"
+  | "bedroom"
+  | "children"
+  | "attic"
+  | "boards"
+  | "tiles"
+  | "lino"
+  | "rugRed"
+  | "rugBlue"
+  | "runner"
+  | "quilt";
 
 export const PRINTS: readonly PrintName[] = [
-  "pantry", "kitchen", "hall", "living", "bathroom", "landing", "bedroom",
-  "children", "attic", "boards", "tiles", "lino", "rugRed", "rugBlue", "runner", "quilt",
+  "pantry",
+  "kitchen",
+  "hall",
+  "living",
+  "bathroom",
+  "landing",
+  "bedroom",
+  "children",
+  "attic",
+  "boards",
+  "tiles",
+  "lino",
+  "rugRed",
+  "rugBlue",
+  "runner",
+  "quilt",
 ];
 
 export const printOf = (name: PrintName): number => PRINTS.indexOf(name);
@@ -21,7 +49,13 @@ type G = CanvasRenderingContext2D;
 function around(g: G, x: number, y: number, r: number, draw: () => void): void {
   for (const dx of [-PRINT, 0, PRINT])
     for (const dy of [-PRINT, 0, PRINT]) {
-      if (x + dx < -r || x + dx > PRINT + r || y + dy < -r || y + dy > PRINT + r) continue;
+      if (
+        x + dx < -r ||
+        x + dx > PRINT + r ||
+        y + dy < -r ||
+        y + dy > PRINT + r
+      )
+        continue;
       g.save();
       g.translate(x + dx, y + dy);
       draw();
@@ -37,7 +71,13 @@ const leaf = (g: G, long: number, wide: number) => {
   g.fill();
 };
 
-const flower = (g: G, r: number, petals: number, color: string, eye: string) => {
+const flower = (
+  g: G,
+  r: number,
+  petals: number,
+  color: string,
+  eye: string
+) => {
   g.fillStyle = color;
   for (let i = 0; i < petals; i += 1) {
     g.save();
@@ -58,7 +98,12 @@ function wear(g: G, seed: number, much: number): void {
   const roll = dice(seed);
   for (let i = 0; i < 2600; i += 1) {
     g.fillStyle = `rgba(${roll() > 0.5 ? "255,248,230" : "20,12,8"},${roll() * much})`;
-    g.fillRect(roll() * PRINT, roll() * PRINT, 1 + roll() * 2.4, 1 + roll() * 2.4);
+    g.fillRect(
+      roll() * PRINT,
+      roll() * PRINT,
+      1 + roll() * 2.4,
+      1 + roll() * 2.4
+    );
   }
 }
 
@@ -154,7 +199,9 @@ const DRAW: Record<PrintName, (g: G) => void> = {
       });
     }
     for (let i = 0; i < 11; i += 1)
-      around(g, roll() * PRINT, roll() * PRINT, 30, () => flower(g, 21, 6, "#dfa27f", "#8d3f31"));
+      around(g, roll() * PRINT, roll() * PRINT, 30, () =>
+        flower(g, 21, 6, "#dfa27f", "#8d3f31")
+      );
   },
   bathroom(g) {
     g.fillStyle = "#8db9b0";
@@ -258,7 +305,8 @@ const DRAW: Record<PrintName, (g: G) => void> = {
         g.stroke();
       }
       g.fillStyle = "#3a281b";
-      for (const y of [40, 300]) g.fillRect(i * 64 + 30, y + (i % 2) * 90, 4, 4);
+      for (const y of [40, 300])
+        g.fillRect(i * 64 + 30, y + (i % 2) * 90, 4, 4);
     }
   },
   boards(g) {
@@ -313,7 +361,14 @@ const DRAW: Record<PrintName, (g: G) => void> = {
     }
   },
   quilt(g) {
-    const colors = ["#c55b43", "#e5bd68", "#40706a", "#ecdcba", "#6a7fa0", "#a2486a"];
+    const colors = [
+      "#c55b43",
+      "#e5bd68",
+      "#40706a",
+      "#ecdcba",
+      "#6a7fa0",
+      "#a2486a",
+    ];
     const roll = dice(23);
     for (let j = 0; j < 6; j += 1)
       for (let i = 0; i < 6; i += 1) {
@@ -335,7 +390,13 @@ const DRAW: Record<PrintName, (g: G) => void> = {
 };
 
 /** A rug on its whole sheet, border and all. */
-function rug(g: G, ground: string, line: string, deep: string, warm: string): void {
+function rug(
+  g: G,
+  ground: string,
+  line: string,
+  deep: string,
+  warm: string
+): void {
   g.fillStyle = deep;
   g.fillRect(0, 0, PRINT, PRINT);
   g.fillStyle = line;
@@ -344,7 +405,12 @@ function rug(g: G, ground: string, line: string, deep: string, warm: string): vo
   g.fillRect(28, 28, PRINT - 56, PRINT - 56);
   g.fillStyle = warm;
   for (let i = 0; i < 12; i += 1)
-    for (const [x, y] of [[54 + i * 36.7, 50], [54 + i * 36.7, PRINT - 50], [50, 54 + i * 36.7], [PRINT - 50, 54 + i * 36.7]]) {
+    for (const [x, y] of [
+      [54 + i * 36.7, 50],
+      [54 + i * 36.7, PRINT - 50],
+      [50, 54 + i * 36.7],
+      [PRINT - 50, 54 + i * 36.7],
+    ]) {
       g.save();
       g.translate(x, y);
       g.rotate(Math.PI / 4);
@@ -354,7 +420,14 @@ function rug(g: G, ground: string, line: string, deep: string, warm: string): vo
   g.strokeStyle = line;
   g.lineWidth = 5;
   g.strokeRect(78, 78, PRINT - 156, PRINT - 156);
-  for (const [r, c] of [[150, deep], [126, line], [114, ground], [74, warm], [48, deep], [22, line]] as const) {
+  for (const [r, c] of [
+    [150, deep],
+    [126, line],
+    [114, ground],
+    [74, warm],
+    [48, deep],
+    [22, line],
+  ] as const) {
     g.fillStyle = c;
     g.beginPath();
     g.moveTo(PRINT / 2, PRINT / 2 - r);

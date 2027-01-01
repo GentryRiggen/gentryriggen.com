@@ -3,6 +3,7 @@ import {
   SHIPWRECK_THEME_COLOR,
   BUG_SAFARI_THEME_COLOR,
   FLOODGATE_THEME_COLOR,
+  TATTLETALE_THEME_COLOR,
   GAMES_THEME_COLOR,
   TIDES_OUT_THEME_COLOR,
   WINGWORKS_THEME_COLOR,
@@ -198,6 +199,20 @@ it("keeps Floodgate its own blue-black, light or dark", () => {
   }
   expect(run("/floodgatex", "light").themeColor).toBe("#ffffff");
   expect(fixedThemeColor("/floodgate/versions")).toBe(FLOODGATE_THEME_COLOR);
+});
+
+it("keeps Tattletale its own night blue, light or dark", () => {
+  for (const path of [
+    "/tattletale",
+    "/tattletale/",
+    "/tattletale.html",
+    "/tattletale/versions",
+  ]) {
+    expect(run(path).themeColor).toBe(TATTLETALE_THEME_COLOR);
+    expect(run(path, "light").themeColor).toBe(TATTLETALE_THEME_COLOR);
+  }
+  expect(run("/tattletalex", "light").themeColor).toBe("#ffffff");
+  expect(fixedThemeColor("/tattletale/versions")).toBe(TATTLETALE_THEME_COLOR);
 });
 
 it("keeps the children's Dunno page its own color, whatever the site is set to", () => {

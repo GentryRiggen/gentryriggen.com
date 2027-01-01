@@ -34,6 +34,7 @@
     "voices:hardpoint": "node scripts/hardpoint-voices.mjs",
     "voices:tides-out": "node scripts/quiz/run.mjs tides-out-voice",
     "voices:floodgate": "node scripts/quiz/run.mjs floodgate-voice",
+    "voices:tattletale": "node scripts/quiz/run.mjs tattletale-voice",
     "battles:hardpoint": "node scripts/hardpoint-battles.mjs"
   },
   "dependencies": {

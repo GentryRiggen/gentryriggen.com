@@ -1,4 +1,12 @@
-import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, type BufferGeometry, type ShaderMaterial } from "three";
+import {
+  CanvasTexture,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  type BufferGeometry,
+  type ShaderMaterial,
+} from "three";
 import type { Bubble, KindId } from "@/lib/tattletale/types";
 import { KINDS } from "@/lib/tattletale/kinds";
 import { Craft, paper } from "../craft/mesh";
@@ -17,6 +25,11 @@ export interface Props {
 }
 
 const INK = "#2f1d18";
+let ink = "Georgia, serif";
+/** The letters she thinks in. */
+export const setInk = (family: string): void => {
+  ink = family;
+};
 const marks = new Map<string, MeshBasicMaterial>();
 
 /** A mark in ink: letters in the game's own hand. */
@@ -28,7 +41,7 @@ function mark(text: string, color = INK): Mesh {
     c.width = 128 * Math.max(1, text.length * 0.72);
     c.height = 128;
     const g = c.getContext("2d")!;
-    const family = getComputedStyle(document.documentElement).getPropertyValue("--tattle-ink") || "Georgia, serif";
+    const family = ink;
     g.fillStyle = color;
     g.strokeStyle = color;
     g.textAlign = "center";
@@ -40,15 +53,25 @@ function mark(text: string, color = INK): Mesh {
       g.beginPath();
       g.moveTo(22, 66);
       g.lineTo(106, 62);
-      if (text !== "←") { g.moveTo(80, 34); g.lineTo(108, 62); g.lineTo(82, 94); }
-      if (text !== "→") { g.moveTo(48, 36); g.lineTo(20, 66); g.lineTo(50, 94); }
+      if (text !== "←") {
+        g.moveTo(80, 34);
+        g.lineTo(108, 62);
+        g.lineTo(82, 94);
+      }
+      if (text !== "→") {
+        g.moveTo(48, 36);
+        g.lineTo(20, 66);
+        g.lineTo(50, 94);
+      }
       g.stroke();
     } else if (text === "×") {
       g.lineWidth = 17;
       g.lineCap = "round";
       g.beginPath();
-      g.moveTo(28, 28); g.lineTo(100, 100);
-      g.moveTo(100, 26); g.lineTo(28, 102);
+      g.moveTo(28, 28);
+      g.lineTo(100, 100);
+      g.moveTo(100, 26);
+      g.lineTo(28, 102);
       g.stroke();
     } else if (text === "↻") {
       g.lineWidth = 14;
@@ -57,7 +80,9 @@ function mark(text: string, color = INK): Mesh {
       g.arc(64, 66, 36, -0.9, 4.2);
       g.stroke();
       g.beginPath();
-      g.moveTo(34, 14); g.lineTo(44, 38); g.lineTo(18, 46);
+      g.moveTo(34, 14);
+      g.lineTo(44, 38);
+      g.lineTo(18, 46);
       g.stroke();
     } else if (text === ")))") {
       g.lineWidth = 13;
@@ -74,7 +99,12 @@ function mark(text: string, color = INK): Mesh {
     const t = new CanvasTexture(c);
     t.colorSpace = "srgb";
     t.anisotropy = 4;
-    m = new MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false });
+    m = new MeshBasicMaterial({
+      map: t,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    });
     m.userData.w = c.width / 128;
     marks.set(key, m);
   }
@@ -85,7 +115,11 @@ function mark(text: string, color = INK): Mesh {
   return o;
 }
 
-const ICON: Partial<Record<Bubble["clue"], string>> = { prints: "prints", dog: "dog", door: "door" };
+const ICON: Partial<Record<Bubble["clue"], string>> = {
+  prints: "prints",
+  dog: "dog",
+  door: "door",
+};
 
 export class ThoughtCloud {
   readonly group = new Group();
@@ -97,13 +131,48 @@ export class ThoughtCloud {
   private wide = 1;
 
   constructor(private readonly props: Props) {
-    const puff = melt(0.06, egg(0, 0, 0, 0.5, 0.32, 0.03), egg(-0.36, -0.06, 0, 0.26, 0.23, 0.03), egg(0.36, -0.05, 0, 0.27, 0.24, 0.03), egg(-0.17, 0.14, 0, 0.26, 0.24, 0.03), egg(0.2, 0.15, 0, 0.25, 0.22, 0.03));
-    this.cloud = props.piece(new Craft().add(sculpt(puff, [-0.7, -0.4, -0.06, 0.7, 0.45, 0.06], 0.026), "#fbf3df", paper));
-    this.dots = props.piece(new Craft()
-      .add(sculpt(egg(0, 0, 0, 0.085, 0.07, 0.02), [-0.1, -0.1, -0.04, 0.1, 0.1, 0.04], 0.016), "#fbf3df", paper, { at: [0.1, -0.44, 0] })
-      .add(sculpt(egg(0, 0, 0, 0.05, 0.043, 0.02), [-0.1, -0.1, -0.04, 0.1, 0.1, 0.04], 0.013), "#fbf3df", paper, { at: [0.02, -0.57, 0] }));
+    const puff = melt(
+      0.06,
+      egg(0, 0, 0, 0.5, 0.32, 0.03),
+      egg(-0.36, -0.06, 0, 0.26, 0.23, 0.03),
+      egg(0.36, -0.05, 0, 0.27, 0.24, 0.03),
+      egg(-0.17, 0.14, 0, 0.26, 0.24, 0.03),
+      egg(0.2, 0.15, 0, 0.25, 0.22, 0.03)
+    );
+    this.cloud = props.piece(
+      new Craft().add(
+        sculpt(puff, [-0.7, -0.4, -0.06, 0.7, 0.45, 0.06], 0.026),
+        "#fbf3df",
+        paper
+      )
+    );
+    this.dots = props.piece(
+      new Craft()
+        .add(
+          sculpt(
+            egg(0, 0, 0, 0.085, 0.07, 0.02),
+            [-0.1, -0.1, -0.04, 0.1, 0.1, 0.04],
+            0.016
+          ),
+          "#fbf3df",
+          paper,
+          { at: [0.1, -0.44, 0] }
+        )
+        .add(
+          sculpt(
+            egg(0, 0, 0, 0.05, 0.043, 0.02),
+            [-0.1, -0.1, -0.04, 0.1, 0.1, 0.04],
+            0.013
+          ),
+          "#fbf3df",
+          paper,
+          { at: [0.02, -0.57, 0] }
+        )
+    );
     for (const m of [this.cloud, this.dots]) {
-      (m as Mesh<BufferGeometry, ShaderMaterial>).material.uniforms.uLift.value = 1.25;
+      (
+        m as Mesh<BufferGeometry, ShaderMaterial>
+      ).material.uniforms.uLift.value = 1.25;
       m.castShadow = false;
       m.receiveShadow = false;
     }
@@ -115,8 +184,13 @@ export class ThoughtCloud {
   private build(b: Bubble): void {
     this.inside.clear();
     const row: { o: Mesh; w: number }[] = [];
-    const put = (o: Mesh, w = (o.userData.wide as number | undefined) ?? 0.3) => row.push({ o, w });
-    const small = (o: Mesh<BufferGeometry, ShaderMaterial> | null, tall: number, half: number) => {
+    const put = (o: Mesh, w = (o.userData.wide as number | undefined) ?? 0.3) =>
+      row.push({ o, w });
+    const small = (
+      o: Mesh<BufferGeometry, ShaderMaterial> | null,
+      tall: number,
+      half: number
+    ) => {
       if (!o) return;
       const s = Math.min(0.42 / tall, 0.25 / half);
       o.scale.set(s, s, s * 0.35);
@@ -131,7 +205,12 @@ export class ThoughtCloud {
     const thing = b.thing && KINDS[b.thing];
     if (b.clue === "many" && b.count) put(mark(String(b.count)));
     const icon = ICON[b.clue];
-    if (icon) small(this.props.icon(icon), icon === "door" ? 2 : 0.5, icon === "door" ? 0.5 : 0.35);
+    if (icon)
+      small(
+        this.props.icon(icon),
+        icon === "door" ? 2 : 0.5,
+        icon === "door" ? 0.5 : 0.35
+      );
     if (b.clue === "noise") put(mark(")))"));
     if (b.clue === "giggle") put(mark("hee!"));
     if (b.thing && thing) {
@@ -143,7 +222,19 @@ export class ThoughtCloud {
         row[row.length - 1].o.add(x);
       }
     } else if (b.spot) small(this.props.icon(b.spot), 1.9, 0.5);
-    const sign: Partial<Record<Bubble["clue"], string>> = { many: "?", wrong: "?", moved: "↔", again: "↻", dark: "?", aha: "!", oops: "…", huh: "?", lost: "?", stir: "!", doubt: b.thing ? "" : "×" };
+    const sign: Partial<Record<Bubble["clue"], string>> = {
+      many: "?",
+      wrong: "?",
+      moved: "↔",
+      again: "↻",
+      dark: "?",
+      aha: "!",
+      oops: "…",
+      huh: "?",
+      lost: "?",
+      stir: "!",
+      doubt: b.thing ? "" : "×",
+    };
     const s = sign[b.clue];
     if (s) put(mark(s, b.clue === "aha" ? "#b3322c" : INK));
     if (b.way) put(mark(b.way > 0 ? "→" : "←", "#b3322c"));
@@ -161,7 +252,9 @@ export class ThoughtCloud {
   /** Each picture; `side` is where the dots lead. */
   step(b: Bubble | null, side: number): void {
     const show = b && b.clue !== "look" && b.clue !== "use" ? b : null;
-    const key = show ? `${show.clue}${show.thing}${show.spot}${show.count}${show.way}${show.until}` : "";
+    const key = show
+      ? `${show.clue}${show.thing}${show.spot}${show.count}${show.way}${show.until}`
+      : "";
     if (key !== this.now) {
       this.now = key;
       if (show) {
@@ -169,7 +262,9 @@ export class ThoughtCloud {
         this.pop = 0;
       }
     }
-    this.pop = show ? Math.min(1, this.pop + 0.34) : Math.max(0, this.pop - 0.34);
+    this.pop = show
+      ? Math.min(1, this.pop + 0.34)
+      : Math.max(0, this.pop - 0.34);
     this.group.visible = this.pop > 0;
     const k = this.pop;
     this.group.scale.setScalar(show ? (k < 0.9 ? 0.4 + k * 0.75 : 1) : k);

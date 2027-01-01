@@ -76,7 +76,12 @@ export class Craft {
   private readonly pieces: Piece[] = [];
 
   /** Glues a piece on. Colours are as you would mix them (sRGB). */
-  add(geometry: BufferGeometry, color: string, stuff: Stuff, put: Put = {}): this {
+  add(
+    geometry: BufferGeometry,
+    color: string,
+    stuff: Stuff,
+    put: Put = {}
+  ): this {
     const g = geometry;
     const size = put.size ?? 1;
     const s = typeof size === "number" ? ([size, size, size] as const) : size;
@@ -162,7 +167,8 @@ export class Craft {
         uvs[o * 3 + 2] = p.print;
       }
       if (g.index)
-        for (let j = 0; j < g.index.count; j += 1) index[i + j] = g.index.getX(j) + v;
+        for (let j = 0; j < g.index.count; j += 1)
+          index[i + j] = g.index.getX(j) + v;
       else for (let j = 0; j < a.count; j += 1) index[i + j] = v + j;
       i += g.index ? g.index.count : a.count;
       v += a.count;
@@ -196,7 +202,12 @@ function fronts(index: Uint32Array, nor: Float32Array): Uint32Array {
 }
 
 /** A box with its edges sanded, standing on y 0. */
-export function block(w: number, h: number, d: number, r = 0.018): BufferGeometry {
+export function block(
+  w: number,
+  h: number,
+  d: number,
+  r = 0.018
+): BufferGeometry {
   const soft = Math.min(r, w / 2.01, h / 2.01, d / 2.01);
   const n = soft > 0.024 ? 2 : 1;
   const g = new BoxGeometry(1, 1, 1, n * 2 + 1, n * 2 + 1, n * 2 + 1);
@@ -261,8 +272,12 @@ export const ring = (r: number, t: number, arc = Math.PI * 2): BufferGeometry =>
   new TorusGeometry(r, t, 8, 26, arc);
 
 /** A rod standing on y 0. */
-export const rod = (r0: number, r1: number, h: number, n = 10): BufferGeometry =>
-  new CylinderGeometry(r1, r0, h, n).translate(0, h / 2, 0);
+export const rod = (
+  r0: number,
+  r1: number,
+  h: number,
+  n = 10
+): BufferGeometry => new CylinderGeometry(r1, r0, h, n).translate(0, h / 2, 0);
 
 type P3 = readonly [number, number, number];
 
@@ -298,7 +313,8 @@ export function tube(
     const a = (i / CAP) * (Math.PI / 2);
     rows.push({ t: 0, r: Math.sin(a), lift: -Math.cos(a), tilt: -Math.cos(a) });
   }
-  for (let i = 1; i < along; i += 1) rows.push({ t: i / along, r: 1, lift: 0, tilt: 0 });
+  for (let i = 1; i < along; i += 1)
+    rows.push({ t: i / along, r: 1, lift: 0, tilt: 0 });
   for (let i = CAP; i >= 0; i -= 1) {
     const a = (i / CAP) * (Math.PI / 2);
     rows.push({ t: 1, r: Math.sin(a), lift: Math.cos(a), tilt: Math.cos(a) });
@@ -314,13 +330,26 @@ export function tube(
         .addScaledVector(frames.normals[f], Math.cos(a))
         .addScaledVector(frames.binormals[f], Math.sin(a));
       const s = Math.max(1e-4, row.r);
-      pos.push(c.x + n.x * radius * s, c.y + n.y * radius * s, c.z + n.z * radius * s);
-      n.multiplyScalar(s).addScaledVector(frames.tangents[f], row.tilt).normalize();
+      pos.push(
+        c.x + n.x * radius * s,
+        c.y + n.y * radius * s,
+        c.z + n.z * radius * s
+      );
+      n.multiplyScalar(s)
+        .addScaledVector(frames.tangents[f], row.tilt)
+        .normalize();
       nor.push(n.x, n.y, n.z);
       uv.push(j / round, row.t);
       if (i > 0 && j > 0) {
         const o = i * (round + 1) + j;
-        index.push(o - round - 2, o - round - 1, o - 1, o - 1, o - round - 1, o);
+        index.push(
+          o - round - 2,
+          o - round - 1,
+          o - 1,
+          o - 1,
+          o - round - 1,
+          o
+        );
       }
     }
   });
@@ -333,18 +362,47 @@ export function tube(
 }
 
 /** A flat sheet facing you, its print repeated by size. */
-export function sheet(w: number, h: number, perW = w, perH = h): BufferGeometry {
+export function sheet(
+  w: number,
+  h: number,
+  perW = w,
+  perH = h
+): BufferGeometry {
   const g = new BufferGeometry();
   const [x, y] = [w / 2, h];
-  g.setAttribute("position", new BufferAttribute(new Float32Array([-x, 0, 0, x, 0, 0, x, y, 0, -x, y, 0]), 3));
-  g.setAttribute("normal", new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), 3));
-  g.setAttribute("uv", new BufferAttribute(new Float32Array([0, 0, w / perW, 0, w / perW, h / perH, 0, h / perH]), 2));
+  g.setAttribute(
+    "position",
+    new BufferAttribute(
+      new Float32Array([-x, 0, 0, x, 0, 0, x, y, 0, -x, y, 0]),
+      3
+    )
+  );
+  g.setAttribute(
+    "normal",
+    new BufferAttribute(
+      new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]),
+      3
+    )
+  );
+  g.setAttribute(
+    "uv",
+    new BufferAttribute(
+      new Float32Array([0, 0, w / perW, 0, w / perW, h / perH, 0, h / perH]),
+      2
+    )
+  );
   g.setIndex([0, 1, 2, 0, 2, 3]);
   return g;
 }
 
 /** Cloth hanging in folds from a rail, its hem not quite even. */
-export function drape(w: number, h: number, folds: number, deep = 0.06, gather = 0): BufferGeometry {
+export function drape(
+  w: number,
+  h: number,
+  folds: number,
+  deep = 0.06,
+  gather = 0
+): BufferGeometry {
   const nx = folds * 8;
   const ny = 8;
   const pos: number[] = [];
@@ -354,7 +412,8 @@ export function drape(w: number, h: number, folds: number, deep = 0.06, gather =
     for (let i = 0; i <= nx; i += 1) {
       const u = i / nx;
       const v = j / ny;
-      const pull = 1 - gather * Math.sin(Math.PI * Math.min(1, (1 - v) * 1.15)) * 0.5;
+      const pull =
+        1 - gather * Math.sin(Math.PI * Math.min(1, (1 - v) * 1.15)) * 0.5;
       const a = u * folds * Math.PI * 2;
       pos.push(
         (u - 0.5) * w * pull,

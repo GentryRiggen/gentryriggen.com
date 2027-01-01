@@ -1,4 +1,11 @@
-import { Group, Mesh, Quaternion, Vector3, type BufferGeometry, type ShaderMaterial } from "three";
+import {
+  Group,
+  Mesh,
+  Quaternion,
+  Vector3,
+  type BufferGeometry,
+  type ShaderMaterial,
+} from "three";
 import { turned, type Craft } from "../craft/mesh";
 
 /** Joints for the puppets: limbs that reach for a place, and ways to move. */
@@ -78,7 +85,8 @@ export class Limb {
 export function settle<T extends object>(now: T, to: T, k: number): void {
   const n = now as Record<string, unknown>;
   for (const [key, v] of Object.entries(to)) {
-    if (typeof v === "number") n[key] = (n[key] as number) + (v - (n[key] as number)) * k;
+    if (typeof v === "number")
+      n[key] = (n[key] as number) + (v - (n[key] as number)) * k;
     else if (Array.isArray(v)) {
       const from = n[key] as number[];
       v.forEach((x: number, i) => (from[i] += (x - from[i]) * k));
@@ -86,13 +94,19 @@ export function settle<T extends object>(now: T, to: T, k: number): void {
   }
 }
 
-export const clamp = (v: number, lo = 0, hi = 1): number => Math.max(lo, Math.min(hi, v));
+export const clamp = (v: number, lo = 0, hi = 1): number =>
+  Math.max(lo, Math.min(hi, v));
 /** 0 before a, 1 after b, soft between. */
 export const ramp = (a0: number, b0: number, v: number): number => {
   const t = clamp((v - a0) / (b0 - a0));
   return t * t * (3 - 2 * t);
 };
 /** Up, and back down again. */
-export const bump = (a0: number, b0: number, v: number): number => Math.sin(Math.PI * clamp((v - a0) / (b0 - a0)));
+export const bump = (a0: number, b0: number, v: number): number =>
+  Math.sin(Math.PI * clamp((v - a0) / (b0 - a0)));
 export const mix = (x: number, y: number, k: number): number => x + (y - x) * k;
-export const mix3 = (x: P3, y: P3, k: number): P3 => [mix(x[0], y[0], k), mix(x[1], y[1], k), mix(x[2], y[2], k)];
+export const mix3 = (x: P3, y: P3, k: number): P3 => [
+  mix(x[0], y[0], k),
+  mix(x[1], y[1], k),
+  mix(x[2], y[2], k),
+];

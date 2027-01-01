@@ -1,0 +1,90 @@
+"use client";
+
+import type { Beat } from "@/lib/tattletale/story";
+import { KINDS } from "@/lib/tattletale/kinds";
+import { type HouseCue, SCRIPT } from "@/lib/tattletale/voice/script";
+import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
+import { DISPLAY, FOCUS, QUIET, SHADE } from "./style";
+
+/** What the house has to say about a moment. */
+export function cueOf(b: Beat): HouseCue {
+  switch (b.verdict) {
+    case "told":
+      return `told-${b.clue ?? (b.spot ? "spot" : "saw")}`;
+    case "lied":
+      return `lied-${b.clue ?? "any"}`;
+    case "used":
+      return b.thing ? `used-${KINDS[b.thing].use}` : "tell-close";
+    default:
+      return `tell-${b.verdict}`;
+  }
+}
+
+interface TellProps {
+  beats: readonly Beat[];
+  index: number;
+  isHeld: boolean;
+  onNext: () => void;
+  onSkip: () => void;
+}
+
+/** The round again, as an old film: a tap goes on, Skip ends it. */
+export default function Tell({
+  beats,
+  index,
+  isHeld,
+  onNext,
+  onSkip,
+}: TellProps) {
+  const beat = beats[index];
+  return (
+    <div className="absolute inset-0" data-testid="tell">
+      <button
+        type="button"
+        aria-label="Next"
+        data-testid="tell-next"
+        onClick={onNext}
+        className="absolute inset-0 cursor-pointer touch-manipulation focus-visible:outline-none"
+      />
+      <div
+        className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between pr-16 ${SAFE_TOP} ${SAFE_SIDES}`}
+      >
+        <p
+          className={`pt-2 text-2xl text-[#f5e3bd] short:text-xl ${DISPLAY} ${SHADE}`}
+        >
+          The house tells
+        </p>
+        <button
+          type="button"
+          data-testid="tell-skip"
+          onClick={onSkip}
+          className={`mr-14 ${QUIET}`}
+        >
+          Skip
+        </button>
+      </div>
+      <div
+        // safe-area-ok: a wash behind the words
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-[linear-gradient(to_top,rgba(20,12,8,.82),rgba(20,12,8,0))]"
+      />
+      <div
+        className={`pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-4 pb-6 ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      >
+        <p
+          aria-live="polite"
+          className={`max-w-[22ch] text-center text-4xl leading-tight text-balance text-[#fff3d8] transition-[opacity,translate] duration-300 short:max-w-none short:text-2xl ${isHeld ? "opacity-100" : "translate-y-2 opacity-0"} ${DISPLAY} ${SHADE}`}
+        >
+          {beat && isHeld ? SCRIPT[cueOf(beat)][0] : "\u00a0"}
+        </p>
+        <div className={`mb-2 flex gap-2 ${FOCUS}`} aria-hidden="true">
+          {beats.map((b, i) => (
+            <span
+              key={b.t}
+              className={`h-1 rounded-full transition-all duration-300 ${i === index ? "w-7 bg-[#ffcf7a]" : i < index ? "w-3 bg-[#fbf0d9]/80" : "w-3 bg-[#fbf0d9]/30"}`}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

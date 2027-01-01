@@ -1,5 +1,4 @@
 import type { Body, Doing, Round, UseId } from "@/lib/tattletale/types";
-import { KINDS } from "@/lib/tattletale/kinds";
 import { standing, type GranPose } from "./gran";
 import { waiting, type KidPose } from "./kid";
 import { bump, clamp, mix, ramp, type P3 } from "./rig";
@@ -19,9 +18,23 @@ export interface ThingPose {
   /** A lamp flickering, a clock going. */
   glow: number;
 }
-export const still = (): ThingPose => ({ at: [0, 0, 0], turn: [0, 0, 0], size: [1, 1, 1], glow: 0 });
+export const still = (): ThingPose => ({
+  at: [0, 0, 0],
+  turn: [0, 0, 0],
+  size: [1, 1, 1],
+  glow: 0,
+});
 
-export type PropId = "umbrella" | "ball" | "duster" | "bow" | "cup" | "book" | "hat" | "can" | "shawl";
+export type PropId =
+  | "umbrella"
+  | "ball"
+  | "duster"
+  | "bow"
+  | "cup"
+  | "book"
+  | "hat"
+  | "can"
+  | "shawl";
 
 /** Something let go of: dust, drops, notes. */
 export interface Spray {
@@ -47,7 +60,6 @@ export interface Target3 {
   half: number;
 }
 
-const beats = (k: number, n: number): number => Math.abs(Math.sin(k * PI * n));
 const wave = (k: number, n: number): number => Math.sin(k * PI * 2 * n);
 
 /** How she walks: slippers that hardly leave the floor. */
@@ -64,7 +76,14 @@ function walk(p: GranPose, t: number, pace: number, high: number): void {
   p.right = [-0.25, -0.32, 0.1 + s * 0.14];
 }
 
-type Use = (p: GranPose, o: Act, k: number, t: Target3, face: number, isKid: boolean) => void;
+type Use = (
+  p: GranPose,
+  o: Act,
+  k: number,
+  t: Target3,
+  face: number,
+  isKid: boolean
+) => void;
 
 /** Up close to it, turned so you can see them both. */
 const near = (p: GranPose, t: Target3, face: number, yaw = 1.05): void => {
@@ -93,7 +112,10 @@ const USES: Record<UseId, Use> = {
     p.yaw = mix(0.5, isChair ? 0.85 : 0.12, on);
     p.dx = isChair ? 0.12 * on : 0;
     p.dz = (t.z - 0.02 + 0.1) * on;
-    p.sink = on * (seat - 0.42) + bump(0.03, 0.16, k) * 0.2 - bump(0.14, 0.24, k) * 0.05;
+    p.sink =
+      on * (seat - 0.42) +
+      bump(0.03, 0.16, k) * 0.2 -
+      bump(0.14, 0.24, k) * 0.05;
     const swing = Math.sin(k * 34) * 0.07 * on;
     p.footL = [0.1, on * (seat - 0.22), 0.02 + on * 0.24 + swing];
     p.footR = [-0.1, on * (seat - 0.22), 0.02 + on * 0.24 - swing];
@@ -105,13 +127,16 @@ const USES: Record<UseId, Use> = {
     p.mouth = on > 0.5 ? (k < 0.4 ? "o" : "smile") : "calm";
     p.headTip = k > 0.45 ? 0.16 * on : 0;
     p.headPitch = k > 0.45 ? 0.16 * on : -0.12;
-    const squash = on * (0.07 + Math.abs(wriggle) * 0.05) + bump(0.14, 0.24, k) * 0.12;
+    const squash =
+      on * (0.07 + Math.abs(wriggle) * 0.05) + bump(0.14, 0.24, k) * 0.12;
     o.thing!.size = [1 + squash * 0.7, 1 - squash, 1 + squash * 0.7];
     o.thing!.turn = [0, isChair ? 0.5 * on : 0, wriggle * 0.05];
   },
   switch(p, o, k, t, face, isKid) {
     near(p, t, face);
-    const pulls = [0.24, 0.42, 0.6].map((a) => bump(a, a + 0.13, k)).reduce((a, b) => a + b, 0);
+    const pulls = [0.24, 0.42, 0.6]
+      .map((a) => bump(a, a + 0.13, k))
+      .reduce((a, b) => a + b, 0);
     p.rightAt = [t.x + 0.05, t.y + 0.98 - pulls * 0.14, t.z + 0.12];
     p.look = [0, 0.7];
     p.headPitch = -0.3;
@@ -120,7 +145,13 @@ const USES: Record<UseId, Use> = {
     o.thing!.turn = [0, 0, -pulls * 0.05 * face];
     o.thing!.size = [1, 1 - pulls * 0.04, 1];
     const isOn = k > 0.66 || (k > 0.28 && k < 0.4);
-    o.thing!.glow = isKid ? (isOn ? 1 : 0) : k > 0.3 && k < 0.66 && !isOn ? -1 : 0;
+    o.thing!.glow = isKid
+      ? isOn
+        ? 1
+        : 0
+      : k > 0.3 && k < 0.66 && !isOn
+        ? -1
+        : 0;
   },
   pour(p, o, k, t, face) {
     near(p, t, face, 0.5);
@@ -128,7 +159,11 @@ const USES: Record<UseId, Use> = {
     const tilt = bump(0.3, 0.72, k);
     o.thing!.turn = [0, 0, -0.75 * tilt];
     o.thing!.at[1] += tilt * 0.1;
-    p.rightAt = [t.x + o.thing!.at[0] - 0.22 * up, t.y + o.thing!.at[1] + 0.18, t.z + o.thing!.at[2] + 0.06];
+    p.rightAt = [
+      t.x + o.thing!.at[0] - 0.22 * up,
+      t.y + o.thing!.at[1] + 0.18,
+      t.z + o.thing!.at[2] + 0.06,
+    ];
     p.leftAt = [face * 0.3 + 0.46, 0.76, 0.02];
     o.propAt = [face * 0.3 + 0.48, 0.8, 0.02];
     p.lean = 0.05;
@@ -136,7 +171,8 @@ const USES: Record<UseId, Use> = {
     p.headPitch = 0.22;
     p.mouth = k > 0.74 ? "o" : "smile";
     o.prop = "cup";
-    if (tilt > 0.5) o.spray = { is: "drops", at: [face * 0.3 + 0.42, 1.04, 0.03] };
+    if (tilt > 0.5)
+      o.spray = { is: "drops", at: [face * 0.3 + 0.42, 1.04, 0.03] };
   },
   drop(p, o, k, t, face) {
     near(p, t, face);
@@ -158,12 +194,20 @@ const USES: Record<UseId, Use> = {
       // Her own flowers, on her own wallpaper.
       lift(o, k, t, [face * 0.36, 0.96, 0.05]);
       o.thing!.turn = [0, 0, -face * 0.55 * tilt];
-      p.rightAt = [t.x + o.thing!.at[0] - face * 0.1, t.y + o.thing!.at[1] + 0.38, t.z + o.thing!.at[2] + 0.04];
+      p.rightAt = [
+        t.x + o.thing!.at[0] - face * 0.1,
+        t.y + o.thing!.at[1] + 0.38,
+        t.z + o.thing!.at[2] + 0.04,
+      ];
       if (tilt > 0.4) o.spray = { is: "drops", at: [face * 0.72, 1.06, 0.05] };
     } else {
       p.rightAt = [t.x - face * 0.38, t.y + 1.2 + tilt * 0.06, t.z + 0.3];
       o.prop = "can";
-      if (tilt > 0.4) o.spray = { is: "drops", at: [t.x - face * 0.02, t.y + 1.14, t.z + 0.24] };
+      if (tilt > 0.4)
+        o.spray = {
+          is: "drops",
+          at: [t.x - face * 0.02, t.y + 1.14, t.z + 0.24],
+        };
       o.thing!.turn = [wave(k, 11) * 0.05 * tilt, 0, wave(k, 8) * 0.07 * tilt];
       o.thing!.size = [1, 1 - bump(0.2, 0.4, k) * 0.07, 1];
     }
@@ -181,8 +225,16 @@ const USES: Record<UseId, Use> = {
     p.headPitch = 0.12 * up;
     p.lids = up > 0.6 ? 0.06 : 0.9;
     p.mouth = up > 0.5 ? "smile" : "calm";
-    p.leftAt = [(face * 0.17 + 0.12) * up + t.x * (1 - up), mix(t.y + 0.3, 0.92, up), mix(t.z, 0.1, up)];
-    p.rightAt = [(face * 0.17 - 0.12) * up + t.x * (1 - up), mix(t.y + 0.3, 0.82, up), mix(t.z, 0.12, up)];
+    p.leftAt = [
+      (face * 0.17 + 0.12) * up + t.x * (1 - up),
+      mix(t.y + 0.3, 0.92, up),
+      mix(t.z, 0.1, up),
+    ];
+    p.rightAt = [
+      (face * 0.17 - 0.12) * up + t.x * (1 - up),
+      mix(t.y + 0.3, 0.82, up),
+      mix(t.z, 0.12, up),
+    ];
     o.thing!.turn = [0.04, 0.3 * up, -sway * 0.16];
     o.thing!.size = [1 - tight * 0.14, 1 + tight * 0.09, 1 - tight * 0.16];
   },
@@ -190,8 +242,14 @@ const USES: Record<UseId, Use> = {
     near(p, t, face, 0.7);
     const squash = bump(0.08, 0.36, k);
     const toss = ramp(0.38, 0.48, k);
-    p.leftAt = k < 0.38 ? [0.07 + face * 0.1 + squash * 0.03, 0.98 + wave(k, 9) * 0.03, 0.0] : null;
-    p.rightAt = k < 0.38 ? [-0.07 + face * 0.1 - squash * 0.03, 0.98 - wave(k, 9) * 0.03, 0.0] : [face * mix(0.05, 0.4, toss), mix(0.95, 1.35, toss), -0.15];
+    p.leftAt =
+      k < 0.38
+        ? [0.07 + face * 0.1 + squash * 0.03, 0.98 + wave(k, 9) * 0.03, 0.0]
+        : null;
+    p.rightAt =
+      k < 0.38
+        ? [-0.07 + face * 0.1 - squash * 0.03, 0.98 - wave(k, 9) * 0.03, 0.0]
+        : [face * mix(0.05, 0.4, toss), mix(0.95, 1.35, toss), -0.15];
     o.prop = k < 0.48 ? "ball" : null;
     p.look = [0.3, k < 0.45 ? -0.4 : -0.6];
     p.mouth = k > 0.56 ? "grin" : "calm";
@@ -204,7 +262,11 @@ const USES: Record<UseId, Use> = {
     near(p, t, face, 0.75);
     const a = k * 32;
     const on = bump(0.1, 0.95, k) > 0.3 ? 1 : 0;
-    p.rightAt = [t.x - face * t.half * 0.8 + Math.cos(a) * 0.05 * on, t.y + Math.min(0.26, t.tall * 0.6) + Math.sin(a) * 0.05 * on, t.z + 0.26];
+    p.rightAt = [
+      t.x - face * t.half * 0.8 + Math.cos(a) * 0.05 * on,
+      t.y + Math.min(0.26, t.tall * 0.6) + Math.sin(a) * 0.05 * on,
+      t.z + 0.26,
+    ];
     p.look = [0.2, -0.5];
     p.headPitch = 0.2;
     p.headTip = face * 0.2;
@@ -219,7 +281,10 @@ const USES: Record<UseId, Use> = {
   },
   read(p, o, k, t, face) {
     near(p, t, face, 0.45);
-    const page = [0.34, 0.56, 0.76].reduce((a, b) => a + bump(b - 0.05, b + 0.05, k), 0);
+    const page = [0.34, 0.56, 0.76].reduce(
+      (a, b) => a + bump(b - 0.05, b + 0.05, k),
+      0
+    );
     p.leftAt = [0.1 + face * 0.12, 0.98, 0.0];
     p.rightAt = [-0.06 + face * 0.12 + page * 0.12, 0.97 + page * 0.08, 0.02];
     o.prop = "book";
@@ -234,8 +299,16 @@ const USES: Record<UseId, Use> = {
     near(p, t, face, 0.4);
     const up = lift(o, k, t, [face * 0.06, 0.98, 0.06]);
     const s = [0.3, 0.46, 0.62].reduce((a, b) => a + bump(b, b + 0.11, k), 0);
-    p.leftAt = [t.x * (1 - up) + (face * 0.06 + 0.13 - s * 0.03) * up, mix(t.y + 0.1, 1.06, up), mix(t.z, 0.1, up)];
-    p.rightAt = [t.x * (1 - up) + (face * 0.06 - 0.13 + s * 0.03) * up, mix(t.y + 0.1, 1.06, up), mix(t.z, 0.1, up)];
+    p.leftAt = [
+      t.x * (1 - up) + (face * 0.06 + 0.13 - s * 0.03) * up,
+      mix(t.y + 0.1, 1.06, up),
+      mix(t.z, 0.1, up),
+    ];
+    p.rightAt = [
+      t.x * (1 - up) + (face * 0.06 - 0.13 + s * 0.03) * up,
+      mix(t.y + 0.1, 1.06, up),
+      mix(t.z, 0.1, up),
+    ];
     o.thing!.size = [1 - s * 0.25, 1 + s * 0.24, 1];
     p.brow = s;
     p.mouth = s > 0.4 ? "o" : "grin";
@@ -257,19 +330,25 @@ const USES: Record<UseId, Use> = {
     p.lean = 0.24;
     p.mouth = l + r > 0.5 ? "grim" : "calm";
     p.brow = -0.3;
-    if (l + r > 0.9) o.spray = { is: "dust", at: [t.x, t.y + t.tall, t.z + 0.1] };
+    if (l + r > 0.9)
+      o.spray = { is: "dust", at: [t.x, t.y + t.tall, t.z + 0.1] };
   },
   dust(p, o, k, t, face) {
     near(p, t, face);
     const a = k * 38;
     const on = bump(0.06, 0.96, k) > 0.25 ? 1 : 0;
-    p.rightAt = [t.x - face * 0.08 + Math.sin(a) * 0.12 * on, t.y + t.tall * (0.55 + 0.4 * Math.sin(k * 9)), t.z + 0.26];
+    p.rightAt = [
+      t.x - face * 0.08 + Math.sin(a) * 0.12 * on,
+      t.y + t.tall * (0.55 + 0.4 * Math.sin(k * 9)),
+      t.z + 0.26,
+    ];
     o.prop = "duster";
     o.thing!.turn = [0, 0, Math.sin(a) * 0.075 * on];
     p.headTip = face * 0.12;
     p.mouth = "smile";
     p.lids = 0.5;
-    if (on && Math.sin(a) > 0.8) o.spray = { is: "dust", at: [t.x, t.y + t.tall * 0.8, t.z + 0.2] };
+    if (on && Math.sin(a) > 0.8)
+      o.spray = { is: "dust", at: [t.x, t.y + t.tall * 0.8, t.z + 0.2] };
   },
   shake(p, o, k, t, face) {
     near(p, t, face, 0.5);
@@ -277,12 +356,24 @@ const USES: Record<UseId, Use> = {
     const s = Math.sin(k * 60) * bump(0.34, 0.76, k);
     o.thing!.turn = [0, 0, PI * 0.94 * up + s * 0.1];
     o.thing!.at[1] += s * 0.08;
-    p.leftAt = [t.x + o.thing!.at[0] + 0.13, t.y + o.thing!.at[1] - 0.14, t.z + o.thing!.at[2] + 0.1];
-    p.rightAt = [t.x + o.thing!.at[0] - 0.13, t.y + o.thing!.at[1] - 0.14, t.z + o.thing!.at[2] + 0.1];
+    p.leftAt = [
+      t.x + o.thing!.at[0] + 0.13,
+      t.y + o.thing!.at[1] - 0.14,
+      t.z + o.thing!.at[2] + 0.1,
+    ];
+    p.rightAt = [
+      t.x + o.thing!.at[0] - 0.13,
+      t.y + o.thing!.at[1] - 0.14,
+      t.z + o.thing!.at[2] + 0.1,
+    ];
     p.look = [0.2, 0.3];
     p.brow = 0.5;
     p.mouth = k > 0.66 ? "o" : "calm";
-    if (Math.abs(s) > 0.6) o.spray = { is: "dust", at: [t.x + o.thing!.at[0], t.y + o.thing!.at[1] - 0.6, 0] };
+    if (Math.abs(s) > 0.6)
+      o.spray = {
+        is: "dust",
+        at: [t.x + o.thing!.at[0], t.y + o.thing!.at[1] - 0.6, 0],
+      };
   },
   knock(p, o, k, t, face) {
     near(p, t, face);
@@ -291,7 +382,11 @@ const USES: Record<UseId, Use> = {
     p.lean = 0.42 + listen * 0.2;
     p.sink = -0.12 - listen * 0.04;
     p.headTip = face * listen * 0.5;
-    p.rightAt = [t.x - face * (t.half + 0.03 - n * 0.06), t.y + t.tall * 0.72 + 0.02, t.z + 0.18];
+    p.rightAt = [
+      t.x - face * (t.half + 0.03 - n * 0.06),
+      t.y + t.tall * 0.72 + 0.02,
+      t.z + 0.18,
+    ];
     p.lids = listen > 0.5 ? 0.1 : 0.9;
     p.brow = listen * 0.6;
     p.mouth = listen > 0.5 ? "o" : "calm";
@@ -317,7 +412,14 @@ const USES: Record<UseId, Use> = {
     near(p, t, face);
     const up = ramp(0.16, 0.42, k);
     const reach = bump(0.2, 0.7, k);
-    p.rightAt = k < 0.62 ? [t.x - face * 0.05, mix(t.y + 1.2, t.y + t.tall + 0.04, up), t.z + 0.1] : null;
+    p.rightAt =
+      k < 0.62
+        ? [
+            t.x - face * 0.05,
+            mix(t.y + 1.2, t.y + t.tall + 0.04, up),
+            t.z + 0.1,
+          ]
+        : null;
     p.sink = reach * 0.1;
     p.footL = [0.1, 0, 0.02];
     p.look = [0.1, 0.8];
@@ -331,18 +433,35 @@ const USES: Record<UseId, Use> = {
   spin(p, o, k, t, face) {
     near(p, t, face);
     const go = ramp(0.2, 0.95, k);
-    p.rightAt = [t.x - face * 0.12 + bump(0.16, 0.3, k) * face * 0.34, t.y + t.tall * 0.72, t.z + 0.3];
-    o.thing!.turn = [0, (1 - Math.pow(1 - go, 2.2)) * PI * 10, wave(k, 9) * 0.03 * (1 - go)];
+    p.rightAt = [
+      t.x - face * 0.12 + bump(0.16, 0.3, k) * face * 0.34,
+      t.y + t.tall * 0.72,
+      t.z + 0.3,
+    ];
+    o.thing!.turn = [
+      0,
+      (1 - Math.pow(1 - go, 2.2)) * PI * 10,
+      wave(k, 9) * 0.03 * (1 - go),
+    ];
     p.headTip = wave(k, 4) * 0.2 * (1 - go);
     p.look = [wave(k, 8) * (1 - go), -0.3];
     p.mouth = k > 0.8 ? "o" : "smile";
-    if (k > 0.84) p.rightAt = [t.x - face * 0.08, t.y + t.tall * 0.7, t.z + 0.28];
+    if (k > 0.84)
+      p.rightAt = [t.x - face * 0.08, t.y + t.tall * 0.7, t.z + 0.28];
   },
   dress(p, o, k, t, face) {
     near(p, t, face);
     const on = ramp(0.2, 0.44, k);
-    p.leftAt = [t.x + 0.2, mix(0.9, t.y + 1.28, on) - ramp(0.5, 0.62, k) * 0.2, t.z + 0.16];
-    p.rightAt = [t.x - 0.2, mix(0.9, t.y + 1.28, on) - ramp(0.5, 0.62, k) * 0.2, t.z + 0.16];
+    p.leftAt = [
+      t.x + 0.2,
+      mix(0.9, t.y + 1.28, on) - ramp(0.5, 0.62, k) * 0.2,
+      t.z + 0.16,
+    ];
+    p.rightAt = [
+      t.x - 0.2,
+      mix(0.9, t.y + 1.28, on) - ramp(0.5, 0.62, k) * 0.2,
+      t.z + 0.16,
+    ];
     o.prop = "shawl";
     o.propAt = [t.x, (p.leftAt as P3)[1] - 0.02, t.z + 0.02];
     const back = ramp(0.66, 0.76, k);
@@ -364,7 +483,14 @@ const USES: Record<UseId, Use> = {
     p.footL = [0.15, on * 0.3, 0.1 + a * 0.3];
     p.footR = [-0.15, on * 0.3, 0.1 + a * 0.3];
     p.leftAt = on > 0.5 ? [t.x + 0.3, 0.88 + a * -0.2, t.z + 0.1] : null;
-    p.rightAt = on > 0.5 ? [mix(t.x + 0.3, t.x - 0.1, bump(0.4, 0.8, k)), mix(0.86, 1.6, bump(0.4, 0.8, k)), t.z + 0.1] : null;
+    p.rightAt =
+      on > 0.5
+        ? [
+            mix(t.x + 0.3, t.x - 0.1, bump(0.4, 0.8, k)),
+            mix(0.86, 1.6, bump(0.4, 0.8, k)),
+            t.z + 0.1,
+          ]
+        : null;
     p.mouth = on > 0.5 ? "grin" : "calm";
     p.brow = on * 0.8;
     o.thing!.turn = [0, 0, -a];
@@ -385,30 +511,61 @@ const USES: Record<UseId, Use> = {
     p.lean = 0.2;
     p.look = [0, -0.6];
     p.mouth = "smile";
-    if (Math.abs(a) > 0.85) o.spray = { is: "dust", at: [x + a * 0.5, 0.06, 0] };
+    if (Math.abs(a) > 0.85)
+      o.spray = { is: "dust", at: [x + a * 0.5, 0.06, 0] };
   },
 };
 
 /** A place in something that lasts a while: 0 at its start, 1 at its end. */
-const through = (left: number, total: number): number => clamp(1 - left / total);
+const through = (left: number, total: number): number =>
+  clamp(1 - left / total);
 
-const OVER: Partial<Record<Doing["do"], number>> = { think: 0.95, stare: 1.35, lean: 1.05, poke: 0.5, oops: 1.7, check: 1.15, gasp: 1.2, huff: 1.3 };
+const OVER: Partial<Record<Doing["do"], number>> = {
+  think: 0.95,
+  stare: 1.35,
+  lean: 1.05,
+  poke: 0.5,
+  oops: 1.7,
+  check: 1.15,
+  gasp: 1.2,
+  huff: 1.3,
+};
 
 /**
  * Her pose now. `t` is seconds; `target` the thing she is busy with, from
  * where she stands.
  */
-export function granAct(r: Round, t: number, target: Target3 | null, isKid: boolean): Act {
+export function granAct(
+  r: Round,
+  t: number,
+  target: Target3 | null,
+  isKid: boolean
+): Act {
   const { gran } = r;
   const d = gran.doing;
   const { face } = gran.at;
   const p = standing();
-  const o: Act = { pose: p, thing: null, prop: null, propAt: null, spray: null };
+  const o: Act = {
+    pose: p,
+    thing: null,
+    prop: null,
+    propAt: null,
+    spray: null,
+  };
   p.yaw = face * 0.85;
   const breathe = Math.sin(t * 2.2);
   p.sink = breathe * 0.006;
-  const k = "left" in d ? through(d.left, "total" in d ? d.total : (OVER[d.do] ?? 1)) : 0;
-  const busy = target ?? { x: face * 0.6, y: 0, z: -0.68, tall: 0.8, half: 0.25 };
+  const k =
+    "left" in d
+      ? through(d.left, "total" in d ? d.total : (OVER[d.do] ?? 1))
+      : 0;
+  const busy = target ?? {
+    x: face * 0.6,
+    y: 0,
+    z: -0.68,
+    tall: 0.8,
+    half: 0.25,
+  };
   switch (d.do) {
     case "count":
       // Her face to the clock, and no peeping.
@@ -434,7 +591,10 @@ export function granAct(r: Round, t: number, target: Target3 | null, isKid: bool
       return o;
     case "go":
     case "bluff": {
-      const isOnto = d.do === "go" && (d.intent.go === "target" || ("clue" in d.intent && d.intent.clue !== null));
+      const isOnto =
+        d.do === "go" &&
+        (d.intent.go === "target" ||
+          ("clue" in d.intent && d.intent.clue !== null));
       if (d.do === "bluff" && d.legs.length === 0) {
         p.lean = 0.5;
         p.headPitch = -0.1;
@@ -455,7 +615,11 @@ export function granAct(r: Round, t: number, target: Target3 | null, isKid: bool
         p.lids = 0.62;
         p.mouth = "grim";
       } else {
-        p.mouth = gran.isHumming ? (Math.sin(t * 6) > 0 ? "o" : "smile") : "calm";
+        p.mouth = gran.isHumming
+          ? Math.sin(t * 6) > 0
+            ? "o"
+            : "smile"
+          : "calm";
         p.headTip += Math.sin(t * 4.7) * 0.09;
         p.headYaw = -face * 0.25;
       }
@@ -508,7 +672,11 @@ export function granAct(r: Round, t: number, target: Target3 | null, isKid: bool
       near(p, busy, face, 1.1);
       const jab = bump(0.1, 0.5, k) + bump(0.55, 0.95, k) * 0.8;
       p.lean = 0.4;
-      p.rightAt = [busy.x - face * (busy.half + 0.16 - jab * 0.2), busy.y + Math.min(0.85, busy.tall * 0.62), busy.z + 0.12];
+      p.rightAt = [
+        busy.x - face * (busy.half + 0.16 - jab * 0.2),
+        busy.y + Math.min(0.85, busy.tall * 0.62),
+        busy.z + 0.12,
+      ];
       p.brow = -0.8;
       p.mouth = "grim";
       o.thing = still();
@@ -638,7 +806,10 @@ export function kidAct(r: Round, t: number, stepAt: number): KidPose {
     p.bob = -0.6;
     return p;
   }
-  const isNear = !gran.at.link && gran.at.f === kid.at.f && Math.abs(gran.at.x - kid.at.x) < 4;
+  const isNear =
+    !gran.at.link &&
+    gran.at.f === kid.at.f &&
+    Math.abs(gran.at.x - kid.at.x) < 4;
   if (kid.isMoving && kid.gait === "run") {
     const a = stepAt * 9.5;
     const s = Math.sin(a);

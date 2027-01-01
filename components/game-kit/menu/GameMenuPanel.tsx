@@ -74,7 +74,7 @@ export default function GameMenuPanel(props: GameMenuPanelProps) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [onClose, isAccountOpen]);
 
-  const game = GAMES.find((g) => g.id === look.slug);
+  const name = look.name ?? GAMES.find((g) => g.id === look.slug)?.name;
   const row = `${ROW} ${look.row} ${look.focus}`;
 
   return createPortal(
@@ -95,7 +95,7 @@ export default function GameMenuPanel(props: GameMenuPanelProps) {
         ref={panel}
         role="dialog"
         aria-modal="true"
-        aria-label={`${game?.name} menu`}
+        aria-label={`${name} menu`}
         data-testid={testId}
         className={`fixed inset-y-0 right-0 z-[151] flex w-[min(100%,25rem)] flex-col overflow-x-hidden overflow-y-auto overscroll-contain select-none ${look.enter ?? "gm-slide"} ${look.page} ${look.panel}`}
       >
@@ -110,7 +110,7 @@ export default function GameMenuPanel(props: GameMenuPanelProps) {
           <h2
             className={`absolute right-4 bottom-3 left-[1.25rem] leading-none ${look.title}`}
           >
-            {game?.name}
+            {name}
           </h2>
           <button
             ref={close}

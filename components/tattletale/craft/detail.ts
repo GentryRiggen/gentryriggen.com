@@ -40,9 +40,11 @@ function cloud(seed: number, size: number): Height {
       const [u, v] = [(x / N) * n, (y / N) * n];
       const [i, j] = [Math.floor(u), Math.floor(v)];
       const [a, b] = [s(u - i), s(v - j)];
-      const g = (p: number, r: number) => grid[((j + r) % n) * n + ((i + p) % n)];
+      const g = (p: number, r: number) =>
+        grid[((j + r) % n) * n + ((i + p) % n)];
       out[y * N + x] =
-        (g(0, 0) * (1 - a) + g(1, 0) * a) * (1 - b) + (g(0, 1) * (1 - a) + g(1, 1) * a) * b;
+        (g(0, 0) * (1 - a) + g(1, 0) * a) * (1 - b) +
+        (g(0, 1) * (1 - a) + g(1, 1) * a) * b;
     }
   return out;
 }
@@ -95,7 +97,10 @@ function knitHeight(): Height {
       const v = ((y / size + lean) % 1) - 0.5;
       const side = Math.abs(Math.abs(u) - 0.25) * 4;
       h[y * N + x] =
-        Math.max(0, 1 - side * side * 0.9) * Math.max(0, 1 - Math.pow(Math.abs(v) * 2, 3)) * 0.9 + 0.08;
+        Math.max(0, 1 - side * side * 0.9) *
+          Math.max(0, 1 - Math.pow(Math.abs(v) * 2, 3)) *
+          0.9 +
+        0.08;
     }
   const hair = feltHeight();
   return h.map((v, i) => v * 0.86 + hair[i] * 0.14);
@@ -110,7 +115,9 @@ function weaveHeight(): Height {
       const isOver = (Math.floor(x / size) + Math.floor(y / size)) % 2 === 0;
       const u = ((x % size) / size - 0.5) * 2;
       const v = ((y % size) / size - 0.5) * 2;
-      h[y * N + x] = isOver ? (1 - v * v) * (0.7 + 0.3 * (1 - u * u)) : (1 - u * u) * (0.7 + 0.3 * (1 - v * v));
+      h[y * N + x] = isOver
+        ? (1 - v * v) * (0.7 + 0.3 * (1 - u * u))
+        : (1 - u * u) * (0.7 + 0.3 * (1 - v * v));
     }
   return h;
 }
@@ -119,7 +126,9 @@ function paperHeight(): Height {
   const a = cloud(21, 2);
   const b = cloud(22, 8);
   const c = cloud(23, 32);
-  return a.map((v, i) => 0.5 + (v - 0.5) * 0.35 + (b[i] - 0.5) * 0.25 + (c[i] - 0.5) * 0.3);
+  return a.map(
+    (v, i) => 0.5 + (v - 0.5) * 0.35 + (b[i] - 0.5) * 0.25 + (c[i] - 0.5) * 0.3
+  );
 }
 
 function smoothHeight(): Height {
@@ -143,8 +152,14 @@ export function detailTexture(): DataArrayTexture {
       for (let x = 0; x < N; x += 1) {
         const at = (i: number, j: number) => h[wrap(y + j) * N + wrap(x + i)];
         const o = (l * N * N + y * N + x) * 4;
-        data[o] = Math.max(0, Math.min(255, 128 - (at(1, 0) - at(-1, 0)) * slope * 90));
-        data[o + 1] = Math.max(0, Math.min(255, 128 - (at(0, 1) - at(0, -1)) * slope * 90));
+        data[o] = Math.max(
+          0,
+          Math.min(255, 128 - (at(1, 0) - at(-1, 0)) * slope * 90)
+        );
+        data[o + 1] = Math.max(
+          0,
+          Math.min(255, 128 - (at(0, 1) - at(0, -1)) * slope * 90)
+        );
         data[o + 2] = Math.max(0, Math.min(255, at(0, 0) * 255));
         data[o + 3] = 255;
       }

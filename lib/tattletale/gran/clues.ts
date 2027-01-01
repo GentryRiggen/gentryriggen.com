@@ -86,7 +86,7 @@ const many: Row = (v) => {
           left.length === 1
             ? 1
             : canPlace
-              ? off(v, t) > 0.35
+              ? off(v, t) > v.night.sharp
                 ? 0.95
                 : 0.5
               : 0.72,

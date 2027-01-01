@@ -444,6 +444,8 @@ export interface Night {
   walk: number;
   chase: number;
   gasp: number;
+  /** How far a thing may stand from its place before she is sure of it. */
+  sharp: number;
   /** Seconds of looking round a room. */
   look: number;
   /** How often she looks in a hiding place she comes by. */

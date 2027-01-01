@@ -1,81 +1,432 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { learn, newMemory } from "@/lib/tattletale/memory";
-import { KINDS } from "@/lib/tattletale/kinds";
-import { createTestHooks } from "@/lib/game-kit/testHooks";
-import type { Memory, Round, RoundEvent } from "@/lib/tattletale/types";
+import { useCallback, useEffect, useRef, useState } from "react";
 import GameShell from "@/components/game-kit/GameShell";
+import GameMenuButton from "@/components/game-kit/menu/GameMenuButton";
+import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
+import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
+import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
+import UpdatePill from "@/components/update/UpdatePill";
+import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
+import { createTestHooks } from "@/lib/game-kit/testHooks";
+import { learn } from "@/lib/tattletale/memory";
+import { NIGHTS } from "@/lib/tattletale/nights";
+import { afterRound } from "@/lib/tattletale/save";
+import { type Beat, isWon, marksOf } from "@/lib/tattletale/story";
+import type { KindId, Round, RoundEvent } from "@/lib/tattletale/types";
+import { TATTLETALE_VERSION } from "@/lib/tattletale/version";
+import { type HouseCue, SCRIPT } from "@/lib/tattletale/voice/script";
+import { Ear } from "./audio/ear";
+import { useCaption, useTattleSound } from "./audio/useTattleSound";
+import { setInk } from "./engine/bubble";
 import { Game } from "./engine/Game";
-import { emojiOf } from "./engine/grey";
-import { bodyPoint, thingPoint } from "./engine/layout";
 import { pointers } from "./engine/pointers";
+import { tattleDisplay, tattleText } from "./fonts";
+import { TATTLETALE_MENU } from "./menuLook";
+import { captions } from "./options";
+import { readSave, startOver, useSave, writeSave } from "./progress";
+import Done, { type Result } from "./ui/Done";
+import Hud, { type Frames } from "./ui/Hud";
+import Notebook from "./ui/Notebook";
+import { newNote, notesOf } from "./ui/notes";
+import Settings from "./ui/Settings";
+import { DISPLAY, SHADE, TEXT } from "./ui/style";
+import Tell, { cueOf } from "./ui/Tell";
+import Title from "./ui/Title";
+import { useHints } from "./useHints";
 
-const CLUE: Record<string, string> = { wrong: "❓", many: "🔢", moved: "↔️", again: "🔁", door: "🚪", prints: "👣", dark: "🌑", dog: "🐕", noise: "👂", stir: "👀", giggle: "🤭", lost: "❔", look: "🔍", aha: "‼️", oops: "🤦", huh: "❔", doubt: "🙅", use: "🙂" };
+type Screen = "title" | "play" | "tell" | "done";
 
+/** After it ends, before the house tells. */
+const ENDS_MS = 2300;
+/** How long a moment of the telling stays by itself. */
+const HELD_MS = 3100;
+
+const endWords = (r: Round): string =>
+  r.ending === "caught"
+    ? "Found you"
+    : r.ending === "home"
+      ? "Home free!"
+      : r.wasFound
+        ? "You got away"
+        : "She never found you";
+
+/**
+ * Tattletale's root: one canvas with the house in it, the whole visit long,
+ * and a few words over it.
+ */
 export default function Tattletale() {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const bubble = useRef<HTMLDivElement>(null);
-  const ring = useRef<HTMLDivElement>(null);
-  const top = useRef<HTMLDivElement>(null);
-  const game = useRef<Game | null>(null);
-  const memory = useRef<Memory>(newMemory());
-  const [end, setEnd] = useState<Round | null>(null);
-  const [night, setNight] = useState(1);
+  const save = useSave();
+  const isCalm = usePrefersReducedMotion();
+  const hasCaptions = captions.useValue();
+  const caption = useCaption();
+  const sound = useTattleSound();
+  const hints = useHints(sound);
 
-  useEffect(() => {
-    const onEvents = (events: readonly RoundEvent[], r: Round) => {
-      for (const e of events) if (e.is === "over") { memory.current = learn(r); setEnd(r); }
-    };
-    const g = new Game(canvas.current!, {
-      onEvents,
-      onFrame: (r, eye) => {
-        const v = { x: 0, y: 0, z: 0 };
-        bodyPoint(r.house, r.gran.at, v);
-        const a = eye.toScreen(v.x, v.y + 1.9, v.z);
-        const b = r.gran.bubble;
-        bubble.current!.style.transform = `translate(${a.x - 40}px,${a.y - 44}px)`;
-        bubble.current!.textContent = b ? `${CLUE[b.clue] ?? b.clue}${b.count ?? ""}${b.thing ? emojiOf(b.thing) : ""}${b.spot ? "🛏️" : ""}${b.way === 1 ? "→" : b.way === -1 ? "←" : ""}` : r.phase === "count" ? `🙈 ${Math.ceil(r.toCount)}${r.isSettled ? " skip a few" : ""}` : r.gran.isHumming ? "♪" : "";
-        if (r.kid.as) thingPoint(r.house, r.kid.as, r.kid.at, v); else bodyPoint(r.house, r.kid.at, v);
-        const k = eye.toScreen(v.x, v.y + (r.kid.as ? KINDS[r.kid.as].tall : 1.2) + 0.15, v.z);
-        ring.current!.style.transform = `translate(${k.x - 30}px,${k.y - 20}px)`;
-        ring.current!.textContent = `${"🤭".repeat(Math.round(r.kid.giggle * 5))}${r.kid.isHolding ? "😤" + Math.round(r.kid.breath * 5) : ""}` || "▾";
-        const left = r.phase === "count" ? r.toCount : r.night.hunt - r.hunted;
-        top.current!.textContent = `night ${r.night.n} ${r.phase} ${Math.max(0, Math.ceil(left))} ${r.isClockLit ? "🕰️ LIT" : ""}`;
+  const [screen, setScreen] = useState<Screen>("title");
+  const [page, setPage] = useState<"menu" | "notebook" | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [isReady, setIsReady] = useState(false);
+  const [isBroken, setIsBroken] = useState(false);
+  const [isHidden, setIsHidden] = useState(false);
+  const [round, setRound] = useState(0);
+  const [beats, setBeats] = useState<readonly Beat[]>([]);
+  const [beat, setBeat] = useState(0);
+  const [isHeld, setIsHeld] = useState(false);
+  const [result, setResult] = useState<Result | null>(null);
+
+  const shell = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const game = useRef<Game | null>(null);
+  const ear = useRef<Ear | null>(null);
+  const timer = useRef(0);
+  const [frames] = useState<Frames>(() => new Set());
+  const night = picked ?? save?.reached ?? 1;
+
+  const { isUpdateReady, update } = useGameUpdate("tattletale", {
+    saveNow: () => writeSave(readSave()),
+    version: TATTLETALE_VERSION,
+  });
+  useVisibilityPause({
+    onHidden: () => setIsHidden(true),
+    onVisible: () => setIsHidden(false),
+  });
+
+  // ---- The telling, and how it went
+
+  const done = useCallback(() => {
+    window.clearTimeout(timer.current);
+    sound.hush();
+    game.current?.rest();
+    setScreen("done");
+    const r = game.current?.round;
+    if (!r) return;
+    sound.play(isWon(r) ? "won" : "lost");
+    const won = marksOf(r);
+    [won.never, won.fooled, won.home].forEach((isOn, i) => {
+      if (isOn) sound.noise("stamp", 0, 1, 0.62 + i * 0.3);
+    });
+  }, [sound]);
+  const tell = useCallback(() => {
+    const g = game.current;
+    if (!g) return;
+    sound.muffle(0);
+    sound.steam(0);
+    if (!g.tell()) return done();
+    setBeats(g.tale!.beats);
+    setBeat(0);
+    setIsHeld(false);
+    setScreen("tell");
+    sound.play("tell");
+    sound.noise("rewind");
+  }, [done, sound]);
+  const onNext = useCallback(() => {
+    const g = game.current;
+    if (!g?.tale) return;
+    window.clearTimeout(timer.current);
+    sound.hush();
+    setIsHeld(false);
+    if (!g.tellOn()) return done();
+    setBeat(g.tale!.index);
+    sound.noise("rewind");
+  }, [done, sound]);
+
+  // ---- What the round says
+
+  const finish = (r: Round) => {
+    const was = readSave();
+    const memory = learn(r);
+    const won = marksOf(r);
+    const { save: next, fresh } = afterRound(
+      was,
+      r.night.n,
+      won,
+      isWon(r),
+      memory
+    );
+    writeSave(next);
+    const note = newNote(was.memory, memory);
+    setResult({
+      words: endWords(r),
+      isWin: isWon(r),
+      won,
+      fresh,
+      all: readSave().marks[r.night.n],
+      note: note && {
+        words: note.words,
+        picture: note.kind ? (game.current?.picture(note.kind) ?? null) : null,
       },
     });
-    game.current = g;
-    g.start(1, 3, memory.current);
-    const size = () => g.resize();
-    window.addEventListener("resize", size);
-    const kd = (e: KeyboardEvent) => { if (g.hands.key(e.code, true)) e.preventDefault(); };
-    const ku = (e: KeyboardEvent) => g.hands.key(e.code, false);
-    window.addEventListener("keydown", kd);
-    window.addEventListener("keyup", ku);
-    const off = createTestHooks("__tattletale", { game: g, ...pointers(g) });
-    return () => { off(); g.dispose(); window.removeEventListener("resize", size); window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku); };
-  }, []);
+    timer.current = window.setTimeout(tell, ENDS_MS);
+  };
 
-  const go = (n: number) => { setNight(n); setEnd(null); game.current!.start(n, Math.floor(Math.random() * 1e9), memory.current); };
+  const onEvents = (events: readonly RoundEvent[], r: Round) => {
+    ear.current?.hear(events, r);
+    hints.hear(events, r);
+    if (events.some((e) => e.is === "over")) finish(r);
+  };
+  const onHeld = (b: Beat) => {
+    setIsHeld(true);
+    sound.noise("clack");
+    sound.say(cueOf(b), true);
+    timer.current = window.setTimeout(onNext, HELD_MS);
+  };
+  const onFrame = (g: Game, dt: number) => {
+    for (const f of frames) f(g);
+    if (g.mode === "play") {
+      sound.play(ear.current!.beat(g.round, dt));
+      hints.watch(g.round);
+    }
+  };
+  const latest = useRef({ onEvents, onHeld, onFrame });
+  useEffect(() => {
+    latest.current = { onEvents, onHeld, onFrame };
+  });
+
+  // ---- The canvas, for the whole visit
+
+  useEffect(() => {
+    const family = getComputedStyle(shell.current!).getPropertyValue(
+      "--font-tattle-display"
+    );
+    setInk(`${family}, Georgia, serif`);
+    let g: Game;
+    try {
+      g = new Game(canvas.current!, {
+        onEvents: (e, r) => latest.current.onEvents(e, r),
+        onTold: (e, r) => ear.current?.hear(e, r, true),
+        onHeld: (b) => latest.current.onHeld(b),
+        onFrame: (now, dt) => latest.current.onFrame(now, dt),
+      });
+    } catch {
+      // No 3D on this device: say so, rather than a black page.
+      const late = window.setTimeout(() => setIsBroken(true));
+      return () => window.clearTimeout(late);
+    }
+    game.current = g;
+    ear.current = new Ear(sound, g.eye);
+    const up = window.setTimeout(() => setIsReady(true), 60);
+    const size = new ResizeObserver(() => g.resize());
+    size.observe(canvas.current!);
+    const down = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || g.mode !== "play") return;
+      if (e.target instanceof HTMLButtonElement) return;
+      if (g.hands.key(e.code, true)) e.preventDefault();
+    };
+    const release = (e: KeyboardEvent) => void g.hands.key(e.code, false);
+    const blur = () => g.hands.cancel();
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", release);
+    window.addEventListener("blur", blur);
+    const off = createTestHooks("__tattletale", {
+      game: g,
+      save: readSave,
+      ...pointers(g),
+    });
+    return () => {
+      off();
+      window.clearTimeout(up);
+      size.disconnect();
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", release);
+      window.removeEventListener("blur", blur);
+      g.dispose();
+      game.current = null;
+    };
+  }, [sound]);
+
+  const isPaused = page !== null || isHidden;
+  useEffect(() => {
+    const g = game.current;
+    if (!g) return;
+    g.isPaused = isPaused;
+    g.isCalm = isCalm;
+    if (isPaused) g.hands.cancel();
+  }, [isPaused, isCalm, isReady]);
+  useEffect(() => {
+    if (screen === "title") sound.play("title");
+  }, [screen, sound]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  // ---- From one screen to the next
+
+  const begin = (n: number) => {
+    window.clearTimeout(timer.current);
+    sound.hush();
+    sound.noise("tap");
+    setPicked(n);
+    setResult(null);
+    setScreen("play");
+    setRound((k) => k + 1);
+    (document.activeElement as HTMLElement | null)?.blur();
+    ear.current?.open();
+    const { memory, rounds } = readSave();
+    game.current?.start(n, Math.floor(Math.random() * 2 ** 31), memory);
+    hints.begin(rounds);
+  };
+  const toTitle = () => {
+    window.clearTimeout(timer.current);
+    sound.hush();
+    sound.muffle(0);
+    sound.steam(0);
+    hints.clear();
+    setPage(null);
+    setResult(null);
+    setPicked(null);
+    setScreen("title");
+    game.current?.title();
+  };
+  const pointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    return [e.pointerId, e.clientX - box.left, e.clientY - box.top] as const;
+  };
+
   return (
-    <GameShell className="bg-black text-white">
-      <canvas
-        ref={canvas}
-        className="absolute inset-0 size-full touch-none"
-        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); game.current!.hands.press(e.pointerId, e.nativeEvent.offsetX, e.nativeEvent.offsetY); }}
-        onPointerMove={(e) => game.current!.hands.move(e.pointerId, e.nativeEvent.offsetX, e.nativeEvent.offsetY)}
-        onPointerUp={(e) => game.current!.hands.release(e.pointerId)}
-        onPointerCancel={() => game.current!.hands.cancel()}
-      />
-      <div ref={bubble} className="pointer-events-none absolute top-0 left-0 text-3xl" />
-      <div ref={ring} className="pointer-events-none absolute top-0 left-0 text-xl" />
-      <div ref={top} className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2" />
-      {end && (
-        <div className="absolute inset-x-0 bottom-8 flex flex-col items-center gap-3 text-2xl">
-          <p>{end.ending} {end.wasFound ? `found by ${end.foundBy}` : "never found"} {end.fooledHer ? "fooled her" : ""}</p>
-          <div className="flex gap-3">{[1, 2, 3, 4, 5, 6].map((n) => <button key={n} type="button" className={`rounded bg-white/20 px-4 py-2 ${n === night ? "bg-white/50" : ""}`} onClick={() => go(n)}>{n}</button>)}</div>
+    <GameShell
+      className={`bg-[#0b1638] text-[#fbf0d9] ${tattleDisplay.variable} ${tattleText.variable}`}
+    >
+      <main
+        ref={shell}
+        data-testid="tattletale"
+        data-screen={screen}
+        data-ready={isReady}
+        className="absolute inset-0"
+      >
+        <h1 className="sr-only">Tattletale</h1>
+        <canvas
+          ref={canvas}
+          aria-label="Gran's house, cut open at the side"
+          className={`absolute inset-0 size-full touch-none transition-opacity duration-700 ${isReady ? "opacity-100" : "opacity-0"}`}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            game.current?.hands.press(...pointer(e));
+          }}
+          onPointerMove={(e) => game.current?.hands.move(...pointer(e))}
+          onPointerUp={(e) => game.current?.hands.release(e.pointerId)}
+          onPointerCancel={() => game.current?.hands.cancel()}
+          onContextMenu={(e) => e.preventDefault()}
+        />
+        {!isReady && !isBroken && (
+          <p
+            className={`absolute inset-0 grid place-items-center text-5xl ${DISPLAY}`}
+          >
+            Tattletale
+          </p>
+        )}
+        {isBroken && (
+          <p
+            className={`absolute inset-0 grid place-items-center p-8 text-center text-xl ${TEXT}`}
+          >
+            This device can&apos;t draw Gran&apos;s house. Try another browser.
+          </p>
+        )}
+
+        {screen === "play" && <Hud frames={frames} />}
+        {screen === "play" && !result && (
+          <div
+            key={round}
+            className={`pointer-events-none absolute inset-x-0 top-[12%] text-center ${SAFE_SIDES}`}
+          >
+            <div className="tattle-night">
+              <p className={`text-6xl short:text-4xl ${DISPLAY} ${SHADE}`}>
+                Night {night}
+              </p>
+              <p className={`pt-1 text-xl short:text-lg ${TEXT} ${SHADE}`}>
+                {SCRIPT[`night-${night}` as HouseCue][0]}
+              </p>
+            </div>
+          </div>
+        )}
+        {(screen === "play" || screen === "title") && (
+          <div
+            className={`pointer-events-none absolute inset-x-0 flex flex-col items-center gap-1 text-center ${screen === "title" ? "hidden" : "bottom-0 short:top-9 short:bottom-auto"} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+          >
+            {hints.hint && (
+              <p
+                data-testid="hint"
+                className={`tattle-in text-2xl text-[#ffe3ad] short:text-lg ${DISPLAY} ${SHADE}`}
+              >
+                {SCRIPT[hints.hint][0]}
+              </p>
+            )}
+            <p
+              data-testid="caption"
+              aria-live="polite"
+              className={`min-h-6 text-base text-[#fbf0d9]/90 ${TEXT} ${SHADE}`}
+            >
+              {hasCaptions && caption ? caption : ""}
+            </p>
+          </div>
+        )}
+
+        {screen === "title" && isReady && save && (
+          <div className="tattle-in">
+            <Title
+              save={save}
+              night={night}
+              onNight={(n) => {
+                setPicked(n);
+                sound.noise("tap");
+                sound.say(`night-${n}` as HouseCue, true);
+              }}
+              onPlay={() => begin(night)}
+            />
+          </div>
+        )}
+        {screen === "tell" && (
+          <Tell
+            beats={beats}
+            index={beat}
+            isHeld={isHeld}
+            onNext={onNext}
+            onSkip={done}
+          />
+        )}
+        {screen === "done" && result && (
+          <Done
+            result={result}
+            hasNext={night < NIGHTS.length}
+            onAgain={() => begin(night)}
+            onNext={() => begin(Math.min(NIGHTS.length, night + 1))}
+            onTitle={toTitle}
+            onNotebook={() => setPage("notebook")}
+          />
+        )}
+
+        <div
+          className={`pointer-events-none absolute top-0 right-0 z-10 ${SAFE_TOP} pr-[max(0.75rem,env(safe-area-inset-right))]`}
+        >
+          <GameMenuButton
+            look={TATTLETALE_MENU}
+            onOpen={() => setPage("menu")}
+          />
         </div>
-      )}
+        {page === "notebook" && save && (
+          <Notebook
+            notes={notesOf(save.memory)}
+            picture={(kind: KindId) => game.current?.picture(kind) ?? null}
+            onClose={() => setPage(null)}
+          />
+        )}
+        {page === "menu" && (
+          <Settings
+            isOut={screen !== "title"}
+            onNotebook={() => setPage("notebook")}
+            onTitle={toTitle}
+            onStartOver={() => {
+              startOver();
+              toTitle();
+            }}
+            onClose={() => setPage(null)}
+          />
+        )}
+        {isUpdateReady && screen !== "play" && screen !== "tell" && (
+          <UpdatePill
+            onUpdate={update}
+            accentClassName="bg-[#ffb64a] text-[#2c1a16] hover:bg-[#ffc56e]"
+          />
+        )}
+      </main>
     </GameShell>
   );
 }

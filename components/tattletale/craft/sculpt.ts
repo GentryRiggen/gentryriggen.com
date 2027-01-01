@@ -18,12 +18,26 @@ export const egg =
 
 /** A sausage from one point to another, r0 thick at one end and r1 at the other. */
 export const limb =
-  (x0: number, y0: number, z0: number, r0: number, x1: number, y1: number, z1: number, r1: number): Form =>
+  (
+    x0: number,
+    y0: number,
+    z0: number,
+    r0: number,
+    x1: number,
+    y1: number,
+    z1: number,
+    r1: number
+  ): Form =>
   (px, py, pz) => {
     const [bx, by, bz] = [x1 - x0, y1 - y0, z1 - z0];
     const [ax, ay, az] = [px - x0, py - y0, pz - z0];
-    const t = Math.max(0, Math.min(1, (ax * bx + ay * by + az * bz) / (bx * bx + by * by + bz * bz)));
-    return Math.hypot(ax - bx * t, ay - by * t, az - bz * t) - (r0 + (r1 - r0) * t);
+    const t = Math.max(
+      0,
+      Math.min(1, (ax * bx + ay * by + az * bz) / (bx * bx + by * by + bz * bz))
+    );
+    return (
+      Math.hypot(ax - bx * t, ay - by * t, az - bz * t) - (r0 + (r1 - r0) * t)
+    );
   };
 
 /** Melts forms together; k is how far the melt reaches. */
@@ -93,7 +107,11 @@ export function sculpt(
         }
         if (n === 0) continue;
         at[id(i, j, k)] = pos.length / 3;
-        pos.push(x0 + (i + sx / n) * cell, y0 + (j + sy / n) * cell, z0 + (k + sz / n) * cell);
+        pos.push(
+          x0 + (i + sx / n) * cell,
+          y0 + (j + sy / n) * cell,
+          z0 + (k + sz / n) * cell
+        );
       }
   const index: number[] = [];
   const quad = (a: number, b: number, c: number, d: number, isIn: boolean) => {
@@ -106,11 +124,29 @@ export function sculpt(
       for (let i = 1; i < nx - 1; i += 1) {
         const isIn = field[id(i, j, k)] < 0;
         if (isIn !== field[id(i + 1, j, k)] < 0)
-          quad(at[id(i, j - 1, k - 1)], at[id(i, j, k - 1)], at[id(i, j, k)], at[id(i, j - 1, k)], isIn);
+          quad(
+            at[id(i, j - 1, k - 1)],
+            at[id(i, j, k - 1)],
+            at[id(i, j, k)],
+            at[id(i, j - 1, k)],
+            isIn
+          );
         if (isIn !== field[id(i, j + 1, k)] < 0)
-          quad(at[id(i - 1, j, k - 1)], at[id(i - 1, j, k)], at[id(i, j, k)], at[id(i, j, k - 1)], isIn);
+          quad(
+            at[id(i - 1, j, k - 1)],
+            at[id(i - 1, j, k)],
+            at[id(i, j, k)],
+            at[id(i, j, k - 1)],
+            isIn
+          );
         if (isIn !== field[id(i, j, k + 1)] < 0)
-          quad(at[id(i - 1, j - 1, k)], at[id(i, j - 1, k)], at[id(i, j, k)], at[id(i - 1, j, k)], isIn);
+          quad(
+            at[id(i - 1, j - 1, k)],
+            at[id(i, j - 1, k)],
+            at[id(i, j, k)],
+            at[id(i - 1, j, k)],
+            isIn
+          );
       }
   const nor = new Float32Array(pos.length);
   const h = cell * 0.5;
@@ -144,7 +180,16 @@ export function sculpt(
 
 /** The corners at each end of a cell's twelve edges, as bits x, y, z. */
 const EDGES: readonly (readonly [number, number])[] = [
-  [0, 1], [2, 3], [4, 5], [6, 7],
-  [0, 2], [1, 3], [4, 6], [5, 7],
-  [0, 4], [1, 5], [2, 6], [3, 7],
+  [0, 1],
+  [2, 3],
+  [4, 5],
+  [6, 7],
+  [0, 2],
+  [1, 3],
+  [4, 6],
+  [5, 7],
+  [0, 4],
+  [1, 5],
+  [2, 6],
+  [3, 7],
 ];

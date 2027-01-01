@@ -250,9 +250,15 @@ export function makeSet(house: House, prints: DataArrayTexture): Set3 {
     uniforms: {
       uDetail: { value: detailTexture() },
       uPrints: { value: prints },
-      uRooms: { value: house.rooms.map((r) => new Vector4(r.x0, r.x1, r.f, 0)) },
-      uLampAt: { value: Array.from({ length: n * LAMPS }, () => new Vector4(0, 0, 0, 1)) },
-      uLampColor: { value: Array.from({ length: n * LAMPS }, () => new Color(0, 0, 0)) },
+      uRooms: {
+        value: house.rooms.map((r) => new Vector4(r.x0, r.x1, r.f, 0)),
+      },
+      uLampAt: {
+        value: Array.from({ length: n * LAMPS }, () => new Vector4(0, 0, 0, 1)),
+      },
+      uLampColor: {
+        value: Array.from({ length: n * LAMPS }, () => new Color(0, 0, 0)),
+      },
       uBounce: { value: house.rooms.map(() => new Color(0.02, 0.02, 0.03)) },
       uKeyDir: { value: new Vector3(-0.42, 0.62, 0.66).normalize() },
       uKeyColor: { value: new Color("#b4c3e2").multiplyScalar(0.62) },
@@ -295,11 +301,16 @@ export function stuffOf(set: Set3, ways: Ways = {}): ShaderMaterial {
 }
 
 /** Drawings on canvases, as one texture with a layer each. */
-export function printTexture(pages: readonly HTMLCanvasElement[]): DataArrayTexture {
+export function printTexture(
+  pages: readonly HTMLCanvasElement[]
+): DataArrayTexture {
   const n = pages[0].width;
   const data = new Uint8Array(n * n * 4 * pages.length);
   pages.forEach((page, i) => {
-    data.set(page.getContext("2d")!.getImageData(0, 0, n, n).data, i * n * n * 4);
+    data.set(
+      page.getContext("2d")!.getImageData(0, 0, n, n).data,
+      i * n * n * 4
+    );
   });
   const t = new DataArrayTexture(data, n, n, pages.length);
   t.colorSpace = "srgb";

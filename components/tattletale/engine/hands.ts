@@ -51,7 +51,8 @@ export class Hands {
   private readonly keys = new Set<string>();
   private wasKeys = false;
   /** Where you last tapped, for a mark on the floor. */
-  mark: { x: number; y: number; z: number; at: number; isRun: boolean } | null = null;
+  mark: { x: number; y: number; z: number; at: number; isRun: boolean } | null =
+    null;
 
   constructor(
     private readonly eye: Eye,
@@ -82,7 +83,13 @@ export class Hands {
     const { eye } = this;
     const { house, kid } = r;
     const v = { x: 0, y: 0, z: 0 };
-    const gap = (x: number, y: number, z: number, half: number, tall: number) => {
+    const gap = (
+      x: number,
+      y: number,
+      z: number,
+      half: number,
+      tall: number
+    ) => {
       const a = eye.toScreen(x, y, z);
       const k = eye.scale;
       const w = Math.max(23, half * k + 5);
@@ -103,22 +110,45 @@ export class Hands {
       least = g * weight;
       best = hit;
     };
-    offer(gap(v.x, v.y, v.z, kid.as ? KINDS[kid.as].half : 0.26, tall), { on: "self" }, 0.7);
+    offer(
+      gap(v.x, v.y, v.z, kid.as ? KINDS[kid.as].half : 0.26, tall),
+      { on: "self" },
+      0.7
+    );
     for (const t of r.things) {
       thingPoint(house, t.kind, t, v);
-      offer(gap(v.x, v.y, v.z, KINDS[t.kind].half, KINDS[t.kind].tall), { on: "thing", key: t.key });
+      offer(gap(v.x, v.y, v.z, KINDS[t.kind].half, KINDS[t.kind].tall), {
+        on: "thing",
+        key: t.key,
+      });
     }
-    if (r.ball) offer(gap(r.ball.x, floorY(r.ball.f), 0.1, 0.16, 0.3), { on: "thing", key: BALL });
+    if (r.ball)
+      offer(gap(r.ball.x, floorY(r.ball.f), 0.1, 0.16, 0.3), {
+        on: "thing",
+        key: BALL,
+      });
     offer(gap(r.toy.x, floorY(r.toy.f), 0.3, 0.16, 0.25), { on: "toy" }, 1.1);
     for (const s of house.spots) {
       const bed = topAt(house, s);
-      offer(gap(s.x, floorY(s.f), -0.9, 0.42, bed > 0 ? 0.55 : 1.5), { on: "spot", id: s.id }, 1.3);
+      offer(
+        gap(s.x, floorY(s.f), -0.9, 0.42, bed > 0 ? 0.55 : 1.5),
+        { on: "spot", id: s.id },
+        1.3
+      );
     }
-    offer(gap(house.clock.x, floorY(house.clock.f), -1, 0.34, 2.1), { on: "clock" }, 1.1);
+    offer(
+      gap(house.clock.x, floorY(house.clock.f), -1, 0.34, 2.1),
+      { on: "clock" },
+      1.1
+    );
     for (const l of house.links) {
       if (l.kind === "secret") {
         for (const end of [l.a, l.b])
-          offer(gap(end.x, floorY(end.f), -1, 0.34, 1.8), { on: "link", id: l.id }, 1.2);
+          offer(
+            gap(end.x, floorY(end.f), -1, 0.34, 1.8),
+            { on: "link", id: l.id },
+            1.2
+          );
         continue;
       }
       // On the steps themselves.
@@ -182,7 +212,9 @@ export class Hands {
   /** Near enough to put your shoulder to it. */
   private isBeside(r: Round, key: number): boolean {
     const t = key === BALL ? r.ball! : r.things.find((o) => o.key === key)!;
-    return !r.kid.at.link && t.f === r.kid.at.f && Math.abs(t.x - r.kid.at.x) < 2.6;
+    return (
+      !r.kid.at.link && t.f === r.kid.at.f && Math.abs(t.x - r.kid.at.x) < 2.6
+    );
   }
 
   private push(): void {
@@ -200,7 +232,8 @@ export class Hands {
     if (d.is === "hold") {
       this.send({ do: "hold", isOn: false });
       // A tap on yourself while she is near still lets you out.
-      if (performance.now() - d.at < TAP_MS && d.hit.on === "self") this.send({ do: "self" });
+      if (performance.now() - d.at < TAP_MS && d.hit.on === "self")
+        this.send({ do: "self" });
       return;
     }
     if (d.is === "stick") {
@@ -211,7 +244,8 @@ export class Hands {
     const now = performance.now();
     if (now - d.at > TAP_MS * 2.5) return;
     const isTwice =
-      now - this.last.at < 380 && Math.hypot(d.x - this.last.x, d.y - this.last.y) < 60;
+      now - this.last.at < 380 &&
+      Math.hypot(d.x - this.last.x, d.y - this.last.y) < 60;
     this.last = { at: now, x: d.x, y: d.y };
     const does = r.gran.doing.do;
     this.tap(r, d.hit, isTwice || does === "gasp" || does === "chase");
@@ -239,7 +273,13 @@ export class Hands {
         this.send({ do: "squeak", isRun });
         return;
       case "floor":
-        this.mark = { x: hit.x, y: floorY(hit.f), z: Z_WALK, at: performance.now(), isRun };
+        this.mark = {
+          x: hit.x,
+          y: floorY(hit.f),
+          z: Z_WALK,
+          at: performance.now(),
+          isRun,
+        };
         this.send({ do: "go", f: hit.f, x: hit.x, isRun });
     }
   }
@@ -251,7 +291,20 @@ export class Hands {
   }
 
   key(code: string, isDown: boolean): boolean {
-    const known = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyA", "KeyD", "KeyW", "KeyS", "Space", "ShiftLeft", "ShiftRight", "Enter"];
+    const known = [
+      "ArrowLeft",
+      "ArrowRight",
+      "ArrowUp",
+      "ArrowDown",
+      "KeyA",
+      "KeyD",
+      "KeyW",
+      "KeyS",
+      "Space",
+      "ShiftLeft",
+      "ShiftRight",
+      "Enter",
+    ];
     if (!known.includes(code)) return false;
     const r = this.round();
     if (!r) return true;
@@ -271,17 +324,22 @@ export class Hands {
     }
     const near = r.things
       .filter((t) => t.f === r.kid.at.f && Math.abs(t.x - r.kid.at.x) < 2)
-      .sort((a, b) => Math.abs(a.x - r.kid.at.x) - Math.abs(b.x - r.kid.at.x))[0];
+      .sort(
+        (a, b) => Math.abs(a.x - r.kid.at.x) - Math.abs(b.x - r.kid.at.x)
+      )[0];
     if (near) this.send({ do: "become", key: near.key, isRun: false });
   }
 
   /** Each frame: keys and a game controller are a stick too. */
   tick(): void {
     const has = (...codes: string[]) => codes.some((c) => this.keys.has(c));
-    let x = (has("ArrowRight", "KeyD") ? 1 : 0) - (has("ArrowLeft", "KeyA") ? 1 : 0);
-    let y = (has("ArrowUp", "KeyW") ? 1 : 0) - (has("ArrowDown", "KeyS") ? 1 : 0);
+    let x =
+      (has("ArrowRight", "KeyD") ? 1 : 0) - (has("ArrowLeft", "KeyA") ? 1 : 0);
+    let y =
+      (has("ArrowUp", "KeyW") ? 1 : 0) - (has("ArrowDown", "KeyS") ? 1 : 0);
     let isRun = has("ShiftLeft", "ShiftRight");
-    const pad = typeof navigator !== "undefined" ? navigator.getGamepads?.()[0] : null;
+    const pad =
+      typeof navigator !== "undefined" ? navigator.getGamepads?.()[0] : null;
     if (pad && Math.hypot(pad.axes[0] ?? 0, pad.axes[1] ?? 0) > 0.3) {
       x = pad.axes[0];
       y = -pad.axes[1];

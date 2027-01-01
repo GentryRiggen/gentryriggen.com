@@ -30,6 +30,13 @@ export class Eye {
     this.camera.updateProjectionMatrix();
   }
 
+  get width(): number {
+    return this.w;
+  }
+  get height(): number {
+    return this.h;
+  }
+
   get aspect(): number {
     return this.w / this.h;
   }
@@ -38,7 +45,11 @@ export class Eye {
   get whole(): Shot {
     const wide = HOUSE.x1 - HOUSE.x0;
     const high = HOUSE.y1 - HOUSE.y0;
-    return { x: wide / 2 + HOUSE.x0, y: high / 2 + HOUSE.y0, tall: Math.max(high, wide / this.aspect) };
+    return {
+      x: wide / 2 + HOUSE.x0,
+      y: high / 2 + HOUSE.y0,
+      tall: Math.max(high, wide / this.aspect),
+    };
   }
 
   /** In play: everything if it can be seen well, or as much as helps. */
@@ -46,7 +57,10 @@ export class Eye {
     const { whole } = this;
     const high = HOUSE.y1 - HOUSE.y0;
     // A phone held upright sees all three floors, and about a room and a half.
-    const most = this.aspect < 1 ? Math.min(whole.tall, Math.max(high, 7.6 / this.aspect)) : Math.min(whole.tall, high * 1.2);
+    const most =
+      this.aspect < 1
+        ? Math.min(whole.tall, Math.max(high, 7.6 / this.aspect))
+        : Math.min(whole.tall, high * 1.2);
     const tall = most * (1 - close * (this.aspect < 1 ? 0.12 : 0.24));
     return this.within({ x, y: y + 0.9, tall });
   }
@@ -55,7 +69,9 @@ export class Eye {
     const halfW = (s.tall * this.aspect) / 2;
     const halfH = s.tall / 2;
     const fit = (v: number, a: number, b: number, half: number) =>
-      b - a <= half * 2 ? (a + b) / 2 : Math.max(a + half, Math.min(b - half, v));
+      b - a <= half * 2
+        ? (a + b) / 2
+        : Math.max(a + half, Math.min(b - half, v));
     return {
       x: fit(s.x, HOUSE.x0, HOUSE.x1, halfW),
       y: fit(s.y, HOUSE.y0, HOUSE.y1, halfH),
@@ -98,7 +114,10 @@ export class Eye {
   /** A point in the picture, in CSS pixels. */
   toScreen(x: number, y: number, z: number): { x: number; y: number } {
     this.v.set(x, y, z).project(this.camera);
-    return { x: ((this.v.x + 1) / 2) * this.w, y: ((1 - this.v.y) / 2) * this.h };
+    return {
+      x: ((this.v.x + 1) / 2) * this.w,
+      y: ((1 - this.v.y) / 2) * this.h,
+    };
   }
 
   /** What floor and x a tap is at. */
