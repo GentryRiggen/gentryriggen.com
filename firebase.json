@@ -988,6 +988,15 @@
           ]
         },
         {
+          "source": "/tattletale-music/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "max-age=31536000, immutable"
+            }
+          ]
+        },
+        {
           "source": "/tattletale-voice/v1/**",
           "headers": [
             {

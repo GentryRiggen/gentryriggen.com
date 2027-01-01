@@ -1,8 +1,8 @@
 import { KINDS } from "@/lib/tattletale/kinds";
-import { gapTo } from "@/lib/tattletale/gran/view";
 import type { Place, Round, RoundEvent } from "@/lib/tattletale/types";
 import type { Eye } from "../engine/eye";
 import type { Mood } from "./band";
+import { heatOf, isChase } from "./music/heat";
 import type { NoiseId } from "./noises";
 import type { TattleSound } from "./tattleSound";
 
@@ -10,6 +10,8 @@ import type { TattleSound } from "./tattleSound";
 
 /** Gran keeps her thoughts to herself for a while after each. */
 const QUIET = 2.6;
+/** Over the band, always: they say where she is. */
+const SLIPPERS = 2.4;
 
 export class Ear {
   private ticked = 0;
@@ -18,7 +20,7 @@ export class Ear {
   private wagged = -9;
   private spoke = -9;
   private wasHolding = false;
-  private isChased = false;
+  private mood: Mood = "plan";
   private time = 0;
 
   constructor(
@@ -28,7 +30,7 @@ export class Ear {
 
   open(): void {
     this.counted = -1;
-    this.isChased = false;
+    this.mood = "plan";
     this.spoke = -9;
     this.wasHolding = false;
   }
@@ -54,6 +56,7 @@ export class Ear {
       sound.say(cue, isBig);
     };
     for (const e of events) {
+      if (!isTold) this.strike(e, r);
       switch (e.is) {
         case "hunt":
           say("ready", true);
@@ -65,8 +68,10 @@ export class Ear {
           this.play(r, "cloth", r.kid.at);
           break;
         case "step":
-          if (e.who === "gran") this.play(r, "slipper", e.at);
-          else if (e.gait === "run") this.play(r, "run", e.at);
+          if (e.who === "gran") {
+            this.play(r, "slipper", e.at, SLIPPERS);
+            sound.step(this.from(r, e.at)[1]);
+          } else if (e.gait === "run") this.play(r, "run", e.at);
           else if (e.gait === "shuffle") this.play(r, "shuffle", e.at);
           else if (e.gait === "shove") this.play(r, "shove", e.at);
           else this.play(r, "tiptoe", e.at);
@@ -126,12 +131,10 @@ export class Ear {
           this.play(r, "giggle", e.at, 1.3);
           break;
         case "gasp":
-          this.isChased = true;
           this.play(r, "gasp", e.at);
           say("gasp", true);
           break;
         case "lost":
-          this.isChased = false;
           say("lost");
           break;
         case "sawSecret":
@@ -156,12 +159,27 @@ export class Ear {
           this.play(r, "titter", e.at, 1.6);
           break;
         case "over":
-          this.isChased = false;
           sound.noise(e.how === "kettle" ? "kettle" : e.how);
           say(e.how, true);
           break;
       }
     }
+  }
+
+  /** What the band makes of it. */
+  private strike(e: RoundEvent, r: Round): void {
+    const { sound } = this;
+    if (e.is === "gasp") sound.cue("gasp", r.night.gasp);
+    else if (e.is === "over") sound.cue(e.how);
+    else if (e.is === "oops") sound.cue("wrong");
+    else if (
+      e.is === "hunt" ||
+      e.is === "poke" ||
+      e.is === "doubt" ||
+      e.is === "lost" ||
+      e.is === "chime"
+    )
+      sound.cue(e.is);
   }
 
   /** Each picture, while it is being played. */
@@ -187,16 +205,19 @@ export class Ear {
         else if (!sound.isSpeaking && n > 5) sound.say("few");
       }
     }
-    // The long clock, slower than a heart.
+    sound.heat(heatOf(r), 1 - r.toCount / r.night.count);
+    // The long clock: the band keeps it, or it keeps itself.
+    const [clockPan, clockNear] = this.from(r, r.house.clock);
+    sound.clock = { pan: clockPan, gain: 0.45 + clockNear * 0.55 };
     this.ticked += dt;
     if (r.phase !== "over" && this.ticked > 1) {
       this.ticked %= 1;
-      const [p, g] = this.from(r, r.house.clock);
-      sound.noise(
-        Math.floor(this.time) % 2 ? "tick" : "tock",
-        p,
-        0.45 + g * 0.55
-      );
+      if (!sound.hasBeat)
+        sound.noise(
+          Math.floor(this.time) % 2 ? "tick" : "tock",
+          clockPan,
+          sound.clock.gain
+        );
     }
     if (isHunt && isHid && kid.giggle > 0.3) {
       this.tittered += dt;
@@ -210,8 +231,16 @@ export class Ear {
       if (isHunt && isHid)
         sound.noise(kid.isHolding ? "breath" : "phew", 0, 0.8);
     }
+    this.mood = this.moodOf(r);
+    return this.mood;
+  }
+
+  private moodOf(r: Round): Mood {
     if (r.phase === "count") return "count";
-    if (this.isChased) return "chase";
-    return gapTo(r) < 4.2 ? "near" : "hunt";
+    // The band has just played the ending: let it ring.
+    if (r.phase === "over") return this.mood;
+    // Anything there may be before the count: nobody is in a hurry yet.
+    if (r.phase !== "hunt") return "plan";
+    return isChase(r) ? "chase" : "hunt";
   }
 }

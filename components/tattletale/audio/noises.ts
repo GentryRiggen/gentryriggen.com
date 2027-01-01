@@ -282,19 +282,21 @@ const ONES = {
       duration: 0.1,
       filter: "lowpass",
       freq: 210,
-      gain: 0.95,
+      gain: 0.7,
       attack: 0.008,
     });
     noise(e, {
       buffer: e.white,
       start: t + 0.05,
-      duration: 0.11,
+      duration: 0.12,
       filter: "bandpass",
-      freq: 850,
+      freq: 900,
       freqEnd: 520,
-      gain: 0.07,
+      // Most of a slipper is too low for a tablet: this part isn't.
+      gain: 0.62,
       attack: 0.03,
     });
+    knock(e, t, 260, 0.32, 0.08);
   },
   tiptoe: (e, t) =>
     void noise(e, {
@@ -341,7 +343,7 @@ const ONES = {
     creak(e, t, 290, 0.16, 0.04);
     click(e, t + 0.18, 1700, 0.35);
   },
-  creak: (e, t) => creak(e, t, 150, 0.6, 0.2),
+  creak: (e, t) => creak(e, t, 150, 0.6, 0.45),
   splat: (e, t) => {
     noise(e, {
       buffer: e.white,
@@ -521,8 +523,14 @@ const ONES = {
     bell(e, t + 0.03, 587.3, 0.08, 1.1);
   },
   tap: (e, t) => PLUCK(e, t, 440, 0.16),
-  tick: (e, t) => click(e, t, 1900, 0.26),
-  tock: (e, t) => click(e, t, 1350, 0.26),
+  tick: (e, t) => {
+    click(e, t, 1900, 0.5);
+    knock(e, t, 880, 0.12, 0.05);
+  },
+  tock: (e, t) => {
+    click(e, t, 1350, 0.5);
+    knock(e, t, 660, 0.13, 0.06);
+  },
 } satisfies Record<string, Recipe>;
 
 /** A string, plucked. */

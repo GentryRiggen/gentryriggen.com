@@ -118,7 +118,8 @@ Kinds are data with one handler each, so a new clue is a new row.
 - Between rounds her **notebook** shows what she has learned, in pictures: "Count
   the chairs", "Never trust a footprint".
 
-Gran is funny and quick, never scary. No jump scares, no dark pursuit music.
+Gran is funny and quick, never scary. No jump scares. The music for a chase
+is a caper, never a threat.
 
 ## Nights
 
@@ -200,10 +201,21 @@ grown-up would watch, never a toddler app, and like no other game here.
 ## Sound
 
 Mostly the house: clock, kettle, floorboards, Gran's slippers by floor (panned, so
-you can hear where she is), muffled when you are a thing. Music is sly and small,
-and quiet while she's near; the contrast is the tension. Gran's voice is recorded
+you can hear where she is), muffled when you are a thing. Gran's voice is recorded
 through the repo's Kokoro setup (`scripts/quiz/voice`), warm and theatrical;
 captions small, never over a character.
+
+**Music** (0.2; Gentry, after playing 0.1: "there needs to be music", "the
+intensity needs to pick up as she gets closer"). It overrules the first idea here,
+which was music that went quiet as she came near. The tune is the playground taunt
+in a minor key, for a small sly band of real instruments; it turns into the taunt
+itself, in the major, when she is wrong and when you win. One number, `heatOf`
+(`audio/music/heat.ts`), says how near the danger is, made only of what is on the
+screen, never of what she is thinking. The layers come and go with it on the beat:
+bass and snaps far off, brushes and strings next door, drums in your room,
+everything on one creeping note when she leans over you. A poke is a beat of
+silence; then a punchline, or a gasp and a chase. The band dips under her voice and
+her slippers, and the tall clock ticks on the beat.
 
 ## Build
 
