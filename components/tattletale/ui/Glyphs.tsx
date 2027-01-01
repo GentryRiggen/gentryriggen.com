@@ -47,6 +47,15 @@ export function HomeGlyph({ className }: GlyphProps) {
   );
 }
 
+/** Two arrows, as on anything that plays. */
+export function FastGlyph({ className }: GlyphProps) {
+  return (
+    <svg {...line} className={className}>
+      <path d="M5 8l9 8-9 8zM17 8l9 8-9 8z" fill="currentColor" />
+    </svg>
+  );
+}
+
 export function KettleGlyph({ className }: GlyphProps) {
   return (
     <svg {...line} className={className}>

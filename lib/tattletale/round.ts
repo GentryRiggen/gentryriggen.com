@@ -66,8 +66,7 @@ export function newRound(
     rng,
     tick: 0,
     toCount: night.count,
-    isSettled: false,
-    settled: 0,
+    isHurried: false,
     hunted: 0,
     calls: 0,
     phase: "count",
@@ -227,17 +226,23 @@ function finish(r: Round, how: Ending, say: Say): void {
   say({ is: "over", how });
 }
 
-const SETTLES = 3;
-const HURRY = 5;
+/** The numbers she says out loud, the last of them. */
+export const ALOUD = 5;
+/** How much faster she counts when you ask her to. */
+export const FAST = 4;
 
-/** "Twelve, eleven, skip a few..." once you are hidden and still. */
+/** There is some counting left to hurry through. */
+export const canHurry = (r: Round): boolean =>
+  r.phase === "count" && r.toCount > ALOUD;
+
+/**
+ * A number a second, unless you ask for it faster. Either way every number
+ * comes: she never skips one. The last five take as long as ever.
+ */
 function count(r: Round): void {
   if (r.phase !== "count") return;
-  const { kid } = r;
-  const isStill = isHid(r) && !kid.isMoving;
-  r.settled = isStill ? r.settled + DT : 0;
-  r.isSettled = r.settled > SETTLES && r.toCount > 3;
-  r.toCount -= DT * (r.isSettled ? HURRY : 1);
+  if (!canHurry(r)) r.isHurried = false;
+  r.toCount -= DT * (r.isHurried ? FAST : 1);
 }
 
 /** Between her call and your answer. */
@@ -267,7 +272,13 @@ export function step(r: Round, commands: readonly Command[] = []): void {
   r.events = [];
   if (r.phase === "over") return;
   const say = sayTo(r);
-  for (const c of commands) command(r, c, say);
+  for (const c of commands) {
+    if (c.do !== "hurry") command(r, c, say);
+    else if (canHurry(r) && r.isHurried !== c.isOn) {
+      r.isHurried = c.isOn;
+      if (c.isOn) say({ is: "hurry" });
+    }
+  }
   r.tick += 1;
   const t = r.tick / TICKS;
   const { night, kid, gran, house } = r;
