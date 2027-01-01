@@ -66,6 +66,64 @@ export function GlassesGlyph({ className }: GlyphProps) {
   );
 }
 
+/** You: the bobble hat. */
+export function HatGlyph({ className }: GlyphProps) {
+  return (
+    <svg {...line} className={className}>
+      <circle cx="16" cy="6.5" r="3" />
+      <path d="M6.5 21.5c-.6-7 3.2-12 9.500-12s10.100 5 9.500 12" />
+      <path d="M5 21.500h22v5H5ZM12 21.700v4.600M20 21.700v4.600" />
+    </svg>
+  );
+}
+
+/** Look about: an open eye. */
+export function LookGlyph({ className }: GlyphProps) {
+  return (
+    <svg {...line} className={className}>
+      <path d="M3 16c4-6.500 8.500-9 13-9s9 2.500 13 9c-4 6.500-8.500 9-13 9S7 22.500 3 16Z" />
+      <circle cx="16" cy="16" r="4" />
+    </svg>
+  );
+}
+
+/** Pick it up. */
+export function HandGlyph({ className }: GlyphProps) {
+  return (
+    <svg {...line} className={className}>
+      <path d="M10.500 17V8.200a2 2 0 0 1 4 0V15M14.500 14.500V5.700a2 2 0 0 1 4 0v8.800M18.500 15V7.700a2 2 0 0 1 4 0V19c0 5.500-3 9-7.300 9-3.700 0-5.400-1.700-7.300-5l-3.200-5.700a1.900 1.900 0 0 1 3.200-2L10.500 18.500" />
+    </svg>
+  );
+}
+
+/** Put it down. */
+export function PutGlyph({ className }: GlyphProps) {
+  return (
+    <svg {...line} className={className}>
+      <path d="M16 4v14M10.500 13l5.500 5.500 5.500-5.500M5 22v5h22v-5" />
+    </svg>
+  );
+}
+
+/** One finger on the lips. */
+export function ShhGlyph({ className }: GlyphProps) {
+  return (
+    <svg {...line} className={className}>
+      <path d="M5 20.500c3.500-4 7-5 11-3 4-2 7.500-1 11 3-3.500 4.300-7 6-11 6s-7.500-1.700-11-6Z" />
+      <path d="M13.800 23V6.200a2.200 2.200 0 0 1 4.400 0V23" fill="#1b2036" />
+    </svg>
+  );
+}
+
+/** Out you come. */
+export function HopGlyph({ className }: GlyphProps) {
+  return (
+    <svg {...line} className={className}>
+      <path d="M4 27h24M8 22c1-8 7-13 14-12M17 5.500l5.500 4.500-4 6" />
+    </svg>
+  );
+}
+
 export const MARKS: readonly {
   id: keyof Marks;
   name: string;

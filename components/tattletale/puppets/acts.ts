@@ -1,3 +1,4 @@
+import { KINDS } from "@/lib/tattletale/kinds";
 import type { Body, Doing, Round, UseId } from "@/lib/tattletale/types";
 import { standing, type GranPose } from "./gran";
 import { waiting, type KidPose } from "./kid";
@@ -539,7 +540,8 @@ export function granAct(
   r: Round,
   t: number,
   target: Target3 | null,
-  isKid: boolean
+  isKid: boolean,
+  isWaiting = false
 ): Act {
   const { gran } = r;
   const d = gran.doing;
@@ -568,6 +570,19 @@ export function granAct(
   };
   switch (d.do) {
     case "count":
+      if (isWaiting) {
+        // Take your time. She has all night.
+        const nod = Math.sin(t * 1.1);
+        p.yaw = 0.25 + nod * 0.1;
+        p.left = [0.16, -0.2, 0.2];
+        p.right = [-0.16, -0.2, 0.2];
+        p.headYaw = nod * 0.35;
+        p.headTip = Math.sin(t * 0.7) * 0.1;
+        p.brow = 0.4;
+        p.mouth = "smile";
+        p.lids = Math.sin(t * 1.7) > 0.985 ? 0 : 0.85;
+        return o;
+      }
       // Her face to the clock, and no peeping.
       p.yaw = PI - 0.25;
       p.dz = -0.95;
@@ -825,16 +840,21 @@ export function kidAct(r: Round, t: number, stepAt: number): KidPose {
     p.bob = c * 0.4;
     return p;
   }
-  if (kid.isMoving && kid.gait === "shove") {
-    const s = Math.sin(stepAt * 13);
-    p.lean = 0.5;
-    p.sink = -0.05;
-    p.left = [0.08, 0.03, 0.22];
-    p.right = [-0.08, 0.03, 0.22];
-    p.footL = [0.07, Math.max(0, s) * 0.05, -0.12 + s * 0.09];
-    p.footR = [-0.07, Math.max(0, -s) * 0.05, -0.12 - s * 0.09];
-    p.mouth = "calm";
-    p.lids = 0.55;
+  if (kid.carrying !== null) {
+    // Short steps, and everything above the hat.
+    const s = Math.sin(stepAt * 12) * (kid.isMoving ? 1 : 0);
+    const thing = r.things.find((o) => o.key === kid.carrying);
+    const isLow = !thing || KINDS[thing.kind].size === "small";
+    p.left = isLow ? [0.09, 0.02, 0.2] : [0.17, 0.25, 0.05];
+    p.right = isLow ? [-0.09, 0.02, 0.2] : [-0.17, 0.25, 0.05];
+    p.footL = [0.075, Math.max(0, s) * 0.09, s * 0.1];
+    p.footR = [-0.075, Math.max(0, -s) * 0.09, -s * 0.1];
+    p.sink = -0.035 - Math.abs(s) * 0.02;
+    p.tip = isLow ? 0 : Math.sin(t * 2.3) * 0.05 + s * 0.05;
+    p.lean = isLow ? -0.08 : 0.05;
+    p.mouth = isNear ? "o" : isLow ? "smile" : "calm";
+    p.lids = isLow ? 1 : 0.7;
+    p.look = [0, isLow ? 0 : 0.7];
     return p;
   }
   if (kid.isMoving) {

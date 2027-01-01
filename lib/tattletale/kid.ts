@@ -27,10 +27,13 @@ import type {
 
 export const DT = 1 / 30;
 export const FOLD = 0.34;
-const SHOVE = 1.25;
-/** The ball is shoved like a thing. */
+/** With something in your arms: the bigger, the slower. */
+const LADEN = { small: 1.6, middle: 1.4, big: 1.15 };
+/** Small feet are quick on the stairs; running, there is less to gain. */
+const CLIMB = { walk: 1.7, run: 1.2 };
+/** The ball is carried like a thing. */
 export const BALL = -1;
-const STRIDE = { run: 0.62, tiptoe: 0.44, shuffle: 0.3, shove: 0.4, still: 9 };
+const STRIDE = { run: 0.62, tiptoe: 0.44, shuffle: 0.3, carry: 0.42, still: 9 };
 /** Prints before your feet are dry. */
 const WET = 9;
 const BREATH = 5;
@@ -46,25 +49,41 @@ const canUse =
 const speedOf = (r: Round): number => {
   const { kid } = r;
   if (kid.as) return SIZES[KINDS[kid.as].size].shuffle;
+  if (kid.carrying !== null) {
+    const t = r.things.find((o) => o.key === kid.carrying);
+    return LADEN[t ? KINDS[t.kind].size : "small"];
+  }
   return kid.isRunning ? RUN : TIPTOE;
 };
+
+const climbOf = (r: Round): number =>
+  r.kid.isRunning && !r.kid.as ? CLIMB.run : CLIMB.walk;
 
 function stop(r: Round): void {
   const { kid } = r;
   kid.stick = null;
-  kid.shoving = null;
   kid.errand = { do: "stand" };
   // On the stairs you can't stand about: the legs you are on stay.
   kid.legs = kid.at.link && kid.legs[0] ? [kid.legs[0]] : [];
 }
 
+/** What can be done with something in your arms. */
+const keeps = (e: Errand): boolean => e.do === "stand" || e.do === "put";
+
 function send(r: Round, to: Place, isRun: boolean, errand: Errand): void {
   const { kid, house } = r;
-  kid.isRunning = isRun && !kid.as;
-  const legs = route(house, kid.at, inside(house, to), canUse(r), speedOf(r));
+  const isLaden = kid.carrying !== null && keeps(errand);
+  kid.isRunning = isRun && !kid.as && !isLaden;
+  const legs = route(
+    house,
+    kid.at,
+    inside(house, to),
+    canUse(r),
+    speedOf(r),
+    climbOf(r)
+  );
   if (!legs) return;
   kid.stick = null;
-  kid.shoving = null;
   kid.legs = legs;
   kid.errand = errand;
 }
@@ -84,6 +103,18 @@ function beside(r: Round, at: Place, gap: number): Place {
   const first = at.x + (isLeft ? -gap : gap);
   const fits = (x: number) => x > room.x0 + 0.25 && x < room.x1 - 0.25;
   return { f: at.f, x: fits(first) ? first : at.x + (isLeft ? gap : -gap) };
+}
+
+/**
+ * Where a thing stood before the round, if it is gone from there: a place with
+ * nothing in it, where she expects to see one.
+ */
+export function emptyPlace(r: Round, key: number): Place | null {
+  const t = r.things.find((o) => o.key === key);
+  const was = r.gran.mind.marks.find((k) => k.key === key);
+  if (!t?.isTouched || !was || r.kid.carrying === key) return null;
+  if (t.f === was.f && Math.abs(t.x - was.x) < 0.8) return null;
+  return { f: was.f, x: was.x };
 }
 
 export function unfold(r: Round, say: Say): void {
@@ -115,7 +146,6 @@ export function command(r: Round, c: Command, say: Say): void {
     if (kid.spot) unfold(r, say);
     kid.stick = { x: c.x, y: c.y, isRun: c.isRun };
     kid.errand = { do: "stand" };
-    kid.shoving = null;
     if (!kid.at.link) kid.legs = [];
     return;
   }
@@ -132,11 +162,17 @@ export function command(r: Round, c: Command, say: Say): void {
       if (c.link) {
         const link = linkOf(house, c.link);
         const end = link.isOneWay || kid.at.f < link.b.f ? link.a : link.b;
-        kid.isRunning = c.isRun && !kid.as;
-        const legs = route(house, kid.at, end, canUse(r), speedOf(r));
+        kid.isRunning = c.isRun && !kid.as && kid.carrying === null;
+        const legs = route(
+          house,
+          kid.at,
+          end,
+          canUse(r),
+          speedOf(r),
+          climbOf(r)
+        );
         if (!legs) return;
         kid.stick = null;
-        kid.shoving = null;
         kid.legs = [...legs, { link: link.id, isUp: end === link.a }];
         kid.errand = { do: "stand" };
       } else send(r, c, c.isRun, { do: "stand" });
@@ -158,23 +194,40 @@ export function command(r: Round, c: Command, say: Say): void {
       send(r, spot, c.isRun, { do: "hide", spot: spot.id });
       return;
     }
-    case "shove": {
-      const t = thingAt(r, c.key);
-      if (!t) return;
+    case "fill": {
+      // Empty, or there is nothing to fill.
+      const at = emptyPlace(r, c.key);
+      if (!at) return;
       if (kid.as) unfold(r, say);
-      const was = kid.errand;
-      if (was.do === "shove" && was.key === c.key) {
-        was.x = c.x;
-        return;
-      }
-      const way = c.x > t.x ? 1 : -1;
-      send(r, { f: t.f, x: t.x - way * (t.half + 0.26) }, false, {
-        do: "shove",
+      send(r, at, c.isRun, { do: "fill", key: c.key });
+      return;
+    }
+    case "lift": {
+      const t = thingAt(r, c.key);
+      if (!t || kid.carrying === c.key) return;
+      if (kid.as) unfold(r, say);
+      send(r, beside(r, t, t.half + 0.24), c.isRun, {
+        do: "lift",
         key: c.key,
-        x: c.x,
       });
       return;
     }
+    case "put": {
+      if (kid.carrying === null) return;
+      const t = thingAt(r, kid.carrying)!;
+      const at = inside(house, c);
+      send(r, beside(r, at, t.half + 0.24), false, {
+        do: "put",
+        f: at.f,
+        x: at.x,
+      });
+      return;
+    }
+    case "drop":
+      if (kid.carrying === null || kid.at.link) return;
+      stop(r);
+      putDown(r, null, say);
+      return;
     case "squeak":
       send(r, r.toy, c.isRun, { do: "squeak" });
       return;
@@ -261,7 +314,7 @@ function onLink(r: Round, link: Link, say: Say): void {
 function byStick(r: Round, say: Say): number {
   const { kid, house } = r;
   const s = kid.stick!;
-  kid.isRunning = s.isRun && !kid.as;
+  kid.isRunning = s.isRun && !kid.as && kid.carrying === null;
   const speed = speedOf(r);
   if (kid.at.link) return 0;
   if (Math.abs(s.y) > 0.55 && Math.abs(s.y) > Math.abs(s.x) * 0.8) {
@@ -301,43 +354,86 @@ function walk(r: Round, way: number, speed: number, say: Say): number {
   return Math.abs(kid.at.x - was);
 }
 
-function shove(r: Round, e: Errand & { do: "shove" }, say: Say): number {
+/** What you have in your arms goes where you go. */
+function carry(r: Round): void {
+  const { kid } = r;
+  if (kid.carrying === null) return;
+  const t = held(r);
+  if (!t) return;
+  t.f = kid.at.f;
+  t.x = kid.at.x + (kid.at.link ? 0 : kid.at.face * 0.18);
+}
+
+const held = (r: Round): Place | null | undefined =>
+  r.kid.carrying === BALL
+    ? r.ball
+    : r.things.find((o) => o.key === r.kid.carrying);
+
+/** The nearest x to there where it stands in nothing else. */
+function clear(
+  r: Round,
+  key: number,
+  at: Place,
+  half: number,
+  [a, b]: readonly [number, number]
+): number {
+  const others = r.things.filter((o) => o.key !== key && o.f === at.f);
+  const x = Math.max(a, Math.min(b, at.x));
+  for (let off = 0; off < 1.2; off += 0.1)
+    for (const way of [1, -1]) {
+      const to = x + off * way;
+      if (to < a || to > b) continue;
+      if (
+        others.every(
+          (o) => Math.abs(o.x - to) > (KINDS[o.kind].half + half) * 0.9
+        )
+      )
+        return to;
+    }
+  return x;
+}
+
+/** Down it goes: there, or in front of you; never in a doorway. */
+export function putDown(r: Round, at: Place | null, say: Say): void {
   const { kid, house } = r;
-  const thing = r.things.find((o) => o.key === e.key);
-  const t = e.key === BALL ? r.ball : thing;
-  if (!t) return 0;
+  const t = held(r);
+  const key = kid.carrying;
+  kid.carrying = null;
+  if (!t || key === null) return;
+  const thing = r.things.find((o) => o.key === key);
   const half = thing ? KINDS[thing.kind].half : 0.16;
-  const gap = e.x - t.x;
-  if (Math.abs(gap) < 0.04) return 0;
-  const way = gap > 0 ? 1 : -1;
-  const stand = t.x - way * (half + 0.26);
-  // On its other side: go round it first.
-  if (Math.abs(kid.at.x - stand) > 0.08 && kid.shoving === null) {
-    kid.legs = [{ walk: stand }];
-    return 0;
-  }
-  if (kid.shoving !== null && Math.sign(t.x - kid.at.x) !== way) {
-    kid.shoving = null;
-    kid.legs = [{ walk: stand }];
-    return 0;
-  }
-  const [a, b] = floorEnds(house, t.f);
-  const was = t.x;
-  const go = Math.min(Math.abs(gap), SHOVE * DT);
-  t.x = Math.max(a + half, Math.min(b - half, t.x + way * go));
-  kid.at.x = Math.max(a, Math.min(b, t.x - way * (half + 0.26)));
-  kid.at.face = way;
-  kid.shoving = e.key;
+  const from = kid.at.link ? linkEnd(r) : kid.at;
+  const want = at ?? { f: from.f, x: from.x + kid.at.face * (half + 0.2) };
+  const room = roomAt(house, at ?? from);
+  t.f = want.f;
+  t.x = clear(r, key, { f: want.f, x: want.x }, half, [
+    room.x0 + half + 0.08,
+    room.x1 - half - 0.08,
+  ]);
+  say({ is: "put", key, at: { f: t.f, x: t.x } });
+}
+
+/** The end of the stairs you are nearer to. */
+function linkEnd(r: Round): Place {
+  const link = linkOf(r.house, r.kid.at.link!);
+  return r.kid.at.t < 0.5 ? link.a : link.b;
+}
+
+function pickUp(r: Round, key: number, say: Say): void {
+  const { kid } = r;
+  const t = thingAt(r, key);
+  if (!t || t.f !== kid.at.f || Math.abs(t.x - kid.at.x) > 1.6) return;
+  kid.at.face = t.x >= kid.at.x ? 1 : -1;
+  kid.carrying = key;
+  const thing = r.things.find((o) => o.key === key);
   if (thing) {
     thing.isTouched = true;
     if (thing.isLit) {
       thing.isLit = false;
-      say({ is: "unplug", key: thing.key });
+      say({ is: "unplug", key });
     }
   }
-  const door = crossed(house, t.f, was, t.x);
-  if (door !== null) throughDoor(r, door, false, say);
-  return Math.abs(t.x - was);
+  say({ is: "lift", key, at: { f: kid.at.f, x: kid.at.x } });
 }
 
 /** One step of you. Says what happened; Gran hears it from there. */
@@ -348,6 +444,9 @@ export function stepKid(r: Round, say: Say): void {
     kid.fold = Math.max(0, kid.fold - DT);
     return;
   }
+  // Your arms are wanted for something else: down it goes first.
+  if (kid.carrying !== null && !kid.at.link && !keeps(kid.errand))
+    putDown(r, null, say);
   const was = kid.at.x;
   let gait: Gait = "still";
   let moved = 0;
@@ -358,22 +457,21 @@ export function stepKid(r: Round, say: Say): void {
       link,
       kid.at,
       kid.at.face === Math.sign(link.b.x - link.a.x),
-      linkSecs(link, speedOf(r)),
+      linkSecs(link, speedOf(r), climbOf(r)),
       DT
     );
     moved = speedOf(r) * DT;
   } else if (kid.legs.length > 0) {
-    const out = advance(house, kid.at, kid.legs, speedOf(r), DT);
+    const out = advance(house, kid.at, kid.legs, speedOf(r), DT, climbOf(r));
     moved = out.moved;
     if (out.door !== null) throughDoor(r, out.door, kid.isRunning, say);
     if (out.took) onLink(r, out.took, say);
     if (out.isThere) arrive(r, say);
   } else if (kid.stick) moved = byStick(r, say);
-  else if (kid.errand.do === "shove") moved = shove(r, kid.errand, say);
   if (moved > 1e-5) {
     gait =
-      kid.shoving !== null
-        ? "shove"
+      kid.carrying !== null
+        ? "carry"
         : kid.as
           ? "shuffle"
           : kid.isRunning
@@ -383,17 +481,23 @@ export function stepKid(r: Round, say: Say): void {
     footfall(r, gait, was, moved, say);
   }
   kid.gait = gait;
+  carry(r);
 }
 
 function arrive(r: Round, say: Say): void {
   const { kid } = r;
   const e = kid.errand;
-  if (e.do === "shove") return;
   kid.errand = { do: "stand" };
   kid.isRunning = false;
-  if (e.do === "become") {
+  if (e.do === "lift") pickUp(r, e.key, say);
+  else if (e.do === "put") {
+    kid.at.face = e.x >= kid.at.x ? 1 : -1;
+    putDown(r, e, say);
+  } else if (e.do === "become" || e.do === "fill") {
     const t = r.things.find((o) => o.key === e.key);
-    if (!t || t.f !== kid.at.f || Math.abs(t.x - kid.at.x) > 1.6) return;
+    if (!t) return;
+    const isBy = t.f === kid.at.f && Math.abs(t.x - kid.at.x) <= 1.6;
+    if (e.do === "become" && !isBy) return;
     kid.as = t.kind;
     kid.copied = t.key;
     kid.fold = FOLD;

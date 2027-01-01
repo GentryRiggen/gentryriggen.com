@@ -35,14 +35,11 @@ export interface GranView {
 
 /** What looks like a thing, you included. */
 export function looksLike(r: Round): Known[] {
-  const out: Known[] = r.things.map(({ key, kind, f, x, isLit }) => ({
-    key,
-    kind,
-    f,
-    x,
-    isLit,
-  }));
   const { kid } = r;
+  // What is in your arms stands nowhere.
+  const out: Known[] = r.things
+    .filter((t) => t.key !== kid.carrying)
+    .map(({ key, kind, f, x, isLit }) => ({ key, kind, f, x, isLit }));
   if (kid.as && !kid.at.link)
     out.push({
       key: r.things.length,

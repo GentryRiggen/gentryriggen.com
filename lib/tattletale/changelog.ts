@@ -8,6 +8,19 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.2.0",
+    date: "2027-01-01",
+    title: "Look first, then hide",
+    highlights: [
+      "Look round the house for as long as you like before anybody counts. Press Ready when you have a plan",
+      "A drag always looks round and never moves you. Two fingers go closer. Find me brings you back",
+      "Tap any floor and you find your own way there, stairs and all. The stairs are much easier to tap, and quicker to climb",
+      "No more pushing. Pick a thing up and carry it, upstairs too, and put it down where you tap. So the real chair really can go in the pantry",
+      "When you are a thing, what you can do is at your feet, and Shh is always in the same place by your thumb",
+      "You can see what Gran is about to touch, and where she is when she is out of sight",
+    ],
+  },
+  {
     version: "0.1.0",
     date: "2027-01-01",
     title: "Ready or not",

@@ -11,8 +11,8 @@ import type {
   RoundEvent,
 } from "@/lib/tattletale/types";
 import { Eye, type Shot } from "./eye";
-import { Hands } from "./hands";
-import { bodyPoint, floorY, thingPoint } from "./layout";
+import { Hands, type Hit, type Way } from "./hands";
+import { bodyPoint, floorY, thingPoint, type Vec } from "./layout";
 import { Look } from "./look";
 import { Pace } from "./pace";
 import { pictureOf } from "./picture";
@@ -20,7 +20,8 @@ import { Post } from "./post";
 import { Show } from "./show";
 import { Reel, Tale } from "./tale";
 
-export type Mode = "show" | "play" | "end" | "tell" | "rest";
+/** "plan" is a round that hasn't begun: you look, and no clock runs. */
+export type Mode = "show" | "plan" | "play" | "end" | "tell" | "rest";
 
 export interface Host {
   /** What just happened in a round that is being played. */
@@ -29,12 +30,15 @@ export interface Host {
   onTold(events: readonly RoundEvent[], r: Round): void;
   onFrame(g: Game, dt: number): void;
   onHeld(beat: Beat, index: number): void;
+  /** Tapped while looking round: what is it? */
+  onLook(hit: Hit): void;
+  /** Looking, or hiding, from now on. */
+  onWay(way: Way): void;
+  onReady(): void;
 }
 
 /** Dots to a pixel, as a device falls behind. */
 const RUNGS = [2, 1.6, 1.3, 1];
-/** Seconds that the camera stays with Gran as she begins to count. */
-const OPENS = 1.5;
 
 /** The loop: fingers in, steps of the round, a picture out. */
 export class Game {
@@ -56,7 +60,11 @@ export class Game {
   private raf = 0;
   private last = 0;
   private over = 0;
-  private opens = 0;
+  /** Where the player has put the picture; null: it goes where you go. */
+  private free: Shot | null = null;
+  /** It was moved by hand, so there is a way back to you. */
+  isMoved = false;
+  private coast = { x: 0, y: 0 };
   private closeness = 0;
   private old = 0;
   private isDirty = true;
@@ -84,8 +92,26 @@ export class Game {
     this.post = Post.make(this.gl);
     this.hands = new Hands(
       this.eye,
-      () => (this.mode === "play" ? this.round : null),
-      (c) => this.queue.push(c)
+      {
+        pan: (dx, dy) => this.pan(dx, dy),
+        zoom: (k, px, py) => this.zoom(k, px, py),
+        fling: (x, y) => {
+          this.coast = this.isCalm ? { x: 0, y: 0 } : { x, y };
+        },
+      },
+      () => (this.isPlaying ? this.round : null),
+      // Nothing is done before she counts.
+      (c) => void (this.mode === "play" && this.queue.push(c)),
+      (hit) => this.host.onLook(hit),
+      (does) => {
+        if (does === "find") this.find();
+        else if (does === "ready") {
+          if (this.mode !== "plan") return false;
+          this.host.onReady();
+        } else if (this.mode === "play")
+          this.setWay(this.hands.way === "look" ? "hide" : "look");
+        return true;
+      }
     );
     this.show = new Show(GRANS_HOUSE, Math.floor(Math.random() * 50));
     this.round = this.show.round;
@@ -96,6 +122,10 @@ export class Game {
   }
 
   // ---- What is on
+
+  get isPlaying(): boolean {
+    return this.mode === "plan" || this.mode === "play";
+  }
 
   title(): void {
     this.mode = "show";
@@ -108,7 +138,8 @@ export class Game {
   }
 
   start(n: number, seed: number, memory: Memory): void {
-    this.mode = "play";
+    this.mode = "plan";
+    this.hands.way = "look";
     this.tale = null;
     this.ended = null;
     this.look.cast.isTold = false;
@@ -116,9 +147,84 @@ export class Game {
     this.reel = new Reel(GRANS_HOUSE);
     this.queue = [];
     this.over = 0;
-    this.opens = OPENS;
     this.look.open(this.round);
     this.pace.open();
+    // Near enough to see who is who, and what there is to be.
+    const { x } = this.round.house.start;
+    this.free = this.eye.close(x + 0.9, 2.1);
+    this.isMoved = false;
+    this.coast = { x: 0, y: 0 };
+  }
+
+  /** You have a plan: she turns to the clock, and counts. */
+  ready(): void {
+    if (this.mode !== "plan") return;
+    this.mode = "play";
+    this.over = 0;
+    this.find();
+    this.setWay("hide");
+  }
+
+  setWay(way: Way): void {
+    if (this.hands.way === way) return;
+    this.hands.way = way;
+    this.host.onWay(way);
+    if (this.isMoved) return;
+    if (way === "hide") this.free = null;
+    else {
+      const { x, y } = this.eye.shot;
+      const v = this.you();
+      this.free = this.eye.close((x + v.x * 2) / 3, (y + v.y * 2) / 3);
+    }
+  }
+
+  /** Back to you. */
+  find(): void {
+    this.isMoved = false;
+    this.coast = { x: 0, y: 0 };
+    const v = this.you();
+    this.free =
+      this.hands.way === "look" ? this.eye.close(v.x, v.y + 0.7) : null;
+  }
+
+  /** To somewhere in the house, as near as it is now. */
+  lookTo(x: number, y: number): void {
+    this.isMoved = true;
+    this.coast = { x: 0, y: 0 };
+    this.free = this.eye.free({ x, y, tall: this.eye.shot.tall });
+  }
+
+  private pan(dx: number, dy: number): void {
+    const k = this.eye.scale;
+    const { x, y, tall } = this.free ?? this.eye.shot;
+    this.free = this.eye.free({ x: x - dx / k, y: y + dy / k, tall });
+    this.isMoved = true;
+    // Right under the finger, and not after it.
+    this.eye.cut(this.free);
+  }
+
+  private zoom(k: number, px: number, py: number): void {
+    const { x, y, tall } = this.eye.shot;
+    const to = this.eye.free({ x, y, tall: tall * k });
+    // What is under the fingers stays there.
+    const grew = to.tall / tall - 1;
+    const ax = (px / this.eye.width - 0.5) * tall * this.eye.aspect;
+    const ay = (0.5 - py / this.eye.height) * tall;
+    this.free = this.eye.free({
+      x: x - ax * grew,
+      y: y - ay * grew,
+      tall: to.tall,
+    });
+    this.isMoved = true;
+    this.eye.cut(this.free);
+  }
+
+  private you(): Vec {
+    const r = this.round;
+    const v = { x: 0, y: 0, z: 0 };
+    if (r.kid.as) thingPoint(r.house, r.kid.as, r.kid.at, v);
+    else bodyPoint(r.house, r.kid.at, v);
+    return v;
   }
 
   /** The round again. False when there is nothing to tell. */
@@ -177,7 +283,7 @@ export class Game {
       return;
     }
     const r = this.round;
-    if (this.mode === "rest" || r.phase === "over") return;
+    if (this.mode !== "play" || r.phase === "over") return;
     const sent = this.queue;
     this.queue = [];
     this.reel.keep(r, sent);
@@ -188,6 +294,12 @@ export class Game {
     }
     if (r.events.length === 0) return;
     this.look.hear(r.events, r);
+    // Seen! Eyes front: the picture comes back to you, and a tap is a tap.
+    if (r.events.some((e) => e.is === "gasp")) {
+      this.isMoved = false;
+      this.setWay("hide");
+      this.find();
+    }
     this.host.onEvents(r.events, r);
   }
 
@@ -245,11 +357,8 @@ export class Game {
         this.mode === "end" ? 4.4 : 5.6,
         this.mode === "end" ? 0.06 : 0.24
       );
-    if (this.opens > 0 && !this.isCalm)
-      return this.both(r, r.house.clock.x + 0.6, 0, 4.2);
-    const v = { x: 0, y: 0, z: 0 };
-    if (r.kid.as) thingPoint(r.house, r.kid.as, r.kid.at, v);
-    else bodyPoint(r.house, r.kid.at, v);
+    if (this.free) return this.free;
+    const v = this.you();
     return this.eye.play(v.x, v.y, this.isCalm ? 0 : this.closeness);
   }
 
@@ -265,14 +374,15 @@ export class Game {
     if (down > 0) this.ease(down);
     if (!this.isPaused) this.go(dt);
     const r = this.round;
+    this.look.mood(this.mode);
     const isPose = this.look.sync(r, this.time, dt, this.eye);
     const swift =
       this.mode === "show" && this.eye.aspect < 1
         ? 0.7
-        : this.mode === "play"
-          ? this.opens > 0
-            ? 4
-            : 2.2
+        : this.isPlaying
+          ? this.free
+            ? 5
+            : 2.6
           : this.mode === "tell"
             ? 3.4
             : 1.7;
@@ -293,9 +403,16 @@ export class Game {
       if (isHeld) this.host.onHeld(t.beat!, t.index);
       return;
     }
+    if (this.isPlaying) {
+      this.hands.tick(dt);
+      const { x, y } = this.coast;
+      if (Math.hypot(x, y) > 12 && !this.hands.isDragging) {
+        this.pan(x * dt, y * dt);
+        const k = Math.exp(-dt * 4.2);
+        this.coast = { x: x * k, y: y * k };
+      }
+    }
     if (this.mode === "play") {
-      this.hands.tick();
-      this.opens -= dt;
       const r = this.round;
       const isTense =
         r.phase === "hunt" &&
