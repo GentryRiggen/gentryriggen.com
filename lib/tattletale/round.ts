@@ -123,7 +123,7 @@ export function newRound(
     wasFound: false,
     foundBy: null,
     fooledHer: false,
-    nearest: { gap: 99, t: 0 },
+    nearest: { gap: 99, t: 0, at: house.start },
     events: [],
     log: [],
   };
@@ -265,7 +265,7 @@ export function step(r: Round, commands: readonly Command[] = []): void {
     if ((kid.as || kid.spot) && gap < r.nearest.gap - 0.05) {
       if (gap < 1.2 && r.nearest.gap >= 1.2)
         say({ is: "close", at: { f: kid.at.f, x: kid.at.x } });
-      r.nearest = { gap, t };
+      r.nearest = { gap, t, at: { f: kid.at.f, x: kid.at.x } };
     }
   }
   stepGran(r, say);

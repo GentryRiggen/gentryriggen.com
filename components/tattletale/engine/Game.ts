@@ -49,6 +49,8 @@ export class Game {
   private show: Show;
   private reel = new Reel(GRANS_HOUSE);
   tale: Tale | null = null;
+  /** The round as it ended, while it is told. */
+  private ended: Round | null = null;
   private queue: Command[] = [];
   private readonly gl: WebGLRenderer;
   private raf = 0;
@@ -98,6 +100,7 @@ export class Game {
   title(): void {
     this.mode = "show";
     this.tale = null;
+    this.ended = null;
     this.look.cast.isTold = false;
     this.round = this.show.round;
     this.look.open(this.round);
@@ -107,6 +110,7 @@ export class Game {
   start(n: number, seed: number, memory: Memory): void {
     this.mode = "play";
     this.tale = null;
+    this.ended = null;
     this.look.cast.isTold = false;
     this.round = newRound(GRANS_HOUSE, n, seed, memory);
     this.reel = new Reel(GRANS_HOUSE);
@@ -121,6 +125,7 @@ export class Game {
   tell(): boolean {
     const tale = new Tale(this.reel, tell(this.round), this.round);
     if (!tale.next()) return false;
+    this.ended = this.round;
     this.tale = tale;
     this.mode = "tell";
     this.look.cast.isTold = true;
@@ -139,6 +144,10 @@ export class Game {
     this.tale = null;
     this.mode = "rest";
     this.look.cast.isTold = false;
+    if (!this.ended) return;
+    this.round = this.ended;
+    this.ended = null;
+    this.look.open(this.round);
   }
 
   /** A little picture of one of her things, for the notebook. */
@@ -168,7 +177,7 @@ export class Game {
       return;
     }
     const r = this.round;
-    if (r.phase === "over") return;
+    if (this.mode === "rest" || r.phase === "over") return;
     const sent = this.queue;
     this.queue = [];
     this.reel.keep(r, sent);
@@ -191,11 +200,10 @@ export class Game {
     const wide = (isNear ? Math.abs(gran.at.x - x) : 0) + 3.4;
     const size = Math.max(tall, wide / this.eye.aspect);
     // The words go under the picture, so what matters is a little above it.
-    return this.eye.within({
-      x: mid,
-      y: floorY(f) + 1.25 - size * up,
-      tall: size,
-    });
+    const y = floorY(f) + 1.25 - size * up;
+    const shot = this.eye.within({ x: mid, y, tall: size });
+    // How it went is written over the snow, and whoever it is about above it.
+    return this.mode === "rest" ? { ...shot, y } : shot;
   }
 
   private aim(): Shot {

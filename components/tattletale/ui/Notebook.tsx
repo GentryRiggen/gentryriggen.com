@@ -44,21 +44,23 @@ export default function Notebook({ notes, picture, onClose }: NotebookProps) {
         aria-label="Gran's notebook"
         data-testid="notebook"
         onClick={(e) => e.stopPropagation()}
-        className="tattle-page relative m-4 flex max-h-[88%] w-[min(92%,34rem)] flex-col overflow-y-auto bg-[#f7ecd2] bg-[repeating-linear-gradient(transparent_0_2.35rem,rgba(70,90,150,.2)_2.35rem_calc(2.35rem+1px))] px-8 pt-7 pb-9 text-[#33221c] shadow-[0_30px_80px_rgba(4,6,14,.6)] before:absolute before:inset-y-0 before:left-5 before:w-px before:bg-[#c4473a]/45 sm:px-12 sm:before:left-8"
+        className="tattle-page relative m-4 flex max-h-[88%] w-[min(92%,34rem)] flex-col overflow-y-auto bg-[#f7ecd2] px-8 pt-7 pb-9 text-[#33221c] shadow-[0_30px_80px_rgba(4,6,14,.6)] before:absolute before:inset-y-0 before:left-5 before:w-px before:bg-[#c4473a]/45 sm:px-12 sm:before:left-8"
       >
-        <h2 className={`pb-4 text-4xl leading-none short:text-3xl ${DISPLAY}`}>
+        <h2
+          className={`border-b border-[#465a96]/25 pb-4 text-4xl leading-none short:text-3xl ${DISPLAY}`}
+        >
           What I know
         </h2>
         {notes.length === 0 ? (
-          <p className={`text-xl ${TEXT}`}>Nothing yet. But I will.</p>
+          <p className={`pt-5 text-xl ${TEXT}`}>Nothing yet. But I will.</p>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col">
             {notes.map((n) => {
               const url = n.kind ? picture(n.kind) : null;
               return (
                 <li
                   key={n.id}
-                  className={`flex min-h-14 items-center gap-4 text-xl leading-snug ${TEXT}`}
+                  className={`flex min-h-20 items-center gap-4 border-b border-[#465a96]/25 py-2 text-xl leading-snug ${TEXT}`}
                 >
                   <span className="grid size-16 shrink-0 place-items-center">
                     {url ? (

@@ -112,7 +112,7 @@ export function tell(r: Round): Beat[] {
       clue: null,
       thing: guiseAt(r, r.nearest.t),
       spot: spotAt(r, r.nearest.t),
-      at: { f: r.kid.at.f, x: r.kid.at.x },
+      at: r.nearest.at,
     });
   return beats
     .map((b, i) => ({ b, w: WEIGHT[b.verdict] - i * 0.01 }))

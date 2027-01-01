@@ -12,8 +12,9 @@ import {
 } from "three";
 import { KINDS } from "@/lib/tattletale/kinds";
 import type { House, KindId, Round, RoundEvent } from "@/lib/tattletale/types";
-import { block, brass, Craft } from "../craft/mesh";
+import { ball, clay, Craft, felt, paint } from "../craft/mesh";
 import { drawPrints } from "../craft/prints";
+import { egg, limb, melt, sculpt } from "../craft/sculpt";
 import {
   LAMPS,
   makeSet,
@@ -263,18 +264,57 @@ export class Look {
     if (!g) {
       const c = new Craft();
       if (name === "prints")
-        for (const [x, y] of [
-          [-0.12, 0.06],
-          [0.14, 0.24],
-        ])
-          c.take(buildPrint("mud"), {
-            at: [x, y, 0],
-            turn: [Math.PI / 2, 0, 0],
-            size: [1.5, 1, 1.8],
-          });
+        // The soles of two small boots, as they'd be seen from above.
+        c.add(
+          sculpt(
+            melt(
+              0.004,
+              ...[
+                [-0.15, 0.13],
+                [0.13, 0.33],
+              ].flatMap(([x, y]) => [
+                egg(x + 0.06, y, 0, 0.13, 0.085, 0.03),
+                egg(x - 0.13, y, 0, 0.065, 0.065, 0.03),
+              ])
+            ),
+            [-0.42, 0, -0.05, 0.42, 0.5, 0.05],
+            0.017
+          ),
+          "#4a3428",
+          clay
+        );
       else if (name === "door") c.take(buildDoor(0), { at: [-0.5, 0, 0] });
       else if (name === "dog") {
-        c.add(block(0.1, 0.1, 0.1), "#c98a4a", brass);
+        const coat = "#c98a4a";
+        c.add(
+          sculpt(
+            melt(
+              0.03,
+              limb(-0.2, 0.24, 0, 0.085, 0.14, 0.25, 0, 0.09),
+              limb(0.15, 0.27, 0, 0.07, 0.25, 0.39, 0, 0.065),
+              egg(0.27, 0.4, 0, 0.085, 0.075, 0.07),
+              egg(0.37, 0.375, 0, 0.06, 0.04, 0.045),
+              limb(-0.2, 0.2, 0, 0.04, -0.21, 0.04, 0, 0.034),
+              limb(0.13, 0.2, 0, 0.04, 0.13, 0.04, 0, 0.034),
+              limb(-0.27, 0.27, 0, 0.028, -0.36, 0.42, 0, 0.018)
+            ),
+            [-0.42, -0.02, -0.12, 0.46, 0.5, 0.12],
+            0.019
+          ),
+          coat,
+          felt
+        )
+          .add(
+            sculpt(
+              egg(0.2, 0.35, 0.09, 0.05, 0.095, 0.03),
+              [0.1, 0.2, 0.03, 0.3, 0.48, 0.14],
+              0.014
+            ),
+            "#8a4f27",
+            felt
+          )
+          .add(ball(0.022, 10), "#1c1310", paint, { at: [0.43, 0.385, 0] })
+          .add(ball(0.014, 10), "#1c1310", paint, { at: [0.3, 0.42, 0.068] });
       } else {
         const v = buildCurtain(name);
         if (v) c.take(v.craft);
@@ -411,7 +451,7 @@ export class Look {
       g.y + 1.66 + 0.5 * size,
       1.2
     );
-    this.cloud.group.scale.multiplyScalar(size);
+    this.cloud.size = size;
     return isPose;
   }
 

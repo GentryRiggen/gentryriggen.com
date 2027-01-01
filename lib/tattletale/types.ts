@@ -489,7 +489,7 @@ export interface Round {
   foundBy: Found | null;
   fooledHer: boolean;
   /** How near she came while you hid, and when. */
-  nearest: { gap: number; t: number };
+  nearest: { gap: number; t: number; at: Place };
   events: RoundEvent[];
   log: Logged[];
 }

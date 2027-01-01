@@ -128,6 +128,8 @@ export class ThoughtCloud {
   private readonly dots: Mesh;
   private now = "";
   private pop = 0;
+  /** Bigger on a small screen, or it can't be read. */
+  size = 1;
   private wide = 1;
 
   constructor(private readonly props: Props) {
@@ -267,7 +269,9 @@ export class ThoughtCloud {
       : Math.max(0, this.pop - 0.34);
     this.group.visible = this.pop > 0;
     const k = this.pop;
-    this.group.scale.setScalar(show ? (k < 0.9 ? 0.4 + k * 0.75 : 1) : k);
+    this.group.scale.setScalar(
+      this.size * (show ? (k < 0.9 ? 0.4 + k * 0.75 : 1) : k)
+    );
     this.dots.scale.x = side;
     this.group.rotation.z = Math.sin(this.pop * 9) * 0.03;
   }
