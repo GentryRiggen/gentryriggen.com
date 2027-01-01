@@ -1,6 +1,7 @@
 # Tattletale: the house tells on you
 
-Design, 2027-01-01. Route `/tattletale`, slug `tattletale`.
+Design, 2027-01-01. **Since 0.5.0 the section "Prop hunt" at the end wins
+wherever it differs.** Route `/tattletale`, slug `tattletale`.
 
 ## Why
 
@@ -331,3 +332,71 @@ that camps in the same far spot gets 38 on night 4. Tidy and the trickster are w
 they should be and the same trick wears out. **Not quite met:** careless gets away
 33% of the time on night 4 (the aim was 25%). Look at it once real children have
 played.
+
+## Prop hunt (0.5.0)
+
+Gentry, after playing: "This needs to be more like prop hunt. Where the user gets
+a random limited number of items to turn into and it needs to be able to find a
+hiding spot. The highlighting of what can be hidden kind of just makes the game
+too simple", and "I think we need 10". The children: they love it, and they like
+plain hiding still. Where this differs from the above, this is right.
+
+**Ten things, and the place is the skill.** You no longer copy what is in the
+house. Each round deals ten of the 24 kinds (four small, three middling, three
+big; at most about four of last round's, `deal.ts`), in a slim strip by the
+thumb. Tap one to be it where you stand, or drag it into the house: it goes
+see-through under the finger, and you walk there and become it. Before Ready a
+drag makes a plan; while she hunts it is the same thing in a hurry. The strip
+tucks away while you are something.
+
+**Nothing says a place is good.** No light, no mark, no sound, in any state. The
+see-through thing only shows where it would stand: on the floor, on a table, or
+behind something.
+
+**What she judges by** (`eye.ts`), plain enough for a child to work out, and the
+telling afterwards says which one it was:
+
+- **Wrong room**: it doesn't live there. Rooms are generous, because "a vase
+  doesn't live in the kitchen" is only a grown-up's opinion.
+- **In the way**: in a doorway, or at the foot of the stairs.
+- **On the floor**: small things live on tables.
+- **All alone**: in the middle of a floor, by no wall, furniture or other thing.
+- **One too many**, for the few kinds she has counted tonight. Those are shown in
+  the corner, with how many she owns: counting is a rule, not a guess.
+- **Again**: what you were last time, and where. She remembers every nook you were
+  in for long, and comes back to look there first.
+
+A place with none of those isn't safe, only good: she still has hunches. Beside one
+of its own kind, tucked behind something, or where the real one stood is better.
+
+**Just hiding is a whole way to play.** Eleven places to tuck yourself into, as
+yourself: a tap on one, or "me", first in the strip, dragged there. It uses up
+nothing. She checks a few out of habit (`habit`, by the night), and remembers the
+ones you go back to. Nothing in the words or the chances says that you ought to be
+a thing.
+
+**Found isn't over.** That thing is no good for the rest of the night and is
+crossed out. Run, and be another, hide, or reach the clock. Three chances on nights
+1 to 3, two from night 4 (`finds`): with three, putting things down anywhere got
+away too often. The kettle waits while she chases.
+
+Bots, 150 rounds each (200 for the one that only hides), how often they get away (%):
+
+| Night | anything anywhere | right room, no more | where it looks right | tucked in cleverly | takes the real one's place | only hides |
+| ----- | ----------------- | ------------------- | -------------------- | ------------------ | -------------------------- | ---------- |
+| 1     | 96                | 99                  | 99                   | 100                | 100                        | 100        |
+| 2     | 84                | 99                  | 99                   | 99                 | 98                         | 96         |
+| 3     | 64                | 75                  | 96                   | 94                 | 86                         | 88         |
+| 4     | 43                | 24                  | 75                   | 86                 | 87                         | 77         |
+| 5     | 31                | 23                  | 71                   | 81                 | 71                         | 70         |
+| 6     | 22                | 17                  | 55                   | 64                 | 61                         | 55         |
+
+Never found at all, night 4: anything anywhere 19, where it looks right 58, tucked
+in 69. The same place five nights running falls from 75 to about 45. Never holding
+the giggle in costs more than half (33 on night 4). **Not met:** anything anywhere
+still gets away 43% of the time on night 4 (the aim was 20). With ten things and
+24 kinds, luck alone often finds the right room, and a second chance does the rest.
+Stricter rules caught the careful child too, which is worse.
+
+**Next**: small games for keeping quiet (holding one button is the dullest part of
+a round), and a round with nothing but hiding places.
