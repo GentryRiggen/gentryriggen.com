@@ -5,6 +5,8 @@
  * as it comes; the water isn't, it runs again soon enough.
  */
 import { N } from "./grid";
+import { underOf } from "./sim";
+import { NEAT } from "./sim/state";
 import {
   STUFF,
   VALLEY_IDS,
@@ -32,6 +34,8 @@ interface Kept {
   readonly rise: string;
   readonly stuff: string;
   readonly hard: string;
+  /** Since 1.1: where it was cut finely, so those walls go on standing. */
+  readonly neat?: string;
 }
 
 /** A cheap mark of a valley's own shape: a new shape gives another one. */
@@ -119,6 +123,7 @@ function keep(field: Field): Kept | null {
   const rise = new Int16Array(CELLS);
   const stuff = new Int16Array(CELLS);
   const hard = new Int16Array(CELLS);
+  const neat = Int16Array.from(underOf(field).dug, (n) => (n > 1 ? n : 0));
   let isTouched = false;
   let lastHard = 0;
   for (let i = 0; i < CELLS; i += 1) {
@@ -138,6 +143,7 @@ function keep(field: Field): Kept | null {
     rise: pack(rise),
     stuff: pack(stuff),
     hard: pack(hard),
+    ...(neat.some(Boolean) && { neat: pack(neat) }),
   };
 }
 
@@ -200,7 +206,9 @@ export function loadLand(valley: ValleyId): ((field: Field) => void) | null {
   const kept = store && read(store, valley);
   if (!kept) return null;
   let lists: (Int16Array | null)[];
+  let neat: Int16Array | null = null;
   try {
+    neat = unpack(kept.neat);
     lists = [unpack(kept.rise), unpack(kept.stuff), unpack(kept.hard)];
   } catch {
     lists = [null];
@@ -213,7 +221,9 @@ export function loadLand(valley: ValleyId): ((field: Field) => void) | null {
   return (field) => {
     // Another shape since: the old digging would be nonsense on it.
     if (kept.stamp !== stampOf(field.first)) return forgetLand(valley);
+    const { dug } = underOf(field);
     for (let i = 0; i < CELLS; i += 1) {
+      if (neat && neat[i] > 1) dug[i] = Math.min(neat[i], 1 + NEAT);
       if (stuff[i] < 1 || stuff[i] > STUFFS) continue;
       // The sea is there already: its top stays where it was.
       const top = field.ground[i] + field.water[i];

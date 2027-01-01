@@ -1,5 +1,6 @@
 import { N, worldOf } from "../grid";
 import { forgetAllLand, loadLand, saveLand } from "../land";
+import { underOf } from "../sim";
 import { STUFF, type Field, type Stuff } from "../types";
 
 /** A valley's ground with hills, and `lift` higher all over. */
@@ -145,4 +146,17 @@ it("forgets the oldest land when storage is full, and never throws", () => {
   expect(() => saveLand("volcano", f)).not.toThrow();
   forgetAllLand();
   expect(keys()).toEqual([]);
+});
+
+it("keeps how finely it was cut, so the walls still stand", () => {
+  const f = land();
+  put(f, 500, -3, STUFF.sand, 0.2);
+  put(f, 501, -3, STUFF.sand, 0.2);
+  underOf(f).dug[500] = 8;
+  underOf(f).dug[501] = 1;
+  saveLand("creek", f);
+  const back = land();
+  loadLand("creek")!(back);
+  expect(underOf(back).dug[500]).toBe(8);
+  expect(underOf(back).dug[501]).toBe(0);
 });

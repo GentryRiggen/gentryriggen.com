@@ -46,7 +46,7 @@ test("a full tank brings its own gate; an empty one has the iron", () => {
 test("stone sounds of stone, a duck of a duck, and drops of one, two, three", () => {
   jest.useFakeTimers();
   const { ear, s, played } = listen();
-  const at = { x: 0, z: 0 };
+  const at = { x: 0, z: 0, size: 1 };
   ear.hear({ kind: "piled", ...at }, s, "stone");
   ear.hear({ kind: "piled", ...at }, s, "pile");
   ear.hear({ kind: "splash", thing: "duck", ...at }, s, "toy");

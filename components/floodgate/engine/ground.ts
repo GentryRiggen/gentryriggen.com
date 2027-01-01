@@ -7,7 +7,7 @@ import {
   ShaderMaterial,
 } from "three";
 import { N } from "@/lib/floodgate/grid";
-import { FIELD, LIGHT, STRATA, TAIL, type Shared } from "./glsl";
+import { DEPTHS, FIELD, LIGHT, STRATA, TAIL, type Shared } from "./glsl";
 import { ROCK } from "./rock";
 
 export interface Grid {
@@ -151,7 +151,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
 }`;
 
-const TOP_FRAG = /* glsl */ `${FIELD}${LIGHT}${STRATA}${ROCK}
+const TOP_FRAG = /* glsl */ `${FIELD}${LIGHT}${STRATA}${ROCK}${DEPTHS}
 varying vec3 vP;
 varying vec3 vN;
 varying vec4 vH;
@@ -195,9 +195,45 @@ float ripples(vec2 p, vec4 big, vec4 mid) {
   return (u < 0.72 ? smoothstep(0.0, 0.72, u) : smoothstep(1.0, 0.72, u)) * smoothstep(0.3, 0.55, big.r + 0.2 * mid.g);
 }
 
+/** How much of the ground here is rock, or laid stone: no spade cuts it. */
+float rockyAt(vec2 p) {
+  vec2 g = onMap(p) * float(CELLS) - 0.5;
+  ivec2 i = ivec2(floor(g));
+  vec2 k = g - vec2(i);
+  float sum = 0.0;
+  for (int j = 0; j < 4; j += 1) {
+    ivec2 o = ivec2(j & 1, j >> 1);
+    int s = int(texelFetch(tM, clamp(i + o, ivec2(0), ivec2(CELLS - 1)), 0).r * 255.0 + 0.5);
+    if (s == 2 || s == 3 || s == 5 || s == 7) sum += (o.x == 1 ? k.x : 1.0 - k.x) * (o.y == 1 ? k.y : 1.0 - k.y);
+  }
+  return smoothstep(0.35, 0.65, sum);
+}
+vec3 depthsColor(vec3 n0) {
+  vec2 p = vP.xz;
+  float y = vH.x;
+  vec3 c = layers(y, length(vec2(dFdx(y), dFdy(y))));
+  // Rock is hatched, as on a map.
+  float wide = length(vec2(length(dFdx(p)), length(dFdy(p))));
+  float hatch = abs(fract((p.x + p.y) * 0.5) - 0.5) * 2.0;
+  hatch = smoothstep(0.62, 0.78, hatch) * (1.0 - smoothstep(0.35, 0.8, wide));
+  c = mix(c, c * 0.68, hatch * rockyAt(p));
+  vec4 relief = texture2D(tRelief, onMap(p));
+  float sun = relief.r * shade(vP + n0 * 0.05);
+  c *= (0.5 + 0.9 * max(0.0, dot(n0, uSun)) * (0.35 + 0.65 * sun)) * mix(0.7, 1.08, relief.g);
+  if (vH.z > 0.05) c = mix(c, lavaSkin(p, n0, vH.z, vec3(1.0)), smoothstep(0.06, 0.24, vH.z));
+  return c;
+}
+
 void main() {
   vec3 n0 = normalize(vN);
   vec2 p = vP.xz;
+  float shown = depthsAt(p);
+  vec3 flat1 = shown > 0.0 ? depthsColor(n0) : vec3(0.0);
+  if (shown > 0.996) {
+    gl_FragColor = vec4(flat1, 1.0);
+    ${TAIL}
+    return;
+  }
   float depth = max(0.0, vH.y);
   float lava = vH.z;
   float wet = smoothstep(0.01, 0.06, depth);
@@ -364,6 +400,8 @@ void main() {
     vec3 l = lavaSkin(p, n0, lava, uSunC * max(0.0, dot(n, uSun)) * sun + skyLight(n) * ao);
     c = mix(c, l, over * (1.0 - wet * 0.7));
   }
+  // A bright seam where the one turns into the other.
+  c = mix(c, flat1, shown) + vec3(1.0, 0.86, 0.6) * shown * (1.0 - shown) * 1.6;
   gl_FragColor = vec4(c, 1.0);
   ${TAIL}
 }`;
@@ -387,7 +425,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
 }`;
 
-const SIDE_FRAG = /* glsl */ `${FIELD}${LIGHT}${STRATA}
+const SIDE_FRAG = /* glsl */ `${FIELD}${LIGHT}${STRATA}${DEPTHS}
 varying vec3 vP;
 varying vec3 vN;
 varying vec4 vH;
@@ -431,6 +469,8 @@ void main() {
     float in1 = (vH.x + vH.z - vP.y) / vH.z;
     c = mix(vec3(0.05), mix(vec3(3.4, 0.9, 0.08), vec3(1.6, 0.12, 0.0), smoothstep(0.3, 1.0, in1)), smoothstep(0.04, 0.22, in1 + (small.r - 0.5) * 0.2));
   }
+  // The same layers go on down the cut: they are the key to the rest.
+  c = mix(c, layers(vP.y, length(vec2(dFdx(vP.y), dFdy(vP.y)))) * 0.62, depthsAt(vP.xz));
   c *= mix(0.6, 1.0, smoothstep(FLOOR, FLOOR + 5.0, vP.y));
   gl_FragColor = vec4(c, 1.0);
   ${TAIL}

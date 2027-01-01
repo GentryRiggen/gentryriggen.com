@@ -55,6 +55,8 @@ const A_SWIPE = 2;
 /** Goals and finds are looked at this often, in steps. */
 const LOOK_EVERY = 5;
 export const REACH = { dig: 3, pile: 3.2, stone: 2.6, boom: 6 } as const;
+/** The finest hand there is, close by: this much of each reach. */
+export const FINEST = 0.4;
 
 interface Had {
   readonly goals: readonly string[];
@@ -83,6 +85,8 @@ interface Behind {
   hasMetRock: boolean;
   /** The finger is down, but has done nothing yet. */
   isNew: boolean;
+  /** How fine the hand is, for as long as it is down: see `FINEST`. */
+  size: number;
   soundAt: number;
   tooHardAt: number;
   noEarthAt: number;
@@ -185,6 +189,7 @@ export function newSessionOf(
     isCounted: false,
     hasMetRock: false,
     isNew: false,
+    size: 1,
     soundAt: -1,
     tooHardAt: -9,
     noEarthAt: -9,
@@ -269,19 +274,25 @@ function stepFlood(
   return floodFlow(run);
 }
 
-/** The finger is at `x`, `z` with a tool; `dt` since the last call. */
+/**
+ * The finger is at `x`, `z` with a tool; `dt` since the last call. `size`: how
+ * fine the hand is as it comes down, `FINEST` to 1. It stays so for the swipe.
+ */
 export function useTool(
   s: Session,
   tool: Tool,
   x: number,
   z: number,
   dt: number,
-  isStart: boolean
+  isStart: boolean,
+  size = 1
 ): SessionEvent[] {
   const b = behindOf(s);
   if (isStart) {
+    b.size = Math.min(1, Math.max(FINEST, size));
     b.finger = null;
     b.isNew = true;
+    b.isCounted = false;
   }
   if (!isOnMap(x, z)) {
     b.finger = null;
@@ -318,8 +329,9 @@ function swipe(
   dt: number
 ): SessionEvent[] {
   const events: SessionEvent[] = [];
-  const r = REACH[tool];
-  if (!b.finger) startStroke(b.stroke, s.field, tool, x, z, r);
+  const { size } = b;
+  const r = REACH[tool] * size;
+  if (!b.finger) startStroke(b.stroke, s.field, tool, x, z, r, size);
   const from = b.finger ?? { x, z };
   b.finger = { x, z };
   const far = Math.hypot(x - from.x, z - from.z);
@@ -340,7 +352,7 @@ function swipe(
     const isHeap = s.field.ground[cell] > s.field.first[cell] + 0.05;
     const earth =
       strokeTo(b.stroke, s.field, tool, px, pz, r) +
-      brush(s.field, tool, px, pz, r, each);
+      brush(s.field, tool, px, pz, r, each, size);
     if (earth <= 0) continue;
     moved += earth;
     if (tool === "dig") b.toys.nudge(px, pz, r, x - from.x, z - from.z);
@@ -357,7 +369,7 @@ function swipe(
   b.water.touched((x + from.x) / 2, (z + from.z) / 2, far / 2 + r);
   b.moved += moved;
   // Two fingers that turn the map, or a scratch on a rock, are no swipe.
-  if (!b.isCounted && b.moved > A_SWIPE) {
+  if (!b.isCounted && b.moved > A_SWIPE * size ** 3) {
     b.isCounted = true;
     b.dare?.count();
     b.undos.keep();
@@ -365,7 +377,7 @@ function swipe(
   }
   if (moved > 0.001 && s.t - b.soundAt >= 0.125) {
     b.soundAt = s.t;
-    events.push({ kind: tool === "dig" ? "dug" : "piled", x, z });
+    events.push({ kind: tool === "dig" ? "dug" : "piled", x, z, size });
   }
   return events;
 }
@@ -383,17 +395,19 @@ export const isRock = (s: Session, x: number, z: number): boolean =>
   isOnMap(x, z) && isTooHard(s.field, x, z);
 
 function boom(s: Session, b: Behind, x: number, z: number): SessionEvent[] {
-  const cost = b.run ? payBlast(b.run) : 0;
+  const { size } = b;
+  const r = REACH.boom * size;
+  const cost = b.run ? payBlast(b.run, size) : 0;
   if (cost === null) return noEarth(s, b);
   b.undos.start();
-  blast(s.field, x, z, REACH.boom);
-  b.undos.mark(x, z, REACH.boom * 1.8, cost, 0);
+  blast(s.field, x, z, r);
+  b.undos.mark(x, z, r * 1.8, cost, 0);
   b.undos.keep();
   s.undos = b.undos.count;
-  b.water.touched(x, z, REACH.boom * 2);
-  b.toys.throwFrom(x, z, REACH.boom);
+  b.water.touched(x, z, r * 2);
+  b.toys.throwFrom(x, z, r);
   b.dare?.count();
-  return [{ kind: "boom", x, z }];
+  return [{ kind: "boom", x, z, size }];
 }
 
 function noEarth(s: Session, b: Behind): SessionEvent[] {
@@ -462,6 +476,18 @@ export function goAgain(s: Session): void {
 export function takeBoon(s: Session, id: BoonId): void {
   const b = behindOf(s);
   if (b.run) pickBoon(b.run, s.field, id);
+}
+
+/**
+ * The swipe going on was never one: a second finger came down to hold the land.
+ * It goes, and counts for nothing. False: it had done nothing yet.
+ */
+export function takeBack(s: Session): boolean {
+  const b = behindOf(s);
+  if (!b.isCounted || !undo(s)) return false;
+  b.isCounted = false;
+  b.dare?.uncount();
+  return true;
 }
 
 /** Takes the last swipe or blast back. False: there is none. */

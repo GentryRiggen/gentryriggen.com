@@ -6,6 +6,7 @@ import {
   lay,
   LOOSE_HARD,
   looseFrom,
+  NEAT,
   underOf,
   wakeSlide,
   type Under,
@@ -36,11 +37,17 @@ function soft(d: number, flat: number): number {
 const SCRATCH = 0.1;
 
 /** What a spade takes off the top here; rock gives it a scratch. */
-function spade(field: Field, under: Under, i: number, much: number): number {
+function spade(
+  field: Field,
+  under: Under,
+  i: number,
+  much: number,
+  neat: number
+): number {
   const { ground, first, hard } = field;
   if (!isSolid(under, i)) {
     const took = cut(field, under, i, much * (1 - 0.6 * hard[i]));
-    if (took > 0) under.dug[i] = 1;
+    if (took > 0) under.dug[i] = neat;
     return took;
   }
   const { firm, nat } = under;
@@ -51,6 +58,9 @@ function spade(field: Field, under: Under, i: number, much: number): number {
     cut(field, under, i, Math.min(much, SCRATCH / 2));
   return 0;
 }
+
+/** How neatly a hand of this size cuts, for `dug`. */
+const neatOf = (size: number): number => 1 + Math.round((1 - size) * NEAT);
 
 /** Rock that a spade does nothing to: only a blast gets through. */
 export function isTooHard(field: Field, x: number, z: number): boolean {
@@ -65,9 +75,11 @@ export function brush(
   x: number,
   z: number,
   r: number,
-  dt: number
+  dt: number,
+  size = 1
 ): number {
   const under = underOf(field);
+  const neat = neatOf(size);
   const { ground, first, green, damp } = field;
   const x0 = low(x, r);
   const x1 = high(x, r);
@@ -98,7 +110,7 @@ export function brush(
       const even = 1 + (isDig ? off : -off) * (tool === "pile" ? 0.5 : 0.8);
       let much = speed * s * Math.min(2, Math.max(0.1, even));
       if (isDig) {
-        much = spade(field, under, i, much);
+        much = spade(field, under, i, much, neat);
       } else {
         much = Math.min(much, first[i] + TALLEST - ground[i]);
         if (much <= 0) continue;
@@ -145,9 +157,11 @@ export function shapeTo(
   x: number,
   z: number,
   r: number,
-  level: number
+  level: number,
+  size = 1
 ): number {
   const under = underOf(field);
+  const neat = neatOf(size);
   const { ground, first, green, damp } = field;
   const [x0, x1, z0, z1] = [low(x, r), high(x, r), low(z, r), high(z, r)];
   const isDig = tool === "dig";
@@ -162,7 +176,7 @@ export function shapeTo(
       let much = (isDig ? ground[i] - level : level - ground[i]) * s;
       if (much <= 0) continue;
       if (isDig) {
-        much = spade(field, under, i, much);
+        much = spade(field, under, i, much, neat);
       } else {
         much = Math.min(much, first[i] + TALLEST - ground[i]);
         if (much <= 0) continue;

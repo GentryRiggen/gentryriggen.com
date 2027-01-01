@@ -20,7 +20,9 @@ export type Told =
   | "flood"
   | "lava"
   | "tank"
-  | "rock";
+  | "rock"
+  | "close"
+  | "depths";
 
 export const told = createStoredSetting<readonly string[]>({
   key: "floodgate:ui:told",

@@ -141,6 +141,16 @@ are, twist turns; tilt follows the zoom (low when close). One finger is always t
 tool. The ring is a fine line that says what will happen: red and tight on rock it
 can't cut. A swipe that did nothing says why.
 
+**1.1, precision** (Gentry, 2026-12-31: "better precision in a great gameplay way", for
+stone, earth and blasts too). No size slider: the closer you look, the finer your hand.
+Zoomed out, a broad swipe; pinched in, a thread of a ditch, a thin wall, a boom for one
+rock. Fine work is as deep but holds less water, and a flood can still tear it open, so
+close and far are both worth it. The ring shows between the fingers as they pinch.
+
+**1.1, the depths** ("a topology mode where we can visually see the depths"): the valley
+as a model of stacked paper, plum for deep to cream for high, with contour lines and
+the water by its depth. It sweeps out from the middle, and every tool works in it.
+
 ## The loose ends (after the edit, before it ships)
 
 From the draft's handover: offline play never tried; reduced motion never looked at; the

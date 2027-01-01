@@ -144,6 +144,14 @@ export class Hands {
     return this.down.size > 0;
   }
 
+  /** Between two fingers that hold the land; null: there are no two. */
+  get middle(): Dot | null {
+    const { dots } = this;
+    if (this.mode !== "map" || dots.length < 2) return null;
+    const [a, b] = dots;
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+
   private box = { x: 0, y: 0 };
   private spot(e: MouseEvent): Dot {
     return { x: e.clientX - this.box.x, y: e.clientY - this.box.y };

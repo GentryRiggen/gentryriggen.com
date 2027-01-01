@@ -18,6 +18,7 @@ interface EngineOptions {
   /** Kept as they are here. */
   tool: Tool;
   toy: ToyId;
+  isDepths: boolean;
   isCalm: boolean;
   isPaused: boolean;
   isShow: boolean;
@@ -75,10 +76,17 @@ export function useEngine(options: EngineOptions) {
       engine.current = null;
     };
   }, []);
-  const { tool, toy, isCalm, isPaused, isShow } = options;
+  const { tool, toy, isCalm, isPaused, isShow, isDepths } = options;
   useEffect(() => {
     if (engine.current)
-      Object.assign(engine.current, { tool, toy, isCalm, isPaused, isShow });
-  }, [tool, toy, isCalm, isPaused, isShow, state]);
+      Object.assign(engine.current, {
+        tool,
+        toy,
+        isCalm,
+        isPaused,
+        isShow,
+        isDepths,
+      });
+  }, [tool, toy, isCalm, isPaused, isShow, isDepths, state]);
   return { engine, state };
 }

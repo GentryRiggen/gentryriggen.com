@@ -494,7 +494,9 @@ export function createFloodSound(
       if (!r) return;
       const { ctx } = r.engine;
       const now = ctx.currentTime;
-      const size = Math.min(1, Math.max(0, Number.isFinite(n) ? n : 0.5));
+      // A small charge goes on below what any real boom is.
+      const least = id === "boom" ? -1 : 0;
+      const size = Math.min(1, Math.max(least, Number.isFinite(n) ? n : 0.5));
       const gap = isNoise(id) ? RECIPES[id].gap : STING_GAP_S;
       if (now - (playedAt.get(id) ?? -Infinity) < gap) return;
       playedAt.set(id, now);
