@@ -115,7 +115,7 @@ export function decide(
     if (isFresh && next(rng) < v.night.habit + hid * 0.2)
       return { go: "spot", spot: spot.id, at: spot };
   }
-  if (!been.hasUsed && been.sinceUse > 7 && v.things.length > 0) {
+  if (!been.hasUsed && been.sinceUse > 8 && v.things.length > 0) {
     // She uses what is near, and sooner what she had forgotten she had.
     const far = (o: { key: number; x: number }) =>
       Math.abs(o.x - v.at.x) - (v.mind.odd.includes(o.key) ? 2.2 : 0);

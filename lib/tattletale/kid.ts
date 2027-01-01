@@ -131,10 +131,7 @@ export function command(r: Round, c: Command, say: Say): void {
     case "go": {
       if (c.link) {
         const link = linkOf(house, c.link);
-        const fromA =
-          kid.at.f === link.a.f ||
-          (kid.at.f !== link.b.f && link.kind === "slide");
-        const end = fromA || link.isOneWay ? link.a : link.b;
+        const end = link.isOneWay || kid.at.f < link.b.f ? link.a : link.b;
         kid.isRunning = c.isRun && !kid.as;
         const legs = route(house, kid.at, end, canUse(r), speedOf(r));
         if (!legs) return;
@@ -436,7 +433,7 @@ export function stepGiggle(
     return;
   }
   const size = kid.as ? SIZES[KINDS[kid.as].size].tickle : 1;
-  const rate = isUsed ? 0.46 : 0.17 * (1 - gap / 2.9);
+  const rate = isUsed ? 0.6 : 0.23 * (1 - gap / 2.9);
   kid.giggle += rate * size * night.tickle * DT;
   if (kid.giggle < 1) return;
   kid.giggle = 0.4;

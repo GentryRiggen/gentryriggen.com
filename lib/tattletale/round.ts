@@ -1,4 +1,5 @@
 import { deal } from "./deal";
+import { roomBy, roomOf } from "./house/space";
 import { gapTo } from "./gran/view";
 import { hear, hearGiggle, isLie, isUsingKid, stepGran } from "./gran/act";
 import { dogIn, stepDog } from "./dog";
@@ -50,6 +51,11 @@ export function newRound(
     seed,
     rng,
     tick: 0,
+    toCount: night.count,
+    isSettled: false,
+    settled: 0,
+    hunted: 0,
+    calls: 0,
     phase: "count",
     things,
     doors: house.doors.map((d) => ({
@@ -152,6 +158,7 @@ const KEEP: ReadonlySet<RoundEvent["is"]> = new Set([
   "unplug",
   "chime",
   "close",
+  "peep",
   "over",
 ]);
 
@@ -184,6 +191,41 @@ function finish(r: Round, how: Ending, say: Say): void {
   say({ is: "over", how });
 }
 
+const SETTLES = 3;
+const HURRY = 5;
+
+/** "Twelve, eleven, skip a few..." once you are hidden and still. */
+function count(r: Round): void {
+  if (r.phase !== "count") return;
+  const { kid } = r;
+  const isStill = (kid.as !== null || kid.spot !== null) && !kid.isMoving;
+  r.settled = isStill ? r.settled + DT : 0;
+  r.isSettled = r.settled > SETTLES && r.toCount > 3;
+  r.toCount -= DT * (r.isSettled ? HURRY : 1);
+}
+
+/** Between her call and your answer. */
+const ANSWER = 1.1;
+
+/**
+ * "Coo-ee!" she calls, and you can't help peeping back. She learns the room,
+ * and nothing else. So she always comes, and you have a moment to be ready.
+ */
+function call(r: Round, say: Say): void {
+  if (r.phase !== "hunt" || r.wasFound) return;
+  const at = r.night.calls[r.calls];
+  if (at === undefined) return;
+  if (r.hunted >= at && r.hunted - DT < at) say({ is: "call", at: r.gran.at });
+  if (r.hunted < at + ANSWER) return;
+  r.calls += 1;
+  const { kid, house } = r;
+  const room = roomOf(house, kid.at);
+  if (!room) return;
+  say({ is: "peep", at: { f: kid.at.f, x: kid.at.x } });
+  const { x0, x1 } = roomBy(house, room);
+  hear(r, { f: kid.at.f, x: (x0 + x1) / 2 }, 1.2, "noise", say);
+}
+
 /** One thirtieth of a second. */
 export function step(r: Round, commands: readonly Command[] = []): void {
   r.events = [];
@@ -199,12 +241,15 @@ export function step(r: Round, commands: readonly Command[] = []): void {
   stepKid(r, say);
   stepDog(r, say);
 
-  if (r.phase === "count" && t >= night.count) {
+  count(r);
+  if (r.phase === "count" && r.toCount <= 0) {
     r.phase = "hunt";
     gran.doing = { do: "look", left: 1.6, total: 1.6 };
     say({ is: "hunt" });
   }
-  const hunted = t - night.count;
+  if (r.phase === "hunt") r.hunted += DT;
+  const { hunted } = r;
+  call(r, say);
   if (r.phase === "hunt" && !r.isClockLit && hunted >= night.chime) {
     r.isClockLit = true;
     say({ is: "chime", at: house.clock });

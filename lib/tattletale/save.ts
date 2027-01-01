@@ -1,0 +1,179 @@
+import { hasOwn } from "@/lib/game-kit/compat";
+import { KINDS } from "./kinds";
+import { CLUE_KINDS, newMemory } from "./memory";
+import { NIGHTS } from "./nights";
+import { NO_MARKS, type Marks } from "./story";
+import type { KindId, Memory } from "./types";
+
+/** What is kept on the device. Nothing here is ever taken away. */
+
+export const SAVE_KEY = "tattletale:v1";
+const BACKUP_KEY = "tattletale:v1:backup";
+
+export interface Save {
+  v: 1;
+  /** The furthest night you may play, from 1. */
+  reached: number;
+  /** By night. */
+  marks: Record<number, Marks>;
+  /** What Gran has learned about you. */
+  memory: Memory;
+  /** Rounds played: the first few get a little help. */
+  rounds: number;
+}
+
+export const newSave = (): Save => ({
+  v: 1,
+  reached: 1,
+  marks: {},
+  memory: newMemory(),
+  rounds: 0,
+});
+
+const isRecord = (o: unknown): o is Record<string, unknown> =>
+  typeof o === "object" && o !== null && !Array.isArray(o);
+
+const num = (o: unknown, a: number, b: number, or: number): number =>
+  typeof o === "number" && Number.isFinite(o)
+    ? Math.max(a, Math.min(b, o))
+    : or;
+
+function memoryFrom(o: unknown): Memory {
+  const out = newMemory();
+  if (!isRecord(o)) return out;
+  if (isRecord(o.trust))
+    for (const k of CLUE_KINDS) out.trust[k] = num(o.trust[k], 0.2, 1.2, 1);
+  if (isRecord(o.been))
+    for (const [k, n] of Object.entries(o.been))
+      if (hasOwn(KINDS, k)) out.been[k as KindId] = num(n, 0, 3, 0);
+  if (isRecord(o.hid))
+    for (const [k, n] of Object.entries(o.hid).slice(0, 40))
+      out.hid[k] = num(n, 0, 3, 0);
+  out.knowsSecret = o.knowsSecret === true;
+  return out;
+}
+
+/** Makes the best of whatever is there; null when nothing can be made of it. */
+export function parseSave(raw: string | null): Save | null {
+  if (raw === null) return newSave();
+  let o: unknown;
+  try {
+    o = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!isRecord(o)) return null;
+  const marks: Save["marks"] = {};
+  if (isRecord(o.marks))
+    for (const { n } of NIGHTS) {
+      const m = o.marks[n];
+      if (isRecord(m))
+        marks[n] = {
+          never: m.never === true,
+          fooled: m.fooled === true,
+          home: m.home === true,
+        };
+    }
+  return {
+    v: 1,
+    reached: Math.round(num(o.reached, 1, NIGHTS.length, 1)),
+    marks,
+    memory: memoryFrom(o.memory),
+    rounds: Math.round(num(o.rounds, 0, 1e6, 0)),
+  };
+}
+
+/** Two tabs, or a save and a round: nothing won is lost. */
+export function join(mine: Save, theirs: Save): Save {
+  const marks: Save["marks"] = {};
+  for (const { n } of NIGHTS) {
+    const a = mine.marks[n] ?? NO_MARKS;
+    const b = theirs.marks[n] ?? NO_MARKS;
+    if (mine.marks[n] || theirs.marks[n])
+      marks[n] = {
+        never: a.never || b.never,
+        fooled: a.fooled || b.fooled,
+        home: a.home || b.home,
+      };
+  }
+  return {
+    v: 1,
+    reached: Math.max(mine.reached, theirs.reached),
+    marks,
+    memory: mine.memory,
+    rounds: Math.max(mine.rounds, theirs.rounds),
+  };
+}
+
+export function loadSave(store: Storage): Save {
+  let raw: string | null = null;
+  try {
+    raw = store.getItem(SAVE_KEY);
+  } catch {
+    return newSave();
+  }
+  const save = parseSave(raw);
+  if (save) return save;
+  try {
+    store.setItem(BACKUP_KEY, raw!);
+  } catch {
+    // No room for a copy: the game still opens.
+  }
+  return newSave();
+}
+
+/** Writes, keeping whatever another tab has won meanwhile. */
+export function keepSave(store: Storage, save: Save): Save {
+  const all = join(save, loadSave(store));
+  try {
+    store.setItem(SAVE_KEY, JSON.stringify(all));
+  } catch {
+    // Full or private: it lasts as long as the page.
+  }
+  return all;
+}
+
+export function startOver(store: Storage): Save {
+  const save = newSave();
+  try {
+    store.setItem(SAVE_KEY, JSON.stringify(save));
+  } catch {
+    // As above.
+  }
+  return save;
+}
+
+/** A round is over: what it won, and what she takes from it. */
+export function afterRound(
+  save: Save,
+  night: number,
+  won: Marks,
+  isWin: boolean,
+  memory: Memory
+): { save: Save; fresh: Marks } {
+  const had = save.marks[night] ?? NO_MARKS;
+  const fresh: Marks = {
+    never: won.never && !had.never,
+    fooled: won.fooled && !had.fooled,
+    home: won.home && !had.home,
+  };
+  return {
+    fresh,
+    save: {
+      ...save,
+      reached: isWin
+        ? Math.max(save.reached, Math.min(NIGHTS.length, night + 1))
+        : save.reached,
+      marks: {
+        ...save.marks,
+        [night]: {
+          never: had.never || won.never,
+          fooled: had.fooled || won.fooled,
+          home: had.home || won.home,
+        },
+      },
+      memory,
+      rounds: save.rounds + 1,
+    },
+  };
+}

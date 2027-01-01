@@ -415,6 +415,8 @@ export type RoundEvent =
   | { is: "chime"; at: Place }
   | { is: "bluff"; at: Place }
   | { is: "close"; at: Place }
+  | { is: "call"; at: Place }
+  | { is: "peep"; at: Place }
   | { is: "over"; how: Ending };
 
 /** How she found you: the clue that sent her, or what she saw. */
@@ -435,6 +437,8 @@ export interface Night {
   /** Seconds. */
   count: number;
   hunt: number;
+  /** When she calls "Coo-ee!", and you can't help it. */
+  calls: readonly number[];
   /** When the clock lights up and you may run home unseen. */
   chime: number;
   walk: number;
@@ -459,6 +463,14 @@ export interface Round {
   rng: { s: number };
   /** Steps since she began to count. */
   tick: number;
+  /** Seconds left of counting. */
+  toCount: number;
+  /** You are hidden and still: she skips a few. */
+  isSettled: boolean;
+  settled: number;
+  /** Seconds into the hunt. */
+  hunted: number;
+  calls: number;
   phase: "count" | "hunt" | "over";
   things: Thing[];
   doors: DoorState[];

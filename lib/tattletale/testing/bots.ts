@@ -80,10 +80,15 @@ const free = (r: Round, t: Thing): boolean =>
   suits(t.kind, roomAt(r.house, t).id);
 
 /** On tiptoe, beside one of the same, in a room where it belongs. */
-export const tidy: BotMaker = () => {
+export const tidy: BotMaker = () => tidyWith(0.5);
+
+/** The same, and never holds the giggle in. */
+export const giggler: BotMaker = () => tidyWith(-1);
+
+function tidyWith(skill: number): Bot {
   let stage = 0;
   return (r, rng) => {
-    const out = reflexes(r, 0.5);
+    const out = reflexes(r, skill);
     if (stage === 0) {
       stage = 1;
       const ok = r.things.filter(
@@ -93,7 +98,7 @@ export const tidy: BotMaker = () => {
     }
     return out;
   };
-};
+}
 
 /** Shoves the real one along, and stands where it stood. */
 export const swapper =

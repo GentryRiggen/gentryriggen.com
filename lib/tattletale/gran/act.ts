@@ -240,7 +240,7 @@ function fooled(
   const lie = isLie(r, kind, target);
   if (lie) {
     r.fooledHer = true;
-    mind.doubt = now(r) + 30;
+    mind.doubt = now(r) + 40;
   }
   // "Not that one. Then THAT one": what you have been, she looks at in turn.
   mind.clues = mind.clues
