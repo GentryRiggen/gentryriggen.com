@@ -16,7 +16,7 @@ export default function Portfolio({ shipped }: PortfolioProps) {
   return (
     <>
       <GamesLink latest={shipped.latest[0]} />
-      <Section id="now" title="What I'm into right now">
+      <Section id="now" title="AI, from both sides">
         <Now />
       </Section>
       <Section id="year" title="A year of building">
