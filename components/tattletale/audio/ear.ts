@@ -12,6 +12,9 @@ import type { TattleSound } from "./tattleSound";
 const QUIET = 2.6;
 /** Over the band, always: they say where she is. */
 const SLIPPERS = 2.4;
+/** And these say where you are: measured against the band at its loudest. */
+const FLOORBOARDS = 2.2;
+const GIGGLES = 2.4;
 
 export class Ear {
   private ticked = 0;
@@ -70,7 +73,7 @@ export class Ear {
         case "step":
           if (e.who === "gran") {
             this.play(r, "slipper", e.at, SLIPPERS);
-            sound.step(this.from(r, e.at)[1]);
+            sound.makeRoom(this.from(r, e.at)[1]);
           } else if (e.gait === "run") this.play(r, "run", e.at);
           else if (e.gait === "shuffle") this.play(r, "shuffle", e.at);
           else if (e.gait === "shove") this.play(r, "shove", e.at);
@@ -85,7 +88,8 @@ export class Ear {
           this.play(r, "splat", e.at);
           break;
         case "creak":
-          this.play(r, "creak", e.at);
+          this.play(r, "creak", e.at, FLOORBOARDS);
+          sound.makeRoom(this.from(r, e.at)[1]);
           break;
         case "slide":
           this.play(r, "slide", e.at);
@@ -128,7 +132,8 @@ export class Ear {
           say("clue-stir");
           break;
         case "giggle":
-          this.play(r, "giggle", e.at, 1.3);
+          this.play(r, "giggle", e.at, GIGGLES);
+          sound.makeRoom(1);
           break;
         case "gasp":
           this.play(r, "gasp", e.at);
@@ -223,7 +228,8 @@ export class Ear {
       this.tittered += dt;
       if (this.tittered > 1.15 - kid.giggle * 0.85) {
         this.tittered = 0;
-        sound.noise("titter", 0, 0.35 + kid.giggle * 0.9);
+        sound.noise("titter", 0, (0.35 + kid.giggle * 0.9) * GIGGLES);
+        sound.makeRoom(0.6);
       }
     }
     if (kid.isHolding !== this.wasHolding) {

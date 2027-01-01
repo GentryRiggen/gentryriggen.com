@@ -163,8 +163,8 @@ export class TattleSound {
     const { now, heat } = this.band.conductor;
     return { moment: now, heat, isHeard: this.hasBeat };
   }
-  /** One of Gran's footsteps, this near: the band leans out of its way. */
-  step(near: number): void {
+  /** A sound you need to hear, this near: the band leans out of its way. */
+  makeRoom(near: number): void {
     const { rig } = this;
     if (!rig || near < 0.35) return;
     const { currentTime: t } = rig.engine.ctx;
