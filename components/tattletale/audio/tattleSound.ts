@@ -11,7 +11,7 @@ const EFFECTS = 0.8;
 const MUSIC = 0.8;
 const VOICE = 0.95;
 /** The band steps back while somebody talks. */
-const UNDER_VOICE = 0.6;
+const UNDER_VOICE = 0.45;
 /** And while the menu is open, in the middle of a round. */
 const UNDER_MENU = 0.4;
 /** No word from the round for this long: it has been paused. */
