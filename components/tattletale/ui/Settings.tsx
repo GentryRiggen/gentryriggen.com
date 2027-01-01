@@ -59,6 +59,7 @@ export default function Settings({
             ]
           : []),
       ]}
+      account="tattletale"
       actions={[
         ...(isOut
           ? [

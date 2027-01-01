@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Game } from "../components/tattletale/engine/Game";
 import type { Save } from "../lib/tattletale/save";
+import { AccountServer } from "./support/accountMock";
 
 declare global {
   interface Window {
@@ -239,6 +240,78 @@ test("the keys walk you about, and the menu stops the clock", async ({
   await expect(page.getByTestId("notebook")).toContainText("Nothing yet");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("notebook")).toBeHidden();
+});
+
+test("marks follow the account, and another player's stay their own", async ({
+  browser,
+}) => {
+  const server = new AccountServer();
+  const KEY = "tattletale:v1";
+  const mark = { never: true, fooled: false, home: false };
+  const device = async (night?: number) => {
+    const context = await browser.newContext();
+    await server.attach(context);
+    const page = await context.newPage();
+    await open(page);
+    if (night) {
+      await page.evaluate(
+        ([key, n, m]) =>
+          localStorage.setItem(
+            key,
+            JSON.stringify({ v: 1, reached: n, rounds: 1, marks: { [n]: m } })
+          ),
+        [KEY, night, mark] as const
+      );
+      await page.reload();
+      await expect(page.getByTestId("play")).toBeVisible(SLOW);
+    }
+    return page;
+  };
+  const signIn = async (page: Page, email: string) => {
+    await page.getByTestId("game-menu-open").click();
+    await page.getByTestId("account-button").click();
+    await page.getByTestId("account-email").fill(email);
+    await page.getByTestId("account-send").click();
+    await expect(page.getByTestId("account-waiting")).toBeVisible();
+    await page.goto(server.lastLink());
+    await expect(page).toHaveURL(/\/tattletale$/, SLOW);
+  };
+  const nights = (page: Page) => async () =>
+    page.evaluate(() =>
+      Object.keys(window.__tattletale?.save().marks ?? {}).join()
+    );
+
+  const tablet = await device(1);
+  await signIn(tablet, "ann@example.com");
+  await expect
+    .poll(
+      () => server.keysOf("ann@example.com", "tattletale")?.[KEY] ?? "",
+      SLOW
+    )
+    .toContain('"never":true');
+
+  // Played on a second device before signing in there: joined.
+  const phone = await device(4);
+  await signIn(phone, "ann@example.com");
+  await expect.poll(nights(phone), SLOW).toBe("1,4");
+  await expect
+    .poll(
+      () => server.keysOf("ann@example.com", "tattletale")?.[KEY] ?? "",
+      SLOW
+    )
+    .toContain('"4":');
+
+  // Somebody else on that phone: what is there isn't put in their account.
+  await phone.goto("/account");
+  await phone.getByTestId("account-sign-out").click();
+  await phone.goto("/tattletale");
+  await expect(phone.getByTestId("play")).toBeVisible(SLOW);
+  await signIn(phone, "bob@example.com");
+  await expect(phone.getByTestId("play")).toBeVisible(SLOW);
+  await phone.waitForTimeout(3000);
+  expect(server.keysOf("bob@example.com", "tattletale")).toBeNull();
+  await tablet.context().close();
+  await phone.context().close();
 });
 
 for (const [name, size] of [

@@ -32,5 +32,12 @@ const hard = localFont({
   display: "swap",
   preload: false,
 });
+const tattle = localFont({
+  src: "../../fonts/fraunces-900-latin.woff2",
+  weight: "900",
+  variable: "--font-gc-tattle",
+  display: "swap",
+  preload: false,
+});
 
-export const TITLE_FONTS = `${flood.variable} ${tide.variable} ${bug.variable} ${hard.variable}`;
+export const TITLE_FONTS = `${flood.variable} ${tide.variable} ${bug.variable} ${hard.variable} ${tattle.variable}`;

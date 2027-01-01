@@ -46,6 +46,22 @@ export interface ConsoleGame {
 const BIG = "text-[clamp(2.75rem,8.5vw,6.5rem)] leading-[.95]";
 
 export const CONSOLE_GAMES: Readonly<Record<string, ConsoleGame>> = {
+  tattletale: {
+    kinds: ["explore"],
+    words: "hide and seek prop hunt gran grandma house hiding detective lamp",
+    tint: "[--tint:#ffc35c]",
+    title:
+      "font-[family-name:var(--font-gc-tattle),Georgia,serif] text-[clamp(3rem,9.5vw,7.25rem)] leading-[.92] font-black tracking-[-.01em]",
+    focus: "object-[50%_50%]",
+    motes: {
+      shape: "dot",
+      colors: ["#ffffff", "#dfe8ff"],
+      count: 64,
+      size: [0.9, 2.6],
+      drift: [-7, 24],
+      sway: 18,
+    },
+  },
   floodgate: {
     kinds: ["build", "wreck"],
     words: "water dam river valley dig mill flood",

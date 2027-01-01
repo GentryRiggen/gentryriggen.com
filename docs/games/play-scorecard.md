@@ -29,7 +29,7 @@ secrets in Dunno, which is a quiz.
 
 One change each, small enough for one release, for the gap that matters most.
 
-- **Tattletale**: new on 2027-01-01 (unlisted). 0.2.0 made the controls plain;
+- **Tattletale**: new on 2027-01-01. 0.2.0 made the controls plain;
   next is prop hunt (ten things in your pocket, and the place is the skill). Running about at random still
   works a little too often (2): see the end of its design. Score it once it has been played.
 - **Floodgate**: new on 2026-12-31 (1.0.0). Gentry missed the milestones and a

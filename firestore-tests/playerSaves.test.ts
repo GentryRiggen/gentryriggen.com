@@ -189,7 +189,14 @@ describe("players/{uid}/saves", () => {
   });
 
   it("takes only the games there are", async () => {
-    for (const slug of ["hardpoint", "chess", "Shipwreck", "shipwreck2"]) {
+    for (const slug of [
+      "hardpoint",
+      "chess",
+      "Shipwreck",
+      "shipwreck2",
+      "Tattletale",
+      "tattletales",
+    ]) {
       const at = doc(player("ann"), `players/ann/saves/${slug}`);
       await assertFails(setDoc(at, save(1)));
     }

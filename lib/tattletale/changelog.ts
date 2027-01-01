@@ -8,6 +8,17 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.4.0",
+    date: "2027-01-01",
+    title: "Keep your marks anywhere",
+    highlights: [
+      "Sign in from the menu, with a grown-up's email and no password, and your marks, your nights and Gran's notebook are on every iPad you play on. You never have to",
+      "Played on two iPads already? Every mark from both is kept",
+      "Tattletale is on the games page now, with all the others",
+      "When there is a new version, the card that says so stays off the nights and the Play button, and waits until your round is over",
+    ],
+  },
+  {
     version: "0.3.0",
     date: "2027-01-01",
     title: "The band moves in",

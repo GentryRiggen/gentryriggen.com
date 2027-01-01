@@ -13,6 +13,7 @@ describe("sitemap", () => {
       "https://gentryriggen.com/wingworks",
       "https://gentryriggen.com/tides-out",
       "https://gentryriggen.com/floodgate",
+      "https://gentryriggen.com/tattletale",
       "https://gentryriggen.com/bug-safari",
     ]);
   });

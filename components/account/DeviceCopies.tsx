@@ -38,6 +38,8 @@ const GAMES: Record<AccountGame, () => Promise<CloudGame>> = {
     import("@/lib/tides-out/cloudSave").then((m) => m.TIDES_OUT_CLOUD),
   floodgate: () =>
     import("@/lib/floodgate/cloudSave").then((m) => m.FLOODGATE_CLOUD),
+  tattletale: () =>
+    import("@/lib/tattletale/cloudSave").then((m) => m.TATTLETALE_CLOUD),
   "bug-safari": () =>
     import("@/lib/bug-safari/cloudSave").then((m) => m.BUG_SAFARI_CLOUD),
 };

@@ -1,17 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ownerHere } from "@/components/account/cloudSync";
+import { useCloudSave } from "@/components/account/useAccount";
 import GameShell from "@/components/game-kit/GameShell";
 import GameMenuButton from "@/components/game-kit/menu/GameMenuButton";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
-import UpdatePill from "@/components/update/UpdatePill";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
+import { TATTLETALE_CLOUD } from "@/lib/tattletale/cloudSave";
 import { learn } from "@/lib/tattletale/memory";
 import { NIGHTS } from "@/lib/tattletale/nights";
 import { afterRound } from "@/lib/tattletale/save";
+import { marksWon } from "@/lib/tattletale/score";
 import { type Beat, isWon, marksOf } from "@/lib/tattletale/story";
 import type { KindId, Round, RoundEvent } from "@/lib/tattletale/types";
 import { TATTLETALE_VERSION } from "@/lib/tattletale/version";
@@ -25,13 +28,20 @@ import { pointers } from "./engine/pointers";
 import { tattleDisplay, tattleText } from "./fonts";
 import { TATTLETALE_MENU } from "./menuLook";
 import { captions, told } from "./options";
-import { readSave, startOver, useSave, writeSave } from "./progress";
+import {
+  readSave,
+  reloadSave,
+  startOver,
+  useSave,
+  writeSave,
+} from "./progress";
 import Controls from "./ui/Controls";
 import Done, { type Result } from "./ui/Done";
 import Hud, { type Frames } from "./ui/Hud";
 import LookAt, { cueFor } from "./ui/LookAt";
 import Notebook from "./ui/Notebook";
 import { newNote, notesOf } from "./ui/notes";
+import Notices from "./ui/Notices";
 import Settings from "./ui/Settings";
 import { DISPLAY, SHADE, TEXT } from "./ui/style";
 import Tell, { cueOf } from "./ui/Tell";
@@ -88,6 +98,8 @@ export default function Tattletale() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const game = useRef<Game | null>(null);
   const ear = useRef<Ear | null>(null);
+  /** As this round began: whose game it was, and what Gran knew. */
+  const began = useRef<{ owner: string | null; memory: string }>(null);
   const [frames] = useState<Frames>(() => new Set());
   const night = picked ?? save?.reached ?? 1;
 
@@ -95,6 +107,7 @@ export default function Tattletale() {
     saveNow: () => writeSave(readSave()),
     version: TATTLETALE_VERSION,
   });
+  useCloudSave(TATTLETALE_CLOUD, { reload: reloadSave });
   useVisibilityPause({
     onHidden: () => setIsHidden(true),
     onVisible: () => setIsHidden(false),
@@ -146,7 +159,15 @@ export default function Tattletale() {
 
   const finish = (r: Round) => {
     const was = readSave();
-    const memory = learn(r);
+    // The account's game arrived meanwhile: her notes in it are the ones to
+    // keep, not what she made of a round begun without them.
+    const memory =
+      JSON.stringify(was.memory) === began.current?.memory
+        ? learn(r)
+        : was.memory;
+    // Somebody else signed in while it was on: it isn't theirs to have won.
+    const owner = began.current?.owner ?? null;
+    const isTheirs = owner !== null && ownerHere("tattletale") !== owner;
     const won = marksOf(r);
     const { save: next, fresh } = afterRound(
       was,
@@ -155,14 +176,14 @@ export default function Tattletale() {
       isWon(r),
       memory
     );
-    writeSave(next);
+    if (!isTheirs) writeSave(next);
     const note = newNote(was.memory, memory);
     setResult({
       words: endWords(r),
       isWin: isWon(r),
       won,
       fresh,
-      all: readSave().marks[r.night.n],
+      all: next.marks[r.night.n],
       note: note && {
         words: note.words,
         picture: note.kind ? (game.current?.picture(note.kind) ?? null) : null,
@@ -321,6 +342,10 @@ export default function Tattletale() {
     setIsPlanning(true);
     setLooked(null);
     const { memory } = readSave();
+    began.current = {
+      owner: ownerHere("tattletale"),
+      memory: JSON.stringify(memory),
+    };
     game.current?.start(n, Math.floor(Math.random() * 2 ** 31), memory);
     hints.plan();
   };
@@ -472,6 +497,17 @@ export default function Tattletale() {
           />
         )}
 
+        <Notices
+          screen={
+            (isReady || isBroken) && (screen === "title" || screen === "done")
+              ? screen
+              : null
+          }
+          isCovered={page !== null}
+          isUpdateReady={isUpdateReady}
+          onUpdate={update}
+          isWorthKeeping={save !== null && marksWon(save) > 0}
+        />
         <div
           className={`pointer-events-none absolute top-0 right-0 z-10 ${SAFE_TOP} pr-[max(0.75rem,env(safe-area-inset-right))]`}
         >
@@ -498,12 +534,6 @@ export default function Tattletale() {
               toTitle();
             }}
             onClose={() => setPage(null)}
-          />
-        )}
-        {isUpdateReady && screen !== "play" && screen !== "tell" && (
-          <UpdatePill
-            onUpdate={update}
-            accentClassName="bg-[#ffb64a] text-[#2c1a16] hover:bg-[#ffc56e]"
           />
         )}
       </main>
