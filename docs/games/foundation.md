@@ -93,7 +93,9 @@ Commit references are `git show <sha>`.
       `session` as a function, read at every build (Hardpoint: `hardpointOnSilent`,
       on by default, in `components/hardpoint/audio/onSilent.ts`), applies it on
       mount and calls `applyAudioSession()` on unmount, so the next game never
-      inherits its session.
+      inherits its session. A page with a sound button that means "heard, even on
+      silent" starts off on an iPhone and passes `isWanted`, so nothing touches
+      the player's music until they turn it on (the console: `consoleSound.ts`).
 - [ ] **Never an `<audio>` element for effects or speech.** It takes over Now
       Playing and pauses the player's podcast (4c8ac886). Web Audio only.
 - [ ] Synthesize with `components/game-audio/primitives.ts` (`tone`, `noise`), keep

@@ -4,7 +4,7 @@ import { CircleUserRound, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import HouseMark from "@/components/game-kit/menu/HouseMark";
-import { consoleSound } from "./useConsoleSounds";
+import { consoleSound } from "./consoleSound";
 import { FOCUS, ROUND } from "./styles";
 
 export const TABS = [
@@ -18,6 +18,7 @@ export type TabId = (typeof TABS)[number]["id"];
 interface TopBarProps {
   tab: TabId;
   onTab: (tab: TabId) => void;
+  onSound: (isOn: boolean) => void;
 }
 
 function subscribeClock(notify: () => void): () => void {
@@ -28,7 +29,7 @@ function subscribeClock(notify: () => void): () => void {
 const clockNow = () =>
   new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
-export default function TopBar({ tab, onTab }: TopBarProps) {
+export default function TopBar({ tab, onTab, onSound }: TopBarProps) {
   const isSoundOn = consoleSound.useValue();
   const clock = useSyncExternalStore(subscribeClock, clockNow, () => "");
   return (
@@ -65,7 +66,7 @@ export default function TopBar({ tab, onTab }: TopBarProps) {
         role="switch"
         aria-checked={isSoundOn}
         aria-label="Sound"
-        onClick={() => consoleSound.set(!isSoundOn)}
+        onClick={() => onSound(!isSoundOn)}
         className={ROUND}
       >
         {isSoundOn ? (

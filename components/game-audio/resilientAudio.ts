@@ -61,6 +61,11 @@ export interface ResilientAudioOptions {
    * setting can change it. Left out, the shared `playOnSilent` decides.
    */
   session?: SessionType | (() => SessionType);
+  /**
+   * Whether a gesture should start the sound now (default: always). While it
+   * says no, no context is made and the player's own music is left alone.
+   */
+  isWanted?: () => boolean;
   /** Loudness of the master bus, before the reduced-motion softening. */
   masterLevel?: number;
 }
@@ -285,6 +290,10 @@ export function createResilientAudioContext(
       }
       current = null;
       isUnlocked = false;
+      // A later wake() starts afresh.
+      isBroken = false;
+      isPaused = false;
+      clockSeen = null;
     },
   };
   return audio;
