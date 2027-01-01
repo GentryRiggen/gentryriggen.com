@@ -13,13 +13,15 @@ import {
   WebGLRenderTarget,
   type Camera,
   type IUniform,
+  type Texture,
   type WebGLRenderer,
 } from "three";
 
 /**
  * What a camera does to a picture of a small thing close by: what is nearer or
  * further than its middle goes soft, bright water and lava glow, and it is all
- * graded a little warm. A device that can't keep up skips the lot.
+ * graded a little warm. A device that can't keep up loses the softness and the
+ * glow first, and keeps the colours: those are missed at once.
  */
 
 const VERT = /* glsl */ `varying vec2 vU;
@@ -62,6 +64,7 @@ uniform sampler2D tScene;
 uniform sampler2D tSoft;
 uniform sampler2D tGlow;
 uniform float uTilt;
+uniform float uGlow;
 uniform float uMid;
 uniform float uExposure;
 uniform float uAspect;
@@ -97,7 +100,7 @@ void main() {
     }
     c = mix(c, sum / all, smoothstep(0.0, 0.25, off));
   }
-  c += texture2D(tGlow, vU).rgb * 0.13;
+  c += texture2D(tGlow, vU).rgb * uGlow;
   c *= uExposure;
   // Dust hangs in the air before the river comes: blacks lift, colours fade.
   float dusty = 1.0 - uDawn;
@@ -118,6 +121,7 @@ void main() {
 }`;
 
 const STEPS = 5;
+const GLOW = 0.13;
 
 export class Post {
   private readonly scene: WebGLRenderTarget;
@@ -132,6 +136,7 @@ export class Post {
   /** 0 to 1: how much goes out of focus, and how high up the sharp band is. */
   tilt = 1;
   mid = 0.5;
+  private plain = false;
 
   /** Null on a device that can't draw into a picture with that much light. */
   static make(r: WebGLRenderer): Post | null {
@@ -187,6 +192,7 @@ export class Post {
       tSoft: v(this.down[0].texture),
       tGlow: v(),
       uTilt: v(1),
+      uGlow: v(GLOW),
       uMid: v(0.5),
       uExposure: v(1),
       uAspect: v(1),
@@ -209,6 +215,17 @@ export class Post {
     this.lastM.uniforms.uAspect.value = w / h;
   }
 
+  /** Only the colours from now on: the softness fades out, then its work is left
+   * undone. Half the samples along edges save more than all of that. */
+  get isPlain(): boolean {
+    return this.plain;
+  }
+  goPlain(): void {
+    this.plain = true;
+    this.scene.samples = 2;
+    this.scene.dispose();
+  }
+
   /** How clear the air is, and what colour the dust in it. */
   air(dawn: number, haze: Color): void {
     this.lastM.uniforms.uDawn.value = dawn;
@@ -228,6 +245,19 @@ export class Post {
   draw(r: WebGLRenderer, world: Scene, camera: Camera): void {
     r.setRenderTarget(this.scene);
     r.render(world, camera);
+    const u = this.lastM.uniforms;
+    u.uExposure.value = r.toneMappingExposure;
+    u.uMid.value = this.mid;
+    const isSoft = !this.plain || this.tilt > 0.02;
+    u.uTilt.value = isSoft ? this.tilt : 0;
+    u.uGlow.value = GLOW * (this.plain ? Math.min(1, this.tilt * 3) : 1);
+    // With nothing there, three reads black.
+    u.tGlow.value = isSoft ? this.soften(r) : null;
+    this.pass(r, this.lastM, null);
+  }
+
+  /** The soft picture, and from it the glow. */
+  private soften(r: WebGLRenderer): Texture {
     const from = (t: WebGLRenderTarget, m: ShaderMaterial) => {
       m.uniforms.tFrom.value = t.texture;
       (m.uniforms.uStep.value as Vector2).set(1 / t.width, 1 / t.height);
@@ -246,12 +276,7 @@ export class Post {
       this.pass(r, this.upM, this.up[i - 1]);
       last = this.up[i - 1];
     }
-    const u = this.lastM.uniforms;
-    u.tGlow.value = last.texture;
-    u.uExposure.value = r.toneMappingExposure;
-    u.uTilt.value = this.tilt;
-    u.uMid.value = this.mid;
-    this.pass(r, this.lastM, null);
+    return last.texture;
   }
 
   dispose(): void {

@@ -95,6 +95,8 @@ interface Rung {
   readonly shadows?: number;
   /** No soft focus and no glow. */
   readonly isPlain?: true;
+  /** Nor the grading: the colours change, so only when all else is gone. */
+  readonly isBare?: true;
   /** Dots drawn for each CSS pixel, at most. */
   readonly sharp?: number;
 }
@@ -108,7 +110,7 @@ const RUNGS: readonly Rung[] = [
   { isPlain: true, shadows: 8 },
   { sharp: 1 },
   { grass: 0.15, life: 0.25, dust: 0 },
-  { shadows: 0, sharp: 0.8 },
+  { shadows: 0, sharp: 0.8, isBare: true },
 ];
 /** A small screen has few dots to save, and is held close to the eyes. */
 const RUNGS_SMALL: readonly Rung[] = [
@@ -119,7 +121,7 @@ const RUNGS_SMALL: readonly Rung[] = [
   { sharp: 1.4 },
   { grass: 0.15, life: 0.25, dust: 0 },
   { sharp: 1.2 },
-  { shadows: 0, sharp: 1 },
+  { shadows: 0, sharp: 1, isBare: true },
 ];
 
 const RAY = new Raycaster();
@@ -795,7 +797,8 @@ export class Engine {
     if (next.dust !== undefined) this.studio.thin(next.dust);
     if (next.grass !== undefined) this.grass.thin(next.grass);
     if (next.shadows !== undefined) this.things.shadeEvery(next.shadows);
-    if (next.isPlain) {
+    if (next.isPlain) this.post?.goPlain();
+    if (next.isBare) {
       this.post?.dispose();
       this.post = null;
     }
@@ -858,7 +861,8 @@ export class Engine {
     this.things.drawShade(r);
     if (this.post) {
       // Where a hand is at work, it is all to be seen.
-      const soft = this.finger ? 0.25 : this.calm ? 0.5 : 0.85;
+      const most = this.finger ? 0.25 : this.calm ? 0.5 : 0.85;
+      const soft = this.post.isPlain ? 0 : most;
       this.post.tilt += (soft - this.post.tilt) * (1 - Math.exp(-dt * 6));
       this.post.air(this.studio.dawn.value, this.studio.haze);
       this.post.draw(r, this.scene, eye.camera);

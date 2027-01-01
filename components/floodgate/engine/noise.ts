@@ -36,7 +36,7 @@ function textureOf(data: Uint8Array<ArrayBuffer>): DataTexture {
 
 /** How near a place is to the line between two cells: 1 on it. */
 function cellsOf(roll: () => number, cells: number, wide: number) {
-  const pts = Array.from({ length: cells * cells }, () => [roll(), roll()]);
+  const pts = Float64Array.from({ length: cells * cells * 2 }, () => roll());
   return (x: number, y: number) => {
     const u = (x / N) * cells;
     const v = (y / N) * cells;
@@ -46,9 +46,10 @@ function cellsOf(roll: () => number, cells: number, wide: number) {
       for (let p = -1; p <= 1; p += 1) {
         const i = Math.floor(u) + p;
         const j = Math.floor(v) + q;
-        const [px, py] =
-          pts[((j + cells) % cells) * cells + ((i + cells) % cells)];
-        const d = Math.hypot(i + px - u, j + py - v);
+        const at = ((j + cells) % cells) * cells + ((i + cells) % cells);
+        const px = i + pts[at * 2] - u;
+        const py = j + pts[at * 2 + 1] - v;
+        const d = Math.sqrt(px * px + py * py);
         if (d < d1) {
           d2 = d1;
           d1 = d;
@@ -118,13 +119,18 @@ export function rippleTexture(): DataTexture {
   });
   const high = new Float32Array(N * N);
   let most = 0;
-  for (const w of waves)
+  // A wave goes round a whole number of times, so N heights are all it has.
+  const turn = new Float64Array(N);
+  for (const w of waves) {
+    for (let n = 0; n < N; n += 1) {
+      const s = Math.sin((n / N) * Math.PI * 2 + w.at);
+      // Sharp on top, round below, as water is.
+      turn[n] = w.big * (1 - 2 * Math.abs(s) ** 0.8);
+    }
     for (let y = 0; y < N; y += 1)
-      for (let x = 0; x < N; x += 1) {
-        const s = Math.sin(((x * w.kx + y * w.kz) / N) * Math.PI * 2 + w.at);
-        // Sharp on top, round below, as water is.
-        high[y * N + x] += w.big * (1 - 2 * Math.abs(s) ** 0.8);
-      }
+      for (let x = 0; x < N; x += 1)
+        high[y * N + x] += turn[(x * w.kx + y * w.kz) & (N - 1)];
+  }
   for (const h of high) most = Math.max(most, Math.abs(h));
   const lace = cellsOf(roll, 13, 2.4);
   const froth = cellsOf(roll, 34, 1.9);

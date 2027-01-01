@@ -15,14 +15,15 @@ const DRAWN: Record<Goal["drawn"], true> = {
   rockpool: true,
 };
 
-/** One material draws them all: the same three lists, and only real numbers. */
+/** One material draws them all: the same four lists, and only real numbers. */
 function check(g: BufferGeometry): void {
   expect(Object.keys(g.attributes).sort()).toEqual([
     "color",
+    "lit",
     "normal",
     "position",
   ]);
-  for (const name of ["position", "normal", "color"])
+  for (const name of ["position", "normal", "color", "lit"])
     expect(g.getAttribute(name).array.every((x) => Number.isFinite(x))).toBe(
       true
     );

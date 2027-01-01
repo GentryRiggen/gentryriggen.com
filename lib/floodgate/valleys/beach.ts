@@ -12,7 +12,7 @@
  *   over. Or a dam just below it.
  */
 import { STUFF, type Ground, type Valley } from "@/lib/floodgate/types";
-import { noise, ridges, rolls } from "./noise";
+import { noise, rolls } from "./noise";
 import {
   banked,
   blendMax,
