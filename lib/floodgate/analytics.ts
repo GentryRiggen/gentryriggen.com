@@ -19,8 +19,14 @@ function once(key: string, send: () => void): void {
   send();
 }
 
+/**
+ * The flood years are counted as "hold" was, the game they came from, so the
+ * list in the rules stays as it is. Their valleys are made ones: all "creek".
+ */
 export const trackOpen = (valley: ValleyId, mode: Mode): void =>
-  once(`open ${valley} ${mode}`, () => trackGame("fg_open", { valley, mode }));
+  once(`open ${valley} ${mode}`, () =>
+    trackGame("fg_open", { valley, mode: mode === "years" ? "hold" : mode })
+  );
 
 /** `n`: how many goals are awake in this valley now, 1 to 5. */
 export const trackGoal = (valley: ValleyId, n: number): void =>
@@ -32,9 +38,11 @@ export const trackAwake = (valley: ValleyId): void =>
 export const trackFind = (find: FindId): void =>
   once(`find ${find}`, () => trackGame("fg_find", { find }));
 
-/** Every game of Hold it! that ended, with the floods held. */
-export const trackHold = (valley: ValleyId, held: number): void =>
-  trackGame("fg_hold", { valley, held: Math.min(30, held) });
+/** Each flood year stood, with how many there have been now: 1 to 6. */
+export const trackYear = (year: number): void =>
+  once(`year ${year}`, () =>
+    trackGame("fg_hold", { valley: "creek", held: year })
+  );
 
 /** A dare won: once for each number of drops, so a better go counts too. */
 export const trackDare = (dare: DareId, drops: Drops): void =>

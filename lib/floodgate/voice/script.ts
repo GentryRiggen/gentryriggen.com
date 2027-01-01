@@ -292,8 +292,8 @@ const GOODBYE = {
   "edge-outhouse": ["The outhouse. It was empty. I checked."],
 } satisfies Partial<Record<`edge-${ThingId}`, readonly Said[]>>;
 
-const HOLD = {
-  "hold-start": [
+const YEARS = {
+  "years-start": [
     "Keep the town dry. Build something.",
     "A town and a river. Keep them apart.",
     "The town's nervous. Build it a dam.",
@@ -306,8 +306,7 @@ const HOLD = {
     "Ready or not. It isn't asking.",
   ],
   held: [
-    "It held. The next one's bigger.",
-    "Still dry. Who built this?",
+    "It held. Who built this?",
     "Dry as toast. For now.",
     "Not a wet sock in town.",
     "The town slept through that.",
@@ -322,7 +321,7 @@ const HOLD = {
     "The town's going to need towels.",
     "Well, the gardens needed it.",
     "Everybody's upstairs. They're fine. Slightly damp.",
-    "The river wins that one.",
+    "The river wins that one. Wind it back.",
     "It came in without knocking.",
     "Dams are hard. Ask a beaver.",
     "Swimming lessons in town today. Free.",
@@ -330,15 +329,31 @@ const HOLD = {
     "It found the front door.",
   ],
   best: [
-    "Your best yet. The town is clapping.",
-    "That's a record. Somebody write it down.",
-    "Your best. They're naming the dam after you.",
+    "Three drops. The town is clapping.",
+    "Perfect. Somebody write it down.",
+    "Three drops. They're naming the dam after you.",
   ],
-  offer: [
-    "Help's at the door. Pick one.",
-    "Three offers. You can have one.",
-    "Choose one. The others will sulk.",
-    "Everybody wants to help. Pick somebody.",
+  wet: [
+    "Oh. That's somebody's carpet.",
+    "It's found a door.",
+    "That's the wrong side of the door.",
+    "Somebody's slippers are floating.",
+  ],
+  grow: [
+    "Somebody wants to move in. Where to?",
+    "New neighbours. Pick them a spot.",
+    "Another house. River view, or dry feet?",
+    "Better view by the river. Also, more river.",
+  ],
+  year: [
+    "The next one's bigger. They always are.",
+    "Another year, another river.",
+    "The river's had a year to think about it.",
+    "New year. Same river. More of it.",
+  ],
+  "years-over": [
+    "Six years. The town's still here. Thanks to you.",
+    "That's the last flood. They'll put up a statue.",
   ],
   "no-earth": [
     "That's all the earth you've got.",
@@ -458,7 +473,7 @@ export const SCRIPT = {
   ...ANIMALS,
   ...RIVER,
   ...GOODBYE,
-  ...HOLD,
+  ...YEARS,
   ...BOONS,
   ...DARE,
   ...TOWN,

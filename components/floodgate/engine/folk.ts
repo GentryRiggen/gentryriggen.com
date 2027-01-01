@@ -25,7 +25,7 @@ import { Blots, type Blot } from "./wisps";
 /**
  * The folk of the town. They walk in by the road when a place wakes, stroll
  * about, look at the river and bathe where a pool was dug for them. A flood is
- * no worry: each has a rubber ring. In Hold it! they watch from a hill, so
+ * no worry: each has a rubber ring. In the flood years they watch from a hill, so
  * nobody is in the town. Only a picture: the rules know nothing of it.
  */
 
@@ -126,8 +126,10 @@ export class Folk {
   private readonly shades: Blot[] = [];
   private all: Person[] = [];
   private spots: Spot[] = [];
-  /** In Hold it!: where they stand. */
+  /** While a flood of the flood years goes by: where they stand. */
   private hill: { x: number; z: number } | null = null;
+  /** Smaller where the houses are. */
+  private scale = 1;
   private much = 1;
   private t = 0;
   private tick = 0;
@@ -154,7 +156,8 @@ export class Folk {
     this.all = [];
     this.party = 0;
     this.tick = 0;
-    this.hill = s.mode === "hold" ? this.hillFor(s) : null;
+    this.hill = null;
+    this.scale = Math.sqrt(s.valley.scale ?? 1);
     this.look(s);
     for (let i = this.wanted(s); i > 0; i -= 1) this.all.push(this.atHome(s));
   }
@@ -210,7 +213,7 @@ export class Folk {
   private make(x: number, z: number): Person {
     const i = this.all.length;
     // Every fourth is a child.
-    const full = (i % 4 === 3 ? 1.35 : 1.85) * roll(0.94, 1.06);
+    const full = (i % 4 === 3 ? 1.35 : 1.85) * this.scale * roll(0.94, 1.06);
     return {
       x,
       y: 0,
@@ -276,8 +279,29 @@ export class Folk {
           this.party = 12;
           break;
         case "granted":
-        case "held":
           this.party = Math.max(this.party, 5);
+          break;
+        case "flood":
+          // Up where it is dry, all who see it coming.
+          this.hill = this.hillFor(s);
+          if (this.hill)
+            for (const p of this.all) if (p.doing !== "float") this.toHill(p);
+          break;
+        case "seen":
+          this.hill = null;
+          if (e.drops > 0) this.party = 2 + e.drops * 2;
+          break;
+        case "rewound":
+          this.hill = null;
+          break;
+        case "year":
+          this.hill = null;
+          this.look(s);
+          this.movesIn(s);
+          this.party = Math.max(this.party, 3);
+          break;
+        case "years-over":
+          this.party = 14;
           break;
         case "boom":
         case "burst":
@@ -448,7 +472,8 @@ export class Folk {
       case "watch":
         // Towards the river and the town, whatever comes.
         [p.fx, p.fz] = [s.town!.plan.at.x, s.town!.plan.at.z];
-        if (this.hill && Math.hypot(p.x - this.hill.x, p.z - this.hill.z) > 8)
+        if (!this.hill) this.stand(p);
+        else if (Math.hypot(p.x - this.hill.x, p.z - this.hill.z) > 8)
           this.toHill(p);
         break;
       case "stand":

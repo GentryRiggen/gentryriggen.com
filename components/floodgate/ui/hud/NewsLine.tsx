@@ -1,4 +1,10 @@
-import type { FindId, Goal, Rank, Wish } from "@/lib/floodgate/types";
+import type {
+  FindId,
+  FloodKind,
+  Goal,
+  Rank,
+  Wish,
+} from "@/lib/floodgate/types";
 import { findWords } from "../findWords";
 import { LEGIBLE, PersonIcon, TYPE } from "./kit";
 import { goalNews } from "./names";
@@ -15,9 +21,13 @@ export type Item =
   /** The town asks for something new. */
   | { readonly kind: "wish"; readonly wish: Wish }
   /** A milestone: it has a place of its own on the screen (`RankTitle`). */
-  | { readonly kind: "rank"; readonly rank: Rank; readonly brings: string };
+  | { readonly kind: "rank"; readonly rank: Rank; readonly brings: string }
+  /** Large over the valley too. */
+  | { readonly kind: "year"; readonly year: number; readonly flood: FloodKind };
+/** What has a line, and not the middle of the screen. */
+export type LineItem = Exclude<Item, { kind: "rank" | "year" }>;
 
-const textOf = (item: Exclude<Item, { kind: "rank" }>): string => {
+const textOf = (item: LineItem): string => {
   switch (item.kind) {
     case "goal":
       return goalNews(item.goal);
@@ -31,11 +41,7 @@ const textOf = (item: Exclude<Item, { kind: "rank" }>): string => {
 };
 
 /** What has just happened, and what the town has of it, under the name. */
-export default function NewsLine({
-  item,
-}: {
-  item: Exclude<Item, { kind: "rank" }>;
-}) {
+export default function NewsLine({ item }: { item: LineItem }) {
   const grew = item.kind === "wish" ? undefined : item.grew;
   // Thanks are said once: the folk who come are news enough beside them.
   const brings = item.kind === "granted" ? "" : grew?.brings;

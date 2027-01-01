@@ -27,7 +27,7 @@ interface GateTubeProps {
   frames: Frames;
   gate: Gate;
   onGate: (gate: Gate) => void;
-  /** Hold it!: only shut and flood, and none of it while one runs. */
+  /** The flood years: only shut and flood, and none of it while one runs. */
   stops?: "three" | "two";
   isLocked?: boolean;
   /** A dare that leaves the gate as it is: plain iron, and no grip. */
@@ -208,7 +208,7 @@ export default function GateTube({
       return;
     }
     // A tap on the handle itself: open, or shut again. A tap on the glass, or
-    // on a name, is a tap on that stop. Hold it! wants a pull, or the name.
+    // on a name, is a tap on that stop. The flood years want a pull, or the name.
     const isTap =
       isDone &&
       stops === "three" &&

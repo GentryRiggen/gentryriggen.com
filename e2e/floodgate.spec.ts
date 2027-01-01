@@ -37,7 +37,15 @@ async function isOn(page: Page, screen: string) {
   await expect(main(page)).toHaveAttribute("data-screen", screen, SLOW);
 }
 
+/** From the town to the four valleys. */
+async function toValleys(page: Page) {
+  await page.getByTestId("just-dig").click();
+  await expect(page.getByTestId("valley-next")).toBeVisible(SLOW);
+}
+
+/** Into the valley that was dug in last. */
 async function play(page: Page) {
+  if (await page.getByTestId("just-dig").isVisible()) await toValleys(page);
   await page.getByTestId("play").click();
   await isOn(page, "play");
   await expect(page.getByTestId("lever")).toBeVisible();
@@ -56,6 +64,17 @@ async function pullDown(page: Page) {
 /** Seconds of the game, without waiting for them to be drawn. */
 const skip = (page: Page, seconds: number) =>
   page.evaluate((s) => window.__floodgate!.engine()!.skip(s), seconds);
+
+/** To the end of a flood year's flood, with water this deep all over. */
+const sitOut = (page: Page, deep: number) =>
+  page.evaluate((depth) => {
+    const engine = window.__floodgate!.engine()!;
+    for (let i = 0; i < 300; i += 1) {
+      if (engine.session.years!.stage !== "flood") break;
+      engine.session.field.water.fill(depth);
+      engine.skip(0.25);
+    }
+  }, deep);
 
 /** All the water there is, in cubic units or so. */
 const water = (page: Page) =>
@@ -165,6 +184,7 @@ test("on a phone: the open hand moves the land, and tools are one tap", async ({
 
 test("the title: arrows and a swipe change the valley", async ({ page }) => {
   await open(page);
+  await toValleys(page);
   const valley = main(page);
   await expect(valley).toHaveAttribute("data-valley", "creek");
   await page.getByTestId("valley-next").click();
@@ -331,52 +351,60 @@ test("a dare: won, once more, and on to the next", async ({ page }) => {
   );
 });
 
-test("Hold it!: a flood held, a help picked, then the town gets wet", async ({
-  page,
-}) => {
+test("flood years: wet, back, dry, and the town grows", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
   await open(page);
-  await page.getByTestId("hold-it").click();
-  await isOn(page, "hold");
-  const run = () =>
+  await page.getByTestId("play").click();
+  await isOn(page, "years");
+  const town = () =>
     page.evaluate(() => {
-      const { stage, held, boons } =
-        window.__floodgate!.engine()!.session.hold!;
-      return { stage, held, boons: boons.length };
+      const { stage, year, tries, homes, past } =
+        window.__floodgate!.engine()!.session.years!;
+      return { stage, year, tries, homes: homes.length, past: past.length };
     });
+  const ground = () =>
+    page.evaluate(() =>
+      window
+        .__floodgate!.engine()!
+        .session.field.ground.reduce((sum, high) => sum + high, 0)
+    );
+
+  // Something is built, and the flood gets everybody wet.
+  await swipe(page, 0.5);
+  const built = await ground();
+  await pullDown(page);
+  await expect.poll(async () => (await town()).stage, SLOW).toBe("flood");
+  await expect(page.getByTestId("rewind")).toBeVisible();
+  await sitOut(page, 3);
+  await expect(page.getByTestId("year-seen")).toBeVisible(SLOW);
+  await expect(page.getByTestId("next-year")).toBeHidden();
+
+  // One tap, and the land is as it was.
+  await page.getByTestId("rewind").click();
+  await expect.poll(async () => (await town()).stage, SLOW).toBe("build");
+  expect(await ground()).toBeCloseTo(built, 0);
 
   await pullDown(page);
-  await expect.poll(async () => (await run()).stage, SLOW).toBe("flood");
-  // Kept dry by hand: this is about what comes after.
-  await page.evaluate(() => {
-    const engine = window.__floodgate!.engine()!;
-    for (let i = 0; i < 80 && !engine.session.hold!.offer; i += 1) {
-      engine.session.field.water.fill(0);
-      engine.skip(0.25);
-    }
-  });
-  await expect(page.getByTestId("helps")).toBeVisible(SLOW);
-  const helps = page.locator('[data-testid^="help-"]');
-  await expect(helps).toHaveCount(3);
-  await helps.first().click();
-  await expect(page.getByTestId("helps")).toBeHidden();
-  expect(await run()).toEqual({ stage: "build", held: 1, boons: 1 });
+  await expect.poll(async () => (await town()).stage, SLOW).toBe("flood");
+  await sitOut(page, 0);
+  await page.getByTestId("next-year").click(SLOW);
 
-  await pullDown(page);
-  await expect.poll(async () => (await run()).stage, SLOW).toBe("flood");
-  await page.evaluate(() => {
-    const engine = window.__floodgate!.engine()!;
-    for (let i = 0; i < 80 && engine.session.hold!.stage === "flood"; i += 1) {
-      engine.session.field.water.fill(3);
-      engine.skip(0.25);
-    }
-  });
-  await expect(page.getByTestId("hold-over")).toBeVisible(SLOW);
-  expect(
-    await page.evaluate(() => window.__floodgate!.progress().held.creek)
-  ).toBe(1);
-  await page.getByTestId("hold-again").click();
-  await expect(page.getByTestId("hold-over")).toBeHidden();
-  expect(await run()).toEqual({ stage: "build", held: 0, boons: 0 });
+  // Three places: one is looked at, and they build there.
+  await expect(page.getByTestId("places")).toBeVisible(SLOW);
+  const { homes } = await town();
+  await page.getByTestId("place-1").click();
+  await page.getByTestId("build-here").click();
+  const second = { stage: "build", year: 2, tries: 0, past: 1 };
+  await expect.poll(town, SLOW).toEqual({ ...second, homes: homes + 1 });
+
+  // And it is all there after a reload.
+  await open(page);
+  await expect(page.getByTestId("title")).toContainText("ear 2");
+  await page.getByTestId("play").click();
+  await isOn(page, "years");
+  expect(await town()).toEqual({ ...second, homes: homes + 1 });
+  expect(errors).toEqual([]);
 });
 
 const SCREENS = [
@@ -435,7 +463,23 @@ test(
     await fits("title");
     await page.getByTestId("dares").click();
     await fits("dares");
-    await page.getByTestId("dares-page-close").click();
+    // The dares are about the four valleys: back to the town.
+    await open(page);
+    await page.getByTestId("play").click();
+    await isOn(page, "years");
+    await fits("years");
+    await pullDown(page);
+    await expect(page.getByTestId("rewind")).toBeVisible(SLOW);
+    await fits("flood");
+    await sitOut(page, 0);
+    await expect(page.getByTestId("next-year")).toBeVisible(SLOW);
+    await fits("seen");
+    await page.getByTestId("next-year").click();
+    await page.getByTestId("place-1").click(SLOW);
+    await fits("places");
+    await open(page);
+    await toValleys(page);
+    await fits("valleys");
     await play(page);
     await fits("play");
     await page.getByTestId("valley-sheet-open").click();

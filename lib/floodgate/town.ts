@@ -38,8 +38,9 @@ export const folkOf = (had: TownHad): number =>
   had.drops * FOLK.drop +
   Math.min(MOST_HELD, had.held) * FOLK.held;
 
-/** 5 places, 6 wishes, 3 finds, 18 drops and 5 floods: everybody there is. */
-export const ALL_FOLK = 116;
+/** 5 places, 6 wishes, 3 finds and 18 drops: everybody there is. Floods held
+ * before 2.0 go on counting, on top of that. */
+export const ALL_FOLK = 106;
 /** So many make it each rank. */
 export const RANK_AT: readonly number[] = [0, 8, 30, 60, 90, ALL_FOLK];
 

@@ -14,6 +14,9 @@ import type {
 import { FindIcon, GoalIcon, LineIcon, ToyIcon } from "./kit";
 import type { Wet } from "./Mark";
 import { goalName } from "./names";
+import { askIcon, askWords } from "./yearWords";
+import type { YearsView } from "../views";
+import { KINDS } from "@/lib/floodgate/things";
 import type { Pin } from "./Pins";
 
 /** How tall what stands there is, so the pin's foot is on top of it. */
@@ -85,6 +88,68 @@ export const wishPin = (wish: Wish): Pin => ({
     return now?.wish.id === wish.id ? now.part : 1;
   },
 });
+
+/**
+ * The flood years: what has to stay dry and what they ask; or the places to
+ * choose from, the chosen one in cream.
+ */
+export function yearPins(
+  years: YearsView,
+  chosen: number | null
+): readonly Pin[] {
+  const { stage, offers, homes, ask } = years;
+  if (stage === "end") return [];
+  if (stage === "grow")
+    return (offers ?? []).map(({ x, z, thing }, n) => ({
+      id: `place-${n}-${chosen === n}`,
+      x,
+      z,
+      up: KINDS[thing].h * 0.3,
+      look: chosen === n ? "this" : "wish",
+      of: "water",
+      label: "Build here",
+      icon: <LineIcon is="house" />,
+      part: () => null,
+    }));
+  const wet = homes.flatMap((home, n): Pin[] =>
+    home.isWet || (stage === "build" && home.isNew)
+      ? [
+          {
+            id: `home-${n}-${home.isWet}`,
+            x: home.x,
+            z: home.z,
+            up: 3.4,
+            look: "dry",
+            of: "water",
+            label: home.isWet ? "This one got wet" : "Keep this dry",
+            icon: <LineIcon is="drop" />,
+            part: () => null,
+          },
+        ]
+      : []
+  );
+  const isFill = ask.kind === "fill";
+  return [
+    ...wet,
+    {
+      id: "ask",
+      x: ask.at.x,
+      z: ask.at.z,
+      up: ask.kind === "dry" ? 2.4 : 1,
+      look: isFill ? "wake" : "wish",
+      of: "water",
+      label: askWords(ask),
+      icon: <LineIcon is={isFill ? "drop" : askIcon(ask)} />,
+      isWater: isFill,
+      // Short of full until it really is; what was lost has no sign.
+      part: (s) => {
+        const now = s.years;
+        if (!now || (now.stage !== "build" && now.part < 0)) return 1;
+        return isFill ? Math.max(0, now.part) : null;
+      },
+    },
+  ];
+}
 
 /** What a dare is about, on the board and on its picture. */
 export function darePins(valley: Valley, dare: Dare): readonly Pin[] {

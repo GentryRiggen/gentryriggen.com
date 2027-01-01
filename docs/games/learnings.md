@@ -46,6 +46,17 @@ The commands and code they name went with the game.
 - **What it did well:** it scored highest of the ten at showing trouble early. A
   flame that needed something looked it, long before anything happened.
 
+### Floodgate (1.0 to 1.2)
+
+- **A lovely thing to watch isn't a game yet.** The river was liked, and the game
+  still "just isn't doing it for me": one tap gave the best moment away, and no
+  plan was bigger than a swipe.
+- **Plan, commit, watch, go back.** Gentry picked it out of five: build with no
+  clock, then be unable to touch it, then rewind in one tap to the same flood. The
+  same flood matters: only then does a change show what it did.
+- **Adding things to do didn't help.** A growing town, wishes and milestones (1.2)
+  were liked as ideas and changed nothing about the play.
+
 ## What the scores showed
 
 Ten games, 2026-12-29, by reading the code:

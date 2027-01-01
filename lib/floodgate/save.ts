@@ -6,7 +6,12 @@
  * apart, on this device only (`land.ts`).
  */
 import { DARE_IDS } from "./dareIds";
-import { joinProgress, newProgress, type Progress } from "./progress";
+import {
+  joinProgress,
+  newProgress,
+  type Progress,
+  type TownDone,
+} from "./progress";
 import { FIND_IDS, VALLEY_IDS, type DareId, type ValleyId } from "./types";
 
 export const SAVE_KEY = "floodgate:v1";
@@ -25,6 +30,10 @@ const isObject = (x: unknown): x is Record<string, unknown> =>
 const GOAL_ID = /^[a-z][a-z0-9-]{0,23}$/;
 const MOST_GOALS = 12;
 const MOST_WISHES = 99;
+/** The number of a made valley, and the drops of its six floods. */
+const SEED = /^[1-9][0-9]{0,4}$/;
+const MOST_TOWNS = 300;
+const MOST_DROPS = 18;
 const MOST = 9999;
 
 /** A whole number from `least` up, or null. */
@@ -69,6 +78,16 @@ export function parseSave(text: string): Progress | null {
     const n = countOf(isObject(raw.dares) ? raw.dares[id] : null, 0);
     if (n !== null) dares[id] = n;
   }
+  // Not in a save from before 2.0.
+  const towns: Record<string, TownDone> = {};
+  const kept = isObject(raw.towns) ? Object.entries(raw.towns) : [];
+  for (const [seed, town] of kept.slice(0, MOST_TOWNS)) {
+    if (!SEED.test(seed) || !isObject(town)) continue;
+    const folk = countOf(town.folk, 0);
+    const drops = countOf(town.drops, 0);
+    if (folk === null || drops === null) continue;
+    towns[seed] = { folk, drops: Math.min(MOST_DROPS, drops) };
+  }
   const { finds, last } = raw;
   return {
     goals,
@@ -79,6 +98,7 @@ export function parseSave(text: string): Progress | null {
     dares,
     // Not in a save from before 1.2.
     wishes: idList(raw.wishes, MOST_WISHES),
+    towns,
     last: VALLEY_IDS.find((id) => id === last) ?? newProgress().last,
   };
 }

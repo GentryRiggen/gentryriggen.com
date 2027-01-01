@@ -19,7 +19,7 @@ const SAID_MS = 2600;
 /** More than this waiting, and what is only asked for goes unsaid. */
 const MOST_WAITING = 3;
 
-/** What a dare or a flood held has done for the town. */
+/** What a dare has done for the town. */
 export interface TownGain {
   readonly name: string;
   readonly more: number;
@@ -27,18 +27,12 @@ export interface TownGain {
   readonly rank: Rank | null;
 }
 export type End = { readonly town?: TownGain } & (
-  | {
-      readonly kind: "hold";
-      readonly held: number;
-      readonly best: number;
-      readonly isBest: boolean;
-    }
   | { readonly kind: "won"; readonly swipes: number; readonly drops: Drops }
   | { readonly kind: "lost"; readonly why: string }
 );
 
 const lasts = (item: Item): number => {
-  if (item.kind === "rank") return RANK_MS;
+  if (item.kind === "rank" || item.kind === "year") return RANK_MS;
   return item.kind === "wish" || item.grew ? LONG_MS : NEWS_MS;
 };
 
@@ -104,7 +98,8 @@ export function useNotices() {
     grew: (grew: Grew) => {
       const last = queue.current.pop();
       if (!last) return;
-      const isOf = last.kind !== "wish" && last.kind !== "rank";
+      const isOf =
+        last.kind === "goal" || last.kind === "find" || last.kind === "granted";
       queue.current.push(isOf ? { ...last, grew } : last);
     },
     /** Once all the news of the last place has gone. */

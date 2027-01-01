@@ -388,5 +388,5 @@ export const CREEK: Valley = {
   gate: { x: 9, z: -58, yaw: -0.2 },
   view: { yaw: 0.22, pitch: 0.8, far: 172, x: 0, z: 2 },
   tank: 1.2,
-  hold: { town: { x: 27, z: 20, r: 17 }, earth: 600, step: 0.75, wear: 2.2 },
+  town: { x: 27, z: 20, r: 17 },
 };

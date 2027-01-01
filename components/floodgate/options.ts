@@ -16,7 +16,7 @@ export type Told =
   | "stone"
   | "boom"
   | "toy"
-  | "hold"
+  | "years"
   | "flood"
   | "lava"
   | "tank"

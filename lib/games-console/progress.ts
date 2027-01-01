@@ -190,6 +190,11 @@ export const PROGRESS: Readonly<Record<string, ProgressSource>> = {
       if (!p) return [];
       return [
         {
+          value: Object.keys(p.towns).length,
+          label: "towns kept dry",
+          one: "town kept dry",
+        },
+        {
           value: types.VALLEY_IDS.reduce((n, v) => n + goalsIn(p, v).length, 0),
           label: "goals done",
           one: "goal done",

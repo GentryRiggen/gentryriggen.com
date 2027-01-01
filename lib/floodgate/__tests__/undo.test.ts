@@ -1,9 +1,9 @@
 import { indexAt } from "../grid";
-import { putItBack, newSessionOf, takeBoon } from "../session";
+import { newSessionOf, putItBack } from "../session";
 import { heightAt, underOf } from "../sim";
 import { STUFF, type Session, type Valley } from "../types";
 import { MOST_UNDOS } from "../undo";
-import { EARTH, HAD, madeUp } from "./fixtures";
+import { HAD, madeUp } from "./fixtures";
 import { Player } from "./player";
 
 /** Level earth, with a band of rock from x 3 to 17, and no river. */
@@ -19,8 +19,8 @@ const banded: Partial<Valley> = {
     };
   },
 };
-const open = (more: Partial<Valley> = banded, mode: "play" | "hold" = "play") =>
-  new Player(newSessionOf(madeUp(more), mode, HAD));
+const open = (more: Partial<Valley> = banded) =>
+  new Player(newSessionOf(madeUp(more), "play", HAD));
 
 /** Everything that says what the ground is. */
 const landOf = ({ field }: Session) => {
@@ -166,34 +166,6 @@ describe("undo", () => {
     p.wait(0.5);
     expect(p.s.things[0]).toMatchObject({ state: "fixed", x: 20, z: 0 });
     expect(water.reduce((a, b) => a + b, 0)).toBeGreaterThan(wet * 0.8);
-  });
-
-  test("gives the earth back in Hold it!, not once a flood has been", () => {
-    const p = open(
-      { ...banded, things: [{ kind: "house", x: 40, z: 0 }] },
-      "hold"
-    );
-    const hold = p.s.hold!;
-    p.stroke("stone", [
-      [-20, 0],
-      [-5, 0],
-    ]);
-    p.stroke("dig", [
-      [-20, 20],
-      [-5, 20],
-    ]);
-    p.blast(-30, 30);
-    expect(hold.earthLeft).toBeLessThan(EARTH - 50);
-    while (p.undo());
-    expect(hold.earthLeft).toBeCloseTo(EARTH, 1);
-    p.stroke("pile", [
-      [-20, 0],
-      [-5, 0],
-    ]);
-    p.letItCome().wait(20);
-    expect(hold.held).toBe(1);
-    takeBoon(p.s, hold.offer![0]);
-    expect(p.undo()).toBe(false);
   });
 });
 

@@ -385,5 +385,5 @@ export const CANYON: Valley = {
   gate: { x: -4, z: -57.5, yaw: 0 },
   view: { yaw: -0.2, pitch: 0.8, far: 172, x: 0, z: 2 },
   tank: 0.8,
-  hold: { town: { x: -7, z: 40, r: 9 }, earth: 420, step: 1.2, wear: 2 },
+  town: { x: -7, z: 40, r: 9 },
 };

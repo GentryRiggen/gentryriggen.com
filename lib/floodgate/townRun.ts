@@ -1,7 +1,7 @@
 /** The town in a game going on: who moves in, what goes up, what they wish. */
 import { average, cellsIn } from "./goals";
 import { N, worldOf } from "./grid";
-import { homesIn, isAnyWet } from "./hold";
+import { homesIn, isAnyWet } from "./homes";
 import { waterAt } from "./sim";
 import { KINDS } from "./things";
 import { FOLK, folkOf, NOTHING_HAD, rankOf } from "./town";
@@ -54,7 +54,7 @@ const STILL = 1.2;
 /** A flood this big counts, and it has gone by after so many seconds. */
 const BIG = 0.6;
 const GOES_BY = 20;
-/** Water at a door, and how long, as in Hold it! with no help. */
+/** Water at a door, and how long, as in the first of the flood years. */
 const WET = 0.35;
 const WET_FOR = 1;
 /** The tank has run out after so many seconds of an open gate. */

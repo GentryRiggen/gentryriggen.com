@@ -45,6 +45,7 @@ const REST = {
   wants: 50_000,
   animals: 60_000,
   again: 60_000,
+  wet: 30_000,
   come: 50_000,
   gate: 40_000,
   rebuilt: 90_000,
@@ -55,7 +56,13 @@ type Remark = keyof typeof REST;
 /** What the river gets to itself, after something this big. */
 const HUSH = { surge: 5_000, burst: 1_800, boom: 1_200 } as const;
 /** A tune first, then the words for it. */
-const SOON = { goal: 1_000, find: 1_700, awake: 2_900, held: 1_500 } as const;
+const SOON = {
+  goal: 1_000,
+  find: 1_700,
+  awake: 2_900,
+  seen: 1_500,
+  year: 3_400,
+} as const;
 /** A milestone has its word after the word for what brought it. */
 const RANK_AFTER = { goal: 3_700, find: 4_400, awake: 5_800 } as const;
 /** A wish waits for a quiet moment, this long at most. */
@@ -102,11 +109,9 @@ export interface Teller {
   folkAfloat(): void;
   /** One of the three helps was picked. */
   boon(id: BoonId): void;
-  /** A dare, or Hold it!, once more. */
+  /** A dare once more. */
   again(): void;
   putBack(): void;
-  /** The town got wet. */
-  holdOver(isBest: boolean): void;
   /** All six dares of a valley are done. */
   allDares(): void;
   /** Animals drink, or float by. Told as long as they do. */
@@ -250,7 +255,7 @@ export function createTeller(
       peeked.clear();
       told.clear();
       if (mode === "dare" && dare) speak(`dare-${dare}`, "must");
-      else speak(mode === "hold" ? "hold-start" : `hello-${valley}`, "must");
+      else speak(mode === "years" ? "years-start" : `hello-${valley}`, "must");
       if (mode === "play" && !memory.has("gate"))
         after(LINE_MS + 600, "first-gate", "must");
     },
@@ -334,11 +339,33 @@ export function createTeller(
           if (isFirst("flood")) speak("first-flood", "must");
           else remark("come", "come");
           break;
-        case "held":
-          after(SOON.held, "held", "must");
+        case "home-wet":
+          // The first one of a flood; she doesn't count them.
+          if (e.n === 1) remark("wet", "wet");
+          break;
+        case "seen":
+          waiting = [];
+          after(
+            SOON.seen,
+            e.drops === 0 ? "over" : e.drops === 3 ? "best" : "held",
+            "must"
+          );
+          break;
+        case "rewound":
+          waiting = [];
+          remark("undo", "undo");
           break;
         case "offer":
-          after(SOON.held + LINE_MS + 700, "offer", "must");
+          waiting = [];
+          after(500, "grow", "must");
+          break;
+        case "year":
+          waiting = [];
+          after(SOON.year, "year", "news");
+          break;
+        case "years-over":
+          waiting = [];
+          after(SOON.awake, "years-over", "must");
           break;
         case "dare-won":
           after(SOON.goal, WON[e.drops], "must");
@@ -357,7 +384,7 @@ export function createTeller(
         memory.add("close");
         speak("first-close", "chat");
       }
-      if (s.mode === "hold") return;
+      if (s.mode === "years") return;
       if (s.gate === 0 && s.tank > 0.5 && s.tank < 0.85) remark("tank", "tank");
       if (s.mode !== "play") return;
       const find = s.finds.find(
@@ -416,9 +443,6 @@ export function createTeller(
       wokeAt = 0;
       gate = 0;
       speak("put-back", "must");
-    },
-    holdOver(isBest) {
-      after(1_600, isBest ? "best" : "over", "must");
     },
     allDares() {
       after(LINE_MS + 1_800, "all-dares", "must");

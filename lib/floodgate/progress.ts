@@ -8,16 +8,24 @@ import {
   type ValleyId,
 } from "./types";
 
+export interface TownDone {
+  readonly folk: number;
+  /** Of all its floods together. */
+  readonly drops: number;
+}
+
 export interface Progress {
   /** Goal ids done, per valley. */
   readonly goals: Readonly<Partial<Record<ValleyId, readonly string[]>>>;
   readonly finds: readonly FindId[];
-  /** The most floods held, per valley. */
+  /** The most floods held, per valley, in the Hold it! there was until 2.0. */
   readonly held: Readonly<Partial<Record<ValleyId, number>>>;
   /** Dares done, with the fewest swipes each took. */
   readonly dares: Readonly<Partial<Record<DareId, number>>>;
   /** Wishes granted, all valleys' (`creek-kite`). */
   readonly wishes: readonly string[];
+  /** Towns looked after for all their years, by the number of their valley. */
+  readonly towns: Readonly<Record<string, TownDone>>;
   /** The valley to open first. */
   readonly last: ValleyId;
 }
@@ -28,6 +36,7 @@ export const newProgress = (): Progress => ({
   held: {},
   dares: {},
   wishes: [],
+  towns: {},
   last: VALLEY_IDS[0],
 });
 
@@ -49,15 +58,6 @@ export function wakeGoal(
 export const addFind = (p: Progress, find: FindId): Progress =>
   p.finds.includes(find) ? p : { ...p, finds: [...p.finds, find] };
 
-export const holdBest = (
-  p: Progress,
-  valley: ValleyId,
-  held: number
-): Progress =>
-  held <= (p.held[valley] ?? 0)
-    ? p
-    : { ...p, held: { ...p.held, [valley]: held } };
-
 export function wonDare(p: Progress, id: DareId, swipes: number): Progress {
   const best = p.dares[id];
   return best !== undefined && best <= swipes
@@ -67,6 +67,20 @@ export function wonDare(p: Progress, id: DareId, swipes: number): Progress {
 
 export const grantWish = (p: Progress, id: string): Progress =>
   p.wishes.includes(id) ? p : { ...p, wishes: [...p.wishes, id].sort() };
+
+/** The better of the two: more drops, and then more folk. */
+const better = (a: TownDone | undefined, b: TownDone): TownDone =>
+  !a || b.drops > a.drops || (b.drops === a.drops && b.folk > a.folk) ? b : a;
+
+export function finishTown(
+  p: Progress,
+  seed: number,
+  town: TownDone
+): Progress {
+  const was = p.towns[seed];
+  const now = better(was, town);
+  return now === was ? p : { ...p, towns: { ...p.towns, [seed]: now } };
+}
 
 export const openFirst = (p: Progress, last: ValleyId): Progress =>
   p.last === last ? p : { ...p, last };
@@ -86,6 +100,9 @@ export function joinProgress(a: Progress, b: Progress): Progress {
     const few = Math.min(a.dares[id] ?? Infinity, b.dares[id] ?? Infinity);
     if (few < Infinity) dares[id] = few;
   }
+  const towns: Record<string, TownDone> = { ...a.towns };
+  for (const [seed, town] of Object.entries(b.towns))
+    towns[seed] = better(towns[seed], town);
   return {
     goals,
     finds: FIND_IDS.filter(
@@ -94,6 +111,7 @@ export function joinProgress(a: Progress, b: Progress): Progress {
     held,
     dares,
     wishes: Array.from(new Set([...a.wishes, ...b.wishes])).sort(),
+    towns,
     last: a.last,
   };
 }

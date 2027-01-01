@@ -607,7 +607,8 @@ export const GAME_EVENTS = {
     sample: 1,
     props: { find: { kind: "enum", values: FLOODGATE_FINDS } },
   },
-  /** Hold it! ended: the floods held, 30 for any more. */
+  /** A flood year stood in Floodgate: how many there have been, 1 to 6 (until
+   * 2.0, a game of Hold it!: the floods held). */
   fg_hold: {
     site: "floodgate",
     sample: 1,

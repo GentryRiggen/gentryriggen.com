@@ -1,25 +1,18 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
-import type {
-  BoonId,
-  Gate,
-  Tool,
-  ToyId,
-  ValleyId,
-} from "@/lib/floodgate/types";
-import { VALLEYS } from "@/lib/floodgate/valleys";
+import type { Gate, Tool, ToyId } from "@/lib/floodgate/types";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import type { View } from "../views";
 import type { Frames, TapAt, Taps } from "./frames";
 import GateTube from "./GateTube";
-import Helps from "./Helps";
 import { LEGIBLE, TYPE } from "./kit";
 import Pins, { type Pin } from "./Pins";
 import Swipes from "./Swipes";
 import ToolRow from "./ToolRow";
 import ToolStrip from "./ToolStrip";
 import TopLine from "./TopLine";
+import YearsTop from "./YearsTop";
 import { useIsPhone } from "./useIsPhone";
 import { useSwipeNear } from "./useSwipeNear";
 import type { ToolsProps } from "./tools";
@@ -28,7 +21,8 @@ interface PlayHudProps {
   canvas: RefObject<HTMLCanvasElement | null>;
   frames: Frames;
   taps: Taps;
-  valley: ValleyId;
+  /** What is written on top. */
+  name: string;
   view: View;
   gate: Gate;
   tool: Tool;
@@ -55,7 +49,6 @@ interface PlayHudProps {
   onUndo: () => void;
   onLook: (pin: Pin) => void;
   onSheet: () => void;
-  onHelp: (id: BoonId) => void;
   /** Somebody from the town stands there. */
   folkAt: TapAt;
   news?: ReactNode;
@@ -74,7 +67,7 @@ export default function PlayHud({
   canvas,
   frames,
   taps,
-  valley,
+  name,
   view,
   gate,
   tool,
@@ -96,7 +89,6 @@ export default function PlayHud({
   onUndo,
   onLook,
   onSheet,
-  onHelp,
   folkAt,
   news,
   milestone,
@@ -118,16 +110,19 @@ export default function PlayHud({
       taps.delete(tapAt);
     };
   }, [taps]);
-  const { hold, dare } = view;
-  const isOver = hold?.stage === "over" || (dare && dare.stage !== "on");
-  // A phone has room for one thing at a time.
-  const isBusy = isOver || (isPhone && hold?.offer);
+  const { years, dare } = view;
+  const isWatching = years !== null && years.stage === "flood";
+  const isOver =
+    (years && years.stage !== "build" && !isWatching) ||
+    (dare && dare.stage !== "on");
+  // While a flood runs there is nothing to do but watch, or wind it back.
+  const isBusy = isOver || isWatching;
   const handed: ToolsProps = {
     tool,
     toy,
     tools,
     isLooking,
-    earth: hold ? hold.earth : null,
+    earth: years ? years.earth : null,
     isTrayOpen,
     undos: view.undos,
     isDepths,
@@ -167,21 +162,14 @@ export default function PlayHud({
             </span>
             <Swipes swipes={dare.swipes} par={dare.par} />
           </button>
+        ) : years ? (
+          <YearsTop name={name} years={years} onOpen={onSheet} />
         ) : (
-          <TopLine
-            name={VALLEYS[valley].name}
-            count={
-              hold
-                ? `Flood ${hold.stage === "build" ? hold.held + 1 : Math.max(1, hold.flood)}`
-                : ""
-            }
-            folk={hold ? null : (view.town?.folk ?? 0)}
-            onOpen={onSheet}
-          />
+          <TopLine name={name} folk={view.town?.folk ?? 0} onOpen={onSheet} />
         )}
         {news}
         {/* The game goes on beside it, so on a phone it keeps off the thumbs. */}
-        {isPhone && !isOver && bar}
+        {isPhone && !isBusy && bar}
       </div>
 
       {!isBusy && tools?.length !== 0 && (
@@ -192,23 +180,23 @@ export default function PlayHud({
         </div>
       )}
 
-      {!(isPhone && isBusy) && (
+      {!(isPhone && isOver) && !(years && isOver) && (
         <div
           className={`absolute right-0 flex ${isPhone ? "bottom-0 pr-[env(safe-area-inset-right)] pb-[max(0.75rem,env(safe-area-inset-bottom))]" : "inset-y-0 items-center pr-[max(0.375rem,env(safe-area-inset-right))]"}`}
         >
           <GateTube
             frames={frames}
-            gate={hold ? (hold.stage === "flood" ? 2 : 0) : gate}
+            gate={years ? (isWatching ? 2 : 0) : gate}
             onGate={onGate}
-            stops={hold ? "two" : "three"}
+            stops={years ? "two" : "three"}
             isLocked={
-              hold
-                ? hold.stage !== "build" || hold.offer !== null
+              years
+                ? years.stage !== "build"
                 : dare !== null && (dare.isGateFixed || dare.stage !== "on")
             }
             isBolted={dare?.isGateFixed}
             drops={drops}
-            hint={hold?.offer ? null : hint}
+            hint={hint}
             isCalm={isCalm}
             isPhone={isPhone}
           />
@@ -217,20 +205,13 @@ export default function PlayHud({
 
       {milestone}
 
-      {hold?.offer && (
-        // safe-area-ok: in the middle, clear of every edge
-        <div className="absolute inset-0 grid place-items-center">
-          <Helps offer={hold.offer} onTake={onHelp} />
-        </div>
-      )}
-
       <div
         className={`absolute inset-x-0 bottom-0 flex flex-col items-center gap-4 fg-phone:gap-2 ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
         {!(isPhone && isTrayOpen) && words}
         {/* A tall phone is too narrow for words between the two thumbs. */}
         {isPhone && !isBusy && <div className="hidden h-28 portrait:block" />}
-        {(!isPhone || isOver) && bar}
+        {(!isPhone || isBusy) && bar}
       </div>
     </div>
   );

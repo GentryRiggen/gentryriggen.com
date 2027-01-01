@@ -44,7 +44,6 @@ it("has as many folk as there is to do", () => {
       places.length * FOLK.goal +
       wishes.length * FOLK.wish +
       finds.length * FOLK.find +
-      5 * FOLK.held +
       18 * FOLK.drop;
     expect(most).toBe(ALL_FOLK);
   }
@@ -163,8 +162,8 @@ describe("a town in play", () => {
     expect(p.s.town!.folk).toBe(FOLK.goal);
   });
 
-  it.each(["play", "hold"] as const)("stands from the start in %s", (mode) => {
-    const p = start(everything("creek"), mode);
+  it("stands from the start", () => {
+    const p = start(everything("creek"));
     const town = thingsOf(TOWNS.creek, everything("creek"));
     expect(p.s.things).toHaveLength(VALLEYS.creek.things.length + town.length);
     expect(p.s.things.every((t) => t.bornAt === undefined)).toBe(true);

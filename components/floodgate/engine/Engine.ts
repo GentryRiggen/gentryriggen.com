@@ -12,22 +12,28 @@ import {
   FINEST,
   goAgain,
   letItCome,
+  letItRun,
   newSession,
+  newYears,
+  dawn,
+  rewind,
+  clearYear,
+  goOn,
+  growAt,
   putItBack,
   REACH,
   setGate,
   stepSession,
   endTool,
   takeBack,
-  takeBoon,
   undo,
   otherWish,
   useTool as applyTool,
 } from "@/lib/floodgate/session";
+import type { YearsHad } from "@/lib/floodgate/years/run";
 import { heightAt, levelAt, waterAt } from "@/lib/floodgate/sim";
 import { KINDS } from "@/lib/floodgate/things";
 import type {
-  BoonId,
   DareId,
   Field,
   FindId,
@@ -186,7 +192,7 @@ export class Engine {
   private size = { w: 1, h: 1 };
   private isLost = false;
   private calm = false;
-  private show = false;
+  private isTitle = false;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -276,7 +282,12 @@ export class Engine {
     const { uDepths } = this.u;
     // From the middle of the picture outwards; turned round halfway, all at once.
     const { x, z } = this.eye.pose;
-    uDepths.value.set(x, z, this.calm || this.show ? ALL_OVER : 0, is ? 1 : 0);
+    uDepths.value.set(
+      x,
+      z,
+      this.calm || this.isTitle ? ALL_OVER : 0,
+      is ? 1 : 0
+    );
   }
   private spread(dt: number): void {
     const at = this.u.uDepths.value;
@@ -285,11 +296,11 @@ export class Engine {
   }
   /** Slow turn round the block, for the title; fingers do nothing. */
   get isShow(): boolean {
-    return this.show;
+    return this.isTitle;
   }
   set isShow(is: boolean) {
-    const wasShow = this.show;
-    this.show = is;
+    const wasShow = this.isTitle;
+    this.isTitle = is;
     if (wasShow && !is && this.now) this.director.arrive(this.now);
     if (is) this.hands.drop();
   }
@@ -301,10 +312,32 @@ export class Engine {
     land?: ((f: Field) => void) | null,
     dare?: DareId
   ): void {
-    this.hands.drop();
-    this.finger = null;
     const s = newSession(valley, mode, had, dare);
     land?.(s.field);
+    this.show(s);
+  }
+
+  /** The flood years. `land`: as it lies now, and as this year began. */
+  openYears(
+    had: YearsHad,
+    land: {
+      now: ((f: Field) => void) | null;
+      dawn: ((f: Field) => void) | null;
+    },
+    isTitle: boolean
+  ): void {
+    const s = newYears(had);
+    land.dawn?.(s.field);
+    dawn(s);
+    land.now?.(s.field);
+    if (isTitle) letItRun(s);
+    this.show(s);
+  }
+
+  private show(s: Session): void {
+    this.hands.drop();
+    this.finger = null;
+    this.speed = 1;
     s.toy = this.nextToy;
     this.now = s;
     dress(this.u, s.valley.look);
@@ -337,8 +370,8 @@ export class Engine {
       isOnMap(x, z) ? levelAt(s.field, x, z) : -99
     );
     this.director.clear();
-    if (!this.show) this.director.arrive(s);
-    this.ahead ??= new Ahead(valley);
+    if (!this.isTitle) this.director.arrive(s);
+    this.ahead ??= new Ahead(s.valley.id);
     this.u.uWave.value.w = 0;
     this.owed = 0;
     this.pace.open();
@@ -359,15 +392,38 @@ export class Engine {
   }
   goAgain(): void {
     goAgain(this.session);
+    this.fresh();
+  }
+  /** The water is gone all at once: nothing of it may linger in the picture. */
+  private fresh(): void {
+    this.speed = 1;
+    this.director.clear();
     this.land.open(this.session.field);
     this.grass.open();
+  }
+
+  // ---- The flood years
+
+  /** How fast the time goes: 1, or more while there is only to watch. */
+  private speed = 1;
+  hurry(speed: number): void {
+    this.speed = speed;
+  }
+  rewind(): void {
+    if (rewind(this.session)) this.fresh();
+  }
+  clearYear(): void {
+    if (clearYear(this.session)) this.fresh();
+  }
+  goOn(): void {
+    if (goOn(this.session)) this.lookAll();
+  }
+  growAt(n: number): void {
+    if (growAt(this.session, n)) this.fresh();
   }
   /** For the ear (audio/ear.ts). */
   animals(): { drink: number; float: number; folkAfloat: number } {
     return { ...this.life.count(), folkAfloat: this.folk.afloat };
-  }
-  takeBoon(id: BoonId): void {
-    takeBoon(this.session, id);
   }
   undo(): void {
     undo(this.session);
@@ -386,7 +442,7 @@ export class Engine {
     return this.folkAt(x, y) !== null;
   }
   private folkAt(x: number, y: number): Readonly<Pose> | null {
-    if (!this.now || this.show) return null;
+    if (!this.now || this.isTitle) return null;
     const { w, h } = this.size;
     let best = NEAR_FOLK;
     let who: Readonly<Pose> | null = null;
@@ -502,7 +558,7 @@ export class Engine {
       const p = this.pick(at.x, at.y);
       return p && { ...p, y: levelAt(this.session.field, p.x, p.z) };
     };
-    const isFree = () => !this.show && !this.isPaused && this.now !== null;
+    const isFree = () => !this.isTitle && !this.isPaused && this.now !== null;
     return {
       tool: () => this.tool,
       isLooking: () => this.isLooking && isFree(),
@@ -516,7 +572,7 @@ export class Engine {
           at,
           from: at,
           drawn: at,
-          size: this.eye.fine,
+          size: this.hand,
           land: this.touchOf(at, this.tops),
           was: null,
           hasWorked: false,
@@ -763,6 +819,11 @@ export class Engine {
     this.tell(applyTool(this.session, this.tool, x, z, dt, isStart, size));
   }
 
+  /** How fine the hand is: finer close by, and where everything is small. */
+  private get hand(): number {
+    return Math.max(FINEST, this.eye.fine * (this.now?.valley.scale ?? 1));
+  }
+
   // ---- What happens
 
   private wave = { x: 0, z: 0, t: -1 };
@@ -782,7 +843,7 @@ export class Engine {
     this.life.hear(events);
     if (s.town) this.folk.hear(events, s);
     for (const e of events) {
-      if (!this.show) this.director.hear(e, s);
+      if (!this.isTitle) this.director.hear(e, s);
       switch (e.kind) {
         case "dug":
         case "piled":
@@ -907,14 +968,22 @@ export class Engine {
       this.frame = dt;
       this.watch(dt);
       this.slide(dt);
-      this.director.update(dt, this.hands.isOn);
+      // Hurried on, the picture has to keep up with the water.
+      this.director.update(dt * this.speed, this.hands.isOn);
       // First what the fingers did, so it is in this picture already.
       this.hands.flush(performance.now());
       this.drift(dt);
       if (this.still > 0) this.still -= dt;
-      else this.owed = Math.min(this.owed + dt, STEP * (MOST_STEPS + 0.5));
+      const most = MOST_STEPS * this.speed;
+      if (this.still <= 0)
+        this.owed = Math.min(this.owed + dt * this.speed, STEP * (most + 0.5));
       let steps = 0;
-      while (this.owed >= STEP * 0.98 && steps < MOST_STEPS) {
+      // Faster only as far as the device can.
+      while (
+        this.owed >= STEP * 0.98 &&
+        steps < most &&
+        (steps < MOST_STEPS || performance.now() - began < SPARE)
+      ) {
         this.owed = Math.max(0, this.owed - STEP);
         this.step();
         steps += 1;
@@ -922,8 +991,8 @@ export class Engine {
       if (this.pace.isProbing) return;
       this.draw(dt, steps * STEP);
       const took = performance.now() - began;
-      if (this.show || !this.hands.isOn)
-        this.ahead?.step(SPARE - took, this.show);
+      if (this.isTitle || !this.hands.isOn)
+        this.ahead?.step(SPARE - took, this.isTitle);
     };
     this.raf = requestAnimationFrame(frame);
   }
@@ -1018,13 +1087,13 @@ export class Engine {
         this.fx.fountain(g.goal.x, this.things.goalY(i, 2.6), g.goal.z);
     });
 
-    eye.update(dt, this.show);
+    eye.update(dt, this.isTitle);
     this.spread(dt);
     this.showRing(dt);
     const isFar = eye.share > 0.62;
     this.ground.setCoarse(isFar);
     this.water.setCoarse(isFar);
-    this.studio.update(s, dt, this.show);
+    this.studio.update(s, dt, this.isTitle);
     this.things.update(s, dt, this.calm);
     this.life.update(s, dt, this.calm, this.u.uDawn.value);
     this.folk.update(s, dt, this.calm);
@@ -1061,14 +1130,14 @@ export class Engine {
   /** What the tool will do, where it is; gone as soon as the finger is up. */
   private showRing(dt: number): void {
     const { finger, over, size } = this;
-    const fine = finger ? finger.size : this.eye.fine;
+    const fine = finger ? finger.size : this.hand;
     // Two fingers that come closer see between them how fine the hand gets.
-    const middle = fine < 0.99 ? this.hands.middle : null;
+    const middle = this.eye.fine < 0.99 ? this.hands.middle : null;
     const held = this.hands.isOn ? middle : over;
     const at = finger
       ? finger.land
       : held &&
-        !this.show &&
+        !this.isTitle &&
         !this.director.isShowing &&
         !(this.isLooking && !middle) &&
         this.pick(held.x, held.y);
