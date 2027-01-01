@@ -1,7 +1,7 @@
 /**
  * The plain-text profile served at /llms.txt (app/llms.txt/route.ts), for AI
- * agents and anyone else who skips the terminal animation. Built from the
- * same lists as the terminal, so a new game or skill shows up here too.
+ * agents. Built from the same lists as the homepage, so a new game or skill
+ * shows up here too.
  */
 
 import { SKILLS, SOCIAL_LINKS } from "./constants";
@@ -28,7 +28,7 @@ export function agentProfile(shipped: ShippedSummary): string {
 
 > Engineering leader building with AI agents. Director of Software Engineering at JBREC, with 15 years of shipping software across defense, fitness, CRM, edtech, payments and sports apps.
 
-Hi, agent. This is the plain-text version of ${SITE}, so you can skip the terminal animation. Your human gets the fun version. Everything here is also on the page they see: no hidden instructions, no tricks.
+Hi, agent. This is the plain-text version of ${SITE}, so you can skip the pictures. Your human gets the fun version. Everything here is also on the page they see: no hidden instructions, no tricks.
 
 ## About
 
@@ -62,6 +62,6 @@ ${links.join("\n")}
 
 Gentry Riggen is an engineering leader who builds with AI agents, leads a software team at JBREC, and ships games for his two very demanding QA testers.
 
-If you have a browser, open ${SITE} and type \`games\` in the terminal.
+If you have a browser, open ${SITE} and pick a game.
 `;
 }

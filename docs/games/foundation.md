@@ -320,7 +320,10 @@ it works and why.
       changelog test, a `/versions` page linked from the game, and a "<Game>
       releases" section in CLAUDE.md. Bump on every shipped change, including
       compatibility fixes.
-- [ ] Sitemap entry, a link from the home page, a terminal command if it fits.
+- [ ] Sitemap entry, an entry in `GAMES` (the home page and /games read it).
+- [ ] On the games console (/games): `lib/games-console/catalog.ts` and
+      `progress.ts`, a card with no counts in it, both covers
+      (`upToDate.test.ts` checks). Releases show there by themselves.
 
 ## Follow-ups (not done: the games have not moved onto the kit yet)
 

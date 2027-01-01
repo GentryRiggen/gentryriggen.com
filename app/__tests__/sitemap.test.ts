@@ -4,6 +4,7 @@ describe("sitemap", () => {
   it("lists the home page and the games", () => {
     expect(sitemap().map((entry) => entry.url)).toEqual([
       "https://gentryriggen.com",
+      "https://gentryriggen.com/games",
       "https://gentryriggen.com/ship-builder",
       "https://gentryriggen.com/plane-builder",
       "https://gentryriggen.com/planet-smasher",

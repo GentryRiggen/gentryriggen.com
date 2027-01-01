@@ -1,14 +1,12 @@
 # gentryriggen.com
 
 My personal site, [gentryriggen.com](https://gentryriggen.com). It is a
-terminal-style landing page you can type commands into, plus **Ship Builder**,
-a 3D ship-building toy that runs entirely in the browser.
+one-page portfolio plus a shelf of browser games I build for my boys.
 
 ## Highlights
 
-- **Interactive terminal.** A boot sequence hands off to a command prompt.
-  Commands are resolved from one map in
-  `components/designs/design1/commandResponses.tsx`.
+- **Every game in one place** (`/games`). A console-style home screen with
+  search, stats and release news, built from the games' own changelogs.
 - **Ship Builder** (`/ship-builder`). Design ships deck by deck, sail or drive
   them, walk the decks, and watch them sink. It is a React Three Fiber app
   that works offline as an installable PWA. Release notes live at
@@ -51,7 +49,7 @@ npm run dev     # http://localhost:3000
 ```
 app/                  App Router: layout, landing page, /ship-builder
 components/
-  designs/design1/    Terminal UI
+  designs/design1/    The home page
   ship-builder/       3D scene, UI, audio, hooks
 lib/ship-builder/     Model, simulation, persistence, templates, changelog
 e2e/                  Playwright tests

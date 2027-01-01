@@ -34,7 +34,7 @@ npm run validate         # Full CI check (lint + format + types + tests + build)
 
 - `app/` — Single-page app. Root layout handles fonts, metadata, ThemeProvider, and a hydration-prevention inline script for theme.
 - `components/` — All components. The current design lives in `components/designs/design1/`.
-- `components/designs/design1/` — Interactive terminal UI: `Terminal.tsx` orchestrates a boot sequence of typing animations, then hands off to `InteractivePrompt.tsx` for command input. Commands are resolved via `commandResponses.tsx` (centralized command→response map supporting JSX, `shouldClear`, `shouldConfetti` flags).
+- `components/designs/design1/` — The home page: `Home.tsx` is the shell (theme menu, background), `portfolio/` its sections, `portfolio/GamesLink.tsx` the big link to `/games` under the intro. `games.ts` lists every game. The interactive terminal it used to have was removed on Gentry's word: don't bring it back.
 - `components/ThemeProvider.tsx` — React Context for dark/light mode. Class-based dark mode (`.dark` on `<html>`). Persists to localStorage.
 - `e2e/` — Playwright tests.
 
@@ -97,6 +97,15 @@ Eight rules for how every game should play (clear goal, danger shown first, inst
 
 Every game shares one menu (`components/game-kit/menu/`: `GameMenu`, `GameMenuPanel`, `GameVersions`) and wears it its own way (`components/<slug>/menuLook.ts`, a `GameMenuLook`). The order, words, icons and behaviour are the site's; the ground, letters, shapes and one ornament are the game's. A new setting goes in the menu, never as another button on the title screen. Rules in `docs/games/foundation.md` ("Design language"). The pictures are `public/game-covers/v1/` (`scripts/game-covers.mjs`).
 
+### Games console (/games)
+
+The home screen of every game (`components/games-console/`, `lib/games-console/`), and the one link to share. It keeps itself up to date, so a release needs nothing done there:
+
+- **By itself**: versions, news, dates, order ("New", "Updated"), the release grid and the search inside the games come from `GAMES` and the changelogs at build time (`shelf.ts`; every release is `/games/releases.json`, fetched only for All games and Stats). A console left open or pinned reloads when any game's version changes (`CONSOLE_VERSION`, nobody bumps it). "Continue" comes from `gr:played:v1`, which every game writes through `useGameUpdate`; your numbers come from each game's own save through its own parser (`progress.ts`, read only, loaded only for games played here). None of it leaves the device.
+- **A new or retired game** needs its entry in `catalog.ts` (kinds, search words, light, title letters, what drifts in the air), its figures in `progress.ts`, its card in `portfolio/games.ts`, both covers (`scripts/game-covers.mjs`), and `node scripts/games-console-art.mjs` for the link preview. `lib/games-console/__tests__/upToDate.test.ts` fails until all but the preview are there.
+- **Never write a count in a game's card** ("26 bugs"): the same test fails on one. When a release changes what a game is, or how it looks, rewrite its card and reshoot its cover (new `COVER_VERSION`).
+- It is not a game: no version, no changelog. Dunno is left out on purpose (unlisted).
+
 ### Ship Builder releases
 
 Every Ship Builder change that ships to users (anything in `components/ship-builder`, `lib/ship-builder`, `app/ship-builder`, `public/ship-builder/models` or `public/ship-builder-sw.js`) is a release:
@@ -131,7 +140,7 @@ Wingworks is a build-a-plane-and-fly-it game. Every Wingworks change that ships 
 1. Bump `WINGWORKS_VERSION` in `lib/wingworks/version.ts` (semver: patch for fixes, minor for features, major for big new modes).
 2. Add a matching entry at the top of `CHANGELOG` in `lib/wingworks/changelog.ts`, written from the commits since the last release (`git log <last version commit>..HEAD -- lib/wingworks components/wingworks app/wingworks public/wingworks.webmanifest public/wingworks-icons`), in plain words a young pilot or their parent would follow.
 
-The Versions page (`/wingworks/versions`) renders the changelog. `lib/wingworks/__tests__/changelog.test.ts` fails if the version and the top entry disagree. 0.x pre-releases are unlisted (not in `GAMES`, the sitemap, the home page or the terminal); 1.0.0 is the version that goes on the home page. `scripts/wingworks-icons.mjs` regenerates the home-screen icons. The save `localStorage["wingworks:v1"]` is schema 2 since 0.4.0 (job stars, discoveries, `extraParts`: parts a 0.3 save already used stay open for good); a shape change needs a migration in `lib/wingworks/save.ts`, never a silent reset. Deliveries (0.4.0): the islands are `lib/wingworks/world/` (`WORLD`, `ISLANDS`; `HOME` is home alone, kept for old tests), jobs and the run tracker `lib/wingworks/jobs/`, unlocks by total stars and discoveries `lib/wingworks/progress/`. A delivery counts only on a runway landing at its destination. A new job needs a sim fixture in `lib/wingworks/__tests__/jobs.sim.test.ts` (sims lane) proving it is solvable with the parts open when it opens; a new island needs its own shore table and depth picture (they are per island) and the build cache (`components/wingworks/flight/world/buildCache.ts`) keeps island data for the page load.
+The Versions page (`/wingworks/versions`) renders the changelog. `lib/wingworks/__tests__/changelog.test.ts` fails if the version and the top entry disagree. 0.x pre-releases are unlisted (not in `GAMES`, the sitemap or the home page); 1.0.0 is the version that goes on the home page. `scripts/wingworks-icons.mjs` regenerates the home-screen icons. The save `localStorage["wingworks:v1"]` is schema 2 since 0.4.0 (job stars, discoveries, `extraParts`: parts a 0.3 save already used stay open for good); a shape change needs a migration in `lib/wingworks/save.ts`, never a silent reset. Deliveries (0.4.0): the islands are `lib/wingworks/world/` (`WORLD`, `ISLANDS`; `HOME` is home alone, kept for old tests), jobs and the run tracker `lib/wingworks/jobs/`, unlocks by total stars and discoveries `lib/wingworks/progress/`. A delivery counts only on a runway landing at its destination. A new job needs a sim fixture in `lib/wingworks/__tests__/jobs.sim.test.ts` (sims lane) proving it is solvable with the parts open when it opens; a new island needs its own shore table and depth picture (they are per island) and the build cache (`components/wingworks/flight/world/buildCache.ts`) keeps island data for the page load.
 
 ### Planet Smasher releases
 

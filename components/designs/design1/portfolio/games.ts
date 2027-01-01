@@ -1,4 +1,8 @@
-/** What the homepage gallery shows for each game, by its id in GAMES. */
+/**
+ * What the homepage gallery and the games console show for each game, by its
+ * id in GAMES. No counts ("26 bugs"): the next release makes them wrong, and
+ * lib/games-console/__tests__/upToDate.test.ts fails on one.
+ */
 export interface GameCard {
   image: string;
   description: string;
@@ -13,12 +17,12 @@ export const GAME_CARDS: Readonly<Record<string, GameCard>> = {
   "tides-out": {
     image: "/home/games/tides-out.jpg",
     description:
-      "Pull the ocean's plug, watch the sea drain away, then drive anywhere across the bottom of it: twenty silly cars, loops, cannons, bowling, mystery boxes and twenty secrets.",
+      "Pull the ocean's plug, watch the sea drain away, then drive anywhere across the bottom of it: silly cars, loops, cannons, bowling, mystery boxes and plenty of secrets.",
   },
   "bug-safari": {
     image: "/home/games/bug-safari.jpg",
     description:
-      "Find 26 real bugs in 3D, hold a finger on one to catch it gently, look at it up close, hear its secrets and let it go. Made for my youngest.",
+      "Find real bugs in 3D, hold a finger on one to catch it gently, look at it up close, hear its secrets and let it go. Made for my youngest.",
   },
   wingworks: {
     image: "/home/games/wingworks.jpg",
@@ -28,7 +32,7 @@ export const GAME_CARDS: Readonly<Record<string, GameCard>> = {
   hardpoint: {
     image: "/home/games/hardpoint-4.jpg",
     description:
-      "A mech card battler. Build your own deck, deploy cloaked mechs across three lanes and climb a ranked ladder against ten computer commanders.",
+      "A mech card battler. Build your own deck, deploy cloaked mechs lane by lane and climb a ranked ladder against computer commanders who remember you.",
   },
   shipwreck: {
     image: "/home/games/shipwreck.jpg",

@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 
 interface SectionProps {
   id: string;
-  /** Small terminal-style label above the heading, e.g. "play". */
+  /** Small code-style label above the heading, e.g. "play". */
   label: string;
   title: string;
   children: ReactNode;
 }
 
-/** One band of the homepage portfolio, below the terminal. */
+/** One band of the homepage portfolio. */
 export default function Section({ id, label, title, children }: SectionProps) {
   return (
     <section

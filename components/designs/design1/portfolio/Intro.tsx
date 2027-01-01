@@ -8,7 +8,7 @@ const FACTS = [
 ];
 
 const LINKS = [
-  { label: "Play a game", href: "#games", primary: true },
+  { label: "Play a game", href: "/games", primary: true },
   { label: "LinkedIn", href: "https://www.linkedin.com/in/gentryriggen" },
   { label: "GitHub", href: "https://github.com/gentryriggen" },
 ];
@@ -85,7 +85,7 @@ export default function Intro() {
             }
           >
             {link.label}
-            {link.primary ? " ↓" : " ↗"}
+            {link.primary ? " →" : " ↗"}
           </a>
         ))}
       </div>

@@ -1,29 +1,24 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("Home Page", () => {
-  test(
-    "should display the terminal window",
-    { tag: "@smoke" },
-    async ({ page }) => {
-      await page.goto("/");
-      await expect(page.getByText("✻ claude — ~/gentry")).toBeVisible();
-    }
-  );
+  test("shows the intro and the games", { tag: "@smoke" }, async ({ page }) => {
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Gentry Riggen" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Play something I made" })
+    ).toBeVisible();
+  });
 
   test(
-    "the `ships` command opens the ship builder",
+    "the games link opens the games",
     { tag: "@smoke" },
     async ({ page }) => {
       await page.goto("/");
-      const input = page.getByLabel("Terminal command input");
-      // The prompt only appears once the boot sequence has finished typing.
-      await expect(input).toBeVisible({ timeout: 40000 });
-      await input.fill("ships");
-      await input.press("Enter");
-      await expect(page).toHaveURL(/\/ship-builder$/, { timeout: 10000 });
-      await expect(
-        page.getByRole("heading", { name: "Ship Builder" })
-      ).toBeVisible();
+      await page.getByTestId("games-link").click();
+      await expect(page).toHaveURL(/\/games$/);
+      await expect(page.getByTestId("console-play")).toBeVisible();
     }
   );
 });

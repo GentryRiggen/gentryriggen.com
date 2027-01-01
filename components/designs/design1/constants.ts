@@ -1,4 +1,4 @@
-/** Shared constants used by both the boot sequence and interactive commands. */
+/** Shared by the homepage and /llms.txt. */
 
 export const SKILLS = [
   {

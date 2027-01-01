@@ -209,7 +209,16 @@ export default function GameMenuPanel(props: GameMenuPanelProps) {
           )}
 
           <section aria-label="More games" className="mt-auto">
-            <h3 className={`mb-2 ${look.label}`}>More games</h3>
+            <div className="mb-2 flex items-baseline justify-between gap-4">
+              <h3 className={look.label}>More games</h3>
+              <a
+                href="/games"
+                data-testid="menu-console"
+                className={`-my-3 touch-manipulation py-3 underline underline-offset-4 ${look.home} ${look.focus}`}
+              >
+                See them all
+              </a>
+            </div>
             <ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pt-1 pb-8 -mb-5">
               {GAMES.filter((g) => g.id !== look.slug).map((g) => (
                 <li key={g.id} className="w-36 shrink-0 snap-start">

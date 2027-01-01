@@ -6,8 +6,13 @@ export default function Footer() {
           {"// off the clock"}
         </p>
         <p className="mt-3 text-lg text-term-text">
-          CrossFit every weekday. I can walk on my hands. Serious about
-          cheeseburgers. Dad jokes on request.
+          CrossFit every weekday. I can walk on my hands. Golf, when
+          nobody&apos;s keeping score. Serious about cheeseburgers. Dad jokes on
+          request.
+        </p>
+        <p className="mt-3 text-lg text-term-text">
+          Always up for talking shop about AI and leading teams, or hearing what
+          you&apos;re building. LinkedIn is the fastest way to reach me.
         </p>
         <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 font-semibold">
           <a
@@ -21,6 +26,9 @@ export default function Footer() {
             className="text-term-link hover:underline"
           >
             GitHub ↗
+          </a>
+          <a href="/llms.txt" className="text-term-link hover:underline">
+            llms.txt, for AI agents
           </a>
         </div>
       </div>
