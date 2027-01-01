@@ -18,6 +18,8 @@ export const TIDES_OUT_THEME_COLOR = "#0b5f6b";
 
 /** Floodgate's status bar: the blue-black of its studio. */
 export const FLOODGATE_THEME_COLOR = "#0d1a24";
+/** Tattletale's status bar: the night over Gran's house. */
+export const TATTLETALE_THEME_COLOR = "#0b1638";
 
 /** The games console's status bar: its own near-black. */
 export const GAMES_THEME_COLOR = "#07090c";
@@ -62,6 +64,15 @@ export function isFloodgatePath(p: string): boolean {
     p === "/floodgate" ||
     p === "/floodgate.html" ||
     p.indexOf("/floodgate/") === 0
+  );
+}
+
+/** True on /tattletale and its pages (always its own night blue). */
+export function isTattletalePath(p: string): boolean {
+  return (
+    p === "/tattletale" ||
+    p === "/tattletale.html" ||
+    p.indexOf("/tattletale/") === 0
   );
 }
 
@@ -127,6 +138,7 @@ export function fixedThemeColor(p: string): string | null {
   if (isDunnoPath(p)) return DUNNO_THEME_COLOR;
   if (isTidesOutPath(p)) return TIDES_OUT_THEME_COLOR;
   if (isFloodgatePath(p)) return FLOODGATE_THEME_COLOR;
+  if (isTattletalePath(p)) return TATTLETALE_THEME_COLOR;
   if (isGamesPath(p)) return GAMES_THEME_COLOR;
   return null;
 }
@@ -168,12 +180,13 @@ export const THEME_SCRIPT = `
   var du = p === '/dunno' || p === '/dunno.html';
   var to = p === '/tides-out' || p === '/tides-out.html' || p.indexOf('/tides-out/') === 0;
   var fg = p === '/floodgate' || p === '/floodgate.html' || p.indexOf('/floodgate/') === 0;
+  var tt = p === '/tattletale' || p === '/tattletale.html' || p.indexOf('/tattletale/') === 0;
   var gc = p === '/games' || p === '/games.html';
   var themeColorMeta = document.querySelector('meta[name="theme-color"]');
   // The root layout's theme-color can come before a page's own (the order is
   // up to the build), and Safari uses the first one, so set it either way.
   if (themeColorMeta) {
-    themeColorMeta.setAttribute('content', sw ? '${SHIPWRECK_THEME_COLOR}' : hp ? '${HARDPOINT_THEME_COLOR}' : ww ? '${WINGWORKS_THEME_COLOR}' : bs ? '${BUG_SAFARI_THEME_COLOR}' : to ? '${TIDES_OUT_THEME_COLOR}' : fg ? '${FLOODGATE_THEME_COLOR}' : gc ? '${GAMES_THEME_COLOR}' : du ? '${DUNNO_THEME_COLOR}' : dp ? (theme === 'dark' ? '${DUNNO_PARENT_THEME_COLORS.dark}' : '${DUNNO_PARENT_THEME_COLORS.light}') : home && termTheme ? termTheme[1] : theme === 'dark' ? '#030712' : '#ffffff');
+    themeColorMeta.setAttribute('content', sw ? '${SHIPWRECK_THEME_COLOR}' : hp ? '${HARDPOINT_THEME_COLOR}' : ww ? '${WINGWORKS_THEME_COLOR}' : bs ? '${BUG_SAFARI_THEME_COLOR}' : to ? '${TIDES_OUT_THEME_COLOR}' : fg ? '${FLOODGATE_THEME_COLOR}' : tt ? '${TATTLETALE_THEME_COLOR}' : gc ? '${GAMES_THEME_COLOR}' : du ? '${DUNNO_THEME_COLOR}' : dp ? (theme === 'dark' ? '${DUNNO_PARENT_THEME_COLORS.dark}' : '${DUNNO_PARENT_THEME_COLORS.light}') : home && termTheme ? termTheme[1] : theme === 'dark' ? '#030712' : '#ffffff');
   }
 })();
 `;

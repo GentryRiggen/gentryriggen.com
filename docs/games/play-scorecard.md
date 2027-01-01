@@ -29,6 +29,8 @@ secrets in Dunno, which is a quiz.
 
 One change each, small enough for one release, for the gap that matters most.
 
+- **Tattletale**: new on 2027-01-01 (0.1.0, unlisted). Running about at random still
+  works a little too often (2): see the end of its design. Score it once it has been played.
 - **Floodgate**: new on 2026-12-31 (1.0.0). Gentry missed the milestones and a
   reason to go on (1 and 4); 1.2.0 was that, and still "isn't
   doing it for me": no plan was bigger than a swipe. 2.0.0 is flood years: build,

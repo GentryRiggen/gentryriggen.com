@@ -1,0 +1,23 @@
+import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
+
+/**
+ * What changed in each Tattletale release, newest first. Shown on the
+ * Versions page. Every bump of TATTLETALE_VERSION needs an entry at the top
+ * (a test enforces it), in plain words a young player or their parent would
+ * follow.
+ */
+export const CHANGELOG: readonly GameRelease[] = [
+  {
+    version: "0.1.0",
+    date: "2027-01-01",
+    title: "Ready or not",
+    highlights: [
+      "The first try of a hide and seek game. Gran counts, and you turn into something in her house: a lamp, a chair, a teapot. There are 24 things to be",
+      "Gran never cheats. She knows her own house, and she reads what it tells her: an open door, a muddy footprint, one chair too many",
+      "So make the house lie for you. Push the real chair somewhere silly, and be the chair",
+      "She uses her things. She may sit on you, water you or hang her hat on you. Press and hold to keep the giggle in",
+      "Afterwards the house tells you what gave you away, and how you fooled her",
+      "Six nights, all open from the start, and a new trick of Gran's on each",
+    ],
+  },
+];

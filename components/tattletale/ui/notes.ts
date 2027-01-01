@@ -1,0 +1,101 @@
+import { GRANS_HOUSE } from "@/lib/tattletale/house/gran";
+import { CLUE_KINDS } from "@/lib/tattletale/memory";
+import type { ClueKind, KindId, Memory } from "@/lib/tattletale/types";
+import { NOTES, SPOT_NAMES } from "@/lib/tattletale/voice/script";
+
+/** What Gran has in her notebook about you: read off what she remembers. */
+export interface Note {
+  id: string;
+  words: string;
+  kind: KindId | null;
+  /** How sure she is, 1 to 3: how often she has underlined it. */
+  times: number;
+}
+
+const NAMES: Record<KindId, string> = {
+  chair: "A chair",
+  lamp: "A lamp",
+  teapot: "A teapot",
+  umbrellas: "The umbrella stand",
+  plant: "A plant",
+  teddy: "The bear",
+  stool: "A stool",
+  bin: "The bin",
+  clock: "The little clock",
+  books: "Some books",
+  duck: "The duck",
+  cushion: "A cushion",
+  vase: "The vase",
+  boots: "My boots",
+  pumpkin: "The pumpkin",
+  cello: "The cello",
+  hatstand: "The hat stand",
+  globe: "The globe",
+  can: "The watering can",
+  dummy: "The dress dummy",
+  horse: "The rocking horse",
+  gramophone: "The gramophone",
+  wool: "A basket of wool",
+  broom: "The broom",
+};
+
+const DOUBTS = 0.82;
+const SPOTS = new Map(GRANS_HOUSE.spots.map((s) => [s.id, s.kind]));
+
+const beenNote = (kind: KindId, n: number): Note => ({
+  id: kind,
+  words: `${NAMES[kind]}. ${n > 1.4 ? "Again!" : "That was you."}`,
+  kind,
+  times: Math.min(3, Math.ceil(n)),
+});
+
+export function notesOf(m: Memory): Note[] {
+  const out: Note[] = [];
+  if (m.knowsSecret)
+    out.push({
+      id: "secret",
+      words: "There's a way behind the bookcase!",
+      kind: "books",
+      times: 3,
+    });
+  for (const k of CLUE_KINDS)
+    if (m.trust[k] < DOUBTS)
+      out.push({
+        id: `trust-${k}`,
+        words: NOTES[k],
+        kind: null,
+        times: m.trust[k] < 0.55 ? 2 : 1,
+      });
+  const been = Object.entries(m.been) as [KindId, number][];
+  for (const [kind, n] of been.sort((a, b) => b[1] - a[1]).slice(0, 4))
+    if (n > 0.3) out.push(beenNote(kind, n));
+  for (const [id, n] of Object.entries(m.hid)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)) {
+    const kind = SPOTS.get(id);
+    if (kind && n > 0.3)
+      out.push({
+        id,
+        words: `${SPOT_NAMES[kind]}. Look there.`,
+        kind: null,
+        times: Math.min(3, Math.ceil(n)),
+      });
+  }
+  return out;
+}
+
+/** The one thing she has just learned. */
+export function newNote(was: Memory, now: Memory): Note | null {
+  const notes = notesOf(now);
+  const find = (id: string) => notes.find((n) => n.id === id) ?? null;
+  if (now.knowsSecret && !was.knowsSecret) return find("secret");
+  const fooled = CLUE_KINDS.filter(
+    (k: ClueKind) => now.trust[k] < was.trust[k] - 0.05
+  );
+  for (const k of fooled) if (find(`trust-${k}`)) return find(`trust-${k}`);
+  for (const [kind, n] of Object.entries(now.been) as [KindId, number][])
+    if (n >= 1 && n > (was.been[kind] ?? 0)) return find(kind);
+  for (const [id, n] of Object.entries(now.hid))
+    if (n >= 1 && n > (was.hid[id] ?? 0)) return find(id);
+  return null;
+}

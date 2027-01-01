@@ -1,0 +1,138 @@
+import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from "three";
+import { STOREY, Z_WALK } from "./layout";
+
+/** The camera: the whole house where it fits, and after you where it doesn't. */
+
+export const HOUSE = { x0: -0.35, x1: 18.55, y0: -0.75, y1: 10.1 };
+const FOV = 19;
+
+export interface Shot {
+  x: number;
+  y: number;
+  /** How much of the world is in the picture, top to bottom. */
+  tall: number;
+}
+
+export class Eye {
+  readonly camera = new PerspectiveCamera(FOV, 1, 5, 120);
+  private readonly now: Shot = { x: 9.1, y: 4.6, tall: 11 };
+  private w = 1;
+  private h = 1;
+  shake = 0;
+  private readonly ray = new Raycaster();
+  private readonly flat = new Plane(new Vector3(0, 0, 1), -Z_WALK);
+  private readonly v = new Vector3();
+
+  resize(w: number, h: number): void {
+    this.w = w;
+    this.h = h;
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  get width(): number {
+    return this.w;
+  }
+  get height(): number {
+    return this.h;
+  }
+
+  get aspect(): number {
+    return this.w / this.h;
+  }
+
+  /** The widest shot there is a use for. */
+  get whole(): Shot {
+    const wide = HOUSE.x1 - HOUSE.x0;
+    const high = HOUSE.y1 - HOUSE.y0;
+    return {
+      x: wide / 2 + HOUSE.x0,
+      y: high / 2 + HOUSE.y0,
+      tall: Math.max(high, wide / this.aspect),
+    };
+  }
+
+  /** In play: everything if it can be seen well, or as much as helps. */
+  play(x: number, y: number, close: number): Shot {
+    const { whole } = this;
+    const high = HOUSE.y1 - HOUSE.y0;
+    // A phone held upright sees all three floors, and about a room and a half.
+    const most =
+      this.aspect < 1
+        ? Math.min(whole.tall, Math.max(high, 7.6 / this.aspect))
+        : Math.min(whole.tall, high * 1.2);
+    const tall = most * (1 - close * (this.aspect < 1 ? 0.12 : 0.24));
+    return this.within({ x, y: y + 0.9, tall });
+  }
+
+  within(s: Shot): Shot {
+    const halfW = (s.tall * this.aspect) / 2;
+    const halfH = s.tall / 2;
+    const fit = (v: number, a: number, b: number, half: number) =>
+      b - a <= half * 2
+        ? (a + b) / 2
+        : Math.max(a + half, Math.min(b - half, v));
+    return {
+      x: fit(s.x, HOUSE.x0, HOUSE.x1, halfW),
+      y: fit(s.y, HOUSE.y0, HOUSE.y1, halfH),
+      tall: s.tall,
+    };
+  }
+
+  go(to: Shot, dt: number, speed = 2.6): void {
+    const k = 1 - Math.exp(-dt * speed);
+    this.now.x += (to.x - this.now.x) * k;
+    this.now.y += (to.y - this.now.y) * k;
+    this.now.tall += (to.tall - this.now.tall) * k;
+    this.place();
+  }
+
+  cut(to: Shot): void {
+    Object.assign(this.now, to);
+    this.place();
+  }
+
+  private place(): void {
+    const { x, y, tall } = this.now;
+    const d = tall / 2 / Math.tan((FOV * Math.PI) / 360);
+    const jolt = this.shake;
+    this.shake *= 0.86;
+    // A little above, looking a little down, as at a doll's house on a table.
+    this.camera.position.set(
+      x + Math.sin(jolt * 90) * jolt * 0.1,
+      y + d * 0.06,
+      d + 1.15 - d * 0.004
+    );
+    this.camera.lookAt(x, y, 0.2);
+    this.camera.updateMatrixWorld();
+  }
+
+  get shot(): Readonly<Shot> {
+    return this.now;
+  }
+
+  /** A point in the picture, in CSS pixels. */
+  toScreen(x: number, y: number, z: number): { x: number; y: number } {
+    this.v.set(x, y, z).project(this.camera);
+    return {
+      x: ((this.v.x + 1) / 2) * this.w,
+      y: ((1 - this.v.y) / 2) * this.h,
+    };
+  }
+
+  /** What floor and x a tap is at. */
+  toHouse(px: number, py: number): { f: number; x: number; y: number } {
+    this.ray.setFromCamera(
+      new Vector2((px / this.w) * 2 - 1, 1 - (py / this.h) * 2),
+      this.camera
+    );
+    this.ray.ray.intersectPlane(this.flat, this.v);
+    const f = Math.max(0, Math.min(2, Math.floor((this.v.y + 0.12) / STOREY)));
+    return { f, x: this.v.x, y: this.v.y };
+  }
+
+  /** CSS pixels to a unit, about where people walk. */
+  get scale(): number {
+    return this.h / this.now.tall;
+  }
+}

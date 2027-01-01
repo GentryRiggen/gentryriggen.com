@@ -1,0 +1,299 @@
+# Tattletale: the house tells on you
+
+Design, 2027-01-01. Route `/tattletale`, slug `tattletale`.
+
+## Why
+
+One of the players asked for a game about hiding in a house. Gentry asked for a
+hide and seek game that is fun, clever and unique, and picked this idea ("Go w
+1"). Then: "I like prop hunt", and on two children playing at once, "we can do
+that later". The players are 6 and 8.
+
+What they have loved elsewhere: outsmarting something sneaky, never the same spot
+twice, and making a plan, then watching it play out with an instant retry. What
+has failed: looks that are childish or cheap, chunky boxed controls, too much on
+the screen, locked content, games that run out in a day.
+
+Joining prop hunt to the first idea is Claude's reading of "I like prop hunt".
+
+## The idea in one breath
+
+A house is cut open like a dollhouse. Gran, a retired detective, covers her eyes
+and counts. You **turn into something in the house**, a lamp, a chair, a teapot,
+and hold still. She never cheats: she knows her own house ("Two lamps? I own one
+lamp") and reads what it tells her (an open door, muddy prints to an umbrella
+stand). So be careful, or **make the house lie for you**: shove the real chair in
+the pantry and be the chair. Afterwards you see the round again through her eyes:
+what told on you, and how you fooled her.
+
+Everything else serves that. If a feature neither leaves a clue, hides one nor
+fakes one, it doesn't belong.
+
+## Approaches considered
+
+- **Side-on cutaway 3D, positions are (floor, x)** (chosen). You see the house,
+  your clues and Gran coming, all at once, and paths are simple. It gives up
+  walking about in rooms in depth.
+- First person, as the lamp, looking out. Closer and scarier, but you can't see
+  your plan working.
+- Top-down rooms. Simple, but looks like a map and not like a house.
+
+## One player, for now
+
+One child hides, Gran seeks. Playing together (two hiders, or one hides and the
+other seeks as Gran) is wanted later: don't build it, but keep the engine
+deterministic (a seed plus a list of inputs), which the replay needs anyway.
+
+## Controls
+
+No buttons during play. The world fills the screen.
+
+- **Tap a place to go there**, or **push anywhere** and a faint stick appears
+  under your thumb. A small push is tiptoe, a big push is run; two quick taps run
+  too. Up and down take stairs.
+- **Tap a thing to walk over and become it.** Tap yourself to change back. You
+  keep a shape while you move.
+- **Drag a thing to shove it** along the floor; you have to be beside it, as you.
+- **When Gran is close, press and hold: hold the giggle in.**
+- Keyboard and a game controller where cheap.
+
+**Running is fast, loud, and leaves doors swinging. Tiptoeing is slow, silent,
+and shuts them behind you.**
+
+## Becoming a thing
+
+- Nearly everything loose in the house can be copied: about 24 kinds (chair,
+  standard lamp, teapot, umbrella stand, plant, big teddy, stool, bin, clock,
+  stack of books, rubber duck, cushion, vase, boot, pumpkin, cello...).
+- You are a good copy, with one small tell in keeping with the look: two eyes that
+  open when her back is turned and shut when she looks. The player can always find
+  themselves; Gran can't see it.
+- **You can shuffle as the thing.** A chair hopping along a landing is the joke
+  the game is built on. It is grandmother's footsteps: if she sees it move, she's
+  on to you.
+- Small things are easy to overlook but giggle sooner. Big ones are steady but
+  slow, and she bumps into them.
+- **Gran uses her things.** She sits on the chair, waters the plant, hangs her hat
+  on the stand, dusts the vase, pours from the teapot. If it's you, the giggle
+  races. Each use is a short animation with a comic beat; surviving one is the
+  best moment in the game.
+- A few plain hiding places as well (behind the curtains, under the bed, behind
+  the sofa, in the coats, under the stairs, behind the bath curtain). They need no
+  thought and Gran checks them out of habit, so they are where a small child
+  starts and what a clever one grows out of.
+
+## The house's rules (clues)
+
+Plain rules of the world, true in every house, so they combine. Nothing is
+scripted per thing.
+
+| It tells on you                                                 | You make it lie                                          |
+| --------------------------------------------------------------- | -------------------------------------------------------- |
+| **One too many**: she owns two chairs here, and there are three | put the real one in another room and take its place      |
+| **Wrong room**: a rubber duck in the hall                       | move something else somewhere silly for her to fuss over |
+| **It moved**: not where it stood when she last looked           | nudge a real thing, and be the one that didn't move      |
+| **Doors**: run through one and it stays open                    | open a door, tiptoe back out                             |
+| **Mud and flour**: prints until your feet are dry               | lay a trail to an innocent vase                          |
+| **Lamps**: every real lamp is lit, and you aren't               | switch a real one off, so there are two dark ones        |
+| **Biscuit the dog** wags at you, whatever you are               | give him his ball beside something else                  |
+| **Noise**: running, the loose stair, the squeaky toy            | squeak it, then go the other way                         |
+
+Kinds are data with one handler each, so a new clue is a new row.
+
+## Gran's head
+
+- She knows **her house as it was before the round** and what she has since seen
+  or heard, and nothing more. Keep a `GranView` built from that and have her choose
+  from it alone. Test: two worlds that differ only in what she hasn't seen give
+  the same move.
+- Each thing and hiding place has a suspicion. Clues raise it by their strength
+  and by **her trust in that kind of clue**. She goes to the best for its
+  distance, and pokes it with her umbrella.
+- **Being fooled lowers her trust in that kind**, so the same trick works less and
+  less and a new one is fresh. Trust creeps back. She also remembers what you have
+  been and where. Both last from round to round.
+- **You can read her thinking.** A bubble shows the clue and where it sends her
+  (two lamps, then the left one). She stops, leans, taps her chin, then goes:
+  danger always shows before it lands. Delighted by a clue, outraged by a lie.
+- Between rounds her **notebook** shows what she has learned, in pictures: "Count
+  the chairs", "Never trust a footprint".
+
+Gran is funny and quick, never scary. No jump scares, no dark pursuit music.
+
+## Nights
+
+Six nights in Gran's house, each with one new trick of Gran's. Every thing in the
+house can be copied from the first night.
+
+1. She looks in the usual hiding places, and at things in the wrong room.
+2. She counts. ("Two lamps?")
+3. She notices things that moved, and remembers what you've been (the notebook
+   appears).
+4. Biscuit is awake.
+5. She bluffs: walks out of a room, then looks back in.
+6. All of it, quicker.
+
+Losing a night costs nothing: **Again** is one tap, and she keeps what she has
+learned. Any night reached can be replayed. The mud, the clutter and where things
+stand change a little every round, so a plan is never quite the same.
+
+## A round
+
+1. **Count** (about 30 s, longer on night 1). Gran stands at the tall clock in the
+   hall, hands over her eyes, counting out loud. The clock is home.
+2. **Hunt** (about 75 s). She looks. Hold still, or move while she is away. It
+   ends when the kettle whistles for cocoa: "All right, all right, come out!"
+3. **The giggle** builds while she is close (shown in the thing itself, shaking,
+   with the sound building). Press and hold to keep it in; a breath lasts about
+   5 s, so let go while her back is turned. If it gets out, she hears it.
+4. **The brave way.** Run home during the hunt and touch the clock: "Home free!"
+   Staying hidden until the kettle is the safe way, and still a win.
+5. **Found isn't caught.** You pop back into yourself, she gasps (most of a
+   second), then chases, a little quicker than you run. Reach the clock first and
+   you're home free.
+6. **The house tells.** At once, a rewind of about 10 s through her eyes, in three
+   or four beats: each clue she saw glows and points, true ones and lies. Tap to
+   go on, Skip at the top. Then Again or Next night.
+
+Three marks a night, in pictures: **Never found**, **Fooled her** (she poked
+something because of your false clue, or used you and never knew), **Home free**.
+Kept for good, never lost.
+
+## Gran's house
+
+Three floors and an attic, about nine rooms (hall, kitchen, pantry, living room,
+landing, Gran's bedroom, bathroom, the children's room, attic), **two ways up and
+down** so a hider can always loop round behind her, one indoor slide from the
+landing to the living room (quick, and loud), and one secret way with a fair clue
+(a draught moving the curtain by the bookcase).
+
+**Never a thing to become, a hiding place, a route or a joke: fridge, freezer,
+oven, washing machine, dryer, toy chest or trunk with a lid, laundry chute,
+dumbwaiter, window, roof, balcony, plastic bag, rolled in a rug.** Children copy
+this game in their own house.
+
+More houses come later as data plus one rule each (a house of cats, a haunted
+house on your side, a giant's house). Don't build or advertise them yet, but
+don't put Gran's house into the engine's code either.
+
+## The look
+
+A **stop-motion film set at night**. Real miniature materials: felt, painted wood,
+brass, printed wallpaper, knitted wool. Warm lamps inside, deep blue night
+outside with a little snow, soft shadows, shallow focus at the edges. Characters
+are felt puppets with simple, expressive faces, animated on twos (12 poses a
+second) while the camera stays smooth. It should look like a frame of a film a
+grown-up would watch, never a toddler app, and like no other game here.
+
+- Every copyable thing has a strong, clear shape, readable at iPad mini size. A
+  clue is never only a colour.
+- The child is a felt puppet in a bobble hat, neither a boy nor a girl. Turning
+  into a thing is a quick, satisfying fold (about 300 ms). Never use the real
+  children's names.
+- Type: one characterful face for the name and numbers, one plain one. Words are
+  few and read aloud.
+- Screens: title (the lit house, live, and Play), nights, the play screen, the
+  end. Menu from the game kit, top right.
+- iPad shows most of the house; on a phone the camera follows you, with Gran shown
+  at the edge when she is out of view.
+
+## Sound
+
+Mostly the house: clock, kettle, floorboards, Gran's slippers by floor (panned, so
+you can hear where she is), muffled when you are a thing. Music is sly and small,
+and quiet while she's near; the contrast is the tension. Gran's voice is recorded
+through the repo's Kokoro setup (`scripts/quiz/voice`), warm and theatrical;
+captions small, never over a character.
+
+## Build
+
+- `lib/tattletale/`: the engine. Pure, deterministic, fixed step, seeded, no
+  React or three.js. House data, things, clue kinds, Gran's view and choice,
+  rounds, replay from inputs, versioned save.
+- `components/tattletale/`: three.js scene, screens, sound. On the game kit
+  (`docs/games/foundation.md`). Look at Floodgate and Tide's Out for current
+  patterns; share nothing of their look.
+- Budget: 60 frames a second on an iPad mini 6. Merge still geometry, instance
+  repeats, few shadow lights, drop extras on slow devices.
+
+**First milestone is a grey-box round that is fun**: become a thing, shuffle,
+count and wrong-room clues, doors, prints, Gran's bubble, one "Gran uses it" and
+the giggle, played by hand. Don't make art before nearly being caught is exciting
+and fooling her is funny. Change the rules here if playing says so, and write down
+what changed.
+
+Bots, as a guard and not as proof of fun (sims lane if slow). Aim for, on night 4:
+
+- careless (runs, becomes anything anywhere): gets away at most 25% of the time
+- tidy (tiptoes, a thing that suits the room): 45 to 65%
+- trickster (swaps with the real one, or lays one fresh false clue): at least 75%
+- the same trick five rounds running: falls below 50%
+
+That ordering is the design: **better ideas must score better.**
+
+## First release (0.1.0)
+
+Live but **unlisted** (like Wingworks 0.1.0), so the boys can try it at
+`/tattletale` before it goes on the home page and /games. In: Gran's house, six
+nights, the replay, sound and voice, the saved marks, home-screen icon,
+`/versions`, updates, e2e for the core loop. Left for 1.0: /games and the home
+page, cloud saves, analytics (these touch `firestore.rules`), offline play.
+
+## Play rules, one line each
+
+1. Goal: don't be found before the kettle. 2. Danger: slippers, bubble, lean.
+2. Again is one tap. 4. The replay says what told on you. 5. Hide, or run home.
+3. Loud count, quiet hide, loud chase, cosy cocoa. 7. Every clue works with every
+   thing. 8. The secret way, its clue a moving curtain.
+
+## Would make it a failure
+
+It feels random why she found you. She seems to cheat. One thing always works. A
+six-year-old always gets caught. It looks like a toy app. It is scary.
+
+## What playing changed (0.1.0)
+
+Written while it was built; where it differs from the above, this is right.
+
+- **Three storeys**, not three floors and an attic: nine rooms, with the
+  children's room and the attic on top. No windows anywhere in the house.
+- **A hunt is 46 to 60 s**, not 75, and the count skips ("skip a few") once you
+  are hidden and still. Waiting was the dull part.
+- **Gran calls "Coo-ee!"** once to three times a hunt, and you can't help peeping
+  back: she learns which room you are in, not what you are. So the far end of the
+  attic isn't a free win. From night 3 she also hears running while she counts.
+- **The clock is home only once it is lit.** It lights part-way through the hunt
+  ("the chime"), or two seconds after she finds you, and only for somebody who
+  has hidden. Before that, standing at the clock won every night.
+- **Running leaves prints; tiptoeing wipes your feet.** Shoving a lamp unplugs it.
+  Biscuit would rather have his ball than you.
+- **Fooled, she doubts** what she sees for a while, so a lie pays at once as well
+  as at the end. Any wrong poke at a clue does it.
+- **All six nights are open from the start**; Play goes to the furthest reached.
+  Nothing here is locked.
+- **Her memory of where things stood gets sharper each night** (`sharp`), rather
+  than perfect from night 3, which beat every tidy plan.
+- She learns the secret way only if she sees you use it.
+- The **notebook** is one line on the result ("Gran wrote: ...") and a whole page
+  from the menu, not a stop between rounds.
+- The **replay** is told by the house itself, in another voice, one sentence a
+  moment, with the film run back in between.
+- Her thoughts are on a paper cloud in the world, in pictures.
+
+Bots, 160 rounds each, how often they get away (%):
+
+| Night | small child | careless | tidy | swaps with the real one | false clue |
+| ----- | ----------- | -------- | ---- | ----------------------- | ---------- |
+| 1     | 100         | 87       | 100  | 100                     | 100        |
+| 2     | 100         | 71       | 99   | 99                      | 94         |
+| 3     | 76          | 59       | 93   | 96                      | 89         |
+| 4     | 23          | 33       | 50   | 83                      | 56         |
+| 5     | 32          | 34       | 45   | 83                      | 54         |
+| 6     | 22          | 23       | 33   | 77                      | 42         |
+
+The same chair six times running on night 4: 89, 59, 40, 39, 43, 49. Two bots that
+try to win without hiding (standing at the clock, shuffling about it) never do; one
+that camps in the same far spot gets 38 on night 4. Tidy and the trickster are where
+they should be and the same trick wears out. **Not quite met:** careless gets away
+33% of the time on night 4 (the aim was 25%). Look at it once real children have
+played.

@@ -1,0 +1,33 @@
+{
+  "name": "Tattletale",
+  "short_name": "Tattletale",
+  "description": "Gran counts, you turn into a lamp. Hide and seek in a house that tells on you, unless you make it lie.",
+  "id": "/tattletale",
+  "start_url": "/tattletale",
+  "scope": "/tattletale",
+  "display": "standalone",
+  "orientation": "any",
+  "categories": ["games", "kids"],
+  "theme_color": "#0b1638",
+  "background_color": "#0b1638",
+  "icons": [
+    {
+      "src": "/tattletale-icons/icon-192-v1.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/tattletale-icons/icon-512-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/tattletale-icons/icon-512-maskable-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

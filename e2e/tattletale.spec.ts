@@ -1,0 +1,187 @@
+import { expect, test, type Page } from "@playwright/test";
+import type { Game } from "../components/tattletale/engine/Game";
+import type { Save } from "../lib/tattletale/save";
+
+declare global {
+  interface Window {
+    __tattletale?: {
+      game: Game;
+      save: () => Save;
+      at: (key: number) => { x: number; y: number };
+      spot: (id: string) => { x: number; y: number };
+    };
+  }
+}
+
+// Headless Chromium has no GPU and no longer falls back to software WebGL on
+// its own, so ask for SwiftShader (Chromium only; WebKit refuses these flags).
+test.use({
+  launchOptions: [
+    async ({ browserName }, use) =>
+      use(
+        browserName === "chromium"
+          ? {
+              args: [
+                "--enable-unsafe-swiftshader",
+                "--use-angle=swiftshader",
+                "--mute-audio",
+              ],
+            }
+          : {}
+      ),
+    { scope: "worker" },
+  ],
+});
+// Software WebGL renders slowly.
+test.setTimeout(180_000);
+
+const SLOW = { timeout: 90_000 };
+const main = (page: Page) => page.getByTestId("tattletale");
+const isOn = (page: Page, screen: string) =>
+  expect(main(page)).toHaveAttribute("data-screen", screen, SLOW);
+
+async function open(page: Page, size = { width: 1133, height: 744 }) {
+  await page.setViewportSize(size);
+  await page.goto("/tattletale");
+  await expect(main(page)).toHaveAttribute("data-ready", "true", SLOW);
+  await expect(page.getByTestId("play")).toBeVisible(SLOW);
+}
+
+async function play(page: Page, night = 1) {
+  await page.getByTestId(`night-${night}`).click();
+  await page.getByTestId("play").click();
+  await isOn(page, "play");
+}
+
+/** What is so in the round just now. */
+const round = (page: Page) =>
+  page.evaluate(() => {
+    const { round: r, mode } = window.__tattletale!.game;
+    return {
+      mode,
+      phase: r.phase,
+      as: r.kid.as,
+      ending: r.ending,
+      x: r.kid.at.x,
+    };
+  });
+
+/** That many seconds of it, without waiting for them to be drawn. */
+const skip = (page: Page, seconds: number) =>
+  page.evaluate((s) => window.__tattletale!.game.skip(s), seconds);
+
+/** Past the telling, to how it went. */
+async function toResult(page: Page) {
+  await expect(
+    page.getByTestId("tell").or(page.getByTestId("done"))
+  ).toBeVisible(SLOW);
+  if (await page.getByTestId("tell").isVisible())
+    await page.getByTestId("tell-skip").click();
+  await expect(page.getByTestId("result")).toBeVisible(SLOW);
+}
+
+test("a tap on a thing makes you one, and she walks past", async ({ page }) => {
+  await open(page);
+  await play(page);
+  // Something in the picture that doesn't stand where a button is.
+  const at = await page.evaluate(() => {
+    const t = window.__tattletale!;
+    const all = t.game.round.things.map((o) => ({
+      kind: o.kind,
+      ...t.at(o.key),
+    }));
+    const isClear = (o: { x: number; y: number }) =>
+      o.x > 60 && o.x < innerWidth - 90 && o.y > 90 && o.y < innerHeight - 60;
+    return all.find(
+      (o) =>
+        isClear(o) &&
+        all.every((p) => p === o || Math.hypot(p.x - o.x, p.y - o.y) > 60)
+    )!;
+  });
+  await page.mouse.click(at.x, at.y);
+  await expect.poll(async () => (await round(page)).as, SLOW).toBe(at.kind);
+
+  // Night 1 is kind to somebody who stays put and holds the giggle in.
+  for (let i = 0; i < 300; i += 1) {
+    if ((await round(page)).mode !== "play") break;
+    await page.evaluate(() => {
+      const { game } = window.__tattletale!;
+      const { giggle, isHolding } = game.round.kid;
+      const isOn = isHolding ? giggle > 0.1 : giggle > 0.55;
+      if (isOn !== isHolding) game.hands.key("Space", isOn);
+      game.skip(0.4);
+    });
+  }
+  expect((await round(page)).ending).toBe("kettle");
+  await toResult(page);
+  await expect(page.getByTestId("mark-never")).toHaveAttribute(
+    "data-won",
+    "true"
+  );
+
+  // It is kept.
+  await page.reload();
+  await expect(page.getByTestId("play")).toBeVisible(SLOW);
+  const save = await page.evaluate(() => window.__tattletale!.save());
+  expect(save.rounds).toBe(1);
+  expect(save.reached).toBe(2);
+});
+
+test("standing in the open gets you found; once more is one tap", async ({
+  page,
+}) => {
+  await open(page);
+  await play(page);
+  await skip(page, 120);
+  expect((await round(page)).ending).toBe("caught");
+  await toResult(page);
+  await expect(page.getByTestId("result")).toHaveText("Found you");
+  await page.getByTestId("again").click();
+  await isOn(page, "play");
+  expect((await round(page)).phase).toBe("count");
+  // The round that was told doesn't go on behind the new one.
+  const { rounds } = await page.evaluate(() => window.__tattletale!.save());
+  expect(rounds).toBe(1);
+});
+
+test("the keys walk you about, and the menu stops the clock", async ({
+  page,
+}) => {
+  await open(page);
+  await play(page, 2);
+  const { x } = await round(page);
+  await page.keyboard.down("ArrowRight");
+  await expect
+    .poll(async () => (await round(page)).x, SLOW)
+    .toBeGreaterThan(x + 0.3);
+  await page.keyboard.up("ArrowRight");
+  await page.getByRole("button", { name: /menu/i }).click();
+  await expect(page.getByTestId("menu-notebook")).toBeVisible();
+  const was = await page.evaluate(() => window.__tattletale!.game.round.tick);
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(() => window.__tattletale!.game.round.tick)).toBe(
+    was
+  );
+  await page.getByTestId("menu-notebook").click();
+  await expect(page.getByTestId("notebook")).toContainText("Nothing yet");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("notebook")).toBeHidden();
+});
+
+for (const [name, size] of [
+  ["an iPad", { width: 744, height: 1133 }],
+  ["a phone", { width: 390, height: 844 }],
+  ["a phone on its side", { width: 844, height: 390 }],
+] as const)
+  test(`everything fits on ${name}`, { tag: "@smoke" }, async ({ page }) => {
+    await open(page, size);
+    for (const id of ["night-1", "night-6", "play"])
+      await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
+    await play(page);
+    await expect(page.getByTestId("hud")).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth
+      )
+    ).toBe(true);
+  });

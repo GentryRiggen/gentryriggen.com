@@ -4912,3 +4912,66 @@ button:focus-visible {
     clip-path: circle(130% at 22% 62%);
   }
 }
+
+/* Tattletale: words that come up out of the night, marks that are stamped. */
+@keyframes tattle-in {
+  from {
+    opacity: 0;
+  }
+}
+.tattle-in {
+  animation: tattle-in 0.5s ease-out backwards;
+}
+@keyframes tattle-stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.4) rotate(-14deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.88) rotate(3deg);
+  }
+}
+.tattle-stamp-1,
+.tattle-stamp-2,
+.tattle-stamp-3 {
+  animation: tattle-stamp 0.34s cubic-bezier(0.3, 0.8, 0.4, 1) 0.45s backwards;
+}
+.tattle-stamp-2 {
+  animation-delay: 0.75s;
+}
+.tattle-stamp-3 {
+  animation-delay: 1.05s;
+}
+@keyframes tattle-page {
+  from {
+    opacity: 0;
+    transform: translateY(40px) rotate(2deg);
+  }
+}
+.tattle-page {
+  transform: rotate(-0.8deg);
+  animation: tattle-page 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+@keyframes tattle-night {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  78% {
+    opacity: 1;
+  }
+}
+.tattle-night {
+  animation: tattle-night 3.6s ease-in-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tattle-in,
+  .tattle-stamp-1,
+  .tattle-stamp-2,
+  .tattle-stamp-3,
+  .tattle-page {
+    animation: none;
+  }
+}

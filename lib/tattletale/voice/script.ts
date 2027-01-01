@@ -1,0 +1,261 @@
+import type { ClueKind, SpotKind, UseId } from "../types";
+
+/**
+ * Everything that is said. Gran talks to herself, and the house (`tell-`,
+ * `how-`, `night-`) talks to you. What is heard is what is written: nothing
+ * else is ever put into a line, so no number and no name.
+ *
+ * The screens ask for a cue, never for a line; the version not heard for
+ * longest comes. After a change run `npm run voices:tattletale`.
+ */
+export type Speaker = "gran" | "house";
+
+/** What she says when a clue sends her off. */
+const CLUES: Record<`clue-${ClueKind}`, readonly string[]> = {
+  "clue-wrong": [
+    "That doesn't live there.",
+    "Now, who put that there?",
+    "Not in my house. Not in that room.",
+  ],
+  "clue-many": [
+    "One too many.",
+    "I don't own that many.",
+    "I counted those this morning.",
+  ],
+  "clue-moved": [
+    "That was over there.",
+    "That has been moved.",
+    "I never left it there.",
+  ],
+  "clue-again": [
+    "That one? Again?",
+    "I know your tricks.",
+    "You do like being those.",
+  ],
+  "clue-door": [
+    "I shut that door.",
+    "Someone was in a hurry.",
+    "Doors don't open themselves.",
+  ],
+  "clue-prints": [
+    "Footprints. Small ones.",
+    "Well, well. Muddy feet.",
+    "Those feet went that way.",
+  ],
+  "clue-dark": ["Why is that lamp off?", "All my lamps are lit. All but one."],
+  "clue-dog": ["What have you found, Biscuit?", "Good dog. Show me."],
+  "clue-noise": ["I heard that.", "What was that?", "Old ears. Good ears."],
+  "clue-stir": [
+    "Did that just move?",
+    "Furniture doesn't walk.",
+    "Keep still, will you?",
+  ],
+  "clue-giggle": [
+    "I know that giggle.",
+    "Chairs don't giggle.",
+    "Aha. Somebody's tickled.",
+  ],
+  "clue-lost": ["There was something there.", "Gone. How curious."],
+};
+
+/** What she says to her things, and perhaps to you. */
+const USES: Record<`use-${UseId}`, readonly string[]> = {
+  "use-sit": ["Oh, my knees.", "I'll just sit down a moment."],
+  "use-switch": ["Let's have some light.", "On. Off. On. There."],
+  "use-pour": ["A little tea.", "Cold. That's odd."],
+  "use-drop": ["In you go, umbrella."],
+  "use-water": ["Drink up, dear.", "You look thirsty."],
+  "use-hug": ["Who's a good bear?", "You've put on weight, bear."],
+  "use-bin": ["Rubbish goes in there."],
+  "use-wind": ["Tick tock. That's better."],
+  "use-read": ["Where was I? Ah. The butler."],
+  "use-squeak": ["Squeak. Every time."],
+  "use-plump": ["Nice and plump."],
+  "use-dust": ["Dust, dust, dust."],
+  "use-shake": ["No spiders. Good."],
+  "use-knock": ["Sounds ripe to me."],
+  "use-play": ["I still have it.", "I never could play."],
+  "use-hang": ["My hat lives there."],
+  "use-spin": ["Round and round. Stop. Peru!"],
+  "use-dress": ["Green is your colour."],
+  "use-rock": ["Giddy up."],
+  "use-sweep": ["Sweep, sweep, sweep."],
+};
+
+const GRAN = {
+  ...CLUES,
+  ...USES,
+  hello: ["No peeking. That goes for me, too.", "I'm counting. Off you go."],
+  few: ["Skip a few.", "And so on, and so on."],
+  ready: ["Ready or not, here I come!", "Here I come, ready or not!"],
+  call: ["Coo-ee!", "Yoo-hoo!"],
+  lean: ["Now then.", "Let me see."],
+  oops: ["Just what it looks like.", "Hmm. My mistake."],
+  fooled: [
+    "Somebody fooled me.",
+    "Oh, that was clever.",
+    "Fooled. Me, of all people.",
+  ],
+  doubt: ["Oh no. Not that trick again.", "Nobody would be that silly."],
+  check: ["Nobody in here.", "Not in there, then."],
+  bluff: ["Nobody in here. Off I go."],
+  gasp: ["There you are!", "Aha!", "Found you!"],
+  lost: ["Where did you go?", "Quick little feet."],
+  secret: ["So that's how you do it."],
+  caught: [
+    "Got you. Cocoa?",
+    "Gran one. Furniture nil.",
+    "You made a very good one.",
+  ],
+  kettle: ["All right, all right. Come out!", "I give up. Cocoa's ready."],
+  home: ["Home free! Well, I never.", "You're quick. I'll say that."],
+} as const;
+
+/** What gave you away. */
+const TOLD: Record<`told-${ClueKind | "saw" | "spot"}`, readonly string[]> = {
+  "told-wrong": ["That doesn't live there. She knows her own house."],
+  "told-many": ["One too many. She counts."],
+  "told-moved": ["It stood somewhere else before. She remembers."],
+  "told-again": ["You've been that before. She remembers."],
+  "told-door": ["You ran, and the door stayed open. It told on you."],
+  "told-prints": ["Your feet were wet. The floor told on you."],
+  "told-dark": ["Her lamps are all lit. You weren't."],
+  "told-dog": ["Biscuit was pleased to see you. Too pleased."],
+  "told-noise": ["You were loud, and she listens."],
+  "told-stir": ["You moved, and she was looking."],
+  "told-giggle": ["The giggle got out."],
+  "told-lost": ["It was there, and then it wasn't. She noticed."],
+  "told-saw": ["She saw you. You were being you."],
+  "told-spot": ["She always looks in there."],
+};
+
+/** What you made the house say. */
+const LIED: Record<`lied-${ClueKind | "any"}`, readonly string[]> = {
+  "lied-wrong": ["You put that there. She went for it."],
+  "lied-many": ["One too many, and she picked the real one."],
+  "lied-moved": ["You moved it, and she blamed it."],
+  "lied-again": ["She was so sure that was you."],
+  "lied-door": ["You left that door open for her."],
+  "lied-prints": ["Your footprints told her a fib."],
+  "lied-dark": ["You put out her lamp, and she blamed it."],
+  "lied-dog": ["Biscuit only wanted his ball."],
+  "lied-noise": ["The noise was there. You weren't."],
+  "lied-stir": ["Something moved. Not you."],
+  "lied-giggle": ["She thought that one giggled."],
+  "lied-lost": ["Gone, she thought. It wasn't you."],
+  "lied-any": ["She poked the real one."],
+};
+
+/** What she did to you, and never knew. */
+const USED: Record<`used-${UseId}`, readonly string[]> = {
+  "used-sit": ["She sat on you. She never knew."],
+  "used-switch": ["She tried to switch you on."],
+  "used-pour": ["She poured you. You had no tea."],
+  "used-drop": ["She put an umbrella in you."],
+  "used-water": ["She watered you. You didn't even grow."],
+  "used-hug": ["She hugged you. She thought you were the bear."],
+  "used-bin": ["She put her rubbish in you."],
+  "used-wind": ["She wound you up. You didn't tick."],
+  "used-read": ["She read you. Nice pictures."],
+  "used-squeak": ["She squeezed you, and you didn't squeak."],
+  "used-plump": ["She plumped you up."],
+  "used-dust": ["She dusted you, and you didn't sneeze."],
+  "used-shake": ["She shook you for spiders."],
+  "used-knock": ["She knocked on you. You kept quiet."],
+  "used-play": ["She played a tune on you."],
+  "used-hang": ["She hung her hat on you."],
+  "used-spin": ["She spun you right round."],
+  "used-dress": ["She put a coat on you."],
+  "used-rock": ["She took you for a ride."],
+  "used-sweep": ["She swept the floor with you."],
+};
+
+const HOUSE = {
+  ...TOLD,
+  ...LIED,
+  ...USED,
+  "tell-doubted": ["It was you. She wouldn't believe it."],
+  "tell-close": ["She was this close."],
+  "tell-home": ["And you ran for it."],
+  "how-become": ["Tap something, and be it."],
+  "how-still": ["Now stay still."],
+  "how-hold": ["Press and hold. Keep the giggle in."],
+  "how-out": ["Tap yourself to get out."],
+  "how-run": ["She's seen you. Run to the clock!"],
+  "how-clock": ["The clock is lit. Run home, or stay hidden."],
+  "how-walk": ["Tap where you want to go. Twice to run."],
+  "how-shove": ["Drag a thing to push it."],
+  "night-1": ["Gran knows where everything lives."],
+  "night-2": ["Tonight, she counts."],
+  "night-3": ["Tonight, she remembers."],
+  "night-4": ["Tonight, Biscuit is awake."],
+  "night-5": ["Tonight, she only pretends to leave."],
+  "night-6": ["Tonight, all of it. Quicker."],
+} as const;
+
+/** Down from forty, a clip each. */
+const ONES = [
+  "",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "eleven",
+  "twelve",
+  "thirteen",
+  "fourteen",
+  "fifteen",
+  "sixteen",
+  "seventeen",
+  "eighteen",
+  "nineteen",
+];
+const TENS = ["", "", "twenty", "thirty", "forty"];
+export const MOST_COUNTED = 40;
+export const numberWord = (n: number): string =>
+  n < 20
+    ? ONES[n]
+    : `${TENS[Math.floor(n / 10)]}${n % 10 ? ` ${ONES[n % 10]}` : ""}`;
+
+export type GranCue = keyof typeof GRAN;
+export type HouseCue = keyof typeof HOUSE;
+export type Cue = GranCue | HouseCue;
+
+export const SCRIPT: Readonly<Record<Cue, readonly string[]>> = {
+  ...GRAN,
+  ...HOUSE,
+};
+export const speakerOf = (cue: Cue): Speaker =>
+  cue in GRAN ? "gran" : "house";
+
+/** What she learns about a clue that fooled her, in her notebook. */
+export const NOTES: Record<ClueKind, string> = {
+  wrong: "Things get moved about. Look twice.",
+  many: "One too many may be one of mine.",
+  moved: "What moved may be nothing.",
+  again: "Not the same trick. Not every time.",
+  door: "Never trust a door.",
+  prints: "Never trust a footprint.",
+  dark: "A dark lamp is only a dark lamp.",
+  dog: "Never trust Biscuit.",
+  noise: "Never trust a squeak.",
+  stir: "My eyes play tricks.",
+  giggle: "Things giggle. Apparently.",
+  lost: "Things come and go.",
+};
+
+export const SPOT_NAMES: Record<SpotKind, string> = {
+  curtain: "Behind the curtain",
+  bed: "In the bed",
+  sofa: "Behind the sofa",
+  coats: "In the coats",
+  understairs: "Under the stairs",
+  bath: "Behind the shower curtain",
+  screen: "Behind the screen",
+};
