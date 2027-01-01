@@ -1,5 +1,6 @@
 "use client";
 
+import type { Sort } from "@/lib/tattletale/types";
 import { NIGHTS } from "@/lib/tattletale/nights";
 import type { Save } from "@/lib/tattletale/save";
 import { NO_MARKS } from "@/lib/tattletale/story";
@@ -7,13 +8,13 @@ import { SCRIPT } from "@/lib/tattletale/voice/script";
 import type { HouseCue } from "@/lib/tattletale/voice/script";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { MARKS } from "./Glyphs";
-import { DISPLAY, FOCUS, MAIN, SHADE } from "./style";
+import { DISPLAY, FOCUS, MAIN, QUIET, SHADE } from "./style";
 
 interface TitleProps {
   save: Save;
   night: number;
   onNight: (n: number) => void;
-  onPlay: () => void;
+  onPlay: (sort: Sort) => void;
 }
 
 /** Over the lit house: its name, six nights, and Play. */
@@ -77,14 +78,24 @@ export default function Title({ save, night, onNight, onPlay }: TitleProps) {
             );
           })}
         </div>
-        <button
-          type="button"
-          data-testid="play"
-          onClick={onPlay}
-          className={MAIN}
-        >
-          Play
-        </button>
+        <div className="flex items-center">
+          <button
+            type="button"
+            data-testid="play"
+            onClick={() => onPlay("things")}
+            className={MAIN}
+          >
+            Play
+          </button>
+          <button
+            type="button"
+            data-testid="play-hiding"
+            onClick={() => onPlay("hiding")}
+            className={QUIET}
+          >
+            Just hiding
+          </button>
+        </div>
       </div>
     </div>
   );

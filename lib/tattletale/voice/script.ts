@@ -201,6 +201,7 @@ const HOUSE = {
   "how-pocket": ["These are yours tonight. Where would one look right?"],
   "how-be": ["Tap one, and be it right here."],
   "how-hide": ["Or just hide. Tap the curtain, or a table."],
+  "how-hiding": ["Just hiding tonight. Find a good place to tuck into."],
   "how-drag": ["Drag one to where you want it."],
   "how-next": ["That one is no good now. Be another, or just hide."],
   "how-still": ["Now stay still."],
@@ -292,6 +293,10 @@ export const SPOT_NAMES: Record<SpotKind, string> = {
   understairs: "Under the stairs",
   bath: "Behind the shower curtain",
   screen: "Behind the screen",
+  sacks: "Behind the sacks",
+  armchair: "Behind the armchair",
+  den: "In the den",
+  theatre: "Behind the puppet theatre",
 };
 
 export const ROOM_NAMES: Record<RoomId, string> = {

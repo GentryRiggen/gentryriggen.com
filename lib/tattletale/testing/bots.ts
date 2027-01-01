@@ -14,6 +14,7 @@ import type {
   Memory,
   Round,
   Seat,
+  Sort,
   Thing,
 } from "../types";
 
@@ -268,9 +269,10 @@ export function play(
   maker: BotMaker,
   night: number,
   seed: number,
-  memory: Memory = newMemory()
+  memory: Memory = newMemory(),
+  sort: Sort = "things"
 ): Round {
-  const r = newRound(GRANS_HOUSE, night, seed, memory);
+  const r = newRound(GRANS_HOUSE, night, seed, memory, sort);
   const bot = maker();
   const rng: Rng = { s: seed * 7919 + 13 };
   while (r.phase !== "over" && secs(r) < 240) step(r, bot(r, rng));
@@ -282,7 +284,8 @@ export function score(
   maker: BotMaker,
   night: number,
   rounds: number,
-  from = 1
+  from = 1,
+  sort: Sort = "things"
 ) {
   let away = 0;
   let found = 0;
@@ -292,7 +295,7 @@ export function score(
   let finds = 0;
   const by: Record<string, number> = {};
   for (let i = 0; i < rounds; i += 1) {
-    const r = play(maker, night, from + i * 101);
+    const r = play(maker, night, from + i * 101, newMemory(), sort);
     if (r.ending !== "caught") away += 1;
     if (r.wasFound) {
       found += 1;
@@ -320,13 +323,14 @@ export function streak(
   maker: BotMaker,
   night: number,
   rounds: number,
-  tries: number
+  tries: number,
+  sort: Sort = "things"
 ): number[] {
   const clean = Array.from({ length: rounds }, () => 0);
   for (let i = 0; i < tries; i += 1) {
     let memory = newMemory();
     for (let n = 0; n < rounds; n += 1) {
-      const r = play(maker, night, i * 977 + n * 31 + 5, memory);
+      const r = play(maker, night, i * 977 + n * 31 + 5, memory, sort);
       if (r.finds === 0) clean[n] += 1;
       memory = learn(r);
     }

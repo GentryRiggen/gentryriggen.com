@@ -66,6 +66,10 @@ const TUCKED: Readonly<Record<SpotKind, number>> = {
   sofa: -1.4,
   screen: -0.98,
   bath: -0.98,
+  sacks: -1.16,
+  armchair: -1.14,
+  den: -0.98,
+  theatre: -1.1,
   table: Z_WALL,
 };
 
@@ -86,6 +90,10 @@ const ASIDE: Partial<Record<SpotKind, readonly [number, number]>> = {
   sofa: [-0.28, 0.1],
   screen: [0.42, 0],
   bath: [-0.5, 0.16],
+  sacks: [-0.1, 0],
+  armchair: [0.16, 0.1],
+  den: [0.02, 0],
+  theatre: [0.02, 0.08],
 };
 
 /** You yourself, behind or under that. */

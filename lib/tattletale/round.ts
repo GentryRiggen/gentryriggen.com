@@ -22,6 +22,7 @@ import type {
   Place,
   Round,
   RoundEvent,
+  Sort,
 } from "./types";
 
 /** One round: she counts, she hunts, and it ends one of three ways. */
@@ -32,8 +33,10 @@ export function newRound(
   house: House,
   n: number,
   seed: number,
-  memory: Memory
+  memory: Memory,
+  sort: Sort = "things"
 ): Round {
+  const isHiding = sort === "hiding";
   const night = nightOf(n);
   const rng: Rng = { s: seed | 0 };
   const things = deal(house, rng);
@@ -55,7 +58,7 @@ export function newRound(
     rng,
     spare.filter((p) => p !== toy)
   );
-  const pocket = dealPocket(rng, memory.pocket);
+  const pocket = isHiding ? [] : dealPocket(rng, memory.pocket);
   // Some of what you have, and some that she only says she has counted.
   const counted = shuffled(rng, [
     ...shuffled(
@@ -65,8 +68,9 @@ export function newRound(
     ...shuffled(rng, KIND_IDS),
   ])
     .filter((k, i, all) => all.indexOf(k) === i)
-    .slice(0, night.counts);
+    .slice(0, isHiding ? 0 : night.counts);
   return {
+    sort,
     house,
     night,
     seed,

@@ -1181,39 +1181,6 @@ function pantry(b: Bench): void {
   shelf(b, 0.15, 1.5, 1.05, "jars", 41);
   shelf(b, 1.95, 3.05, 1.72, "jars", 42);
   shelf(b, 1.95, 3.05, 1.3, "jars", 43);
-  // Sacks slumped on the floor, one of them leaking flour.
-  for (const [x, z, s, c] of [
-    [2.72, -1.1, 1, "#cbb48a"],
-    [3, -0.85, 0.8, "#bfa478"],
-  ] as const)
-    b.solid.add(
-      sculpt(
-        melt(
-          0.08,
-          egg(0, 0.2, 0, 0.21, 0.24, 0.18),
-          egg(0.03, 0.5, 0, 0.1, 0.06, 0.09)
-        ),
-        [-0.27, -0.02, -0.24, 0.27, 0.6, 0.24],
-        0.032
-      ),
-      c,
-      cloth,
-      { at: [x, 0, z], size: s }
-    );
-  b.solid.add(
-    tube(
-      [
-        [2.66, 0.45, -1.1],
-        [2.75, 0.47, -0.99],
-        [2.84, 0.45, -1.1],
-      ],
-      0.014,
-      8,
-      6
-    ),
-    "#8a5a34",
-    felt
-  );
   // Strings of onions.
   for (const x of [1.72, 3.08]) {
     b.solid.add(rod(0.006, 0.006, 0.9, 5), "#d8c8a8", felt, {
@@ -1788,9 +1755,7 @@ function attic(b: Bench): void {
   }
   table(b, 12, 13, y, 0.7, "#7a5236", 0.6);
   table(b, 15.6, 16.3, y, 0.6, "#8a5a34", 0.52);
-  // Old frames leaning, hat boxes, a dress-up rail.
-  frame(b, 9.95, y + 0.34, 0.62, 0.66, "hill", "#9a7a3c", 0.05);
-  frame(b, 10.3, y + 0.26, 0.44, 0.5, "oval", "#9a7a3c", -0.06);
+  // Hat boxes, a dress-up rail.
   const hat = (x: number, h: number, r: number, c: string, up: number) => {
     b.solid.add(rod(r, r, h, 24), c, paper, { at: [x, y + up, -1.12] });
     b.solid.add(rod(r + 0.014, r + 0.014, 0.05, 24), "#ecdcba", paper, {

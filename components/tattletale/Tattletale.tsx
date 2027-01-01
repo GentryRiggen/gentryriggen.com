@@ -16,7 +16,13 @@ import { NIGHTS } from "@/lib/tattletale/nights";
 import { afterRound } from "@/lib/tattletale/save";
 import { marksWon } from "@/lib/tattletale/score";
 import { type Beat, isWon, marksOf } from "@/lib/tattletale/story";
-import type { KindId, Own, Round, RoundEvent } from "@/lib/tattletale/types";
+import type {
+  KindId,
+  Own,
+  Round,
+  RoundEvent,
+  Sort,
+} from "@/lib/tattletale/types";
 import { TATTLETALE_VERSION } from "@/lib/tattletale/version";
 import { type HouseCue, SCRIPT } from "@/lib/tattletale/voice/script";
 import { Ear } from "./audio/ear";
@@ -82,6 +88,8 @@ export default function Tattletale() {
   const [screen, setScreen] = useState<Screen>("title");
   const [page, setPage] = useState<"menu" | "notebook" | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
+  /** The ten things, or only the house's own hiding places. */
+  const [sort, setSort] = useState<Sort>("things");
   const [isReady, setIsReady] = useState(false);
   const [isBroken, setIsBroken] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
@@ -245,7 +253,7 @@ export default function Tattletale() {
     (document.activeElement as HTMLElement | null)?.blur();
     const isPlanned = g.wish !== null;
     g.ready();
-    hints.begin(readSave().rounds, isPlanned);
+    hints.begin(readSave().rounds, isPlanned, sort);
   };
   const latest = useRef({ onEvents, onHeld, onFrame, onLook, onWay, onReady });
   useEffect(() => {
@@ -339,11 +347,12 @@ export default function Tattletale() {
 
   // ---- From one screen to the next
 
-  const begin = (n: number) => {
+  const begin = (n: number, as: Sort = sort) => {
     later.drop();
     sound.hush();
     sound.noise("tap");
     setPicked(n);
+    setSort(as);
     setResult(null);
     setScreen("play");
     setRound((k) => k + 1);
@@ -359,7 +368,7 @@ export default function Tattletale() {
     };
     const g = game.current;
     if (!g) return;
-    g.start(n, Math.floor(Math.random() * 2 ** 31), memory);
+    g.start(n, Math.floor(Math.random() * 2 ** 31), memory, as);
     const { pocket, gran, things } = g.round;
     const all: Own[] = ["me", ...pocket.map((o) => o.kind)];
     setOwn(all.map((kind) => ({ kind, picture: g.picture(kind) })));
@@ -370,7 +379,7 @@ export default function Tattletale() {
         n: things.filter((t) => t.kind === kind).length,
       }))
     );
-    hints.plan();
+    hints.plan(as);
   };
   const toTitle = () => {
     later.drop();
@@ -505,7 +514,7 @@ export default function Tattletale() {
                 sound.noise("tap");
                 sound.say(`night-${n}` as HouseCue, true);
               }}
-              onPlay={() => begin(night)}
+              onPlay={(as) => begin(night, as)}
             />
           </div>
         )}

@@ -98,7 +98,23 @@ export interface Door {
 }
 
 export type SpotKind =
-  "curtain" | "table" | "sofa" | "coats" | "understairs" | "bath" | "screen";
+  | "curtain"
+  | "table"
+  | "sofa"
+  | "coats"
+  | "understairs"
+  | "bath"
+  | "screen"
+  | "sacks"
+  | "armchair"
+  | "den"
+  | "theatre";
+
+/**
+ * With ten things to be, or with none: only real places to hide, as nobody but
+ * yourself. The same house, the same nights and the same Gran.
+ */
+export type Sort = "things" | "hiding";
 
 /** Something to be tucked behind, or under. */
 export interface Spot {
@@ -567,6 +583,7 @@ export interface Night {
 }
 
 export interface Round {
+  sort: Sort;
   house: House;
   night: Night;
   seed: number;

@@ -21,6 +21,7 @@ import type {
   Round,
   RoundEvent,
   Seat,
+  SpotKind,
 } from "@/lib/tattletale/types";
 import {
   ball,
@@ -57,6 +58,7 @@ import {
   buildLongClock,
   PENDANTS,
 } from "../models/house";
+import { buildCover } from "../models/covers";
 import {
   buildHalo,
   buildOutside,
@@ -94,9 +96,18 @@ const HERS = new Color("#ff8158");
 
 type Stuffed = Mesh<BufferGeometry, ShaderMaterial>;
 
+/** These are rocked, and the others pulled aside. */
+const STANDS: ReadonlySet<SpotKind> = new Set([
+  "screen",
+  "sacks",
+  "armchair",
+  "den",
+  "theatre",
+]);
+
 interface Veil {
   id: string;
-  kind: string;
+  kind: SpotKind;
   x: number;
   mesh: Stuffed;
   /** How far it is pulled aside or stirred. */
@@ -208,7 +219,7 @@ export class Look {
     }
     for (const s of this.house.spots) {
       const y = floorY(s.f);
-      const c = buildCurtain(s.kind);
+      const c = buildCurtain(s.kind) ?? buildCover(s.kind);
       if (!c) continue;
       const m = this.piece(c.craft, "cloth");
       const x = s.x + c.at[0];
@@ -317,7 +328,7 @@ export class Look {
           .add(ball(0.022, 10), "#1c1310", paint, { at: [0.43, 0.385, 0] })
           .add(ball(0.014, 10), "#1c1310", paint, { at: [0.3, 0.42, 0.068] });
       } else {
-        const v = buildCurtain(name);
+        const v = buildCurtain(name) ?? buildCover(name as SpotKind);
         if (v) c.take(v.craft);
         else if (name === "table") {
           c.add(block(1, 0.07, 0.5, 0.02), "#a8683a", wood, {
@@ -612,7 +623,7 @@ export class Look {
       const isChecked =
         r.gran.doing.do === "check" && r.gran.doing.spot === c.id;
       c.stir += ((isChecked ? 1 : isIn ? 0.25 : 0) - c.stir) * 0.4;
-      if (c.kind === "screen")
+      if (STANDS.has(c.kind))
         c.mesh.rotation.y =
           c.stir * 0.18 +
           Math.sin(time * 40) * 0.01 * (isIn ? r.kid.giggle : 0);
