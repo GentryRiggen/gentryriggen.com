@@ -58,6 +58,11 @@ export interface Put {
   glow?: number;
   /** Which printed paper it is covered in. */
   print?: number;
+  /** Out of doors: how much the wind moves it, for each step up (or down) from
+   * where it stands (or hangs). */
+  bend?: number;
+  /** Out of doors: snow that gets deeper as the round goes on. */
+  pile?: number;
 }
 
 interface Piece {
@@ -66,6 +71,10 @@ interface Piece {
   stuff: Stuff;
   glow: number;
   print: number;
+  bend: number;
+  /** Where it is held. */
+  root: number;
+  pile: number;
 }
 
 const m = new Matrix4();
@@ -98,6 +107,9 @@ export class Craft {
       stuff,
       glow: put.glow ?? 0,
       print: put.print ?? -1,
+      bend: put.bend ?? 0,
+      root: put.at?.[1] ?? 0,
+      pile: put.pile ?? 0,
     });
     return this;
   }
@@ -114,6 +126,10 @@ export class Craft {
     );
     for (const p of other.pieces) {
       p.geometry.applyMatrix4(to);
+      if (put.bend) {
+        p.bend = put.bend;
+        p.root = put.at?.[1] ?? 0;
+      }
       this.pieces.push(p);
     }
     return this;
@@ -165,6 +181,11 @@ export class Craft {
         uvs[o * 3] = u ? u.getX(j) : 0;
         uvs[o * 3 + 1] = u ? u.getY(j) : 0;
         uvs[o * 3 + 2] = p.print;
+        if (p.bend || p.pile) {
+          uvs[o * 3] = p.bend * Math.pow(Math.abs(y - p.root), 1.3);
+          uvs[o * 3 + 1] = p.pile;
+          uvs[o * 3 + 2] = -2;
+        }
       }
       if (g.index)
         for (let j = 0; j < g.index.count; j += 1)

@@ -314,6 +314,12 @@ const ROOF: readonly [number, number][] = [
   [18.82, 5.5],
 ];
 
+const CHIMNEY = [14.1, 8.72, -0.5] as const;
+/** Where the smoke comes out. */
+export const POTS: readonly (readonly [number, number, number])[] = [
+  -0.25, 0.25,
+].map((x) => [CHIMNEY[0] + x, CHIMNEY[1] + 1.7, CHIMNEY[2] + 0.1] as const);
+
 function roof(b: Bench): void {
   const roll = dice(5);
   for (let i = 1; i < ROOF.length; i += 1) {
@@ -458,7 +464,7 @@ function roof(b: Bench): void {
     felt,
     { at: [0, 1.35, 0] }
   );
-  b.solid.take(c, { at: [4.1, 8.75, -0.5] });
+  b.solid.take(c, { at: CHIMNEY });
 }
 
 function stair(b: Bench, l: Link, color: string, runner: string | null): void {

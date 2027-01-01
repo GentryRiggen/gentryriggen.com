@@ -317,6 +317,10 @@ export default function Tattletale() {
     else if (g.isPlaying)
       (document.activeElement as HTMLElement | null)?.blur();
   }, [isPaused, isCalm, isReady]);
+  // Each night has its own weather, and the title shows the one you choose.
+  useEffect(() => {
+    game.current?.night(night, !isReady);
+  }, [night, isReady]);
   useEffect(() => {
     if (screen === "title") sound.play("title");
   }, [screen, sound]);

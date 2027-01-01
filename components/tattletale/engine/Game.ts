@@ -142,6 +142,11 @@ export class Game {
     return this.mode === "plan" || this.mode === "play";
   }
 
+  /** The night outside is that one's: on the title too, as you choose. */
+  night(n: number, isNow = false): void {
+    this.look.weather.set(n, isNow);
+  }
+
   title(): void {
     this.mode = "show";
     this.tale = null;
@@ -441,6 +446,14 @@ export class Game {
     if (!this.isPaused) this.go(dt);
     const r = this.round;
     this.look.mood(this.mode);
+    const { weather } = this.look;
+    weather.isCalm = this.isCalm;
+    // It snows as long as the round goes on.
+    weather.fell(
+      this.mode === "show"
+        ? 0.03
+        : 0.085 * Math.min(1, r.tick / TICKS / (r.night.count + r.night.hunt))
+    );
     this.haunt(dt);
     const isPose = this.look.sync(r, this.time, dt, this.eye);
     const swift =
