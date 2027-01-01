@@ -16,6 +16,7 @@ import {
   LineIcon,
   PRESS,
 } from "./hud/kit";
+import { sizeOf } from "./hud/names";
 import { fetchDares } from "./pictures";
 import { standingIn } from "./standing";
 import TitleLetters from "./TitleLetters";
@@ -109,7 +110,7 @@ export default function Title({
             </p>
             <p className="min-h-5 text-base leading-tight font-semibold sm:text-lg short:text-sm">
               {now &&
-                `${now.awake} of ${now.places} awake, ${now.found} of ${now.buried} dug up`}
+                `${sizeOf(now.folk)}. ${now.awake} of ${now.places} awake.`}
             </p>
             <span className="short:hidden">
               <ValleyDots valley={valley} />

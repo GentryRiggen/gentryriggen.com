@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
-import { MARKS } from "./kit/icons";
+import { MARKS, PersonIcon } from "./kit/icons";
 import { GLASS } from "./kit/look";
 
 /**
  * wake: water (or lava) has to come here; the ring fills as it does. dry: it
  * mustn't. this: a thing to be carried off. here: where that has to get to.
+ * wish: somebody from the town asks for it.
  */
-export type MarkLook = "wake" | "dry" | "this" | "here";
+export type MarkLook = "wake" | "dry" | "this" | "here" | "wish";
 export type Wet = "water" | "lava";
 
 interface MarkProps {
@@ -75,7 +76,7 @@ export default function Mark({
           <circle
             {...ring}
             stroke={look === "dry" ? NO : look === "wake" ? RUN[of] : "#f4eee0"}
-            strokeOpacity={look === "wake" ? 0.5 : 1}
+            strokeOpacity={look === "wake" ? 0.5 : look === "wish" ? 0.75 : 1}
             strokeDasharray={look === "here" ? "5.1 3.8" : undefined}
           />
         )}
@@ -89,6 +90,11 @@ export default function Mark({
           />
         )}
       </svg>
+      {look === "wish" && (
+        <span className="absolute -right-[16%] -bottom-[10%] grid size-[50%] place-items-center rounded-full bg-[#f4eee0] text-[#15181a] shadow-[0_0_0_2px_rgba(12,14,16,.75)]">
+          <PersonIcon className="size-[72%]" />
+        </span>
+      )}
       {hasBadge && look === "wake" && (
         <svg
           viewBox="0 0 32 32"

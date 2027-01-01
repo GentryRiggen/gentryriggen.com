@@ -26,7 +26,7 @@ const WING = [7, 8] as const;
 
 type At = [number, number, number];
 
-class Beast {
+export class Beast {
   private readonly p: number[] = [];
   private readonly n: number[] = [];
   private readonly c: number[] = [];
@@ -34,6 +34,11 @@ class Beast {
   private readonly joint: number[] = [];
   private now = BODY;
   private at: At = [0, 0, 0];
+
+  /** Corners so far. */
+  get count(): number {
+    return this.part.length;
+  }
 
   /** What is added next turns about `at`. */
   of(part: number, at: At = [0, 0, 0]): this {

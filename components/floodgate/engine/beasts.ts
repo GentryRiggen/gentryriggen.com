@@ -28,6 +28,13 @@ varying vec3 vN;
 varying vec3 vC;
 varying float vLit;
 uniform float uTime;
+#ifdef FOLK
+/** What a corner is of: models/people.ts. */
+attribute float wear;
+const vec3 SKIN[4] = vec3[4](vec3(0.89, 0.62, 0.45), vec3(0.62, 0.36, 0.21), vec3(0.94, 0.71, 0.55), vec3(0.34, 0.19, 0.11));
+const vec3 HAIR[5] = vec3[5](vec3(0.10, 0.055, 0.03), vec3(0.42, 0.19, 0.06), vec3(0.03, 0.025, 0.025), vec3(0.75, 0.5, 0.2), vec3(0.6, 0.58, 0.55));
+const vec3 CLOTH[4] = vec3[4](vec3(0.06, 0.11, 0.22), vec3(0.22, 0.14, 0.08), vec3(0.3, 0.29, 0.26), vec3(0.09, 0.16, 0.12));
+#endif
 void about(inout vec3 p, inout vec3 n, vec3 at, int axis, float a) {
   float c = cos(a), s = sin(a);
   p -= at;
@@ -41,6 +48,25 @@ void main() {
   vec3 n = normal;
   int k = int(part + 0.5);
   float stride = pose.x, walk = pose.y, low = pose.z, lie = pose.w;
+  #ifdef FOLK
+  // Who it is goes by its number; low is the ring, lie and the wings the arms.
+  int who = gl_InstanceID;
+  int of = int(wear + 0.5);
+  float ring = low;
+  bool isGone = (of == 5 && who % 3 != 1) || (of == 6 && who % 2 != 0) || (of == 7 && who % 2 != 0);
+  if (isGone) p = joint;
+  if (of == 8) p = mix(vec3(0.0, 0.44, 0.0), p, ring);
+  if (k == 1 || k == 2) about(p, n, joint, 0, sin(stride + (k == 1 ? 0.0 : 3.1416)) * 0.7 * walk - ring * 0.35);
+  else if (k == 3 || k == 4) {
+    float side = k == 3 ? -1.0 : 1.0;
+    float up = k == 3 ? lie : more.y;
+    about(p, n, joint, 0, sin(stride + (k == 4 ? 0.0 : 3.1416)) * 0.6 * walk * (1.0 - up));
+    about(p, n, joint, 2, side * (0.1 + up * (2.45 + 0.35 * sin(uTime * 8.0 + float(who)))));
+  } else if (k == 5) {
+    about(p, n, joint, 1, more.w);
+  }
+  p.y += abs(sin(stride)) * 0.05 * walk;
+  #else
   if (k >= 1 && k <= 4) {
     // Two by two across; folded away under it as it lies down.
     float turn = (k == 1 || k == 4) ? 0.0 : 3.1416;
@@ -61,6 +87,7 @@ void main() {
   }
   // It bobs as it goes, and sinks to the ground to rest.
   p.y += abs(sin(stride)) * 0.045 * walk - lie * 0.16;
+  #endif
   float c = cos(more.z), s = sin(more.z);
   p.yz = mat2(c, s, -s, c) * p.yz;
   n.yz = mat2(c, s, -s, c) * n.yz;
@@ -69,7 +96,16 @@ void main() {
   n.xz = mat2(c, -s, s, c) * n.xz;
   vP = place.xyz + p * more.x;
   vN = n;
+  #ifdef FOLK
+  vec3 dye = vec3(1.0);
+  if (of == 1 || of == 6) dye = tint;
+  else if (of == 2) dye = SKIN[(who * 7 + who / 3) % 4];
+  else if (of == 3 || of == 7) dye = HAIR[(who * 3 + who / 5) % (who % 4 == 3 ? 4 : 5)];
+  else if (of == 4) dye = who % 2 == 0 ? SKIN[(who * 7 + who / 3) % 4] : CLOTH[(who / 2) % 4];
+  vC = color * dye;
+  #else
   vC = color * tint;
+  #endif
   vLit = 0.0;
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
 }`;
@@ -99,7 +135,8 @@ export class Beasts {
   constructor(
     u: Shared,
     from: BufferGeometry,
-    private readonly most: number
+    private readonly most: number,
+    isFolk = false
   ) {
     const g = new InstancedBufferGeometry();
     for (const name of Object.keys(from.attributes))
@@ -127,6 +164,7 @@ export class Beasts {
       vertexShader: VERT,
       fragmentShader: PAINT_FRAG,
       side: DoubleSide,
+      defines: isFolk ? { FOLK: "" } : {},
     });
     this.mesh = new Mesh(g, this.m);
     this.mesh.frustumCulled = false;

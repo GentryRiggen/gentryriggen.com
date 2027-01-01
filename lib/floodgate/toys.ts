@@ -26,6 +26,13 @@ const DRAGS_AT = 0.5;
 /** Units a second: how a spade beside it sends a stranded thing off. */
 const HOP = 4;
 export const MOST_TOYS = 40;
+/** Seconds a place has to be dry before it is built on again, and from one
+ * house to the next. */
+const MENDS_IN = 6;
+const MENDS_EACH = 0.8;
+/** Water here is too much to build in; a pit or slope like this too rough. */
+const TOO_WET = 0.15;
+const TOO_ROUGH = 2.6;
 /** Fixed things are looked at this often, in steps: they hardly ever change. */
 const LOOK_EVERY = 6;
 /** Ground may sink this far under a thing before it falls over. */
@@ -69,6 +76,8 @@ interface Body {
   isNudged: boolean;
   /** Where it stood when the player, not the water, brought it down. */
   felled: { readonly x: number; readonly z: number } | null;
+  /** Down, and its own place has been fit to build on for so long. */
+  fitFor: number;
 }
 
 const clamp = (v: number, low: number, high: number) =>
@@ -85,20 +94,24 @@ export class Toys {
   private bodies: Body[] = [];
   private n = 0;
   private tick = 0;
+  private mendedAt = -9;
+  private puts: ThingPut[];
   private events: SessionEvent[] = [];
 
   constructor(
     private readonly field: Field,
-    private readonly puts: readonly ThingPut[],
+    puts: readonly ThingPut[],
     private readonly sea: Sea | null,
     private readonly dice: () => number
   ) {
+    this.puts = [...puts];
     this.reset();
   }
 
   /** Everything where it was put, and the dropped toys gone. */
   reset(): void {
     this.bodies = [];
+    this.mendedAt = -9;
     this.things.length = 0;
     for (const put of this.puts) {
       this.add(put.kind, put.x, 0, put.z, put.yaw ?? 0, put.size ?? 1, put);
@@ -131,24 +144,81 @@ export class Toys {
   standAgain(isThere: (x: number, z: number) => boolean): void {
     for (const b of this.bodies) {
       if (!b.put || !b.felled || !isThere(b.felled.x, b.felled.z)) continue;
-      const { x, z } = b.felled;
-      Object.assign(b.thing, {
-        x,
-        z,
-        vx: 0,
-        vy: 0,
-        vz: 0,
-        yaw: b.put.yaw ?? 0,
-        pitch: 0,
-        roll: 0,
-        spin: 0,
-        state: "fixed",
-      });
-      b.felled = null;
-      b.isOver = b.wasIn = false;
-      b.strain = b.tumble = 0;
-      b.thing.y = b.base = this.standing(b.thing);
+      this.stand(b, b.put, b.felled);
     }
+  }
+
+  private stand(b: Body, put: ThingPut, at: { x: number; z: number }): void {
+    Object.assign(b.thing, {
+      x: at.x,
+      z: at.z,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      yaw: put.yaw ?? 0,
+      pitch: 0,
+      roll: 0,
+      spin: 0,
+      state: "fixed",
+    });
+    b.felled = null;
+    b.isOver = b.wasIn = false;
+    b.strain = b.tumble = b.fitFor = 0;
+    b.thing.y = b.base = this.standing(b.thing);
+  }
+
+  /** The town puts up one thing more, for good. False: not now, its place is
+   * under water or all dug up; `mend` does it later. */
+  raise(put: ThingPut, t: number): boolean {
+    this.puts.push(put);
+    const { kind, x, z, yaw = 0, size = 1 } = put;
+    const b = this.add(kind, x, 0, z, yaw, size, put);
+    if (!this.isFit(put)) {
+      b.thing.state = "gone";
+      return false;
+    }
+    b.thing.y = b.base = this.standing(b.thing);
+    b.thing.bornAt = t;
+    return true;
+  }
+
+  /** One of what the town builds stands in its place again, if it is down and
+   * the place is fit; `isFlood`: everybody waits. */
+  mend(
+    t: number,
+    dt: number,
+    isFlood: boolean,
+    isBuilt: (put: ThingPut) => boolean
+  ): Thing | null {
+    let next: Body | null = null;
+    for (const b of this.bodies) {
+      if (!b.put || b.thing.state === "fixed" || !isBuilt(b.put)) continue;
+      b.fitFor = !isFlood && this.isFit(b.put) ? b.fitFor + dt : 0;
+      if (b.fitFor >= MENDS_IN && b.fitFor > (next?.fitFor ?? 0)) next = b;
+    }
+    if (!next?.put || t - this.mendedAt < MENDS_EACH) return null;
+    this.mendedAt = t;
+    this.stand(next, next.put, next.put);
+    next.thing.bornAt = t;
+    return next.thing;
+  }
+
+  /** Dry, no lava, and fairly level. */
+  private isFit(put: ThingPut): boolean {
+    const { kind, x, z, yaw = 0, size = 1 } = put;
+    const foot = this.standing({ kind, x, z, yaw, size });
+    if (levelAt(this.field, x, z) - foot > TOO_WET) return false;
+    if (this.field.lava[indexAt(x, z)] > 0.01) return false;
+    if (SPANS.has(kind)) return true;
+    const r = KINDS[kind].r * size * 0.7;
+    const round = [
+      foot,
+      heightAt(this.field, x + r, z),
+      heightAt(this.field, x - r, z),
+      heightAt(this.field, x, z + r),
+      heightAt(this.field, x, z - r),
+    ];
+    return Math.max(...round) - Math.min(...round) < TOO_ROUGH;
   }
 
   drop(kind: ToyId, x: number, z: number): void {
@@ -269,6 +339,7 @@ export class Toys {
       wasIn: false,
       isNudged: false,
       felled: null,
+      fitFor: 0,
     };
     this.things.push(thing);
     this.bodies.push(body);
@@ -291,7 +362,9 @@ export class Toys {
   }
 
   /** The height a fixed thing stands at. */
-  private standing(o: Thing): number {
+  private standing(
+    o: Pick<Thing, "kind" | "x" | "z" | "yaw" | "size">
+  ): number {
     if (!SPANS.has(o.kind)) return heightAt(this.field, o.x, o.z);
     const r = KINDS[o.kind].r * o.size;
     const round: number[] = [];

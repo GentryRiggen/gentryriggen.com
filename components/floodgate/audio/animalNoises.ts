@@ -72,7 +72,42 @@ const GULL: Mouth = [
   [2300, 3, 0.7],
 ];
 
+/** Somebody small, talking behind a door: no words in it. */
+const FOLK: Mouth = [
+  [520, 4, 1],
+  [1150, 5, 0.7],
+  [2500, 6, 0.2],
+];
+
 export const ANIMALS = {
+  /** Two to four syllables, and the last goes up or down. */
+  folk: {
+    versions: 7,
+    level: [0.2, 0.26],
+    speed: [1.3, 0.85],
+    gap: 0.25,
+    make(luck, version) {
+      const out = silence(1);
+      const home = between(luck, 185, 235);
+      const times = 2 + (version % 3);
+      const end = version % 2 ? 0.35 : -0.25;
+      let at = 0.005;
+      for (let i = 0; i < times; i += 1) {
+        const isLast = i === times - 1;
+        const long = (isLast ? 0.2 : 0.11) * (0.9 + 0.25 * luck());
+        const from = home * between(luck, 0.92, 1.2);
+        cry(out, luck, at, {
+          long,
+          pitch: (x) => from * (1 + (isLast ? end : 0.08) * x),
+          open: (x) => 0.15 + 0.85 * Math.sin(Math.PI * x ** 0.7),
+          mouth: FOLK,
+          rough: 0.015,
+        });
+        at += long + 0.015 + 0.03 * luck();
+      }
+      return finished(out, 0.9, 0.05);
+    },
+  },
   quack: {
     versions: 5,
     level: [0.3, 0.36],

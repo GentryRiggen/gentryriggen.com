@@ -395,6 +395,59 @@ const DARE = {
   "all-dares": ["All six. The valley's run out of dares."],
 } satisfies Record<string, readonly Said[]>;
 
+/** The town as it grows. What it wishes for is said in the wish's own words. */
+const TOWN = {
+  "rank-1": [
+    "Somebody's put the kettle on. It's a hamlet.",
+    "A hamlet. That's a village with fewer biscuits.",
+    "Lights in the windows. Somebody lives here again.",
+  ],
+  "rank-2": [
+    "It's a village now. They've started complaining.",
+    "A village. There's a school. Sorry.",
+    "That's a village. It has its own gossip.",
+  ],
+  "rank-3": [
+    "A whole town. It's got a clock and everything.",
+    "It's a town. Somebody's already running for mayor.",
+    "A town. You only brought the water.",
+  ],
+  "rank-4": [
+    "A grand town. They've built a big wheel.",
+    "It's a grand town. Mind the traffic.",
+    "Grand. People send postcards from here now.",
+  ],
+  "rank-5": [
+    "Not one empty bed. That was all you.",
+    "Full house. The last one sleeps standing up.",
+    "Everybody's home. Every single one of them.",
+  ],
+  granted: [
+    "Just what they asked for. More or less.",
+    "That'll keep them happy until Thursday.",
+    "They wanted it. They got it. Well done.",
+    "Somebody down there is very pleased.",
+    "Word will get round that you do wishes.",
+    "Done. They'll think of something else soon.",
+    "They're telling everybody it was their idea.",
+    "Lovely. They didn't even say please.",
+    "That's the whole town in a good mood.",
+  ],
+  rebuilt: [
+    "Good as new. They're getting quick.",
+    "Back up again. Nobody even put down their tea.",
+    "They've had practice at this.",
+    "Same house, same spot. They're stubborn.",
+    "Built it again. Slightly higher this time.",
+  ],
+  "folk-afloat": [
+    "They've all got rubber rings. Sensible people.",
+    "That's the bus to town today.",
+    "Everybody's floating. Somebody brought a sandwich.",
+    "They don't mind. It saves walking.",
+  ],
+} satisfies Record<string, readonly Said[]>;
+
 export const SCRIPT = {
   ...OPEN,
   ...HOW,
@@ -408,4 +461,5 @@ export const SCRIPT = {
   ...HOLD,
   ...BOONS,
   ...DARE,
+  ...TOWN,
 };

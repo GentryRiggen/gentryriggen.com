@@ -17,12 +17,15 @@ import {
   REACH,
   setGate,
   stepSession,
+  endTool,
   takeBack,
   takeBoon,
   undo,
+  otherWish,
   useTool as applyTool,
 } from "@/lib/floodgate/session";
 import { heightAt, levelAt, waterAt } from "@/lib/floodgate/sim";
+import { KINDS } from "@/lib/floodgate/things";
 import type {
   BoonId,
   DareId,
@@ -34,11 +37,15 @@ import type {
   SessionEvent,
   Tool,
   ToyId,
+  ThingId,
+  TownHad,
   ValleyId,
 } from "@/lib/floodgate/types";
 import { Ahead } from "./ahead";
+import type { Pose } from "./beasts";
 import { Eye, type Dot, type Spot3 } from "./camera";
 import { Director } from "./director";
+import { Folk } from "./folk";
 import { Fx } from "./fx";
 import { dress, makeShared, type Shared } from "./glsl";
 import { Grass } from "./grass";
@@ -72,6 +79,7 @@ export interface Host {
 export interface Had {
   goals: readonly string[];
   finds: readonly FindId[];
+  town?: TownHad;
 }
 
 const STEP = 1 / 60;
@@ -84,13 +92,17 @@ const SKIP_SEEN = 900;
 /** Time holds its breath as something big lands, in seconds. */
 const STILL = 0.05;
 /** A swipe this near the edge takes the view along, in CSS pixels. */
-const EDGE = { side: 84, end: 56 };
+const EDGE = { side: 52, end: 40 };
 /** How fast the depths spread over the land: units a second, and growing. */
 const SPREADS = 34;
 /** Past every corner from anywhere on the block. */
 const ALL_OVER = HALF * 3.2;
 /** Screens a second at the very edge. */
-const DRIFT = 0.6;
+const DRIFT = 0.4;
+/** How far the line may lag behind the finger, in CSS pixels. */
+const STRING = 8;
+/** Two taps of the open hand, this close together: in ms and CSS pixels. */
+const TWICE = { ms: 380, far: 40 };
 
 /** What a slow device does without; each rung keeps what the last one took. */
 interface Rung {
@@ -130,12 +142,17 @@ const RUNGS_SMALL: readonly Rung[] = [
   { shadows: 0, sharp: 1, isBare: true },
 ];
 
+/** A tap this near somebody is meant for them, in CSS pixels. */
+const NEAR_FOLK = 30;
+
 const RAY = new Raycaster();
 const V = new Vector2();
 const P = new Vector3();
 
 export class Engine {
   tool: Tool = "dig";
+  /** The open hand: one finger moves the land, a tap twice goes in or out. */
+  isLooking = false;
   isPaused = false;
 
   private readonly renderer: WebGLRenderer;
@@ -149,6 +166,7 @@ export class Engine {
   private readonly studio: Studio;
   private readonly things: Things;
   private readonly life: Life;
+  private readonly folk: Folk;
   private readonly fx: Fx;
   private readonly ring: Ring;
   private readonly eye = new Eye();
@@ -203,6 +221,7 @@ export class Engine {
     this.studio = new Studio(this.u);
     this.things = new Things(this.u);
     this.life = new Life(this.u);
+    this.folk = new Folk(this.u);
     this.fx = new Fx(this.u);
     this.ring = new Ring(this.u);
     this.scene.add(
@@ -211,6 +230,7 @@ export class Engine {
       this.grass.group,
       this.things.group,
       this.life.group,
+      this.folk.group,
       this.water.group,
       this.fx.points,
       this.ring.group
@@ -295,6 +315,8 @@ export class Engine {
     this.grid.fit(s.field.ground);
     this.things.open(s);
     this.life.open(s);
+    this.folk.open(s);
+    this.soon = [];
     this.u.uSpan.value.copy(spanOf(s.field.first));
     const skyline: Vector3[] = [];
     for (let i = 0; i <= 8; i += 1)
@@ -341,14 +363,42 @@ export class Engine {
     this.grass.open();
   }
   /** For the ear (audio/ear.ts). */
-  animals(): { drink: number; float: number } {
-    return this.life.count();
+  animals(): { drink: number; float: number; folkAfloat: number } {
+    return { ...this.life.count(), folkAfloat: this.folk.afloat };
   }
   takeBoon(id: BoonId): void {
     takeBoon(this.session, id);
   }
   undo(): void {
     undo(this.session);
+  }
+  /** The town asks for something else instead. */
+  otherWish(): void {
+    otherWish(this.session);
+  }
+  /** Somebody stands at these CSS pixels: they wave, and say this. */
+  tapFolk(x: number, y: number): string | null {
+    const who = this.folkAt(x, y);
+    return who && this.now && this.folk.greet(this.now, who);
+  }
+  /** Only looks: nobody waves. */
+  isFolkAt(x: number, y: number): boolean {
+    return this.folkAt(x, y) !== null;
+  }
+  private folkAt(x: number, y: number): Readonly<Pose> | null {
+    if (!this.now || this.show) return null;
+    const { w, h } = this.size;
+    let best = NEAR_FOLK;
+    let who: Readonly<Pose> | null = null;
+    for (const p of this.folk.shown) {
+      P.set(p.x, p.y + p.size * 0.5, p.z).project(this.eye.camera);
+      if (P.z > 1) continue;
+      const far = Math.hypot(((P.x + 1) * w) / 2 - x, ((1 - P.y) * h) / 2 - y);
+      if (far >= best) continue;
+      best = far;
+      who = p;
+    }
+    return who;
   }
   /** `near`: how much of the block to see: 1 all of it, 0.3 close by. */
   lookAt(x: number, z: number, near?: number): void {
@@ -424,6 +474,8 @@ export class Engine {
     /** On the screen: where it is, and came down. */
     at: Dot;
     from: Dot;
+    /** Where the line is drawn: a little behind it. */
+    drawn: Dot;
     /** How fine the hand was as it came down. */
     size: number;
     /** On the land; null: beside it. */
@@ -453,6 +505,8 @@ export class Engine {
     const isFree = () => !this.show && !this.isPaused && this.now !== null;
     return {
       tool: () => this.tool,
+      isLooking: () => this.isLooking && isFree(),
+      poke: (at) => this.poke(at, land),
       isOn: (at) => isFree() && this.touchOf(at) !== null,
       touch: (at) => {
         this.eye.halt();
@@ -461,6 +515,7 @@ export class Engine {
         this.finger = {
           at,
           from: at,
+          drawn: at,
           size: this.eye.fine,
           land: this.touchOf(at, this.tops),
           was: null,
@@ -480,7 +535,19 @@ export class Engine {
         if (!finger || !this.now) return;
         // Still, it goes on where it is; the view may have moved under it.
         const all = path.length ? path : [finger.at];
-        for (const at of all) this.swipe(at, this.frame / all.length);
+        for (const at of all) {
+          const { drawn } = finger;
+          // The line follows on a short string: a shaky finger draws a calm
+          // ditch. Held still, it stays where it is.
+          const far = Math.hypot(at.x - drawn.x, at.y - drawn.y);
+          const k = far > STRING ? 1 - STRING / far : 0;
+          finger.drawn = {
+            x: drawn.x + (at.x - drawn.x) * k,
+            y: drawn.y + (at.y - drawn.y) * k,
+          };
+          this.swipe(finger.drawn, this.frame / all.length);
+          finger.at = at;
+        }
       },
       end: (isDone) => {
         const { finger } = this;
@@ -488,6 +555,12 @@ export class Engine {
         this.finger = null;
         if (isDone && isOnce && finger?.land)
           this.use(finger.land.x, finger.land.z, STEP, true, finger.size);
+        if (isOnce || !finger?.hasWorked) return;
+        // To where it went up, and from there to what it was meant to reach.
+        this.finger = finger;
+        if (isDone) this.swipe(finger.at, 0);
+        this.finger = null;
+        if (isDone) this.tell(endTool(this.session, this.tool));
       },
       tap: () => {
         this.finger = null;
@@ -528,6 +601,22 @@ export class Engine {
         this.over = isFree() ? at : null;
       },
     };
+  }
+
+  private poked = { x: 0, y: 0, t: -1e9 };
+  /** The open hand taps: what hangs there, or twice: in close, and out again. */
+  private poke(at: Dot, land: (at: Dot) => Spot3 | null): void {
+    const press = this.host.tapAt?.(at.x, at.y);
+    if (press) return press();
+    const now = performance.now();
+    const { x, y, t } = this.poked;
+    const isTwice =
+      now - t < TWICE.ms && Math.hypot(at.x - x, at.y - y) < TWICE.far;
+    this.poked = { ...at, t: isTwice ? -1e9 : now };
+    if (!isTwice) return;
+    const spot = land(at);
+    if (this.eye.share < 0.45 || !spot) this.lookAll();
+    else this.lookAt(spot.x, spot.z, 0.34);
   }
 
   /** On to there, round the bend rather than across it. */
@@ -573,10 +662,10 @@ export class Engine {
     const { finger, size } = this;
     if (!finger?.land || this.eye.share > 0.9) return;
     const { at, from } = finger;
-    // Sooner on a phone, where the thumbs have the corners.
+    // Only right at the edge: anywhere else the land has to stay put.
     const { isSmall } = this.eye;
-    const side = isSmall ? size.w * 0.18 : EDGE.side;
-    const end = isSmall ? size.h * 0.18 : EDGE.end;
+    const side = isSmall ? size.w * 0.08 : EDGE.side;
+    const end = isSmall ? size.h * 0.06 : EDGE.end;
     // Only towards an edge it has been moved to, not one it began at.
     const pull = (now: number, was: number, zone: number, all: number) => {
       const near = now < all / 2 ? -1 : 1;
@@ -691,6 +780,7 @@ export class Engine {
     const s = this.session;
     const f = s.field;
     this.life.hear(events);
+    if (s.town) this.folk.hear(events, s);
     for (const e of events) {
       if (!this.show) this.director.hear(e, s);
       switch (e.kind) {
@@ -727,6 +817,18 @@ export class Engine {
         case "awake":
           this.wave.t = 0;
           break;
+        case "built":
+          this.goesUp(e.x, e.z, KINDS[e.thing].r, e.thing);
+          break;
+        case "granted": {
+          const { x, z } = e.wish.wants.at;
+          this.fx.cheer(x, levelAt(f, x, z), z, true);
+          this.wave = { x, z, t: 0 };
+          break;
+        }
+        case "rank":
+          this.fireworks(e.rank);
+          break;
         case "find":
           this.fx.cheer(
             e.find.x,
@@ -746,6 +848,46 @@ export class Engine {
       }
     }
     this.host.onEvents(events, s);
+  }
+
+  /** What is still to be seen of something that has happened. */
+  private soon: { at: number; do: () => void }[] = [];
+  private later(seconds: number, work: () => void): void {
+    this.soon.push({ at: this.t + seconds, do: work });
+  }
+  private doSoon(): void {
+    if (!this.soon.some((one) => this.t >= one.at)) return;
+    const due = this.soon.filter((one) => this.t >= one.at);
+    this.soon = this.soon.filter((one) => this.t < one.at);
+    for (const one of due) one.do();
+  }
+
+  /** Dust as it comes out of the ground, which may be a while yet. */
+  private goesUp(x: number, z: number, r: number, kind: ThingId): void {
+    const s = this.session;
+    const it = s.things.find(
+      (t) => t.kind === kind && Math.hypot(t.x - x, t.z - z) < 1
+    );
+    this.later(Math.max(0, (it?.bornAt ?? s.t) - s.t), () =>
+      this.fx.rise(s.field, x, z, r)
+    );
+  }
+
+  /** Over the town, as what is new in it goes up; more for a bigger one. */
+  private fireworks(rank: number): void {
+    const s = this.session;
+    if (!s.town) return;
+    const { x, z, r } = s.town.plan.at;
+    const n = this.calm ? 2 : 3 + rank * 2;
+    for (let i = 0; i < n; i += 1) {
+      const a = i * 2.4;
+      const px = x + Math.sin(a) * r * 0.7;
+      const pz = z + Math.cos(a) * r * 0.7;
+      const up = 13 + (i % 3) * 2.5;
+      this.later(1.8 + i * 0.38, () =>
+        this.fx.firework(px, levelAt(s.field, x, z) + up, pz)
+      );
+    }
   }
 
   // ---- Time
@@ -825,7 +967,10 @@ export class Engine {
     const next = rungs[this.rung];
     if (!next) return;
     this.rung += 1;
-    if (next.life !== undefined) this.life.thin(next.life);
+    if (next.life !== undefined) {
+      this.life.thin(next.life);
+      this.folk.thin(next.life);
+    }
     if (next.dust !== undefined) this.studio.thin(next.dust);
     if (next.grass !== undefined) this.grass.thin(next.grass);
     if (next.shadows !== undefined) this.things.shadeEvery(next.shadows);
@@ -882,6 +1027,8 @@ export class Engine {
     this.studio.update(s, dt, this.show);
     this.things.update(s, dt, this.calm);
     this.life.update(s, dt, this.calm, this.u.uDawn.value);
+    this.folk.update(s, dt, this.calm);
+    this.doSoon();
     this.water.watch(s);
     this.fx.update(ran, s, this.land);
     this.land.watch(s);
@@ -923,6 +1070,7 @@ export class Engine {
       : held &&
         !this.show &&
         !this.director.isShowing &&
+        !(this.isLooking && !middle) &&
         this.pick(held.x, held.y);
     const aim = at
       ? {
@@ -997,6 +1145,7 @@ export class Engine {
       this.studio,
       this.things,
       this.life,
+      this.folk,
       this.fx,
       this.ring,
       ...this.gone,

@@ -9,6 +9,7 @@ import type {
   SessionEvent,
   Tool,
   ValleyId,
+  Wish,
 } from "../types";
 import type { Cue } from "./lines";
 import { SCRIPT } from "./script";
@@ -46,6 +47,8 @@ const REST = {
   again: 60_000,
   come: 50_000,
   gate: 40_000,
+  rebuilt: 90_000,
+  folk: 60_000,
 } as const;
 type Remark = keyof typeof REST;
 
@@ -53,6 +56,10 @@ type Remark = keyof typeof REST;
 const HUSH = { surge: 5_000, burst: 1_800, boom: 1_200 } as const;
 /** A tune first, then the words for it. */
 const SOON = { goal: 1_000, find: 1_700, awake: 2_900, held: 1_500 } as const;
+/** A milestone has its word after the word for what brought it. */
+const RANK_AFTER = { goal: 3_700, find: 4_400, awake: 5_800 } as const;
+/** A wish waits for a quiet moment, this long at most. */
+const WISH_KEEPS = 30_000;
 
 const BIG_BURST = 0.55;
 /** A tank let go with less than this in it is only a small one. */
@@ -89,6 +96,10 @@ export interface Teller {
   gate(to: Gate): void;
   /** A place's pin was tapped. */
   place(goal: Goal): void;
+  /** The town's wish was tapped. */
+  wish(wish: Wish): void;
+  /** Folk float by in their rings. */
+  folkAfloat(): void;
   /** One of the three helps was picked. */
   boon(id: BoonId): void;
   /** A dare, or Hold it!, once more. */
@@ -117,6 +128,8 @@ interface Waiting {
   readonly cue: Cue;
   readonly weight: Weight;
   readonly at: number;
+  /** How long it is worth saying after that. */
+  readonly keeps: number;
 }
 
 export function createTeller(
@@ -151,21 +164,41 @@ export function createTeller(
     quietSince = now() + LINE_MS;
     say(cue, weight === "must");
   };
-  const after = (ms: number, cue: Cue, weight: Weight) => {
-    waiting.push({ cue, weight, at: now() + ms });
-    if (waiting.length > MOST_WAITING) {
-      const least = Math.min(...waiting.map((w) => RANK[w.weight]));
-      waiting.splice(
-        waiting.findIndex((w) => RANK[w.weight] === least),
-        1
-      );
+  const after = (
+    ms: number,
+    cue: Cue,
+    weight: Weight,
+    keeps: number = STALE_MS
+  ) => {
+    waiting.push({ cue, weight, at: now() + ms, keeps });
+    // A wish has time, and takes nobody's place.
+    const inLine = waiting.filter((w) => w.keeps === STALE_MS);
+    if (inLine.length > MOST_WAITING) {
+      const least = Math.min(...inLine.map((w) => RANK[w.weight]));
+      const drop = inLine.find((w) => RANK[w.weight] === least);
+      waiting = waiting.filter((w) => w !== drop);
     }
     waiting.sort((a, b) => a.at - b.at);
   };
+  /** A milestone comes with what brought it: its word may have to wait more. */
+  const rankAfter = (ms: number) => {
+    waiting = waiting.map((w) =>
+      w.cue.startsWith("rank-") ? { ...w, at: Math.max(w.at, now() + ms) } : w
+    );
+  };
+  const forgetWish = (id?: string) => {
+    waiting = waiting.filter((w) =>
+      id ? w.cue !== `wish-${id}` : !w.cue.startsWith("wish-")
+    );
+  };
   /** Says the first one whose time has come, if she may. */
   const sayWaiting = () => {
-    waiting = waiting.filter((w) => now() < w.at + STALE_MS);
-    const due = waiting.find((w) => now() >= w.at && maySpeak(w.weight));
+    waiting = waiting.filter((w) => now() < w.at + w.keeps);
+    // A wish lets all the others go first.
+    const isLater = (w: Waiting) => w.keeps > STALE_MS && waiting.length > 1;
+    const due = waiting.find(
+      (w) => now() >= w.at && !isLater(w) && maySpeak(w.weight)
+    );
     if (!due) return;
     waiting = waiting.filter((w) => w !== due);
     speak(due.cue, due.weight);
@@ -229,6 +262,29 @@ export function createTeller(
         case "awake":
           hush(SOON.awake);
           after(SOON.awake, `awake-${s.valley.id}`, "must");
+          rankAfter(RANK_AFTER.awake);
+          break;
+        case "rank": {
+          if (e.rank === 0) break;
+          const isSlow = waiting.some((w) => w.cue.startsWith("awake-"));
+          const isFind = waiting.some((w) => w.cue.startsWith("find-"));
+          after(
+            RANK_AFTER[isSlow ? "awake" : isFind ? "find" : "goal"],
+            `rank-${e.rank}`,
+            "must"
+          );
+          break;
+        }
+        case "granted":
+          forgetWish(e.wish.id);
+          after(SOON.goal, "granted", "must");
+          break;
+        case "wish":
+          forgetWish();
+          after(1_500, `wish-${e.wish.id}`, "news", WISH_KEEPS);
+          break;
+        case "built":
+          if (e.isAgain) remark("rebuilt", "rebuilt");
           break;
         case "find":
           after(SOON.find, `find-${e.find.id}`, "must");
@@ -336,6 +392,15 @@ export function createTeller(
     },
     place(to) {
       speak(`wants-${where}-${to.id}`, "must");
+    },
+    wish(wish) {
+      forgetWish();
+      speak(`wish-${wish.id}`, "must");
+    },
+    folkAfloat() {
+      if (told.has("folk") || !mayRemark("folk")) return;
+      told.add("folk");
+      speak("folk-afloat", "chat");
     },
     boon(id) {
       waiting = [];

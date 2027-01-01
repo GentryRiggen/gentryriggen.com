@@ -14,6 +14,24 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.2.0",
+    date: "2026-12-31",
+    title: "The town comes back",
+    highlights: [
+      "People live in the valleys now. Wake a place and they come walking in, and something new goes up: the mill runs, so there's a bakery",
+      "Watch it grow from nobody at all to a hamlet, a village, a town and a grand town. The line under the valley's name shows how far it is to the next one",
+      "The town has wishes, one at a time. A hill for kites, a moat for the windmill, a piano. Use the tools you already have",
+      "Floods do no harm. Everybody has a rubber ring, and when it's dry again they put the town back up",
+      "Tap somebody. They'll have something to say",
+      "Dares, Hold it! and buried things all count: each of them brings more people to live there",
+      "Digging does what you meant. Carry on a ditch in short swipes and it stays one ditch. Stop just short of the river and it joins up. Walls reach the bank by themselves, and a shaky finger still draws a calm line",
+      "Put a stone wall in the wrong place? Dig it out again",
+      "Easier to hold: a new open hand moves the valley with one finger, and a second press shows all of it. On a phone every tool is out, one tap away. Tap the gate's handle to open or shut it, or tap the word you want",
+      "Moving about with a boom or a toy in hand no longer sets it off, and the view stays still while you dig near the edge",
+      "The valley's page shows what made the town grow, and what it's wishing for. What you did before today counts too",
+    ],
+  },
+  {
     version: "1.1.0",
     date: "2026-12-31",
     title: "A closer look",

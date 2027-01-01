@@ -96,6 +96,23 @@ export const THING_IDS = [
   "jetty",
   "watertower",
   "signpost",
+  // What a town that does well puts up (`towns/`).
+  "bakery",
+  "shop",
+  "stall",
+  "school",
+  "museum",
+  "clocktower",
+  "bandstand",
+  "bigwheel",
+  "greenhouse",
+  "lamppost",
+  "washing",
+  "picnic",
+  "statue",
+  "slide",
+  "kite",
+  "balloon",
   // Grown things and stones.
   "oak",
   "pine",
@@ -384,6 +401,100 @@ export const BOON_IDS = [
 ] as const;
 export type BoonId = (typeof BOON_IDS)[number];
 
+/* ---------- the town ---------- */
+
+/** 0 nobody, 1 hamlet, 2 village, 3 town, 4 grand town, 5 not one bed free. */
+export type Rank = 0 | 1 | 2 | 3 | 4 | 5;
+
+/** What a wish asks of the valley. All of it is done with the usual tools. */
+export type Ask =
+  /** Water this deep on average, for two seconds. */
+  | { readonly kind: "fill"; readonly at: Spot; readonly need: number }
+  /** Water nearly all the way round, between `inner` and `at.r`, and dry
+   * inside. */
+  | {
+      readonly kind: "ring";
+      readonly at: Spot;
+      readonly inner: number;
+      readonly need: number;
+    }
+  /** The ground this much higher than it was, on average. */
+  | { readonly kind: "hill"; readonly at: Spot; readonly need: number }
+  /** This toy comes to rest or swims here. */
+  | {
+      readonly kind: "toy";
+      readonly toy: ToyId;
+      readonly at: Spot;
+      readonly isAfloat?: boolean;
+    }
+  /** A big tank let go, and no house with wet feet till it has gone by. */
+  | { readonly kind: "dry"; readonly at: Spot };
+
+export interface Wish {
+  /** `creek-kite`: saved, so never changed or used again. */
+  readonly id: string;
+  /** One short sentence: shown, and said. */
+  readonly ask: string;
+  /** What is written once it is granted. */
+  readonly thanks: string;
+  readonly wants: Ask;
+  /** Only once this place is awake on the land as it lies. */
+  readonly after?: string;
+  /** Put up where it was granted. */
+  readonly things: readonly ThingPut[];
+}
+
+export interface Gift {
+  /** What it did for the town, in a few words: "Flour. The bakery opens." */
+  readonly brings: string;
+  readonly things: readonly ThingPut[];
+}
+
+/** How one valley's town grows. `lib/floodgate/towns/`. */
+export interface TownPlan {
+  /** Its middle, for the camera and for the folk. */
+  readonly at: Spot;
+  /** Where the road comes in, at the edge of the map: new folk walk in here. */
+  readonly road: { readonly x: number; readonly z: number };
+  /** By goal id. */
+  readonly goals: Readonly<Record<string, Gift>>;
+  /** For the first thing dug up, the second, the third. */
+  readonly finds: readonly Gift[];
+  /** What goes up as it becomes a hamlet, village, town, grand town, full. */
+  readonly ranks: readonly [Gift, Gift, Gift, Gift, Gift];
+  /** In the order they are asked for. */
+  readonly wishes: readonly Wish[];
+}
+
+/** What a player has done for a town, ever. */
+export interface TownHad {
+  readonly goals: readonly string[];
+  readonly wishes: readonly string[];
+  /** Things dug up in this valley. */
+  readonly finds: number;
+  /** Drops won in its dares. */
+  readonly drops: number;
+  /** The most floods held. */
+  readonly held: number;
+}
+
+export interface WishNow {
+  readonly wish: Wish;
+  /** 0 to 1. */
+  part: number;
+}
+
+export interface TownNow {
+  readonly plan: TownPlan;
+  /** Grows as the session goes on. */
+  had: TownHad;
+  /** How many live there, and what that makes it. */
+  folk: number;
+  rank: Rank;
+  /** The one thing they ask for now. */
+  wish: WishNow | null;
+}
+
 /* ---------- a game going on ---------- */
 
 /** Shut, a river, a FLOOD. */
@@ -406,6 +517,9 @@ export interface Thing {
   spin: number;
   /** fixed: as put. loose: the water has it. gone: over the edge. */
   state: "fixed" | "loose" | "gone";
+  /** `Session.t` when the town put it up; it rises from then. Not set: it was
+   * always there. */
+  bornAt?: number;
 }
 
 export interface GoalNow {
@@ -449,6 +563,8 @@ export interface Session {
   hold: Hold | null;
   /** Set in `dare` mode. */
   dare: DareNow | null;
+  /** In play and Hold it!; a dare has none. */
+  town: TownNow | null;
   /** 0 to 1: how much river has backed up behind the shut gate. */
   tank: number;
   /** 0 to 1: how much of a let-go tank is still on its way out. */
@@ -465,6 +581,28 @@ export interface Session {
 export type SessionEvent =
   | { readonly kind: "goal"; readonly goal: Goal }
   | { readonly kind: "awake" }
+  /** More folk have moved in. `folk`: how many there are now. Comes right after
+   * the `goal`, `find` or `granted` that did it. */
+  | {
+      readonly kind: "grew";
+      readonly why: "goal" | "find" | "wish";
+      readonly brings: string;
+      readonly more: number;
+      readonly folk: number;
+    }
+  /** A milestone: it is a village now. After its `grew`. */
+  | { readonly kind: "rank"; readonly rank: Rank; readonly brings: string }
+  /** They ask for something new. */
+  | { readonly kind: "wish"; readonly wish: Wish }
+  | { readonly kind: "granted"; readonly wish: Wish }
+  /** Something has gone up, or up again after a flood. */
+  | {
+      readonly kind: "built";
+      readonly thing: ThingId;
+      readonly x: number;
+      readonly z: number;
+      readonly isAgain: boolean;
+    }
   | { readonly kind: "find"; readonly find: Find }
   /** A dam gave way. `size` 0 to 1. */
   | {

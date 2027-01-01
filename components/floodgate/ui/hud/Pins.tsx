@@ -246,7 +246,7 @@ export default function Pins({
   return (
     <div
       ref={root}
-      className="absolute inset-0 overflow-hidden pt-[env(safe-area-inset-top)] pr-[calc(env(safe-area-inset-right)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] pl-[calc(env(safe-area-inset-left)+1rem)] transition-opacity duration-200 fg-phone:group-data-[swiping=true]/hud:opacity-35"
+      className="absolute inset-0 overflow-hidden pt-[env(safe-area-inset-top)] pr-[calc(env(safe-area-inset-right)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] pl-[calc(env(safe-area-inset-left)+1rem)] transition-opacity duration-200 fg-phone:group-data-[swiping=true]/hud:opacity-35 group-data-[milestone=true]/hud:opacity-0"
     >
       {pins.map((pin) => (
         <div

@@ -30,12 +30,15 @@ import {
 import {
   addFind,
   goalsIn,
+  grantWish,
   holdBest,
   openFirst,
   type Progress,
   wakeGoal,
   wonDare,
 } from "@/lib/floodgate/progress";
+import { folkOf, rankOf, townHad } from "@/lib/floodgate/town";
+import { TOWNS } from "@/lib/floodgate/towns";
 import {
   TOOLS,
   VALLEY_IDS,
@@ -71,8 +74,9 @@ import type { Frames, Taps } from "./ui/hud/frames";
 import { DISPLAY } from "./ui/hud/kit";
 import NewsLine from "./ui/hud/NewsLine";
 import type { Pin } from "./ui/hud/Pins";
-import { pinsOf } from "./ui/hud/pinsOf";
+import { pinsOf, wishPin } from "./ui/hud/pinsOf";
 import PlayHud from "./ui/hud/PlayHud";
+import RankTitle from "./ui/hud/RankTitle";
 import Words from "./ui/hud/Words";
 import { ALL_PICTURES } from "./ui/pictures";
 import Settings from "./ui/Settings";
@@ -90,8 +94,22 @@ import {
 import { useEngine } from "./useEngine";
 import { useHand } from "./useHand";
 import { useLatestKey } from "./useLatestKey";
-import { useNotices } from "./useNotices";
+import { useNotices, type TownGain } from "./useNotices";
 import { useTestHooks } from "./useTestHooks";
+
+/** What the town has of it, if anything: more folk, perhaps a milestone. */
+function gainOf(was: Progress, now: Progress, id: ValleyId) {
+  const before = folkOf(townHad(was, id));
+  const after = folkOf(townHad(now, id));
+  if (after <= before) return {};
+  const rank = rankOf(after);
+  const town: TownGain = {
+    name: VALLEYS[id].name,
+    more: after - before,
+    rank: rank > rankOf(before) ? rank : null,
+  };
+  return { town };
+}
 
 type Page = "menu" | "dares" | "valley" | "finds";
 
@@ -153,6 +171,7 @@ export default function Floodgate() {
     },
     tool: hand.tool,
     toy: hand.toy,
+    isLooking: hand.isLooking,
     // The title is a picture.
     isDepths: hand.isDepths && screen !== "title",
     isCalm,
@@ -208,6 +227,19 @@ export default function Floodgate() {
           trackFind(e.find.id);
           notices.tell({ kind: "find", id: e.find.id });
           break;
+        case "grew":
+          notices.grew({ brings: e.brings, more: e.more });
+          break;
+        case "rank":
+          notices.tell({ kind: "rank", rank: e.rank, brings: e.brings });
+          break;
+        case "wish":
+          if (screen === "play") notices.tell({ kind: "wish", wish: e.wish });
+          break;
+        case "granted":
+          writeProgress(grantWish(readProgress(), e.wish.id));
+          notices.tell({ kind: "granted", wish: e.wish });
+          break;
         case "hold-over":
           finishHold(id, e.held);
           // The houses with wet feet, and then all of it again.
@@ -230,15 +262,23 @@ export default function Floodgate() {
     writeProgress(p);
     trackHold(id, held);
     ear.holdOver(isBest);
-    notices.showEnd({ kind: "hold", held, best: p.held[id] ?? 0, isBest });
+    notices.showEnd({
+      kind: "hold",
+      held,
+      best: p.held[id] ?? 0,
+      isBest,
+      ...gainOf(was, p, id),
+    });
   };
 
   const finishDare = (swipes: number, drops: Drops) => {
     if (!dare) return;
     const was = readProgress();
-    writeProgress(wonDare(was, dare, swipes));
+    const p = wonDare(was, dare, swipes);
+    writeProgress(p);
     trackDare(dare, drops);
-    notices.showEnd({ kind: "won", swipes, drops }, () => {
+    const gain = gainOf(was, p, valleyOf(dare));
+    notices.showEnd({ kind: "won", swipes, drops, ...gain }, () => {
       ear.drops(drops);
       const isAll = (p: Progress) =>
         DARE_IDS.every((id) => !id.startsWith(valley) || p.dares[id]);
@@ -269,7 +309,11 @@ export default function Floodgate() {
       id,
       to === "title" ? "play" : to,
       // New land sleeps, whatever was awake on the old.
-      { goals: land ? goalsIn(p, id) : [], finds: p.finds },
+      {
+        goals: land ? goalsIn(p, id) : [],
+        finds: p.finds,
+        town: townHad(p, id),
+      },
       land,
       which ?? undefined
     );
@@ -357,8 +401,21 @@ export default function Floodgate() {
     lookedAt.current = isBack ? null : pin.id;
     if (isBack) return engine.current?.lookAll();
     const goal = VALLEYS[valley].goals.find((g) => g.id === pin.id);
-    if (goal) lookAt(goal);
+    const wish = pin.id === "wish" ? view?.town?.wish : null;
+    if (wish) {
+      engine.current?.lookAt(pin.x, pin.z);
+      notices.say(wish.ask);
+      ear.wishTapped(wish);
+    } else if (goal) lookAt(goal);
     else engine.current?.lookAt(pin.x, pin.z);
+  };
+  /** The open hand; pressed again, all of the valley. */
+  const openHand = () => {
+    if (hand.isLooking) {
+      ear.tap();
+      lookedAt.current = null;
+      engine.current?.lookAll();
+    } else hand.look();
   };
   const undo = () => {
     if (!view?.undos) return;
@@ -416,6 +473,7 @@ export default function Floodgate() {
     if (at >= 0) {
       if (tools.includes(TOOLS[at])) hand.take(TOOLS[at]);
     } else if (key === "z") undo();
+    else if (key === "h") openHand();
     else if (key === "d") hand.turnDepths();
     else if (key === "g")
       pull(screen === "hold" ? 2 : (((gate + 1) % 3) as Gate));
@@ -435,6 +493,18 @@ export default function Floodgate() {
   });
 
   const isPlaying = screen !== "title" && view !== null;
+  const town = view?.town ?? null;
+  const wish = screen === "play" ? town?.wish : null;
+  const { news } = notices;
+  const folkAt = (x: number, y: number) => {
+    const e = engine.current;
+    if (!e?.isFolkAt(x, y)) return null;
+    return () => {
+      const line = e.tapFolk(x, y);
+      ear.folk();
+      if (line) notices.say(line);
+    };
+  };
   return (
     <GameShell
       className={`fg ${floodDisplay.variable} ${floodText.variable} bg-[#101314] font-[family-name:var(--font-flood-text),system-ui,sans-serif] text-lg font-semibold text-[#f4eee0]`}
@@ -489,8 +559,12 @@ export default function Floodgate() {
             gate={gate}
             tool={hand.tool}
             toy={hand.toy}
+            isLooking={hand.isLooking}
+            onHand={openHand}
             tools={tools}
-            pins={pins}
+            // The town's own first: it may hang over a place.
+            pins={wish ? [wishPin(wish), ...pins] : pins}
+            folkAt={folkAt}
             isTrayOpen={hand.isTrayOpen}
             isDepths={hand.isDepths}
             onDepths={hand.turnDepths}
@@ -505,11 +579,26 @@ export default function Floodgate() {
             onSheet={() => show("valley")}
             onHelp={takeHelp}
             news={
-              notices.news && (
-                <NewsLine key={notices.news.n} item={notices.news} />
-              )
+              news && news.kind !== "rank" ? (
+                <NewsLine key={news.n} item={news} />
+              ) : null
             }
-            words={<Words text={words} isShown={hasCaptions} />}
+            milestone={
+              news?.kind === "rank" ? (
+                <RankTitle
+                  key={news.n}
+                  name={VALLEYS[valley].name}
+                  rank={news.rank}
+                  brings={news.brings}
+                />
+              ) : null
+            }
+            words={
+              <Words
+                text={notices.said ?? words}
+                isShown={hasCaptions || notices.said !== null}
+              />
+            }
             bar={
               notices.end ? (
                 <EndBar
@@ -520,6 +609,9 @@ export default function Floodgate() {
               ) : notices.isAwake ? (
                 <AwakeBar
                   name={VALLEYS[valley].name}
+                  wishes={
+                    TOWNS[valley].wishes.length - (town?.had.wishes.length ?? 0)
+                  }
                   onNext={() =>
                     press(valleyAfter(readProgress(), valley), "play")
                   }
@@ -550,6 +642,13 @@ export default function Floodgate() {
             valley={valley}
             goals={view.places.goals}
             finds={view.places.finds}
+            town={town}
+            onOtherWish={() => {
+              ear.tap();
+              engine.current?.otherWish();
+              const s = engine.current?.session;
+              if (s) setView(viewOf(s));
+            }}
             onLook={(goal) => {
               setPage(null);
               lookedAt.current = goal.id;

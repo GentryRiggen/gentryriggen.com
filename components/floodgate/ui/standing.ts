@@ -1,6 +1,7 @@
 /** How far somebody is in a valley, in the few numbers the screens show. */
 import { DARES, dropsFor } from "@/lib/floodgate/dares";
 import { goalsIn, type Progress } from "@/lib/floodgate/progress";
+import { folkOf, townHad } from "@/lib/floodgate/town";
 import type { Dare, Drops, ValleyId } from "@/lib/floodgate/types";
 import { VALLEYS } from "@/lib/floodgate/valleys";
 
@@ -21,5 +22,6 @@ export function standingIn(p: Progress, id: ValleyId) {
     drops: DARES[id].reduce((n, dare) => n + dropsOf(p, dare), 0),
     allDrops: DARES[id].length * 3,
     held: p.held[id] ?? 0,
+    folk: folkOf(townHad(p, id)),
   };
 }

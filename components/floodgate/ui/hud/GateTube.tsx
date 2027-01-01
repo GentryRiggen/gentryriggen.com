@@ -18,6 +18,8 @@ const STICK = 0.08;
 const FLICK = 0.07;
 /** Pressed on the bare glass, the handle comes to the finger this fast. */
 const CATCH = 14;
+/** Up again this soon and this near, it was a tap on the handle. */
+const TAP = { ms: 260, far: 6 };
 /** How far the handle gives when it is locked, or at an end, in pixels. */
 const GIVE = 9;
 
@@ -70,6 +72,9 @@ export default function GateTube({
     y: number;
     off: number;
     isCatching: boolean;
+    /** Where and when it came down. */
+    from: number;
+    t: number;
   } | null>(null);
   const size = useRef({ h: 0, ratio: 1 });
   const [isFresh, setIsFresh] = useState(false);
@@ -162,7 +167,14 @@ export default function GateTube({
     const y = e.clientY - box.current!.getBoundingClientRect().top;
     const way = size.current.h - pad * 2;
     const off = y - (pad + (at.at / 2) * way);
-    held.current = { id: e.pointerId, y, off, isCatching: Math.abs(off) > 30 };
+    held.current = {
+      id: e.pointerId,
+      y,
+      off,
+      isCatching: Math.abs(off) > 30,
+      from: y,
+      t: e.timeStamp,
+    };
     setNear(gate);
     setIsHeld(true);
   };
@@ -195,7 +207,21 @@ export default function GateTube({
       at.go(gate);
       return;
     }
-    const y = f.isCatching ? placeOf(f.y) : at.at + at.v * FLICK;
+    // A tap on the handle itself: open, or shut again. A tap on the glass, or
+    // on a name, is a tap on that stop. Hold it! wants a pull, or the name.
+    const isTap =
+      isDone &&
+      stops === "three" &&
+      e.timeStamp - f.t < TAP.ms &&
+      Math.abs(f.y - f.from) < TAP.far;
+    if (isTap && nearest(placeOf(f.y)) === gate) {
+      const to: Gate = gate === 0 ? 1 : 0;
+      at.go(to);
+      go(to);
+      return;
+    }
+    const isCaught = e.timeStamp - f.t < TAP.ms && Math.abs(f.off) > 1;
+    const y = f.isCatching || isCaught ? placeOf(f.y) : at.at + at.v * FLICK;
     const next = isDone ? nearest(y) : gate;
     at.go(next);
     go(next);
@@ -240,7 +266,7 @@ export default function GateTube({
           const to = allowed[allowed.indexOf(gate) + by];
           if (to !== undefined && !isLocked) go(to);
         }}
-        className={`group pointer-events-auto relative cursor-grab touch-none outline-none select-none active:cursor-grabbing ${isPhone ? "h-[min(44vh,13rem)] w-14" : "h-[min(56vh,27rem)] w-[4.5rem]"}`}
+        className={`group pointer-events-auto relative cursor-grab touch-none outline-none select-none active:cursor-grabbing ${isPhone ? "h-[min(46vh,14rem)] w-16 max-[359px]:w-12" : "h-[min(56vh,27rem)] w-[4.5rem]"}`}
       >
         {/* The glass. */}
         <span
@@ -261,7 +287,20 @@ export default function GateTube({
             <span
               key={stop}
               data-testid={`gate-${stop}`}
-              className={`pointer-events-none absolute right-full -mr-2.5 flex -translate-y-1/2 items-center gap-3 ${stop === 1 ? "top-1/2" : isPhone ? (stop === 0 ? "top-4" : "top-[calc(100%-1rem)]") : stop === 0 ? "top-[25px]" : "top-[calc(100%-25px)]"}`}
+              // A name that shows can be pressed: that stop, and no dragging.
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                if (isLocked || e.button !== 0) return;
+                at.go(stop);
+                setIsFresh(true);
+                window.clearTimeout(wordTimer.current);
+                wordTimer.current = window.setTimeout(
+                  () => setIsFresh(false),
+                  WORD_MS
+                );
+                go(stop);
+              }}
+              className={`${isSeen && !isLocked ? "pointer-events-auto cursor-pointer" : "pointer-events-none"} absolute right-full -mr-2.5 flex min-h-11 pl-3 -translate-y-1/2 items-center gap-3 ${stop === 1 ? "top-1/2" : isPhone ? (stop === 0 ? "top-4" : "top-[calc(100%-1rem)]") : stop === 0 ? "top-[25px]" : "top-[calc(100%-25px)]"}`}
             >
               <span
                 // Pins keep off it (pinRoom.ts).
@@ -281,7 +320,7 @@ export default function GateTube({
         <span
           ref={handle}
           aria-hidden="true"
-          className={`absolute top-0 left-1/2 ${isPhone ? "h-6.5 w-11" : "h-9 w-[4.1rem]"} rounded-full group-focus-visible:ring-[3px] group-focus-visible:ring-[#f4eee0] ${isBolted ? "bg-[linear-gradient(180deg,#8b9193,#6c7275)]" : "bg-[linear-gradient(180deg,#ecc77a,#d3a044_55%,#bd8a35)]"} shadow-[inset_0_1px_0_rgba(255,246,214,.85),0_2px_5px_rgba(8,10,12,.4)]`}
+          className={`absolute top-0 left-1/2 ${isPhone ? "h-8 w-12" : "h-9 w-[4.1rem]"} rounded-full group-focus-visible:ring-[3px] group-focus-visible:ring-[#f4eee0] ${isBolted ? "bg-[linear-gradient(180deg,#8b9193,#6c7275)]" : "bg-[linear-gradient(180deg,#ecc77a,#d3a044_55%,#bd8a35)]"} shadow-[inset_0_1px_0_rgba(255,246,214,.85),0_2px_5px_rgba(8,10,12,.4)]`}
         >
           {!isBolted && (
             <span

@@ -217,6 +217,15 @@ export class Fx {
     new Color(0.55, 0.78, 0.25),
   ];
 
+  private readonly chip = new Color(0.5, 0.33, 0.18);
+  private readonly bright = [
+    new Color(1, 0.3, 0.2),
+    new Color(0.3, 0.75, 1),
+    new Color(1, 0.72, 0.15),
+    new Color(0.45, 0.9, 0.4),
+    new Color(0.95, 0.45, 0.8),
+  ];
+
   constructor(private readonly u: Shared) {
     const attr = (name: string, data: Float32Array, n: number) => {
       const b = new BufferAttribute(data, n);
@@ -563,6 +572,90 @@ export class Fx {
       9,
       2
     );
+  }
+
+  /** Something goes up: dust all round its foot, and a few chips. */
+  rise(f: Field, x: number, z: number, r: number): void {
+    const y = levelAt(f, x, z) + 0.3;
+    const n = Math.ceil(7 * (this.isCalm ? 0.5 : 1));
+    const turn = rnd(0, 6.3);
+    for (let i = 0; i < n; i += 1) {
+      const a = turn + (i / n) * Math.PI * 2;
+      const [s, c] = [Math.sin(a), Math.cos(a)];
+      this.add({
+        kind: "dust",
+        x: x + s * r * 0.8,
+        y,
+        z: z + c * r * 0.8,
+        vx: s * 3.4,
+        vy: rnd(0.8, 2),
+        vz: c * 3.4,
+        size: 1.5 + r * 0.7,
+        life: rnd(0.9, 1.4),
+        color: this.dusty,
+        grow: 0.9,
+        drag: 2.4,
+      });
+    }
+    this.burst(
+      5,
+      {
+        kind: "clod",
+        x,
+        y,
+        z,
+        size: 0.24,
+        life: 0.9,
+        color: this.chip,
+        fall: 20,
+      },
+      3 + r,
+      8,
+      r
+    );
+  }
+
+  /** One rocket's worth of fireworks, up there, and what falls out of it. */
+  firework(x: number, y: number, z: number): void {
+    const color = this.bright[Math.floor(Math.random() * this.bright.length)];
+    const n = this.isCalm ? 10 : 30;
+    const turn = rnd(0, 6.3);
+    for (let i = 0; i < n; i += 1) {
+      // Evenly over a ball.
+      const up = 1 - (2 * (i + 0.5)) / n;
+      const flat = Math.sqrt(1 - up * up);
+      const a = turn + i * 2.4;
+      const out = rnd(9, 11);
+      this.add({
+        kind: "spark",
+        x,
+        y,
+        z,
+        vx: Math.cos(a) * flat * out,
+        vy: up * out + 1,
+        vz: Math.sin(a) * flat * out,
+        size: rnd(0.9, 1.3),
+        life: rnd(1.2, 1.7),
+        color: i % 4 ? color : this.gold,
+        fall: 5,
+        drag: 1.9,
+      });
+    }
+    for (let i = 0; i < n * 0.6; i += 1)
+      this.add({
+        kind: "petal",
+        x: x + rnd(-7, 7),
+        y: y + rnd(-3, 2),
+        z: z + rnd(-7, 7),
+        vx: rnd(-1.5, 1.5),
+        vy: rnd(0, 2),
+        vz: rnd(-1.5, 1.5),
+        size: rnd(0.24, 0.4),
+        life: rnd(2.4, 3.6),
+        color: this.bright[i % this.bright.length],
+        fall: 3.2,
+        drag: 0.9,
+      });
   }
 
   /** The valley wakes: petals go up along the edge of the wave. */

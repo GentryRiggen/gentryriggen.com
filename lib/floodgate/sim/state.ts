@@ -31,6 +31,9 @@ export interface Under {
    * floods of Hold it! wear down what was built: 0 as it says on it. */
   heapHard: number;
   fury: number;
+  /** The spade came down on a wall, and takes laid stones out again; one that
+   * only comes by leaves them standing. Never in a dare. */
+  isStoneLoose: boolean;
   /** The layers have been worked out since the land was laid. */
   isRead: boolean;
   /** Water in the soil, 0 to 1. Reaches further than `damp` and feeds `green`. */
@@ -79,9 +82,8 @@ const CRUST = 0.4;
 /** Is the hard layer here more than a spade can cut? */
 export function isSolid(under: Under, i: number): boolean {
   if (under.firm[i] <= under.nat[i]) return under.solid[i] === 1;
-  return (
-    under.firmStuff[i] === STUFF.stone || under.firm[i] - under.nat[i] > CRUST
-  );
+  if (under.firmStuff[i] === STUFF.stone) return !under.isStoneLoose;
+  return under.firm[i] - under.nat[i] > CRUST;
 }
 
 function makeUnder(field: Field, sea: Sea | null): Under {
@@ -100,6 +102,7 @@ function makeUnder(field: Field, sea: Sea | null): Under {
     solid: solidOf(field.stuff),
     heapHard: LOOSE_HARD,
     fury: 0,
+    isStoneLoose: false,
     isRead: false,
     soil: new Float32Array(size),
     slide: new Int32Array(size),

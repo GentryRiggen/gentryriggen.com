@@ -16,13 +16,13 @@ function progressIn(bundle: Bundle): Progress | null {
   return text === undefined ? newProgress() : parseSave(text);
 }
 
-/** Goals, finds, floods held and dares done: it only grows. */
+/** Goals, finds, floods held, dares done and wishes granted: it only grows. */
 function progressOf(bundle: Bundle): number {
   const p = progressIn(bundle);
   if (!p) return 0;
   return VALLEY_IDS.reduce(
     (n, id) => n + goalsIn(p, id).length + (p.held[id] ?? 0),
-    p.finds.length + Object.keys(p.dares).length
+    p.finds.length + Object.keys(p.dares).length + p.wishes.length
   );
 }
 

@@ -1,4 +1,5 @@
 import type {
+  Ask,
   Dare,
   Goal,
   Session,
@@ -8,6 +9,7 @@ import type {
   ThingPut,
   ToyId,
   Valley,
+  Wish,
 } from "@/lib/floodgate/types";
 import { FindIcon, GoalIcon, LineIcon, ToyIcon } from "./kit";
 import type { Wet } from "./Mark";
@@ -48,6 +50,41 @@ export function pinsOf(s: Session): readonly Pin[] {
   if (s.dare) return darePins(s.valley, s.dare.dare);
   return s.mode === "play" ? s.valley.goals.map(pinOf) : [];
 }
+
+/** What an ask looks like: the same on its pin and in the sheet. */
+export function WishIcon({
+  wants,
+  className,
+}: {
+  wants: Ask;
+  className?: string;
+}) {
+  if (wants.kind === "toy")
+    return <ToyIcon id={wants.toy} className={className} />;
+  const is = {
+    fill: "drop",
+    ring: "ring",
+    hill: "hill",
+    dry: "house",
+  } as const;
+  return <LineIcon is={is[wants.kind]} className={className} />;
+}
+
+/** The one thing the town asks for now. */
+export const wishPin = (wish: Wish): Pin => ({
+  id: "wish",
+  x: wish.wants.at.x,
+  z: wish.wants.at.z,
+  up: wish.wants.kind === "dry" ? 5 : 1,
+  label: wish.ask,
+  look: "wish",
+  of: "water",
+  icon: <WishIcon wants={wish.wants} />,
+  part: (s) => {
+    const now = s.town?.wish;
+    return now?.wish.id === wish.id ? now.part : 1;
+  },
+});
 
 /** What a dare is about, on the board and on its picture. */
 export function darePins(valley: Valley, dare: Dare): readonly Pin[] {

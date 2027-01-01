@@ -4794,6 +4794,43 @@ button:focus-visible {
 .fg-news {
   animation: fg-news 3.2s ease-out both;
 }
+/* Two lines of it take longer to read. */
+.fg-news-long {
+  animation: fg-news 5.2s ease-out both;
+}
+/* A milestone: like a film's title, over the valley. */
+@keyframes fg-rank {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.16em;
+  }
+  14% {
+    opacity: 1;
+  }
+  84% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    letter-spacing: 0.05em;
+  }
+}
+@keyframes fg-rank-still {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  90% {
+    opacity: 1;
+  }
+}
+.fg-rank {
+  animation: fg-rank 4.6s cubic-bezier(0.15, 0.8, 0.3, 1) both;
+}
+.fg-rank-under {
+  animation: fg-rank-still 4.6s ease-out both;
+}
 /* A phone's tools grow out of the disc under the thumb. */
 @keyframes fg-grow {
   from {
@@ -4867,8 +4904,12 @@ button:focus-visible {
   .fg-slosh {
     animation: none;
   }
-  .fg-rise,
   .fg-news,
+  .fg-news-long,
+  .fg-rank {
+    animation-name: fg-rank-still;
+  }
+  .fg-rise,
   .fg-grow,
   .fg-slide,
   .fg-drip {

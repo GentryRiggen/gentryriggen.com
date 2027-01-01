@@ -29,7 +29,9 @@ secrets in Dunno, which is a quiz.
 
 One change each, small enough for one release, for the gap that matters most.
 
-- **Floodgate**: new on 2026-12-31 (1.0.0). Score it once it has been played.
+- **Floodgate**: new on 2026-12-31 (1.0.0). Gentry missed the milestones and a
+  reason to go on (1 and 4); 1.2.0 is that: a town that grows with everything done
+  in its valley, and has wishes. Score it once it has been played.
 - **Tide's Out**: the boys played 1.0.0 on 2026-12-30: good driving, but they
   wanted to roam, more cars and nothing to earn. 2.0.0 is that, and 4.0 took the jobs, stars and pearls
   out altogether. Score it once it has been played.

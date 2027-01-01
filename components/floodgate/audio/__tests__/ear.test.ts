@@ -63,3 +63,21 @@ test("stone sounds of stone, a duck of a duck, and drops of one, two, three", ()
     "drop-2",
   ]);
 });
+
+test("folk move in after the tune, and a fanfare follows, unless they leave", () => {
+  jest.useFakeTimers();
+  const { ear, s, played } = listen();
+  const hear = (e: object) => ear.hear(e as SessionEvent, s, "dig");
+  hear({ kind: "goal", goal: { id: "mill" } });
+  hear({ kind: "grew" });
+  hear({ kind: "rank", rank: 1 });
+  expect(played).toEqual(["goal"]);
+  jest.advanceTimersByTime(4000);
+  expect(played).toEqual(["goal", "arrive", "rank"]);
+  hear({ kind: "grew" });
+  hear({ kind: "rank", rank: 2 });
+  ear.close();
+  jest.advanceTimersByTime(9000);
+  jest.useRealTimers();
+  expect(played).toHaveLength(3);
+});

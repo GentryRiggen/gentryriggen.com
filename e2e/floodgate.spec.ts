@@ -117,6 +117,52 @@ test("from close by the spade is finer, and the depths can be seen", async ({
   expect(errors).toEqual([]);
 });
 
+test("on a phone: the open hand moves the land, and tools are one tap", async ({
+  page,
+}) => {
+  await open(page, { width: 390, height: 844 });
+  await play(page);
+  const where = () =>
+    page.evaluate(() => {
+      const engine = window.__floodgate!.engine() as unknown as {
+        eye: { camera: { position: { x: number; z: number } } };
+      };
+      const { x, z } = engine.eye.camera.position;
+      return [Math.round(x), Math.round(z)];
+    });
+  const pressed = (tool: string) =>
+    expect(page.getByTestId(`tool-${tool}`)).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+  await page.getByTestId("tool-hand").click();
+  await pressed("hand");
+  const was = await where();
+  await swipe(page, 0.5);
+  await expect.poll(where, SLOW).not.toEqual(was);
+  expect(await dug(page)).toBeLessThan(1);
+
+  await page.getByTestId("tool-toy").click();
+  await pressed("toy");
+  await page.getByTestId("toy-piano").click();
+  await expect(page.getByTestId("toys")).toBeHidden();
+  await page.getByTestId("tool-dig").click();
+  await pressed("dig");
+  await swipe(page, 0.5);
+  await expect.poll(() => dug(page), SLOW).toBeGreaterThan(1);
+
+  // A tap on the gate's handle opens it, and the next one shuts it.
+  const gate = () =>
+    page.evaluate(() => window.__floodgate!.engine()!.session.gate);
+  const box = (await page.getByTestId("lever").boundingBox())!;
+  const x = box.x + box.width / 2;
+  await page.mouse.click(x, box.y + 18);
+  await expect.poll(gate, SLOW).toBe(1);
+  await page.waitForTimeout(500);
+  await page.mouse.click(x, box.y + box.height / 2);
+  await expect.poll(gate, SLOW).toBe(0);
+});
+
 test("the title: arrows and a swipe change the valley", async ({ page }) => {
   await open(page);
   const valley = main(page);
@@ -197,6 +243,42 @@ test("a river, a ditch, undo, and the land as it was left", async ({
     await page.evaluate(() => window.__floodgate!.progress().finds)
   ).toEqual(["trex"]);
   expect(errors).toEqual([]);
+});
+
+test("the mill wakes, folk move in, and they stay", async ({ page }) => {
+  await open(page);
+  await play(page);
+  const count = page.getByTestId("count");
+  await expect(count).toHaveAttribute("data-folk", "0");
+
+  // The river reaches the mill by itself: no digging.
+  await pullDown(page);
+  await expect
+    .poll(async () => {
+      await skip(page, 5);
+      return Number(await count.getAttribute("data-folk"));
+    }, SLOW)
+    .toBeGreaterThanOrEqual(8);
+  await expect(page.getByTestId("news")).toContainText("mill");
+  await expect(page.getByTestId("news-folk")).toContainText("+8");
+  await expect(page.getByTestId("town-folk")).toHaveText(/^[1-9]/, SLOW);
+  const folk = Number(await count.getAttribute("data-folk"));
+
+  // The land is as it was left, and so is the town.
+  await open(page);
+  await play(page);
+  await expect
+    .poll(async () => Number(await count.getAttribute("data-folk")), SLOW)
+    .toBeGreaterThanOrEqual(folk);
+
+  // Even when every ditch goes, nobody moves out.
+  await page.getByTestId("valley-sheet-open").click();
+  await expect(page.getByTestId("town-road")).toBeVisible();
+  await page.getByTestId("put-back").click();
+  await page.getByTestId("put-back-yes").click();
+  await expect
+    .poll(async () => Number(await count.getAttribute("data-folk")), SLOW)
+    .toBeGreaterThanOrEqual(8);
 });
 
 test("a dare: won, once more, and on to the next", async ({ page }) => {

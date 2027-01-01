@@ -19,6 +19,7 @@ import {
   stepHold,
   type HoldRun,
 } from "./hold";
+import { bankAhead, isNearWater, JOINS, waterAhead, type At } from "./join";
 import {
   blast,
   brush,
@@ -26,13 +27,22 @@ import {
   isTooHard,
   layLand,
   putBack,
+  underOf,
   Water,
 } from "./sim";
-import { newStroke, startStroke, strokeTo, type Stroke } from "./stroke";
+import {
+  newStroke,
+  startStroke,
+  strokeTo,
+  type Shaping,
+  type Stroke,
+} from "./stroke";
 import { FILLS_IN, Tank } from "./tank";
 import { Toys } from "./toys";
 import { Undos } from "./undo";
 import { dareOf } from "./dares";
+import { newTown, thingsOf, TownRun } from "./townRun";
+import { STUFF } from "./types";
 import type {
   BoonId,
   DareId,
@@ -42,6 +52,7 @@ import type {
   Session,
   SessionEvent,
   Tool,
+  TownHad,
   Valley,
   ValleyId,
 } from "./types";
@@ -61,6 +72,8 @@ export const FINEST = 0.4;
 interface Had {
   readonly goals: readonly string[];
   readonly finds: readonly FindId[];
+  /** What has been done for the town; not said: nothing yet. */
+  readonly town?: TownHad;
 }
 
 /** What only the rules need to know about a session. */
@@ -69,6 +82,8 @@ interface Behind {
   readonly toys: Toys;
   readonly goals: readonly GoalWatch[];
   readonly run: HoldRun | null;
+  /** In play: it grows, asks for things and mends itself. */
+  readonly town: TownRun | null;
   dare: DareRun | null;
   tank: Tank;
   readonly undos: Undos;
@@ -78,6 +93,16 @@ interface Behind {
   flow: number;
   /** Where the finger was. */
   finger: { x: number; z: number } | null;
+  /** Near water a ditch waits a moment to see which way it goes: where it has
+   * been. Null: it has begun. */
+  held: { x: number; z: number }[] | null;
+  /** The two ends of the stroke: where, and the height it has there. */
+  began: { x: number; z: number; level: number; way: number } | null;
+  /** Where the finger has been lately, to tell which way it was heading. */
+  lately: { x: number; z: number }[];
+  /** How far it has gone; and for how long it has been still, and where. */
+  gone: number;
+  still: { x: number; z: number; t: number };
   readonly stroke: Stroke;
   /** Earth this swipe has moved, and whether it has been counted as one. */
   moved: number;
@@ -132,9 +157,10 @@ export function newSessionOf(
 ): Session {
   const field = createField(valley.shape, valley.sea);
   const chosen = mode === "dare" && dare ? dareOf(dare) : null;
+  const town = chosen ? null : newTown(valley.id, had.town);
   const things = chosen
     ? [...(chosen.isBare ? [] : valley.things), ...(chosen.things ?? [])]
-    : valley.things;
+    : [...valley.things, ...(town ? thingsOf(town.plan, town.had) : [])];
   if (chosen?.land) layLand(field, chosen.land);
   const toys = new Toys(field, things, valley.sea, diceOf(1231));
   const goals = valley.goals.map((goal) =>
@@ -165,6 +191,7 @@ export function newSessionOf(
           why: null,
         }
       : null,
+    town,
     tank: chosen?.tank ?? (run ? 1 : 0),
     surge: 0,
     undos: 0,
@@ -176,6 +203,7 @@ export function newSessionOf(
     toys,
     goals,
     run,
+    town: town && mode === "play" ? new TownRun(s, town, toys, valley) : null,
     dare: s.dare
       ? new DareRun(s.dare, { field, toys, goals, finds: s.finds })
       : null,
@@ -184,6 +212,11 @@ export function newSessionOf(
     tick: 0,
     flow: 0,
     finger: null,
+    held: null,
+    began: null,
+    lately: [],
+    gone: 0,
+    still: { x: 0, z: 0, t: 0 },
     stroke: newStroke(),
     moved: 0,
     isCounted: false,
@@ -241,11 +274,13 @@ export function stepSession(s: Session): SessionEvent[] {
   s.rush += (rush - s.rush) * (rush > s.rush ? 4 : 1.4) * DT;
 
   events.push(...b.toys.step());
+  if (b.town) for (const e of events) if (e.kind === "surge") b.town.hear(e);
   if (b.tick % LOOK_EVERY === 0) {
-    if (s.mode === "play") {
-      events.push(...stepGoals(s.field, b.goals, LOOK_EVERY * DT));
-    }
-    events.push(...stepFinds(s.field, s.finds));
+    const done = stepFinds(s.field, s.finds);
+    if (s.mode === "play")
+      done.unshift(...stepGoals(s.field, b.goals, LOOK_EVERY * DT));
+    for (const e of done) events.push(e, ...(b.town?.hear(e) ?? []));
+    if (b.town) events.push(...b.town.look(LOOK_EVERY * DT));
     if (b.dare) events.push(...b.dare.look(LOOK_EVERY * DT));
   }
   return events;
@@ -289,14 +324,16 @@ export function useTool(
 ): SessionEvent[] {
   const b = behindOf(s);
   if (isStart) {
+    b.held = null;
     b.size = Math.min(1, Math.max(FINEST, size));
     b.finger = null;
     b.isNew = true;
     b.isCounted = false;
   }
   if (!isOnMap(x, z)) {
+    const events = endTool(s, tool);
     b.finger = null;
-    return [];
+    return events;
   }
   if (b.run && isBusy(b.run)) return [];
   if (b.dare && !b.dare.now.dare.tools.includes(tool)) return [];
@@ -310,7 +347,112 @@ export function useTool(
   // It may have come down off the map, or while a pick was asked for; off the
   // map and on again goes on with the same swipe.
   if (b.isNew) startSwipe(b);
-  return swipe(s, b, tool, x, z, dt);
+  return begin(s, b, tool, x, z, dt);
+}
+
+/** How far a swipe goes before it has a way it is heading, in world units. */
+const A_WAY = 4;
+/** Still for so long, in seconds, no further than this: dig on right here. */
+const STAYS = 0.4;
+const STIRS = 0.9;
+/** A swipe digs as if at this speed, in units a second, however slow it is. */
+const QUICK = 40;
+
+const wayOf = (from: At, to: At): number =>
+  Math.atan2(to.z - from.z, to.x - from.x);
+
+/** A ditch that begins just short of water begins in it. */
+function begin(
+  s: Session,
+  b: Behind,
+  tool: Shaping,
+  x: number,
+  z: number,
+  dt: number
+): SessionEvent[] {
+  const reach = JOINS * b.size;
+  if (!b.finger && !b.held) {
+    b.gone = 0;
+    b.lately = [];
+    b.still = { x, z, t: 0 };
+    if (tool === "dig") {
+      const r = REACH.dig * b.size;
+      const { ground } = s.field;
+      const isIn = isNearWater(s.field, ground, { x, z }, r * 0.5);
+      if (!isIn && isNearWater(s.field, ground, { x, z }, reach)) {
+        b.held = [{ x, z }];
+        return [];
+      }
+    }
+  }
+  if (!b.held) return swipe(s, b, tool, x, z, dt);
+  const last = b.held[b.held.length - 1];
+  b.gone += Math.hypot(x - last.x, z - last.z);
+  b.held.push({ x, z });
+  b.still.t += dt;
+  const isMeant = b.gone >= A_WAY * b.size || b.still.t > STAYS;
+  return isMeant ? letGo(s, b, tool) : [];
+}
+
+/** What was held back, from the water it is heading away from if there is any. */
+function letGo(s: Session, b: Behind, tool: Shaping): SessionEvent[] {
+  const all = b.held ?? [];
+  b.held = null;
+  if (!all.length) return [];
+  const [from] = all;
+  const to = all[all.length - 1];
+  const r = REACH[tool] * b.size;
+  const water =
+    Math.hypot(to.x - from.x, to.z - from.z) > 1.5 * b.size
+      ? waterAhead(
+          s.field,
+          s.field.ground,
+          [],
+          from,
+          wayOf(to, from),
+          r,
+          JOINS * b.size
+        )
+      : null;
+  b.gone = 0;
+  const events: SessionEvent[] = [];
+  for (const p of water ? [water, ...all] : all)
+    events.push(...swipe(s, b, tool, p.x, p.z, 0));
+  return events;
+}
+
+/**
+ * The finger is up, and meant it: a ditch that stops just short of water or a
+ * thirsty place goes on to it, a wall into the bank, at both its ends.
+ */
+export function endTool(s: Session, tool: Tool): SessionEvent[] {
+  const b = behindOf(s);
+  if (tool === "boom" || tool === "toy") return [];
+  if (b.run && isBusy(b.run)) return [];
+  const events = b.held ? letGo(s, b, tool) : [];
+  const { finger, began, lately, stroke, size } = b;
+  if (!finger || !began || b.gone < A_WAY * size) return events;
+  const r = REACH[tool] * size;
+  const reach = JOINS * size;
+  const way = wayOf(lately[0], finger);
+  if (tool === "dig") {
+    const thirsty = b.goals.filter((g) => !g.now.isDone).map((g) => g.now.goal);
+    const { before } = stroke;
+    const to = waterAhead(s.field, before, thirsty, finger, way, r, reach);
+    if (to) events.push(...swipe(s, b, tool, to.x, to.z, 0));
+  } else {
+    const { before, level } = stroke;
+    const to = bankAhead(before, finger, way, level, r, reach);
+    if (to) events.push(...swipe(s, b, tool, to.x, to.z, 0));
+    const back = bankAhead(before, began, began.way, began.level, r, reach);
+    if (back) {
+      [stroke.x, stroke.z, stroke.level] = [began.x, began.z, began.level];
+      b.finger = { x: began.x, z: began.z };
+      events.push(...swipe(s, b, tool, back.x, back.z, 0));
+    }
+  }
+  b.finger = null;
+  return events;
 }
 
 function startSwipe(b: Behind): void {
@@ -323,7 +465,7 @@ function startSwipe(b: Behind): void {
 function swipe(
   s: Session,
   b: Behind,
-  tool: "dig" | "pile" | "stone",
+  tool: Shaping,
   x: number,
   z: number,
   dt: number
@@ -331,13 +473,30 @@ function swipe(
   const events: SessionEvent[] = [];
   const { size } = b;
   const r = REACH[tool] * size;
-  if (!b.finger) startStroke(b.stroke, s.field, tool, x, z, r, size);
+  if (!b.finger) {
+    startStroke(b.stroke, s.field, tool, x, z, r, size, !b.dare);
+    underOf(s.field).isStoneLoose = b.stroke.isTaking;
+    b.began = { x, z, level: b.stroke.level, way: 0 };
+    b.lately = [];
+  }
   const from = b.finger ?? { x, z };
   b.finger = { x, z };
   const far = Math.hypot(x - from.x, z - from.z);
   const steps = Math.min(60, Math.max(1, Math.ceil(far / (r * 0.4))));
-  // Staying in one place goes on digging, or piling, slowly.
-  const each = (Math.min(dt, 0.1) / steps) * 0.55;
+  const wasOn = b.gone < A_WAY * size;
+  b.gone += far;
+  if (wasOn && b.began) b.began.way = wayOf({ x, z }, b.began);
+  b.lately.push({ x, z });
+  while (b.lately.length > 2 && isFar(b.lately[1], { x, z }, A_WAY * size))
+    b.lately.shift();
+  // Staying in one place goes on digging, or piling, slowly. Only going slowly
+  // doesn't, or a careful hand would leave a row of holes.
+  if (isFar(b.still, { x, z }, STIRS * size)) b.still = { x, z, t: 0 };
+  else b.still.t += dt;
+  const isStill = b.still.t > STAYS;
+  const quick = b.stroke.isTaking ? 0 : Math.min(dt, far / QUICK);
+  const time = isStill ? dt : quick;
+  const each = (Math.min(time, 0.1) / steps) * 0.55;
   let moved = 0;
   for (let i = 1; i <= steps; i++) {
     if (tool !== "dig" && b.run && b.run.hold.earthLeft <= 0) {
@@ -353,7 +512,10 @@ function swipe(
     const earth =
       strokeTo(b.stroke, s.field, tool, px, pz, r) +
       brush(s.field, tool, px, pz, r, each, size);
-    if (earth <= 0) continue;
+    if (earth <= 0) {
+      b.undos.mark(px, pz, r, 0, 0);
+      continue;
+    }
     moved += earth;
     if (tool === "dig") b.toys.nudge(px, pz, r, x - from.x, z - from.z);
     let spent = 0;
@@ -382,6 +544,9 @@ function swipe(
   return events;
 }
 
+const isFar = (a: At, b: At, far: number): boolean =>
+  Math.hypot(a.x - b.x, a.z - b.z) > far;
+
 /** Once a swipe, where it first meets rock. */
 function metRock(s: Session, b: Behind, x: number, z: number): SessionEvent[] {
   if (b.hasMetRock || s.t - b.tooHardAt < 1) return [];
@@ -392,7 +557,10 @@ function metRock(s: Session, b: Behind, x: number, z: number): SessionEvent[] {
 
 /** For the ring: a dig here only scratches. */
 export const isRock = (s: Session, x: number, z: number): boolean =>
-  isOnMap(x, z) && isTooHard(s.field, x, z);
+  isOnMap(x, z) &&
+  isTooHard(s.field, x, z) &&
+  // A wall of one's own comes off.
+  (s.dare !== null || s.field.stuff[indexAt(x, z)] !== STUFF.stone);
 
 function boom(s: Session, b: Behind, x: number, z: number): SessionEvent[] {
   const { size } = b;
@@ -424,7 +592,7 @@ export function setGate(s: Session, gate: Gate): void {
 
 /**
  * The valley as it was when first opened, gate shut and everything asleep, so
- * it can all be woken again. What was found stays found. A dare lays its own
+ * it can all be woken again. What was found stays found, and the town stays. A dare lays its own
  * land again.
  */
 export function putItBack(s: Session): void {
@@ -434,6 +602,7 @@ export function putItBack(s: Session): void {
   putBack(field);
   if (dare?.land) layLand(field, dare.land);
   b.water = waterOf(field, valley);
+  b.town?.reset();
   b.toys.reset();
   sleepAgain(b.goals);
   if (b.run) holdAgain(b.run);
@@ -452,7 +621,7 @@ export function putItBack(s: Session): void {
     });
   b.tick = 0;
   b.flow = 0;
-  b.finger = null;
+  b.finger = b.held = null;
   b.waiting = [];
 }
 
@@ -484,6 +653,7 @@ export function takeBoon(s: Session, id: BoonId): void {
  */
 export function takeBack(s: Session): boolean {
   const b = behindOf(s);
+  b.held = b.finger = null;
   if (!b.isCounted || !undo(s)) return false;
   b.isCounted = false;
   b.dare?.uncount();
@@ -499,7 +669,13 @@ export function undo(s: Session): boolean {
   if (!undone) return false;
   if (b.run) refund(b.run, undone.spent, undone.dugOut);
   b.toys.standAgain(undone.has);
-  b.finger = null;
+  b.finger = b.held = null;
   b.waiting.push({ kind: "undone" });
   return true;
+}
+
+/** The town asks for something else instead: the next wish round. */
+export function otherWish(s: Session): void {
+  const b = behindOf(s);
+  if (b.town) b.waiting.push(...b.town.other());
 }

@@ -112,6 +112,85 @@ export const SMALL = {
   "drop-1": drop,
   "drop-2": drop,
   "drop-3": drop,
+  /** Something goes up: a few knocks on a beam, and one on the nail's head. */
+  hammer: {
+    versions: 5,
+    level: [0.2, 0.3],
+    speed: [1.25, 0.8],
+    gap: 0.11,
+    make(luck, version) {
+      const out = silence(0.8);
+      const f = between(luck, 400, 470);
+      const knocks = 3 + (version % 2);
+      let at = 0.005;
+      for (let i = 0; i < knocks; i += 1) {
+        const isLast = i === knocks - 1;
+        const level = isLast ? 1 : 0.6 + 0.15 * luck();
+        struck(out, at, level, [
+          [f, 1, 0.022],
+          [f * 2.3, 0.5, 0.012],
+          [f * 4.9, 0.3, 0.006],
+        ]);
+        hush(
+          out,
+          at,
+          0.02,
+          luck,
+          (t) => 0.6 * level * hit(t, 0.004, 0.0004),
+          () => 2000,
+          0.8
+        );
+        at += 0.125 + 0.02 * luck();
+      }
+      return finished(out, 0.85, 0.1);
+    },
+  },
+  /** Somebody has moved in: three soft steps up, and a latch. */
+  arrive: {
+    versions: 2,
+    level: [0.26, 0.34],
+    speed: [1, 1],
+    gap: 0.4,
+    make(luck) {
+      const out = silence(1.5);
+      [1, 1.26, 1.498].forEach((up, i) => {
+        const f = HOME_HZ * up;
+        struck(out, 0.005 + 0.15 * i, 0.55 + 0.12 * i, [
+          [f, 1, 0.24],
+          [f * 2.003, 0.25, 0.12],
+          [f * 3.9, 0.12, 0.025],
+        ]);
+      });
+      struck(out, 0.55, 0.3, [
+        [between(luck, 700, 800), 1, 0.012],
+        [between(luck, 1500, 1700), 0.5, 0.008],
+      ]);
+      return finished(out, 0.85, 0.3);
+    },
+  },
+  /** A wish: two notes that go up at the end, like a question. */
+  wish: {
+    versions: 2,
+    level: [0.4, 0.4],
+    speed: [1, 1],
+    gap: 0.5,
+    make(luck) {
+      const out = silence(1.3);
+      for (const [at, up, level] of [
+        [0.005, 1.335, 0.7],
+        [0.2, 1.888, 0.9],
+      ]) {
+        const f = HOME_HZ * up;
+        struck(out, at, level, [
+          [f, 1, 0.16],
+          [f * 2.01, 0.2, 0.09],
+          [f * 3.94, 0.2, 0.02],
+        ]);
+        bubble([out], at + 0.01, f * 1.5, 0.08, 0.4 + 0.1 * luck());
+      }
+      return finished(out, 0.85, 0.25);
+    },
+  },
   /** Three cards come up, one after the other. */
   offer: {
     versions: 2,
@@ -148,4 +227,6 @@ export const TUNED: Partial<Record<string, number>> = {
   "drop-2": 4,
   "drop-3": 7,
   offer: 0,
+  arrive: 0,
+  wish: 0,
 };

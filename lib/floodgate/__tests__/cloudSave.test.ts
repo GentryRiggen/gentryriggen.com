@@ -16,6 +16,7 @@ const here = bundle({
   finds: ["trex"],
   held: { creek: 5 },
   dares: { "creek-1": 2, "creek-3": 6 },
+  wishes: ["creek-kite"],
   last: "beach",
 });
 const there = bundle({
@@ -23,6 +24,7 @@ const there = bundle({
   finds: ["pot"],
   held: { creek: 3, volcano: 1 },
   dares: { "creek-1": 4, "creek-3": 5, "beach-2": 1 },
+  wishes: ["beach-duck", "creek-kite"],
 });
 
 it("joins two devices, whichever way round", () => {
@@ -35,6 +37,7 @@ it("joins two devices, whichever way round", () => {
       finds: ["trex", "pot"],
       held: { creek: 5, volcano: 1 },
       dares: { "creek-1": 2, "creek-3": 5, "beach-2": 1 },
+      wishes: ["beach-duck", "creek-kite"],
     });
 });
 
@@ -49,12 +52,13 @@ it("knows an untouched game, an unreadable one and a newer one", () => {
   expect(game.merge!(newer, bundle())).toBeNull();
 });
 
-it("gets further with goals, finds, floods held and dares", () => {
+it("gets further with goals, finds, floods held, dares and wishes", () => {
   for (const patch of [
     { goals: { creek: ["mill"] } },
     { finds: ["pot" as const] },
     { held: { beach: 1 } },
     { dares: { "beach-2": 9 } },
+    { wishes: ["creek-kite"] },
   ])
     expect(game.progressOf!(bundle(patch))).toBe(1);
 });

@@ -58,6 +58,13 @@ export const SOUND_IDS = [
   "goat",
   "pig",
   "gull",
+  // The town.
+  "hammer",
+  "folk",
+  "arrive",
+  "wish",
+  "rank",
+  "granted",
 ] as const;
 export type SoundId = (typeof SOUND_IDS)[number];
 

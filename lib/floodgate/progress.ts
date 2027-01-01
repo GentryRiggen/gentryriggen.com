@@ -16,6 +16,8 @@ export interface Progress {
   readonly held: Readonly<Partial<Record<ValleyId, number>>>;
   /** Dares done, with the fewest swipes each took. */
   readonly dares: Readonly<Partial<Record<DareId, number>>>;
+  /** Wishes granted, all valleys' (`creek-kite`). */
+  readonly wishes: readonly string[];
   /** The valley to open first. */
   readonly last: ValleyId;
 }
@@ -25,6 +27,7 @@ export const newProgress = (): Progress => ({
   finds: [],
   held: {},
   dares: {},
+  wishes: [],
   last: VALLEY_IDS[0],
 });
 
@@ -62,6 +65,9 @@ export function wonDare(p: Progress, id: DareId, swipes: number): Progress {
     : { ...p, dares: { ...p.dares, [id]: swipes } };
 }
 
+export const grantWish = (p: Progress, id: string): Progress =>
+  p.wishes.includes(id) ? p : { ...p, wishes: [...p.wishes, id].sort() };
+
 export const openFirst = (p: Progress, last: ValleyId): Progress =>
   p.last === last ? p : { ...p, last };
 
@@ -87,6 +93,7 @@ export function joinProgress(a: Progress, b: Progress): Progress {
     ),
     held,
     dares,
+    wishes: Array.from(new Set([...a.wishes, ...b.wishes])).sort(),
     last: a.last,
   };
 }

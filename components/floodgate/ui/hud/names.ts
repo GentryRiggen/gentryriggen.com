@@ -1,4 +1,5 @@
-import type { BoonId, Goal, Tool, ToyId } from "@/lib/floodgate/types";
+import { RANK_AT, rankOf } from "@/lib/floodgate/town";
+import type { BoonId, Goal, Rank, Tool, ToyId } from "@/lib/floodgate/types";
 
 export const TOOL_NAMES: Record<Tool, string> = {
   dig: "Dig",
@@ -63,7 +64,36 @@ const OWN: Readonly<Record<string, readonly [name: string, news: string]>> = {
   mine: ["The mine", "The mine wheel turns"],
   garden: ["The garden", "The garden is green"],
 };
+/** "Dry Creek is a village". */
+const IS_A: readonly string[] = [
+  "is empty",
+  "is a hamlet",
+  "is a village",
+  "is a town",
+  "is a grand town",
+  "is full",
+];
+export const nowIsA = (name: string, rank: Rank): string =>
+  `${name} ${IS_A[rank]}`;
+/** "A village of 32", for the title. */
+const SIZE: readonly string[] = [
+  "Nobody home",
+  "A hamlet of",
+  "A village of",
+  "A town of",
+  "A grand town of",
+  "A full house of",
+];
+export const sizeOf = (folk: number): string =>
+  folk === 0
+    ? SIZE[0]
+    : folk < RANK_AT[1]
+      ? `Only ${folk} here`
+      : `${SIZE[rankOf(folk)]} ${folk}`;
 export const goalName = (goal: Goal): string =>
   OWN[goal.id]?.[0] ?? GOAL_NAMES[goal.drawn];
 export const goalNews = (goal: Goal): string =>
   OWN[goal.id]?.[1] ?? GOAL_NEWS[goal.drawn];
+
+/** The open hand, and what it does when it is pressed again. */
+export const HAND = { move: "Move", all: "Whole valley" };

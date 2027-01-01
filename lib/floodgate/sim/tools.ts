@@ -46,7 +46,11 @@ function spade(
 ): number {
   const { ground, first, hard } = field;
   if (!isSolid(under, i)) {
-    const took = cut(field, under, i, much * (1 - 0.6 * hard[i]));
+    // Stones are hard to wear down and easy to pick up.
+    const isLaid =
+      under.firmStuff[i] === STUFF.stone && under.firm[i] > under.nat[i];
+    const gives = isLaid ? 1 : 1 - 0.6 * hard[i];
+    const took = cut(field, under, i, much * gives);
     if (took > 0) under.dug[i] = neat;
     return took;
   }
