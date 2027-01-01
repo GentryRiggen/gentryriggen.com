@@ -311,6 +311,7 @@ export class YearsRun {
     now.stage = "build";
     now.left = 0;
     now.part = 0;
+    now.got = null;
     now.earthLeft = was.earthLeft;
     this.landLeft = was.landLeft;
     if (isLost && now.wet <= MOST_COMFORT) now.earthLeft += now.cart * COMFORT;

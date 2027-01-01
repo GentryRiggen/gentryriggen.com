@@ -1,4 +1,5 @@
-import { parseHad } from "../keep";
+import { dawn, newYears, yearsHad } from "../../session";
+import { forgetYears, keepYears, parseHad, readYears } from "../keep";
 import { newHad, type YearsHad } from "../run";
 import { nextSeed, SEEDS, sizeOf } from "../seeds";
 
@@ -37,6 +38,26 @@ it.each([
 ])("is no game: %s", (_, raw) => expect(read(raw)).toBeNull());
 
 it("drops what can't be parsed", () => expect(parseHad("{oops")).toBeNull());
+
+it("leaves a town to the tab that had it last", () => {
+  const KEY = "floodgate:years:v1";
+  forgetYears();
+  const s = newYears(newHad(seed));
+  dawn(s);
+  const keep = () => keepYears(yearsHad(s)!, s.field, true);
+  keep();
+  expect(readYears()).toEqual(yearsHad(s));
+  keep();
+
+  const theirs = JSON.stringify(third);
+  localStorage.setItem(KEY, theirs);
+  keep();
+  expect(localStorage.getItem(KEY)).toBe(theirs);
+  // Looked at again, it is this tab's to go on with.
+  expect(readYears()).toEqual(third);
+  keep();
+  expect(readYears()).toEqual(yearsHad(s));
+});
 
 it("gives every valley a turn before one comes back", () => {
   const done: string[] = [];

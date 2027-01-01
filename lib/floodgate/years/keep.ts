@@ -71,9 +71,17 @@ function storage(): Storage | null {
   }
 }
 
+/**
+ * What this tab last read or wrote. Anything else there is another tab's: that
+ * one keeps the town from then on, or one tab's year would lie on the other's
+ * land.
+ */
+let mine: string | null = null;
+
 export function readYears(): YearsHad | null {
   try {
-    return parseHad(storage()?.getItem(KEY) ?? null);
+    mine = storage()?.getItem(KEY) ?? null;
+    return parseHad(mine);
   } catch {
     return null;
   }
@@ -82,15 +90,21 @@ export function readYears(): YearsHad | null {
 /** `isDawn`: a year begins, and this is the land to go back to all year. */
 export function keepYears(had: YearsHad, field: Field, isDawn: boolean): void {
   try {
-    storage()?.setItem(KEY, JSON.stringify(had));
+    const store = storage();
+    if (!store || store.getItem(KEY) !== mine) return;
+    const text = JSON.stringify(had);
+    store.setItem(KEY, text);
+    mine = text;
   } catch {
-    // Storage is off or full: it lasts for this visit.
+    // Storage is off or full: it lasts for this visit, land and all.
+    return;
   }
   saveLand("years", field);
   if (isDawn) saveLand("dawn", field);
 }
 
 export function forgetYears(): void {
+  mine = null;
   try {
     storage()?.removeItem(KEY);
   } catch {
