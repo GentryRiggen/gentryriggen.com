@@ -39,9 +39,13 @@ export default function Pocket({
   onName,
 }: PocketProps) {
   const row = useRef<HTMLDivElement>(null);
-  const held = useRef<{ id: number; x: number; y: number; isUp: boolean }>(
-    null
-  );
+  const held = useRef<{
+    id: number;
+    kind: Own;
+    x: number;
+    y: number;
+    isUp: boolean;
+  }>(null);
   const [as, setAs] = useState<Own | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isOver, setIsOver] = useState(false);
@@ -54,7 +58,8 @@ export default function Pocket({
       if (now !== was) {
         was = now;
         setAs(was);
-        setIsOpen(false);
+        // Never away from under a finger that is holding one of them.
+        setIsOpen(held.current !== null);
       }
       if (r.ending) setIsOver(true);
       const all = row.current?.children;
@@ -69,6 +74,11 @@ export default function Pocket({
         if (!el) return;
         el.dataset.used = String(o.isUsed);
         (el as HTMLButtonElement).disabled = o.isUsed;
+        // Found out while it was being held: a button that is off says no more.
+        if (o.isUsed && held.current?.kind === o.kind) {
+          held.current = null;
+          g.letGo(false);
+        }
         el.dataset.wish = String(
           (g.wish?.kind ?? null) === o.kind || g.hands.chosen === i
         );
@@ -93,6 +103,7 @@ export default function Pocket({
         e.currentTarget.setPointerCapture(e.pointerId);
         held.current = {
           id: e.pointerId,
+          kind,
           x: e.clientX,
           y: e.clientY,
           isUp: false,

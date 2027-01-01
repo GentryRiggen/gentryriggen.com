@@ -232,6 +232,33 @@ test("a tap on the coats, and you are behind them as yourself", async ({
   await expect.poll(spot, SLOW).toBeNull();
 });
 
+test("one held over the house stays in hand while you become another", async ({
+  page,
+}) => {
+  await open(page);
+  await play(page);
+  await ready(page);
+  const [first, second] = await page.evaluate(() =>
+    window.__tattletale!.game.round.pocket.map((o) => o.kind)
+  );
+  // On the way to be the first of them, with the second under a finger.
+  const own = (await page.getByTestId(`own-${second}`).boundingBox())!;
+  await page.getByTestId(`own-${first}`).click();
+  await page.mouse.move(own.x + own.width / 2, own.y + own.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(600, 420, { steps: 6 });
+  await skip(page, 2);
+  await expect.poll(async () => (await round(page)).as, SLOW).toBe(first);
+  await page.mouse.move(560, 420, { steps: 3 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => {
+      await skip(page, 1);
+      return (await round(page)).as;
+    }, SLOW)
+    .toBe(second);
+});
+
 test("found isn't over: it is used up, and another is a tap away", async ({
   page,
 }) => {
