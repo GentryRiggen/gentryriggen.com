@@ -11,12 +11,16 @@ test.describe("Home Page", () => {
     ).toBeVisible();
   });
 
-  test("the games link opens the games", { tag: "@smoke" }, async ({ page }) => {
-    await page.goto("/");
-    await page.getByTestId("games-link").click();
-    await expect(page).toHaveURL(/\/games$/);
-    await expect(page.getByTestId("console-play")).toBeVisible();
-  });
+  test(
+    "the games link opens the games",
+    { tag: "@smoke" },
+    async ({ page }) => {
+      await page.goto("/");
+      await page.getByTestId("games-link").click();
+      await expect(page).toHaveURL(/\/games$/);
+      await expect(page.getByTestId("console-play")).toBeVisible();
+    }
+  );
 });
 
 /* The inline theme script in app/layout.tsx runs on every page; a syntax
