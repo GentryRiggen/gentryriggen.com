@@ -1,54 +1,57 @@
 import {
   camper,
-  careless,
+  clever,
   clockStander,
-  decoy,
-  nudger,
+  dumper,
+  giggler,
+  homebird,
+  middler,
+  natural,
   score,
   shuffler,
-  small,
   streak,
   swapper,
-  tidy,
 } from "../testing/bots";
 
 /**
  * Better ideas must score better: bots with plans of every kind play the
  * nights. A guard for the balance, and no proof that it is fun.
  */
-const N = 120;
+const N = 150;
 const away = (bot: Parameters<typeof score>[0], night: number): number =>
   score(bot, night, N).away;
 
 describe("the nights", () => {
   it("lets a small child win the first two", () => {
-    expect(away(small, 1)).toBeGreaterThanOrEqual(95);
-    expect(away(small, 2)).toBeGreaterThanOrEqual(90);
+    expect(away(natural, 1)).toBeGreaterThanOrEqual(95);
+    expect(away(natural, 2)).toBeGreaterThanOrEqual(90);
+    expect(away(dumper, 1)).toBeGreaterThanOrEqual(85);
   });
 
-  it("pays for a plan on night 4", () => {
-    const plain = away(tidy, 4);
-    const swapped = away(swapper(), 4);
-    const nudged = away(nudger, 4);
-    expect(plain).toBeGreaterThanOrEqual(38);
-    expect(plain).toBeLessThanOrEqual(65);
-    expect(swapped).toBeGreaterThanOrEqual(75);
-    expect(away(decoy, 4)).toBeGreaterThan(plain);
-    // Carrying the real one right out of the room beats only shifting it.
-    expect(nudged).toBeGreaterThan(plain + 8);
-    expect(swapped).toBeGreaterThan(nudged);
-    expect(away(careless, 4)).toBeLessThanOrEqual(plain - 8);
+  it("pays for a good place on night 4, whatever the ten things are", () => {
+    const anywhere = away(dumper, 4);
+    const plain = away(natural, 4);
+    const tucked = away(clever, 4);
+    expect(anywhere).toBeLessThanOrEqual(42);
+    expect(away(middler, 4)).toBeLessThanOrEqual(42);
+    expect(plain).toBeGreaterThanOrEqual(anywhere + 25);
+    expect(plain).toBeLessThanOrEqual(88);
+    expect(tucked).toBeGreaterThanOrEqual(78);
+    expect(tucked).toBeGreaterThan(plain - 2);
+    expect(away(swapper(), 4)).toBeGreaterThanOrEqual(72);
+    // Being found at all tells them apart more sharply still.
+    expect(score(dumper, 4, N).found).toBeGreaterThanOrEqual(75);
+    expect(score(clever, 4, N).found).toBeLessThanOrEqual(45);
   });
 
   it("gets harder, and never hopeless", () => {
-    expect(away(tidy, 6)).toBeLessThan(away(tidy, 3));
-    expect(away(swapper(), 6)).toBeGreaterThanOrEqual(60);
+    expect(away(natural, 6)).toBeLessThan(away(natural, 3));
+    expect(away(clever, 6)).toBeGreaterThanOrEqual(55);
   });
 
-  it("wears out the same trick", () => {
-    const five = streak(swapper("chair"), 4, 5, 80);
-    expect(five[4]).toBeLessThan(five[0] - 25);
-    expect(five[4]).toBeLessThan(55);
+  it("wears out the same place", () => {
+    const five = streak(homebird(0, 13.6), 4, 5, 80);
+    expect(five[4]).toBeLessThan(five[0] - 12);
   });
 
   it("gives nothing away for nothing", () => {
@@ -59,6 +62,8 @@ describe("the nights", () => {
       expect(away(shuffler, night)).toBeLessThanOrEqual(20);
     }
     // Hiding at home's own door is no better than hiding well.
-    expect(away(camper, 4)).toBeLessThanOrEqual(away(tidy, 4) + 10);
+    expect(away(camper, 4)).toBeLessThanOrEqual(away(natural, 4) + 10);
+    // And keeping a giggle in is worth it.
+    expect(away(giggler, 4)).toBeLessThan(away(natural, 4) - 15);
   });
 });

@@ -7,7 +7,7 @@ import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import UpdatePill from "@/components/update/UpdatePill";
-import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
+import { SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
 import { learn } from "@/lib/tattletale/memory";
 import { NIGHTS } from "@/lib/tattletale/nights";
@@ -27,11 +27,13 @@ import { TATTLETALE_MENU } from "./menuLook";
 import { captions, told } from "./options";
 import { readSave, startOver, useSave, writeSave } from "./progress";
 import Controls from "./ui/Controls";
+import Counted, { type CountedKind } from "./ui/Counted";
 import Done, { type Result } from "./ui/Done";
 import Hud, { type Frames } from "./ui/Hud";
 import LookAt, { cueFor } from "./ui/LookAt";
 import Notebook from "./ui/Notebook";
 import { newNote, notesOf } from "./ui/notes";
+import Pocket from "./ui/Pocket";
 import Settings from "./ui/Settings";
 import { DISPLAY, SHADE, TEXT } from "./ui/style";
 import Tell, { cueOf } from "./ui/Tell";
@@ -79,6 +81,10 @@ export default function Tattletale() {
   const [looked, setLooked] = useState<{ hit: Hit; cue: HouseCue } | null>(
     null
   );
+  const [own, setOwn] = useState<readonly { kind: KindId; picture: string }[]>(
+    []
+  );
+  const [counted, setCounted] = useState<readonly CountedKind[]>([]);
   const [beats, setBeats] = useState<readonly Beat[]>([]);
   const [beat, setBeat] = useState(0);
   const [isHeld, setIsHeld] = useState(false);
@@ -88,6 +94,7 @@ export default function Tattletale() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const game = useRef<Game | null>(null);
   const ear = useRef<Ear | null>(null);
+  const wish = useRef<Game["wish"]>(null);
   const [frames] = useState<Frames>(() => new Set());
   const night = picked ?? save?.reached ?? 1;
 
@@ -184,6 +191,14 @@ export default function Tattletale() {
   };
   const onFrame = (g: Game, dt: number) => {
     for (const f of frames) f(g);
+    if (g.wish !== wish.current) {
+      wish.current = g.wish;
+      if (g.wish) {
+        setLooked(null);
+        sound.noise("tap");
+        hints.wished();
+      }
+    }
     if (g.mode === "plan") sound.play("title");
     else if (g.mode === "play") {
       sound.play(ear.current!.beat(g.round, dt));
@@ -321,7 +336,18 @@ export default function Tattletale() {
     setIsPlanning(true);
     setLooked(null);
     const { memory } = readSave();
-    game.current?.start(n, Math.floor(Math.random() * 2 ** 31), memory);
+    const g = game.current;
+    if (!g) return;
+    g.start(n, Math.floor(Math.random() * 2 ** 31), memory);
+    const { pocket, gran, things } = g.round;
+    setOwn(pocket.map(({ kind }) => ({ kind, picture: g.picture(kind) })));
+    setCounted(
+      gran.mind.counted.map((kind) => ({
+        kind,
+        picture: g.picture(kind),
+        n: things.filter((t) => t.kind === kind).length,
+      }))
+    );
     hints.plan();
   };
   const toTitle = () => {
@@ -392,6 +418,15 @@ export default function Tattletale() {
                 frames={frames}
               />
             )}
+            {(isPlanning || way === "look") && <Counted all={counted} />}
+            <Pocket
+              key={round}
+              frames={frames}
+              game={game}
+              own={own}
+              isPlanning={isPlanning}
+              onName={(kind) => onLook({ on: "pocket", kind })}
+            />
             <Controls
               frames={frames}
               game={game}
@@ -418,7 +453,7 @@ export default function Tattletale() {
         )}
         {(screen === "play" || screen === "title") && (
           <div
-            className={`pointer-events-none absolute inset-x-0 flex flex-col items-center gap-1 text-center ${screen === "title" ? "hidden" : "bottom-0 max-sm:bottom-32 short:top-9 short:bottom-auto"} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+            className={`pointer-events-none absolute inset-x-0 flex flex-col items-center gap-1 text-center ${screen === "title" ? "hidden" : "top-10 max-[820px]:top-20 short:top-9"} ${SAFE_TOP} ${SAFE_SIDES}`}
           >
             {hints.hint && (
               <p

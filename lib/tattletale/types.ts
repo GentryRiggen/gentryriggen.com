@@ -92,14 +92,30 @@ export interface Door {
 }
 
 export type SpotKind =
-  "curtain" | "bed" | "sofa" | "coats" | "understairs" | "bath" | "screen";
+  "curtain" | "table" | "sofa" | "coats" | "understairs" | "bath" | "screen";
 
-/** A plain hiding place. */
+/** Something to be tucked behind, or under. */
 export interface Spot {
   id: SpotId;
   kind: SpotKind;
   f: number;
   x: number;
+  half: number;
+  /** What goes there is at most, or at least, this tall. */
+  most?: number;
+  least?: number;
+  /** You are under it, and not behind it. */
+  isLow?: boolean;
+  /** It hides all of a thing but what sticks out at its edge. */
+  isSide?: boolean;
+}
+
+/** A place to put a thing. */
+export interface Seat extends Place {
+  /** Up on a table, or in a bed. */
+  isUp: boolean;
+  /** Tucked behind, or under, this. */
+  spot: SpotId | null;
 }
 
 /** Something flat that small things stand on. */
@@ -108,6 +124,7 @@ export interface Surface {
   x0: number;
   x1: number;
   y: number;
+  isBed?: boolean;
 }
 
 export interface Spill {
@@ -145,11 +162,9 @@ export interface House {
   basket: Place;
 }
 
-export interface Thing {
+export interface Thing extends Seat {
   key: number;
   kind: KindId;
-  f: number;
-  x: number;
   isLit: boolean;
   /** You have moved it. */
   isTouched: boolean;
@@ -168,12 +183,10 @@ export type Gait = "still" | "tiptoe" | "run" | "shuffle" | "carry";
 
 export type Errand =
   | { do: "stand" }
-  | { do: "become"; key: number }
-  /** Be this, where it stood before you took it away. */
-  | { do: "fill"; key: number }
-  | { do: "hide"; spot: SpotId }
+  /** Be this, there. */
+  | { do: "be"; kind: KindId; seat: Seat }
   | { do: "lift"; key: number }
-  | { do: "put"; f: number; x: number }
+  | { do: "put"; seat: Seat }
   | { do: "squeak" }
   | { do: "home" };
 
@@ -181,9 +194,11 @@ export interface Kid {
   at: Body;
   gait: Gait;
   as: KindId | null;
-  /** Which thing was copied. */
-  copied: number | null;
+  /** As a thing: up on something, or tucked behind something. */
+  isUp: boolean;
   spot: SpotId | null;
+  /** How high up the last tap was: on the table, or under it. */
+  reach: number;
   legs: Leg[];
   isRunning: boolean;
   errand: Errand;
@@ -211,17 +226,24 @@ export interface Kid {
 /** What a clue is about. New kinds are new rows in gran/clues.ts. */
 export type ClueKind =
   | "wrong"
+  | "place"
   | "many"
   | "moved"
   | "again"
+  | "hunch"
   | "door"
   | "prints"
-  | "dark"
   | "dog"
   | "noise"
   | "stir"
   | "giggle"
   | "lost";
+
+/**
+ * What is odd about where a thing stands: the floor, for a teapot; in the way
+ * of a door or the stairs; all alone in the middle of a floor.
+ */
+export type Odd = "floor" | "way" | "alone";
 
 /** A thing by its key, or a hiding place by its id. */
 export type Target = number | SpotId;
@@ -238,6 +260,7 @@ export interface Clue {
   thing?: KindId;
   /** How many she sees, for counting. */
   count?: number;
+  odd?: Odd;
   spill?: Spill["kind"];
 }
 
@@ -248,15 +271,16 @@ export interface Memory {
   trust: Trust;
   /** How often lately you were one of these, or hid there. */
   been: Partial<Record<KindId, number>>;
-  hid: Record<SpotId, number>;
+  /** And where: by nook (`nookOf`). */
+  hid: Record<string, number>;
   knowsSecret: boolean;
+  /** What you had in your pocket last time. */
+  pocket: readonly KindId[];
 }
 
-export interface Known {
+export interface Known extends Seat {
   key: number;
   kind: KindId;
-  f: number;
-  x: number;
   isLit: boolean;
 }
 
@@ -266,6 +290,8 @@ export interface Mind {
   known: Known[];
   /** Where everything stood before the round. */
   marks: readonly Known[];
+  /** What she has counted tonight: one more in a room, and she knows. */
+  counted: readonly KindId[];
   clues: Clue[];
   /** When she last looked round a room, in seconds; -99 for not yet. */
   looked: Record<RoomId, number>;
@@ -299,6 +325,8 @@ export type Doing =
   | { do: "check"; left: number; spot: SpotId }
   | { do: "use"; left: number; total: number; key: number; use: UseId }
   | { do: "gasp"; left: number }
+  /** She has touched you: eyes shut, and you get a start. */
+  | { do: "tag"; left: number }
   | { do: "chase"; legs: Leg[]; to: Place }
   | { do: "huff"; left: number }
   | { do: "bluff"; legs: Leg[]; left: number; room: RoomId; then: Intent }
@@ -320,6 +348,10 @@ export interface Gran {
   /** What she has done in this room since she came in. */
   hasChecked: boolean;
   hasUsed: boolean;
+  /** She has had her hunch about this room, or had none. */
+  hasPoked: boolean;
+  /** Until then she knows that you are somewhere near (seconds). */
+  keen: number;
   /** When she last used something, in seconds. */
   lastUse: number;
   stride: number;
@@ -365,13 +397,25 @@ export interface DoorState {
 }
 
 export type Command =
-  | { do: "go"; f: number; x: number; isRun: boolean; link?: LinkId }
-  | { do: "become"; key: number; isRun: boolean }
-  | { do: "hide"; spot: SpotId; isRun: boolean }
-  | { do: "fill"; key: number; isRun: boolean }
+  | {
+      do: "go";
+      f: number;
+      x: number;
+      /** How high up it was tapped. */
+      y?: number;
+      isRun: boolean;
+      link?: LinkId;
+    }
+  /** Be something from your pocket: here, or over there, `y` off the floor. */
+  | {
+      do: "be";
+      kind: KindId;
+      at?: { f: number; x: number; y: number };
+      isRun?: boolean;
+    }
   | { do: "lift"; key: number; isRun: boolean }
   /** Put down what you carry: there, or here where you are. */
-  | { do: "put"; f: number; x: number }
+  | { do: "put"; f: number; x: number; y: number }
   | { do: "drop" }
   | { do: "self" }
   | { do: "hold"; isOn: boolean }
@@ -383,8 +427,7 @@ export type Ending = "caught" | "kettle" | "home";
 
 export type RoundEvent =
   | { is: "hunt" }
-  | { is: "fold"; kind: KindId | null }
-  | { is: "hid"; spot: SpotId }
+  | { is: "fold"; kind: KindId | null; at: Seat }
   | { is: "step"; who: "kid" | "gran"; gait: Gait; at: Place }
   | {
       is: "door";
@@ -418,6 +461,9 @@ export type RoundEvent =
   | { is: "stare"; key: number; at: Place }
   | { is: "giggle"; at: Place }
   | { is: "gasp"; at: Place; how: Found }
+  | { is: "tag"; at: Place }
+  /** She looked right at you, and saw a thing. */
+  | { is: "pass"; at: Place }
   | { is: "dart"; at: Place }
   | { is: "lost"; at: Place }
   | { is: "sawSecret"; at: Place }
@@ -430,7 +476,7 @@ export type RoundEvent =
   | { is: "over"; how: Ending };
 
 /** How she found you: the clue that sent her, or what she saw. */
-export type Found = ClueKind | "saw" | "spot";
+export type Found = ClueKind | "saw";
 
 /** An event, when it was, and what was so at the time. */
 export interface Logged {
@@ -458,7 +504,17 @@ export interface Night {
   sharp: number;
   /** Seconds of looking round a room. */
   look: number;
-  /** How often she looks in a hiding place she comes by. */
+  /** How odd a place has to be before she sees it from across the room. */
+  eye: number;
+  /** How often she pokes at something in a room for no reason at all. */
+  hunch: number;
+  /** How well she knows her own things when she sees them. */
+  recall: number;
+  /** The last time she finds you: you are caught. */
+  finds: number;
+  /** How many kinds she has counted. */
+  counts: number;
+  /** How often she looks behind a curtain she comes by. */
   habit: number;
   /** How fast a giggle grows. */
   tickle: number;
@@ -485,6 +541,10 @@ export interface Round {
   calls: number;
   phase: "count" | "hunt" | "over";
   things: Thing[];
+  /** What you can be, and what she has already found you as. */
+  pocket: { kind: KindId; isUsed: boolean }[];
+  /** How often she has found you: the third time is the last. */
+  finds: number;
   doors: DoorState[];
   prints: Print[];
   spills: Spill[];

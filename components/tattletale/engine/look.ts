@@ -13,8 +13,23 @@ import {
 import { aimOf } from "@/lib/tattletale/gran/aim";
 import { BALL } from "@/lib/tattletale/kid";
 import { KINDS } from "@/lib/tattletale/kinds";
-import type { House, KindId, Round, RoundEvent } from "@/lib/tattletale/types";
-import { ball, clay, Craft, felt, paint } from "../craft/mesh";
+import type {
+  House,
+  KindId,
+  Round,
+  RoundEvent,
+  Seat,
+} from "@/lib/tattletale/types";
+import {
+  ball,
+  block,
+  clay,
+  Craft,
+  felt,
+  paint,
+  rod,
+  wood,
+} from "../craft/mesh";
 import { drawPrints } from "../craft/prints";
 import { egg, limb, melt, sculpt } from "../craft/sculpt";
 import {
@@ -38,7 +53,6 @@ import {
   buildHouse,
   buildKettle,
   buildLongClock,
-  buildQuilt,
   PENDANTS,
 } from "../models/house";
 import {
@@ -82,7 +96,6 @@ interface Veil {
   kind: string;
   x: number;
   mesh: Stuffed;
-  lump: Stuffed | null;
   /** How far it is pulled aside or stirred. */
   stir: number;
 }
@@ -125,6 +138,9 @@ export class Look {
   private edge: Stuffed | null = null;
   private lit: Stuffed[] = [];
   private isShown = false;
+  /** What it would look like there: see-through, and true to size. */
+  ghost: { kind: KindId; seat: Seat } | null = null;
+  private seen: { kind: KindId; mesh: Stuffed } | null = null;
   /** Poses so far: the film's own count of pictures. */
   frame = 0;
 
@@ -189,33 +205,6 @@ export class Look {
     }
     for (const s of this.house.spots) {
       const y = floorY(s.f);
-      if (s.kind === "bed") {
-        const top = this.house.surfaces.find(
-          (o) => o.f === s.f && s.x > o.x0 && s.x < o.x1
-        )!;
-        const make = (isTucked: boolean) => {
-          const m = this.piece(
-            buildQuilt((top.x1 - top.x0) * 0.72, isTucked),
-            "cloth"
-          );
-          m.position.set(
-            (top.x0 + top.x1) / 2 + (s.f === 1 ? -0.2 : 0.2),
-            y + top.y + 0.045,
-            Z_WALL
-          );
-          this.scene.add(m);
-          return m;
-        };
-        this.veils.push({
-          id: s.id,
-          kind: s.kind,
-          x: s.x,
-          mesh: make(true),
-          lump: make(false),
-          stir: 0,
-        });
-        continue;
-      }
       const c = buildCurtain(s.kind);
       if (!c) continue;
       const m = this.piece(c.craft, "cloth");
@@ -227,7 +216,6 @@ export class Look {
         kind: s.kind,
         x,
         mesh: m,
-        lump: null,
         stir: 0,
       });
     }
@@ -328,9 +316,14 @@ export class Look {
       } else {
         const v = buildCurtain(name);
         if (v) c.take(v.craft);
-        else if (name === "bed")
-          c.take(buildQuilt(1, false), { at: [0, 0.9, 0], turn: [0.7, 0, 0] });
-        else if (name === "sofa") c.take(MODELS.cushion().craft, { size: 3.4 });
+        else if (name === "table") {
+          c.add(block(1, 0.07, 0.5, 0.02), "#a8683a", wood, {
+            at: [0, 1.1, 0],
+          });
+          for (const x of [-0.4, 0.4])
+            c.add(rod(0.05, 0.035, 1.1, 8), "#8a5230", wood, { at: [x, 0, 0] });
+        } else if (name === "sofa")
+          c.take(MODELS.cushion().craft, { size: 3.4 });
       }
       g = c.done(0);
       this.icons.set(name, g);
@@ -395,7 +388,7 @@ export class Look {
       else if (e.is === "splat") bits.send("dust", at(e.at), 5, 0.6, time, 0.6);
       else if (e.is === "step" && e.gait === "run")
         bits.send("dust", at(e.at, 0.05), 1, 0.3, time, 0.45, 0.8);
-      else if (e.is === "gasp")
+      else if (e.is === "gasp" || e.is === "tag")
         bits.send("star", at(e.at, 0.9), 8, 1.9, time, 0.7);
       else if (e.is === "slide")
         bits.send("star", at(e.at, 0.3), 3, 1, time, 0.6);
@@ -470,7 +463,7 @@ export class Look {
         : typeof aim === "number"
           ? this.things.get(aim)
           : null;
-    for (const m of [thing, veil?.mesh, veil?.lump]) {
+    for (const m of [thing, veil?.mesh]) {
       if (!m) continue;
       m.material.uniforms.uMix.value = HERS;
       m.material.uniforms.uOutline.value = 1.25 + Math.sin(time * 7) * 0.35;
@@ -486,6 +479,28 @@ export class Look {
     edge.visible = true;
     edge.material.uniforms.uWide.value = 1.7 / eye.scale;
     edge.material.uniforms.uPower.value = 0.75 + Math.sin(time * 7) * 0.25;
+  }
+
+  private haunt(r: Round, time: number): void {
+    const { ghost } = this;
+    if (this.seen && this.seen.kind !== ghost?.kind) {
+      this.scene.remove(this.seen.mesh);
+      this.seen.mesh.material.dispose();
+      this.seen = null;
+    }
+    if (!ghost) return;
+    if (!this.seen) {
+      const mesh = this.thing(ghost.kind);
+      mesh.castShadow = false;
+      mesh.material.uniforms.uSee.value = 1;
+      mesh.material.uniforms.uLift.value = 1;
+      this.seen = { kind: ghost.kind, mesh };
+      this.scene.add(mesh);
+    }
+    const v = thingPoint(r.house, ghost.seat, { x: 0, y: 0, z: 0 });
+    const { mesh } = this.seen;
+    mesh.position.set(v.x, v.y, v.z);
+    mesh.rotation.z = Math.sin(time * 3) * 0.02;
   }
 
   /** In your arms: hugged if it is small, over your hat if it isn't. */
@@ -530,6 +545,7 @@ export class Look {
       this.rim(r, time, eye);
     }
     this.carry(r, time);
+    this.haunt(r, time);
     const g = this.cast.gran.root.position;
     const size = Math.max(1, 74 / eye.scale / 0.62);
     this.cloud.group.position.set(
@@ -545,7 +561,7 @@ export class Look {
     const v = { x: 0, y: 0, z: 0 };
     for (const t of r.things) {
       const o = this.things.get(t.key)!;
-      thingPoint(r.house, t.kind, t, v);
+      thingPoint(r.house, t, v);
       o.position.set(v.x, v.y, v.z);
       if (KINDS[t.kind].isLight)
         o.material.uniforms.uGlowUp.value = t.isLit ? 1 : 0.07;
@@ -566,15 +582,7 @@ export class Look {
       const isChecked =
         r.gran.doing.do === "check" && r.gran.doing.spot === c.id;
       c.stir += ((isChecked ? 1 : isIn ? 0.25 : 0) - c.stir) * 0.4;
-      if (c.lump) {
-        c.lump.visible = isIn;
-        c.mesh.visible = !isIn;
-        if (isIn)
-          c.lump.scale.y =
-            1 +
-            Math.sin(time * 3) * 0.04 +
-            r.kid.giggle * Math.sin(time * 60) * 0.06;
-      } else if (c.kind === "screen")
+      if (c.kind === "screen")
         c.mesh.rotation.y =
           c.stir * 0.18 +
           Math.sin(time * 40) * 0.01 * (isIn ? r.kid.giggle : 0);

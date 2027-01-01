@@ -5,7 +5,7 @@ import { GRANS_HOUSE } from "../house/gran";
 import { roomAt } from "../house/space";
 import { newMemory } from "../memory";
 import { newRound, step } from "../round";
-import { swapper, tidy } from "../testing/bots";
+import { clever, swapper } from "../testing/bots";
 import type { Round } from "../types";
 
 const at = (r: Round) => roomAt(r.house, r.gran.at).id;
@@ -13,7 +13,7 @@ const at = (r: Round) => roomAt(r.house, r.gran.at).id;
 /** Plays until she has walked about a little. */
 function begun(seed: number): Round {
   const r = newRound(GRANS_HOUSE, 4, seed, newMemory());
-  const bot = tidy();
+  const bot = clever();
   while (r.hunted < 9 && r.phase !== "over") step(r, bot(r, { s: seed }));
   return r;
 }
@@ -35,7 +35,10 @@ test("she decides the same whatever goes on where she can't see", () => {
         if (roomAt(b.house, t).id !== was) t.x -= 0.7;
         t.isTouched = true;
       }
-    if (roomAt(b.house, b.kid.at).id !== here) b.kid.as = "cello";
+    if (roomAt(b.house, b.kid.at).id !== here) {
+      b.kid.as = "cello";
+      b.pocket = [];
+    }
     for (const d of b.doors) {
       const door = b.house.doors.find((o) => o.id === d.id)!;
       if (door.f !== b.gran.at.f) d.isOpen = true;
@@ -52,7 +55,15 @@ test("she decides the same whatever goes on where she can't see", () => {
 test("nothing in what she sees says which thing is you", () => {
   const r = begun(3);
   for (const t of granView(r).things)
-    expect(Object.keys(t).sort()).toEqual(["f", "isLit", "key", "kind", "x"]);
+    expect(Object.keys(t).sort()).toEqual([
+      "f",
+      "isLit",
+      "isUp",
+      "key",
+      "kind",
+      "spot",
+      "x",
+    ]);
 });
 
 test("the same seed and the same fingers make the same round", () => {

@@ -1,0 +1,117 @@
+import { roomAt } from "./house/space";
+import { KINDS } from "./kinds";
+import type { House, KindId, Seat, Spot, Surface } from "./types";
+
+/**
+ * Where a thing may be put: on the floor, up on a table, tucked behind or
+ * under something with a bit of it showing.
+ */
+
+/** Small things go up on tables, and a bear in a bed. */
+const fitsTop = (kind: KindId, top: Surface): boolean =>
+  KINDS[kind].size === "small" || (kind === "teddy" && Boolean(top.isBed));
+
+/** Under a table it has to go under; behind a sofa it has to show. */
+export function fitsIn(kind: KindId, spot: Spot): boolean {
+  const { tall } = KINDS[kind];
+  return tall <= (spot.most ?? 9) && tall >= (spot.least ?? 0);
+}
+
+export const surfaceAt = (house: House, f: number, x: number) =>
+  house.surfaces.find((s) => s.f === f && x >= s.x0 && x <= s.x1) ?? null;
+
+export const coverAt = (house: House, f: number, x: number) =>
+  house.spots.find((s) => s.f === f && Math.abs(s.x - x) <= s.half) ?? null;
+
+/** Within its room, and not in a wall. */
+export function keepIn(house: House, f: number, x: number, half: number) {
+  const room = roomAt(house, { f, x });
+  return Math.max(room.x0 + half + 0.06, Math.min(room.x1 - half - 0.06, x));
+}
+
+/** Somewhere behind a curtain is at its edge, so that some of it shows. */
+function peep(spot: Spot, x: number, half: number): number {
+  if (!spot.isSide) return x;
+  const way = x >= spot.x ? 1 : -1;
+  return spot.x + way * Math.max(0, spot.half + 0.04 - half * 0.2);
+}
+
+/**
+ * What putting it here means, `y` up from the floor: on the table or under it,
+ * behind the curtain or before it.
+ */
+export function seatAt(
+  house: House,
+  kind: KindId,
+  f: number,
+  at: number,
+  y: number
+): Seat {
+  const { half } = KINDS[kind];
+  const x = keepIn(house, f, at, half);
+  const top = surfaceAt(house, f, x);
+  if (top && fitsTop(kind, top) && y > top.y * 0.55) {
+    const in0 = Math.max(top.x0 + half * 0.5, Math.min(top.x1 - half * 0.5, x));
+    return { f, x: in0, isUp: true, spot: null };
+  }
+  const spot = coverAt(house, f, x);
+  if (spot && fitsIn(kind, spot) && (spot.isLow || y > 0.14))
+    return {
+      f,
+      x: keepIn(house, f, peep(spot, x, half), half),
+      isUp: false,
+      spot: spot.id,
+    };
+  return { f, x, isUp: false, spot: null };
+}
+
+/** How high off its floor something in that seat stands. */
+export const riseOf = (house: House, at: Seat): number =>
+  at.isUp ? (surfaceAt(house, at.f, at.x)?.y ?? 0) : 0;
+
+interface Standing extends Seat {
+  kind: KindId;
+}
+
+/** The nearest place to that one where it stands in nothing else. */
+export function settle(
+  house: House,
+  others: readonly Standing[],
+  kind: KindId,
+  seat: Seat
+): Seat {
+  const { half } = KINDS[kind];
+  const level = others.filter(
+    (o) =>
+      o.f === seat.f &&
+      o.isUp === seat.isUp &&
+      (o.spot === null) === (seat.spot === null)
+  );
+  const isFree = (x: number) =>
+    level.every(
+      (o) =>
+        Math.abs(o.x - x) >
+        (KINDS[o.kind].half + half) * (seat.isUp ? 0.8 : 0.92)
+    );
+  const room = roomAt(house, seat);
+  const isSame = (x: number) => {
+    if (x < room.x0 + half + 0.05 || x > room.x1 - half - 0.05) return false;
+    if (seat.isUp) {
+      const top = surfaceAt(house, seat.f, seat.x);
+      return (
+        top !== null && x >= top.x0 + half * 0.4 && x <= top.x1 - half * 0.4
+      );
+    }
+    if (seat.spot) {
+      const s = house.spots.find((o) => o.id === seat.spot)!;
+      return Math.abs(x - s.x) <= s.half + half;
+    }
+    return true;
+  };
+  for (let off = 0; off < 1.3; off += 0.08)
+    for (const way of [1, -1]) {
+      const x = seat.x + off * way;
+      if (isSame(x) && isFree(x)) return { ...seat, x };
+    }
+  return seat;
+}

@@ -12,15 +12,18 @@ import {
   TIPTOE,
 } from "./house/space";
 import { KINDS, SIZES } from "./kinds";
+import { keepIn, seatAt, settle, surfaceAt } from "./seat";
 import type {
   Command,
   Errand,
   Gait,
+  KindId,
   Link,
   Place,
   RoomId,
   Round,
   RoundEvent,
+  Seat,
 } from "./types";
 
 /** You: where you go, what you are, and how badly you want to laugh. */
@@ -105,30 +108,32 @@ function beside(r: Round, at: Place, gap: number): Place {
   return { f: at.f, x: fits(first) ? first : at.x + (isLeft ? gap : -gap) };
 }
 
-/**
- * Where a thing stood before the round, if it is gone from there: a place with
- * nothing in it, where she expects to see one.
- */
-export function emptyPlace(r: Round, key: number): Place | null {
-  const t = r.things.find((o) => o.key === key);
-  const was = r.gran.mind.marks.find((k) => k.key === key);
-  if (!t?.isTouched || !was || r.kid.carrying === key) return null;
-  if (t.f === was.f && Math.abs(t.x - was.x) < 0.8) return null;
-  return { f: was.f, x: was.x };
+/** Where that would stand, put down there, with nothing else in its place. */
+export function freeSeat(
+  r: Round,
+  kind: KindId,
+  f: number,
+  x: number,
+  y: number,
+  but: number | null = r.kid.carrying
+): Seat {
+  const others = r.things.filter((t) => t.key !== but);
+  return settle(r.house, others, kind, seatAt(r.house, kind, f, x, y));
 }
+
+/** Is it in your pocket, and not found out yet? */
+export const mayBe = (r: Round, kind: KindId): boolean =>
+  r.pocket.some((o) => o.kind === kind && !o.isUsed);
 
 export function unfold(r: Round, say: Say): void {
   const { kid } = r;
-  if (kid.spot) {
-    kid.spot = null;
-    kid.fold = FOLD * 0.6;
-  }
-  if (kid.as) {
-    kid.as = null;
-    kid.copied = null;
-    kid.fold = FOLD * 0.6;
-    say({ is: "fold", kind: null });
-  }
+  if (!kid.as) return;
+  const { isUp, spot } = kid;
+  kid.as = null;
+  kid.isUp = false;
+  kid.spot = null;
+  kid.fold = FOLD * 0.6;
+  say({ is: "fold", kind: null, at: { f: kid.at.f, x: kid.at.x, isUp, spot } });
 }
 
 export function command(r: Round, c: Command, say: Say): void {
@@ -143,22 +148,22 @@ export function command(r: Round, c: Command, say: Say): void {
       if (kid.stick) stop(r);
       return;
     }
-    if (kid.spot) unfold(r, say);
+    kid.reach = 0;
     kid.stick = { x: c.x, y: c.y, isRun: c.isRun };
     kid.errand = { do: "stand" };
     if (!kid.at.link) kid.legs = [];
     return;
   }
   if (c.do === "self") {
-    if (kid.as || kid.spot) {
+    if (kid.as) {
       stop(r);
       unfold(r, say);
     } else stop(r);
     return;
   }
-  if (kid.spot) unfold(r, say);
   switch (c.do) {
     case "go": {
+      kid.reach = c.y ?? 0;
       if (c.link) {
         const link = linkOf(house, c.link);
         const end = link.isOneWay || kid.at.f < link.b.f ? link.a : link.b;
@@ -178,28 +183,16 @@ export function command(r: Round, c: Command, say: Say): void {
       } else send(r, c, c.isRun, { do: "stand" });
       return;
     }
-    case "become": {
-      const t = thingAt(r, c.key);
-      if (!t || c.key === BALL) return;
-      send(r, beside(r, t, t.half * 2 + 0.14), c.isRun, {
-        do: "become",
-        key: c.key,
-      });
-      return;
-    }
-    case "hide": {
-      const spot = house.spots.find((s) => s.id === c.spot);
-      if (!spot) return;
-      if (kid.as) unfold(r, say);
-      send(r, spot, c.isRun, { do: "hide", spot: spot.id });
-      return;
-    }
-    case "fill": {
-      // Empty, or there is nothing to fill.
-      const at = emptyPlace(r, c.key);
-      if (!at) return;
-      if (kid.as) unfold(r, say);
-      send(r, at, c.isRun, { do: "fill", key: c.key });
+    case "be": {
+      if (!mayBe(r, c.kind) || (kid.as === c.kind && !c.at)) return;
+      const from = kid.at.link ? linkEnd(r) : kid.at;
+      const { f, x, y } = c.at ?? { ...from, y: kid.reach };
+      const seat = freeSeat(r, c.kind, f, x, y);
+      if (kid.carrying !== null) putDown(r, null, say);
+      if (c.at && kid.as) unfold(r, say);
+      // You know where you are going, and she isn't looking: be quick.
+      send(r, seat, Boolean(c.isRun), { do: "be", kind: c.kind, seat });
+      kid.reach = y;
       return;
     }
     case "lift": {
@@ -215,12 +208,13 @@ export function command(r: Round, c: Command, say: Say): void {
     case "put": {
       if (kid.carrying === null) return;
       const t = thingAt(r, kid.carrying)!;
+      const thing = r.things.find((o) => o.key === kid.carrying);
       const at = inside(house, c);
-      send(r, beside(r, at, t.half + 0.24), false, {
-        do: "put",
-        f: at.f,
-        x: at.x,
-      });
+      // The ball only ever lies on the floor.
+      const seat: Seat = thing
+        ? freeSeat(r, thing.kind, at.f, at.x, c.y, thing.key)
+        : { ...at, isUp: false, spot: null };
+      send(r, beside(r, seat, t.half + 0.24), false, { do: "put", seat });
       return;
     }
     case "drop":
@@ -369,33 +363,9 @@ const held = (r: Round): Place | null | undefined =>
     ? r.ball
     : r.things.find((o) => o.key === r.kid.carrying);
 
-/** The nearest x to there where it stands in nothing else. */
-function clear(
-  r: Round,
-  key: number,
-  at: Place,
-  half: number,
-  [a, b]: readonly [number, number]
-): number {
-  const others = r.things.filter((o) => o.key !== key && o.f === at.f);
-  const x = Math.max(a, Math.min(b, at.x));
-  for (let off = 0; off < 1.2; off += 0.1)
-    for (const way of [1, -1]) {
-      const to = x + off * way;
-      if (to < a || to > b) continue;
-      if (
-        others.every(
-          (o) => Math.abs(o.x - to) > (KINDS[o.kind].half + half) * 0.9
-        )
-      )
-        return to;
-    }
-  return x;
-}
-
-/** Down it goes: there, or in front of you; never in a doorway. */
-export function putDown(r: Round, at: Place | null, say: Say): void {
-  const { kid, house } = r;
+/** Down it goes: there, or in front of you. */
+export function putDown(r: Round, at: Seat | null, say: Say): void {
+  const { kid } = r;
   const t = held(r);
   const key = kid.carrying;
   kid.carrying = null;
@@ -403,13 +373,13 @@ export function putDown(r: Round, at: Place | null, say: Say): void {
   const thing = r.things.find((o) => o.key === key);
   const half = thing ? KINDS[thing.kind].half : 0.16;
   const from = kid.at.link ? linkEnd(r) : kid.at;
-  const want = at ?? { f: from.f, x: from.x + kid.at.face * (half + 0.2) };
-  const room = roomAt(house, at ?? from);
-  t.f = want.f;
-  t.x = clear(r, key, { f: want.f, x: want.x }, half, [
-    room.x0 + half + 0.08,
-    room.x1 - half - 0.08,
-  ]);
+  const x = from.x + kid.at.face * (half + 0.2);
+  if (thing)
+    Object.assign(thing, at ?? freeSeat(r, thing.kind, from.f, x, 0, key));
+  else {
+    t.f = at?.f ?? from.f;
+    t.x = keepIn(r.house, t.f, at?.x ?? x, half);
+  }
   say({ is: "put", key, at: { f: t.f, x: t.x } });
 }
 
@@ -428,12 +398,22 @@ function pickUp(r: Round, key: number, say: Say): void {
   const thing = r.things.find((o) => o.key === key);
   if (thing) {
     thing.isTouched = true;
+    thing.isUp = false;
+    thing.spot = null;
     if (thing.isLit) {
       thing.isLit = false;
       say({ is: "unplug", key });
     }
   }
   say({ is: "lift", key, at: { f: kid.at.f, x: kid.at.x } });
+}
+
+/** A thing that shuffles comes out from behind, and down off a table. */
+function hopDown(r: Round): void {
+  const { kid, house } = r;
+  if (kid.isUp && !surfaceAt(house, kid.at.f, kid.at.x)) kid.isUp = false;
+  const spot = kid.spot && house.spots.find((s) => s.id === kid.spot);
+  if (spot && Math.abs(spot.x - kid.at.x) > spot.half + 0.2) kid.spot = null;
 }
 
 /** One step of you. Says what happened; Gran hears it from there. */
@@ -469,6 +449,7 @@ export function stepKid(r: Round, say: Say): void {
     if (out.isThere) arrive(r, say);
   } else if (kid.stick) moved = byStick(r, say);
   if (moved > 1e-5) {
+    if (kid.as) hopDown(r);
     gait =
       kid.carrying !== null
         ? "carry"
@@ -484,6 +465,18 @@ export function stepKid(r: Round, say: Say): void {
   carry(r);
 }
 
+/** Hop: you are it, there. */
+function become(r: Round, kind: KindId, seat: Seat, say: Say): void {
+  const { kid } = r;
+  kid.at.f = seat.f;
+  kid.at.x = seat.x;
+  kid.as = kind;
+  kid.isUp = seat.isUp;
+  kid.spot = seat.spot;
+  kid.fold = FOLD;
+  say({ is: "fold", kind, at: seat });
+}
+
 function arrive(r: Round, say: Say): void {
   const { kid } = r;
   const e = kid.errand;
@@ -491,21 +484,10 @@ function arrive(r: Round, say: Say): void {
   kid.isRunning = false;
   if (e.do === "lift") pickUp(r, e.key, say);
   else if (e.do === "put") {
-    kid.at.face = e.x >= kid.at.x ? 1 : -1;
-    putDown(r, e, say);
-  } else if (e.do === "become" || e.do === "fill") {
-    const t = r.things.find((o) => o.key === e.key);
-    if (!t) return;
-    const isBy = t.f === kid.at.f && Math.abs(t.x - kid.at.x) <= 1.6;
-    if (e.do === "become" && !isBy) return;
-    kid.as = t.kind;
-    kid.copied = t.key;
-    kid.fold = FOLD;
-    say({ is: "fold", kind: t.kind });
-  } else if (e.do === "hide") {
-    kid.spot = e.spot;
-    kid.fold = FOLD;
-    say({ is: "hid", spot: e.spot });
+    kid.at.face = e.seat.x >= kid.at.x ? 1 : -1;
+    putDown(r, e.seat, say);
+  } else if (e.do === "be") {
+    if (mayBe(r, e.kind)) become(r, e.kind, e.seat, say);
   } else if (e.do === "squeak") say({ is: "squeak", at: { ...r.toy } });
 }
 
@@ -520,7 +502,7 @@ export function stepGiggle(
   say: Say
 ): void {
   const { kid, night } = r;
-  const isHidden = kid.as !== null || kid.spot !== null;
+  const isHidden = kid.as !== null;
   const isNear = isHidden && gap < 2.6;
   if (kid.isHolding && kid.breath > 0 && (isNear || isUsed)) {
     kid.breath = Math.max(0, kid.breath - DT / BREATH);

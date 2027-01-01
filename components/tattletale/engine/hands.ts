@@ -1,9 +1,16 @@
 import { KINDS } from "@/lib/tattletale/kinds";
-import { BALL, emptyPlace } from "@/lib/tattletale/kid";
-import { linkOf, topAt } from "@/lib/tattletale/house/space";
-import type { Command, Link, Round } from "@/lib/tattletale/types";
+import { BALL } from "@/lib/tattletale/kid";
+import { linkOf } from "@/lib/tattletale/house/space";
+import type { Command, KindId, Link, Round } from "@/lib/tattletale/types";
 import type { Eye } from "./eye";
-import { bodyPoint, floorY, linkPoint, thingPoint, type Vec } from "./layout";
+import {
+  bodyPoint,
+  floorY,
+  kidPoint,
+  linkPoint,
+  thingPoint,
+  type Vec,
+} from "./layout";
 
 /**
  * Fingers into commands. One rule, and no exceptions: a tap tells them what to
@@ -16,8 +23,8 @@ export type Hit =
   | { on: "gran" }
   | { on: "dog" }
   | { on: "thing"; key: number }
-  /** Where a thing stood that you took away. */
-  | { on: "gap"; key: number }
+  /** One of the ten in your pocket. */
+  | { on: "pocket"; kind: KindId }
   | { on: "ball" }
   | { on: "spot"; id: string }
   | { on: "link"; id: string }
@@ -71,19 +78,17 @@ function placeOf(r: Round, hit: Hit): { f: number; x: number } | null {
   const at =
     hit.on === "floor"
       ? hit
-      : hit.on === "gap"
-        ? emptyPlace(r, hit.key)
-        : hit.on === "thing"
-          ? r.things.find((t) => t.key === hit.key)
-          : hit.on === "spot"
-            ? r.house.spots.find((s) => s.id === hit.id)
-            : hit.on === "clock"
-              ? r.house.clock
-              : hit.on === "toy"
-                ? r.toy
-                : hit.on === "ball"
-                  ? r.ball
-                  : null;
+      : hit.on === "thing"
+        ? r.things.find((t) => t.key === hit.key)
+        : hit.on === "spot"
+          ? r.house.spots.find((s) => s.id === hit.id)
+          : hit.on === "clock"
+            ? r.house.clock
+            : hit.on === "toy"
+              ? r.toy
+              : hit.on === "ball"
+                ? r.ball
+                : null;
   return at ? { f: at.f, x: at.x } : null;
 }
 
@@ -125,6 +130,8 @@ export class Hands {
   private wasPad = new Set<number>();
   private goal: Hit | null = null;
   way: Way = "look";
+  /** Picked out of the ten with a controller. */
+  chosen: number | null = null;
 
   constructor(
     private readonly eye: Eye,
@@ -143,7 +150,7 @@ export class Hands {
 
   private get isHidden(): boolean {
     const r = this.round();
-    return Boolean(r && (r.kid.as || r.kid.spot));
+    return Boolean(r?.kid.as);
   }
 
   /** What is under a finger: near enough counts. */
@@ -179,8 +186,7 @@ export class Hands {
     };
     // A tap on yourself does nothing, so you are never in the way of one.
     if (isLook) {
-      if (kid.as) thingPoint(house, kid.as, kid.at, v);
-      else bodyPoint(house, kid.at, v);
+      kidPoint(r, v);
       const tall = kid.as ? KINDS[kid.as].tall : 1.1;
       offer(gap(v.x, v.y, v.z, 0.26, tall), { on: "self" }, 0.8);
       bodyPoint(house, gran.at, v);
@@ -199,24 +205,20 @@ export class Hands {
     for (const t of r.things) {
       if (t.key === kid.carrying) continue;
       const { half, tall } = KINDS[t.kind];
-      thingPoint(house, t.kind, t, v);
+      thingPoint(house, t, v);
       offer(gap(v.x, v.y, v.z, half, tall), { on: "thing", key: t.key });
-      const empty = emptyPlace(r, t.key);
-      if (!empty || isLook) continue;
-      thingPoint(house, t.kind, empty, v);
-      offer(gap(v.x, v.y, v.z, half, tall), { on: "gap", key: t.key }, 0.9);
     }
     if (r.ball && kid.carrying !== BALL)
       offer(gap(r.ball.x, floorY(r.ball.f), 0.1, 0.16, 0.3), { on: "ball" });
     offer(gap(r.toy.x, floorY(r.toy.f), 0.3, 0.16, 0.25), { on: "toy" }, 1.1);
-    for (const s of house.spots) {
-      const bed = topAt(house, s);
-      offer(
-        gap(s.x, floorY(s.f), -0.9, 0.42, bed > 0 ? 0.55 : 1.5),
-        { on: "spot", id: s.id },
-        1.3
-      );
-    }
+    // Only a name for somebody looking: a tap there is a tap on the place.
+    if (isLook)
+      for (const s of house.spots)
+        offer(
+          gap(s.x, floorY(s.f), -0.9, s.isLow ? s.half : 0.42, s.most ?? 1.5),
+          { on: "spot", id: s.id },
+          1.3
+        );
     offer(
       gap(house.clock.x, floorY(house.clock.f), -1, 0.34, 2.1),
       { on: "clock" },
@@ -315,12 +317,18 @@ export class Hands {
     if (!r) return;
     if (this.tapper === f) {
       this.tapper = null;
-      this.tap(r, this.hit(f.x0, f.y0));
+      this.tap(r, this.hit(f.x0, f.y0), this.rise(f.x0, f.y0));
       return;
     }
     const isStill = performance.now() - this.lastMove > 90;
     if (this.fingers.size === 0 && !isStill)
       this.camera.fling(this.vx, this.vy);
+  }
+
+  /** How far up from the floor that is. */
+  private rise(px: number, py: number): number {
+    const at = this.eye.toHouse(px, py);
+    return Math.max(0, at.y - floorY(at.f));
   }
 
   /** Taken away by the device: it was no tap. */
@@ -349,7 +357,7 @@ export class Hands {
 
   // ---- What a tap does
 
-  private tap(r: Round, hit: Hit): void {
+  private tap(r: Round, hit: Hit, y: number): void {
     if (this.way === "look") {
       this.onLook(hit);
       return;
@@ -370,21 +378,32 @@ export class Hands {
     // With your arms full there is one thing to say: put it there.
     if (r.kid.carrying !== null) {
       const to = placeOf(r, hit);
-      if (to) this.send({ do: "put", ...to });
+      if (to) this.send({ do: "put", ...to, y });
+      return;
+    }
+    // On the way to be something: a tap about there says hurry.
+    const { errand } = r.kid;
+    const to = placeOf(r, hit);
+    if (
+      errand.do === "be" &&
+      to?.f === errand.seat.f &&
+      Math.abs(to.x - errand.seat.x) < 0.9
+    ) {
+      const { kind, seat } = errand;
+      this.send({
+        do: "be",
+        kind,
+        at: { ...seat, y: r.kid.reach },
+        isRun: true,
+      });
       return;
     }
     switch (hit.on) {
       case "thing":
-        this.send({ do: "become", key: hit.key, isRun });
-        return;
-      case "gap":
-        this.send({ do: "fill", key: hit.key, isRun });
+        this.beside(r, hit.key, y, isRun);
         return;
       case "ball":
         this.send({ do: "lift", key: BALL, isRun });
-        return;
-      case "spot":
-        this.send({ do: "hide", spot: hit.id, isRun });
         return;
       case "link":
         this.send({ do: "go", f: 0, x: 0, isRun, link: hit.id });
@@ -395,9 +414,19 @@ export class Hands {
       case "clock":
       case "floor": {
         const { f, x } = hit.on === "clock" ? r.house.clock : hit;
-        this.send({ do: "go", f, x, isRun });
+        this.send({ do: "go", f, x, isRun, y });
       }
     }
+  }
+
+  /** To one of her things: what you could do with it is in your hand. */
+  private beside(r: Round, key: number, y: number, isRun: boolean): void {
+    const t = r.things.find((o) => o.key === key);
+    if (!t) return;
+    const { at } = r.kid;
+    const isLeft = at.f === t.f ? at.x < t.x : t.x > 9;
+    const x = t.x + (isLeft ? -1 : 1) * (KINDS[t.kind].half + 0.24);
+    this.send({ do: "go", f: t.f, x, isRun, y });
   }
 
   // ---- The controls
@@ -409,6 +438,13 @@ export class Hands {
   }
   drop(): void {
     this.send({ do: "drop" });
+  }
+  /** One of the ten: right here, or over there. */
+  be(kind: KindId, at?: { f: number; x: number; y: number }): void {
+    const does = this.round()?.gran.doing.do;
+    const isRun = does === "gasp" || does === "chase" || does === "tag";
+    this.goal = at ? { on: "floor", f: at.f, x: at.x } : null;
+    this.send({ do: "be", kind, at, isRun });
   }
   hopOut(): void {
     this.send({ do: "self" });
@@ -438,12 +474,21 @@ export class Hands {
     const r = this.round();
     if (!r) return false;
     const isArrow = /^Arrow|^Key[WASD]$|^Shift/.test(code);
-    if (!isArrow && !["Space", "Enter", "KeyL", "KeyF", "KeyC"].includes(code))
+    const digit = /^Digit(\d)$/.exec(code);
+    if (
+      !isArrow &&
+      !digit &&
+      !["Space", "Enter", "KeyL", "KeyF", "KeyC"].includes(code)
+    )
       return false;
     if (isDown && this.keys.has(code)) return true;
     if (isDown) this.keys.add(code);
     else this.keys.delete(code);
-    if (code === "Space") this.hush(isDown);
+    // 1 to 9 and 0: the pictures, in their order.
+    const own = digit && r.pocket[(Number(digit[1]) + 9) % 10];
+    if (own) {
+      if (isDown) this.be(own.kind);
+    } else if (code === "Space") this.hush(isDown);
     else if (isDown && code === "KeyL") this.onKey("way");
     else if (isDown && code === "KeyF") this.onKey("find");
     else if (isDown && code === "KeyC") this.arms(r);
@@ -459,15 +504,15 @@ export class Hands {
       )[0];
   }
 
-  /** Enter: be the nearest thing, or yourself again. */
+  /** Enter: be what is picked out, or yourself again. */
   private act(r: Round): void {
     if (this.onKey("ready")) return;
     if (this.isHidden) {
       this.hopOut();
       return;
     }
-    const near = this.near(r);
-    if (near) this.send({ do: "become", key: near.key, isRun: false });
+    const own = r.pocket[this.chosen ?? 0];
+    if (own && !own.isUsed) this.be(own.kind);
   }
 
   /** C: pick the nearest thing up, or put it down. */
@@ -510,13 +555,29 @@ export class Hands {
     this.wasKeys = isOn;
   }
 
-  /** A: be it, or hop out. B: Shh. X: pick up. Y: look, or hide. */
+  /** The next of the ten that is still any good. */
+  private choose(r: Round, way: -1 | 1): void {
+    const n = r.pocket.length;
+    let i = this.chosen ?? (way > 0 ? -1 : 0);
+    for (let k = 0; k < n; k += 1) {
+      i = (i + way + n) % n;
+      if (!r.pocket[i].isUsed) break;
+    }
+    this.chosen = i;
+  }
+
+  /**
+   * A: be it, or hop out. B: Shh. X: pick up. Y: look, or hide. The two at the
+   * top go along the ten.
+   */
   private buttons(pad: Gamepad, r: Round): void {
     const does: readonly ((isDown: boolean) => void)[] = [
       (isDown) => isDown && this.act(r),
       (isDown) => this.hush(isDown),
       (isDown) => isDown && this.arms(r),
       (isDown) => void (isDown && this.onKey("way")),
+      (isDown) => isDown && this.choose(r, -1),
+      (isDown) => isDown && this.choose(r, 1),
     ];
     does.forEach((act, i) => {
       const isDown = Boolean(pad.buttons[i]?.pressed);

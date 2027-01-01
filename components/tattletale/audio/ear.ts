@@ -60,9 +60,11 @@ export class Ear {
           break;
         case "fold":
           this.play(r, e.kind ? "fold" : "unfold", r.kid.at);
+          if (e.at.spot) this.play(r, "cloth", r.kid.at);
           break;
-        case "hid":
-          this.play(r, "cloth", r.kid.at);
+        case "tag":
+          this.play(r, "gasp", e.at);
+          say("tag", true);
           break;
         case "step":
           if (e.who === "gran") this.play(r, "slipper", e.at);
@@ -175,7 +177,7 @@ export class Ear {
     const { sound } = this;
     this.time += dt;
     const { kid } = r;
-    const isHid = kid.as !== null || kid.spot !== null;
+    const isHid = kid.as !== null;
     sound.muffle(isHid && r.phase !== "over" ? 1 : 0);
     const [pan, near] = this.from(r, r.gran.at);
     sound.gran = { pan: pan * 0.8, gain: 0.4 + near * 0.6 };

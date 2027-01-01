@@ -1177,6 +1177,7 @@ function kitchen(b: Bench): void {
 }
 
 function pantry(b: Bench): void {
+  table(b, 1.75, 2.45, 0, 0.62, "#9a6238", 0.56);
   shelf(b, 0.15, 1.5, 1.05, "jars", 41);
   shelf(b, 1.95, 3.05, 1.72, "jars", 42);
   shelf(b, 1.95, 3.05, 1.3, "jars", 43);
@@ -1654,6 +1655,9 @@ function bed(
     at: [0, top - 0.24, 0],
   });
   b.solid.take(c, { at: [mid, y, Z_WALL] });
+  b.soft.take(quilt(w * 0.72), {
+    at: [mid + flip * 0.2, y + top + 0.045, Z_WALL],
+  });
   b.solid.add(
     sculpt(
       (px, py, pz) =>
@@ -1783,6 +1787,7 @@ function attic(b: Bench): void {
       );
   }
   table(b, 12, 13, y, 0.7, "#7a5236", 0.6);
+  table(b, 15.6, 16.3, y, 0.6, "#8a5a34", 0.52);
   // Old frames leaning, hat boxes, a dress-up rail.
   frame(b, 9.95, y + 0.34, 0.62, 0.66, "hill", "#9a7a3c", 0.05);
   frame(b, 10.3, y + 0.26, 0.44, 0.5, "oval", "#9a7a3c", -0.06);
@@ -2104,16 +2109,12 @@ export function buildCurtain(
   return null;
 }
 
-/** A quilt over a bed, w long; `up` lifts it where somebody is. */
-export function buildQuilt(w: number, isTucked: boolean): Craft {
+/** A quilt over a bed, w long. */
+function quilt(w: number): Craft {
   const c = new Craft();
-  const lump = (x: number, z: number) =>
-    isTucked
-      ? 0
-      : 0.2 * Math.exp(-((x * x) / 0.07 + ((z + 0.02) * (z + 0.02)) / 0.045));
   const form = (x: number, y: number, z: number) => {
     const over = Math.max(0, Math.abs(z) - 0.3);
-    const top = lump(x, z) + Math.sin(x * 9 + z * 5) * 0.008 - over * 5.5;
+    const top = Math.sin(x * 9 + z * 5) * 0.008 - over * 5.5;
     return Math.max(
       Math.abs(y - top + 0.02) * (over > 0 ? 0.22 : 0.9) - 0.022,
       Math.abs(x) - w / 2,

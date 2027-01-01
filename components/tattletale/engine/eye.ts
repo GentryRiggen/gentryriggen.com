@@ -69,7 +69,9 @@ export class Eye {
     if (tall > high) shot.y = HOUSE.y1 + 0.1 - tall / 2;
     // And downstairs there is always room for them, and for what your feet
     // can do (on a phone on its side the words are at the top).
-    const under = ((this.h < 500 ? 58 : 128) * tall) / this.h;
+    // (and on a narrow one for two rows of pictures).
+    const px = this.h < 500 ? 58 : this.w < 640 ? 176 : 128;
+    const under = (px * tall) / this.h;
     if (y < 1) shot.y = Math.min(shot.y, tall / 2 - under);
     return shot;
   }

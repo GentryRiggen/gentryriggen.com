@@ -1,5 +1,6 @@
 import { roomAt, roomOf } from "../house/space";
 import { kidRoom } from "../kid";
+import { KINDS } from "../kinds";
 import type {
   Door,
   House,
@@ -39,14 +40,24 @@ export function looksLike(r: Round): Known[] {
   // What is in your arms stands nowhere.
   const out: Known[] = r.things
     .filter((t) => t.key !== kid.carrying)
-    .map(({ key, kind, f, x, isLit }) => ({ key, kind, f, x, isLit }));
+    .map(({ key, kind, f, x, isLit, isUp, spot }) => ({
+      key,
+      kind,
+      f,
+      x,
+      isUp,
+      spot,
+      isLit,
+    }));
   if (kid.as && !kid.at.link)
     out.push({
       key: r.things.length,
       kind: kid.as,
       f: kid.at.f,
       x: kid.at.x,
-      isLit: false,
+      isUp: kid.isUp,
+      spot: kid.spot,
+      isLit: Boolean(KINDS[kid.as].isLight),
     });
   return out;
 }
@@ -90,7 +101,7 @@ function inSight(r: Round): boolean {
 
 /** She sees you, as you. */
 export const seesKid = (r: Round): boolean =>
-  r.kid.spot === null && (r.kid.as === null || r.kid.fold > 0) && inSight(r);
+  (r.kid.as === null || r.kid.fold > 0) && inSight(r);
 
 /** She sees a thing move that shouldn't. */
 export const seesStir = (r: Round): boolean =>

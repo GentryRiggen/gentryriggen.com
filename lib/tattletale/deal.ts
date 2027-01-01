@@ -1,7 +1,8 @@
+import { judge } from "./eye";
 import { roomAt } from "./house/space";
-import { KINDS, suits } from "./kinds";
+import { KIND_IDS, KINDS, suits } from "./kinds";
 import { between, next, shuffled, type Rng } from "./rng";
-import type { Anchor, House, KindId, Thing } from "./types";
+import type { Anchor, House, KindId, Round, Thing } from "./types";
 
 /** Sets the house out for a round: every thing somewhere it belongs. */
 export function deal(house: House, rng: Rng): Thing[] {
@@ -29,11 +30,14 @@ export function deal(house: House, rng: Rng): Thing[] {
       const same = things.some(
         (t) => t.kind === kind && roomAt(house, t).id === room
       );
+      const isUp = Boolean(a.isTop);
       const full = things.filter((t) => roomAt(house, t).id === room).length;
       return (
         (KINDS[kind].size === "small" && a.isTop ? 1.2 : 0) -
         (same ? 2 : 0) -
-        full * 0.3 +
+        full * 0.3 -
+        // Nothing of hers stands where she would say a thing looks odd.
+        4 * judge(house, things, { kind, ...a, isUp, spot: null }).score +
         next(rng)
       );
     };
@@ -51,11 +55,41 @@ export function deal(house: House, rng: Rng): Thing[] {
       key: things.length,
       kind,
       f: best.f,
-      x: best.x + between(rng, -0.12, 0.12),
+      x: best.x + between(rng, -0.08, 0.08),
+      isUp: Boolean(best.isTop),
+      spot: null,
       isLit: Boolean(KINDS[kind].isLight),
       isTouched: false,
     });
   }
   // Keys say nothing about kinds.
   return shuffled(rng, things).map((t, key) => ({ ...t, key }));
+}
+
+/** How many of each size there are in a pocket of ten. */
+const HAND = { small: 4, middle: 3, big: 3 } as const;
+/** At most this many may be the same as last time. */
+const SAME = 4;
+
+/** Ten things to be, out of all there are, and not last time's. */
+export function dealPocket(rng: Rng, last: readonly KindId[]): Round["pocket"] {
+  const out: KindId[] = [];
+  let same = 0;
+  for (const size of ["small", "middle", "big"] as const) {
+    const all = shuffled(
+      rng,
+      KIND_IDS.filter((k) => KINDS[k].size === size)
+    );
+    const fresh = all.filter((k) => !last.includes(k));
+    const old = all.filter((k) => last.includes(k));
+    // A few again, and the rest new; where new ones run out, old ones.
+    const mix =
+      same < SAME ? shuffled(rng, [...fresh, ...old.slice(0, 1)]) : fresh;
+    const hand = [...mix, ...old.filter((k) => !mix.includes(k)), ...fresh]
+      .filter((k, i, a) => a.indexOf(k) === i)
+      .slice(0, HAND[size]);
+    same += hand.filter((k) => last.includes(k)).length;
+    out.push(...hand);
+  }
+  return out.map((kind) => ({ kind, isUsed: false }));
 }

@@ -84,6 +84,7 @@ uniform float uMixAmount;
 uniform float uGlowUp;
 uniform float uLift;
 uniform float uOutline;
+uniform float uSee;
 varying vec3 vWorld;
 varying vec3 vOwn;
 varying vec3 vOwnNormal;
@@ -118,6 +119,8 @@ vec3 around(vec3 r, float rough, vec3 warm) {
 }
 
 void main() {
+  // Every other dot: see-through, with nothing to sort.
+  if (uSee > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0) discard;
   vec3 N = normalize(vNormalW);
   #ifdef DOUBLE_SIDED
   if (!gl_FrontFacing) N = -N;
@@ -287,6 +290,7 @@ export function stuffOf(set: Set3, ways: Ways = {}): ShaderMaterial {
         uMixAmount: { value: 0 },
         uLift: { value: 0 },
         uOutline: { value: 0 },
+        uSee: { value: 0 },
         /** A lamp of its own: on, or off. */
         uGlowUp: { value: 1 },
         uShell: { value: ways.shell ?? 0 },

@@ -1,6 +1,7 @@
 import { PCFShadowMap, WebGLRenderer } from "three";
 import { gapTo } from "@/lib/tattletale/gran/view";
 import { GRANS_HOUSE } from "@/lib/tattletale/house/gran";
+import { freeSeat } from "@/lib/tattletale/kid";
 import { newRound, step, TICKS } from "@/lib/tattletale/round";
 import { tell, type Beat } from "@/lib/tattletale/story";
 import type {
@@ -12,7 +13,7 @@ import type {
 } from "@/lib/tattletale/types";
 import { Eye, type Shot } from "./eye";
 import { Hands, type Hit, type Way } from "./hands";
-import { bodyPoint, floorY, thingPoint, type Vec } from "./layout";
+import { floorY, kidPoint, type Vec } from "./layout";
 import { Look } from "./look";
 import { Pace } from "./pace";
 import { pictureOf } from "./picture";
@@ -36,6 +37,17 @@ export interface Host {
   onWay(way: Way): void;
   onReady(): void;
 }
+
+/** One of the ten at the end of a finger. */
+interface Held {
+  kind: KindId;
+  px: number;
+  py: number;
+  lift: number;
+}
+
+/** As near as this to the edge, and the picture moves on. */
+const EDGE = 54;
 
 /** Dots to a pixel, as a device falls behind. */
 const RUNGS = [2, 1.6, 1.3, 1];
@@ -64,6 +76,9 @@ export class Game {
   private free: Shot | null = null;
   /** It was moved by hand, so there is a way back to you. */
   isMoved = false;
+  private held: Held | null = null;
+  /** What you will be, and where, as soon as she counts. */
+  wish: { kind: KindId; f: number; x: number; y: number } | null = null;
   private coast = { x: 0, y: 0 };
   private closeness = 0;
   private old = 0;
@@ -140,6 +155,9 @@ export class Game {
   start(n: number, seed: number, memory: Memory): void {
     this.mode = "plan";
     this.hands.way = "look";
+    this.hands.chosen = null;
+    this.held = null;
+    this.wish = null;
     this.tale = null;
     this.ended = null;
     this.look.cast.isTold = false;
@@ -161,8 +179,58 @@ export class Game {
     if (this.mode !== "plan") return;
     this.mode = "play";
     this.over = 0;
+    const { wish } = this;
+    // To where you said you would be.
+    if (wish) this.hands.be(wish.kind, wish);
+    this.wish = null;
     this.find();
     this.setWay("hide");
+  }
+
+  // ---- One of the ten, held over the house
+
+  /** At the end of a finger, `lift` above it so that it can be seen. */
+  hold(kind: KindId, px: number, py: number, lift: number): void {
+    this.held = { kind, px, py, lift };
+  }
+
+  /** Let go: be that, there. */
+  letGo(isMeant: boolean): void {
+    const { held } = this;
+    this.held = null;
+    if (!held || !isMeant || !this.isPlaying) return;
+    const at = this.under(held);
+    if (this.mode === "plan") this.wish = { kind: held.kind, ...at };
+    else this.hands.be(held.kind, at);
+  }
+
+  private under(h: Held): { f: number; x: number; y: number } {
+    const { f, x, y } = this.eye.toHouse(h.px, h.py - h.lift);
+    return { f, x, y: Math.max(0, y - floorY(f)) };
+  }
+
+  /** What is seen of it: under the finger, or where you said. */
+  private haunt(dt: number): void {
+    const { held, wish, round: r } = this;
+    this.look.ghost = null;
+    if (!this.isPlaying) return;
+    if (held) {
+      // At the edge of the picture there is more house to come.
+      const { width: w, height: h } = this.eye;
+      const over = (v: number, most: number) =>
+        v < EDGE ? EDGE - v : v > most - EDGE ? most - EDGE - v : 0;
+      const dx = over(held.px, w);
+      const dy = over(held.py, h * 1.1);
+      if (dx || dy) this.pan(dx * 9 * dt, dy * 9 * dt);
+    }
+    const want = held ? { kind: held.kind, ...this.under(held) } : wish;
+    if (want)
+      this.look.ghost = {
+        kind: want.kind,
+        seat: freeSeat(r, want.kind, want.f, want.x, want.y),
+      };
+    else if (r.kid.errand.do === "be" && r.kid.legs.length > 0)
+      this.look.ghost = r.kid.errand;
   }
 
   setWay(way: Way): void {
@@ -222,9 +290,7 @@ export class Game {
   private you(): Vec {
     const r = this.round;
     const v = { x: 0, y: 0, z: 0 };
-    if (r.kid.as) thingPoint(r.house, r.kid.as, r.kid.at, v);
-    else bodyPoint(r.house, r.kid.at, v);
-    return v;
+    return kidPoint(r, v);
   }
 
   /** The round again. False when there is nothing to tell. */
@@ -375,6 +441,7 @@ export class Game {
     if (!this.isPaused) this.go(dt);
     const r = this.round;
     this.look.mood(this.mode);
+    this.haunt(dt);
     const isPose = this.look.sync(r, this.time, dt, this.eye);
     const swift =
       this.mode === "show" && this.eye.aspect < 1
@@ -414,10 +481,7 @@ export class Game {
     }
     if (this.mode === "play") {
       const r = this.round;
-      const isTense =
-        r.phase === "hunt" &&
-        (r.kid.as !== null || r.kid.spot !== null) &&
-        gapTo(r) < 2.6;
+      const isTense = r.phase === "hunt" && r.kid.as !== null && gapTo(r) < 2.6;
       this.closeness +=
         ((isTense ? 1 : 0) - this.closeness) * (1 - Math.exp(-dt * 1.3));
     }

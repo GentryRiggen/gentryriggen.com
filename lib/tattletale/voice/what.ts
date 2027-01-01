@@ -33,19 +33,13 @@ const THINGS: Record<`what-${KindId}`, readonly string[]> = {
 };
 
 const SPOTS: Record<`what-spot-${SpotKind}`, readonly string[]> = {
-  "what-spot-curtain": [
-    "The curtain. You can hide behind it. She often looks.",
-  ],
-  "what-spot-bed": ["A bed. You can hide in it. She often looks."],
-  "what-spot-sofa": ["The sofa. You can hide behind it. She often looks."],
-  "what-spot-coats": ["The coats. You can hide in them. She often looks."],
-  "what-spot-understairs": [
-    "Under the stairs. You can hide there. She often looks.",
-  ],
-  "what-spot-bath": [
-    "The shower curtain. You can hide behind it. She often looks.",
-  ],
-  "what-spot-screen": ["The screen. You can hide behind it. She often looks."],
+  "what-spot-curtain": ["The curtain. There's room behind it."],
+  "what-spot-sofa": ["The sofa. There's room behind it."],
+  "what-spot-coats": ["The coats. There's room in there."],
+  "what-spot-understairs": ["Under the stairs. There's room there."],
+  "what-spot-bath": ["The shower curtain. There's room behind it."],
+  "what-spot-screen": ["The screen. There's room behind it."],
+  "what-spot-table": ["A table. There's room under it."],
 };
 
 export const WHAT = {

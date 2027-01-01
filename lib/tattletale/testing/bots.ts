@@ -1,12 +1,22 @@
-import { GRANS_HOUSE } from "../house/gran";
-import { roomAt, route } from "../house/space";
-import { KINDS, suits } from "../kinds";
-import { learn, newMemory } from "../memory";
+import { hasKin, judge, oftenAt } from "../eye";
 import { isUsingKid } from "../gran/act";
 import { gapTo } from "../gran/view";
-import { newRound, step } from "../round";
+import { GRANS_HOUSE } from "../house/gran";
+import { roomAt } from "../house/space";
+import { suits } from "../kinds";
+import { learn, newMemory } from "../memory";
 import { pick, type Rng } from "../rng";
-import type { Command, Memory, Round, Thing } from "../types";
+import { newRound, step } from "../round";
+import { seatAt, settle } from "../seat";
+import type {
+  Command,
+  House,
+  KindId,
+  Memory,
+  Round,
+  Seat,
+  Thing,
+} from "../types";
 
 /**
  * Players made of rules, to keep the nights honest: better ideas must score
@@ -17,213 +27,213 @@ export type BotMaker = () => Bot;
 
 const secs = (r: Round): number => r.tick / 30;
 
-/** Everybody holds the giggle when it gets bad, and runs for it if found. */
-function reflexes(r: Round, skill: number): Command[] {
-  const { kid, gran } = r;
-  const out: Command[] = [];
-  const wants = kid.giggle > 1 - skill && (gapTo(r) < 2.6 || isUsingKid(r));
-  if (wants !== kid.isHolding) out.push({ do: "hold", isOn: wants });
-  const d = gran.doing.do;
-  // It takes a moment to see what has happened.
-  const isAwake =
-    gran.doing.do !== "gasp" || gran.doing.left < r.night.gasp - 0.6;
-  if (
-    isAwake &&
-    (d === "gasp" || d === "chase") &&
-    kid.errand.do !== "home" &&
-    !kid.isRunning &&
-    skill > 0.15
-  )
-    // Somebody who didn't plan for this just runs.
-    out.push(
-      skill < 0.35 && r.seed % 5 < 3
-        ? { do: "go", f: r.seed % 3, x: 3 + (r.seed % 13), isRun: true }
-        : { do: "home", isRun: true }
-    );
+/** Somewhere to be something. */
+export interface Nook {
+  kind: KindId;
+  seat: Seat;
+  y: number;
+}
+
+const HEIGHTS = [0.1, 1] as const;
+
+/** Every place where that might stand, a hand's breadth apart. */
+export function nooksFor(
+  house: House,
+  things: readonly Thing[],
+  kind: KindId
+): Nook[] {
+  const out: Nook[] = [];
+  for (const room of house.rooms)
+    for (let x = room.x0 + 0.2; x < room.x1; x += 0.3)
+      for (const y of HEIGHTS) {
+        const at = seatAt(house, kind, room.f, x, y);
+        const seat = settle(house, things, kind, at);
+        if (
+          !out.some(
+            (o) =>
+              o.seat.f === seat.f &&
+              Math.abs(o.seat.x - seat.x) < 0.15 &&
+              o.seat.isUp === seat.isUp &&
+              o.seat.spot === seat.spot
+          )
+        )
+          out.push({ kind, seat, y });
+      }
   return out;
 }
+
+const all = (r: Round): Nook[] =>
+  r.pocket
+    .filter((o) => !o.isUsed)
+    .flatMap((o) => nooksFor(r.house, r.things, o.kind));
+
+type Taste = (r: Round, n: Nook) => boolean;
+
+const looks = (r: Round, n: Nook) =>
+  judge(r.house, r.things, { kind: n.kind, ...n.seat });
+const fits: Taste = (r, n) =>
+  suits(n.kind, roomAt(r.house, n.seat).id) &&
+  !r.gran.mind.counted.includes(n.kind);
+export const isNatural: Taste = (r, n) => fits(r, n) && looks(r, n).score === 0;
+/** The right room, and the middle of the floor. */
+const isMiddle: Taste = (r, n) => fits(r, n) && looks(r, n).odd === "alone";
+/** Behind something, or one more of the same. */
+export const isClever: Taste = (r, n) =>
+  isNatural(r, n) &&
+  (n.seat.spot !== null ||
+    hasKin(r.house, r.things, { kind: n.kind, ...n.seat }));
 
 const idle = (r: Round): boolean =>
   r.kid.legs.length === 0 && r.kid.errand.do === "stand" && r.kid.fold === 0;
 
-/** Runs about, and is anything, anywhere. */
-export const careless: BotMaker = () => {
-  let stage = 0;
-  return (r, rng) => {
-    const out = reflexes(r, 0.3);
-    if (stage === 0) {
-      stage = 1;
-      out.push({ do: "become", key: pick(rng, r.things).key, isRun: true });
-    } else if (stage === 1 && r.kid.as && idle(r)) {
-      stage = 2;
-      const room = pick(rng, r.house.rooms);
-      out.push({
-        do: "go",
-        f: room.f,
-        x: room.x0 + 0.6 + (rng.s % 2),
-        isRun: true,
-      });
-    } else if (
-      stage === 2 &&
-      idle(r) &&
-      r.phase === "hunt" &&
-      r.tick % 240 === 0
-    ) {
-      // Can't sit still.
-      out.push({ do: "go", f: r.kid.at.f, x: r.kid.at.x + 0.8, isRun: true });
-    }
-    return out;
-  };
+const isAfter = (r: Round): boolean => {
+  const d = r.gran.doing;
+  // It takes a moment to see what has happened.
+  if (d.do === "gasp") return d.left < r.night.gasp - 0.6;
+  return d.do === "chase" || d.do === "tag";
 };
 
-const free = (r: Round, t: Thing): boolean =>
-  suits(t.kind, roomAt(r.house, t).id);
+const be = (n: Nook, isRun: boolean): Command => ({
+  do: "be",
+  kind: n.kind,
+  at: { f: n.seat.f, x: n.seat.x, y: n.y },
+  isRun,
+});
 
-/** On tiptoe, beside one of the same, in a room where it belongs. */
-export const tidy: BotMaker = () => tidyWith(0.5);
-
-/** The same, and never holds the giggle in. */
-export const giggler: BotMaker = () => tidyWith(-1);
-
-function tidyWith(skill: number): Bot {
-  let stage = 0;
-  return (r, rng) => {
-    const out = reflexes(r, skill);
-    if (stage === 0) {
-      stage = 1;
-      const ok = r.things.filter(
-        (t) => free(r, t) && roomAt(r.house, t).id !== "hall"
-      );
-      out.push({ do: "become", key: pick(rng, ok).key, isRun: false });
-    }
-    return out;
-  };
+interface Plan {
+  /** Where they would like to be, in order of liking. */
+  likes: readonly Taste[];
+  /** When the giggle gets this bad, and she is near, they hold it. */
+  holds: number;
+  /** Rather somewhere new than where she knows to look. */
+  isFresh?: boolean;
 }
 
-/**
- * Takes the real one off to another room, puts it down there, and is it where
- * it stood.
- */
+const quiet = (r: Round, holds: number): Command[] => {
+  const wants = r.kid.giggle > holds && (gapTo(r) < 2.6 || isUsingKid(r));
+  return wants === r.kid.isHolding ? [] : [{ do: "hold", isOn: wants }];
+};
+
+function choose(r: Round, rng: Rng, p: Plan): Nook | null {
+  const nooks = all(r).filter((n) => {
+    const d =
+      Math.abs(n.seat.x - r.kid.at.x) + 4 * Math.abs(n.seat.f - r.kid.at.f);
+    return r.phase === "count" ? d < 22 : d > 3 && d < 14;
+  });
+  for (const like of p.likes) {
+    const ok = nooks.filter((n) => like(r, n));
+    const fresh = ok.filter(
+      (n) =>
+        !r.gran.mind.memory.been[n.kind] &&
+        oftenAt(r.gran.mind.memory.hid, n.seat) < 0.2
+    );
+    const from = p.isFresh && fresh.length > 0 ? fresh : ok;
+    if (from.length > 0) return pick(rng, from);
+  }
+  return nooks.length > 0 ? pick(rng, nooks) : null;
+}
+
+/** Picks a place, is it there, and does the same again if found. */
+const planner =
+  (p: Plan): BotMaker =>
+  () => {
+    let isSet = false;
+    let hasFled = false;
+    return (r, rng) => {
+      const out = quiet(r, p.holds);
+      if (!isSet) {
+        isSet = true;
+        const n = choose(r, rng, p);
+        if (n) out.push(be(n, false));
+      } else if (isAfter(r)) {
+        if (!hasFled) {
+          hasFled = true;
+          const n = choose(r, rng, p);
+          if (r.isClockLit && r.kid.at.f === 0)
+            out.push({ do: "home", isRun: true });
+          else if (n) out.push(be(n, true));
+        }
+      } else if (r.gran.doing.do !== "gasp") hasFled = false;
+      return out;
+    };
+  };
+
+/** Any old thing, anywhere. */
+export const dumper = planner({ likes: [() => true], holds: 0.7 });
+/** The right room, and the middle of its floor. */
+export const middler = planner({ likes: [isMiddle], holds: 0.55 });
+/** Where it might always have stood. */
+export const natural = planner({ likes: [isNatural], holds: 0.5 });
+/** Behind something, or among its own. */
+export const clever = planner({
+  likes: [isClever, isNatural],
+  holds: 0.5,
+  isFresh: true,
+});
+/** The same, and never holds the giggle in. */
+export const giggler = planner({ likes: [isNatural], holds: 9 });
+
+/** Takes a real one off to another room, and is it where it stood. */
 export const swapper =
-  (only?: Thing["kind"]): BotMaker =>
+  (only?: KindId): BotMaker =>
   () => {
     let stage = 0;
     let key = 0;
+    const rest = clever();
     return (r, rng) => {
-      const out = reflexes(r, 0.6);
       const { kid, house } = r;
       if (stage === 0) {
-        const been = r.gran.mind.memory.been;
+        const has = (k: KindId) =>
+          r.pocket.some((o) => o.kind === k && !o.isUsed);
+        const { been, hid } = r.gran.mind.memory;
         const ok = r.things.filter(
           (t) =>
-            free(r, t) &&
-            !(roomAt(house, t).id === "hall") &&
-            (only ? t.kind === only : !been[t.kind] && !KINDS[t.kind].isLight)
+            has(t.kind) &&
+            suits(t.kind, roomAt(house, t).id) &&
+            roomAt(house, t).id !== "hall" &&
+            (only ? t.kind === only : !been[t.kind] && oftenAt(hid, t) < 0.2)
         );
-        const near =
-          ok.length > 0 ? ok : r.things.filter((t) => !only || t.kind === only);
-        key = pick(rng, near).key;
-        out.push({ do: "lift", key, isRun: false });
+        if (ok.length === 0) {
+          stage = 9;
+          return rest(r, rng);
+        }
+        key = pick(rng, ok).key;
         stage = 1;
-      } else if (stage === 1 && kid.carrying === key) {
+        return [{ do: "lift", key, isRun: false }];
+      }
+      if (stage === 1 && kid.carrying === key) {
         const from = roomAt(house, kid.at);
         // Through the nearest door, and a step or two more.
         const [x] = house.doors
           .filter((d) => d.f === kid.at.f)
           .sort((p, q) => Math.abs(p.x - kid.at.x) - Math.abs(q.x - kid.at.x))
           .map((d) => d.x + (d.x > (from.x0 + from.x1) / 2 ? 1 : -1));
-        out.push({ do: "put", f: kid.at.f, x });
         stage = 2;
-      } else if (stage === 2 && kid.carrying === null && idle(r)) {
-        out.push({ do: "fill", key, isRun: false });
-        stage = 3;
+        return [{ do: "put", f: kid.at.f, x, y: 1 }];
       }
-      return out;
+      if (stage === 2 && kid.carrying === null && idle(r)) {
+        const was = r.gran.mind.known.find((k) => k.key === key)!;
+        stage = 9;
+        rest(r, rng);
+        return [
+          {
+            do: "be",
+            kind: was.kind,
+            at: { f: was.f, x: was.x, y: was.isUp ? 1 : 0.1 },
+          },
+        ];
+      }
+      return stage === 9 ? rest(r, rng) : [];
     };
   };
 
-/** Only shifts it along, in the same room, and stands where it stood. */
-export const nudger: BotMaker = () => {
-  let stage = 0;
-  let key = 0;
-  return (r, rng) => {
-    const out = reflexes(r, 0.6);
-    const { kid, house } = r;
-    if (stage === 0) {
-      const ok = r.things.filter(
-        (t) =>
-          free(r, t) && roomAt(house, t).id !== "hall" && !KINDS[t.kind].isLight
-      );
-      key = pick(rng, ok).key;
-      out.push({ do: "lift", key, isRun: false });
-      stage = 1;
-    } else if (stage === 1 && kid.carrying === key) {
-      const room = roomAt(house, kid.at);
-      const { x } = r.gran.mind.marks.find((k) => k.key === key)!;
-      const side = room.x1 - x > x - room.x0 ? 1 : -1;
-      out.push({ do: "put", f: kid.at.f, x: x + side * 1.3 });
-      stage = 2;
-    } else if (stage === 2 && kid.carrying === null && idle(r)) {
-      out.push({ do: "fill", key, isRun: false });
-      stage = 3;
-    }
-    return out;
-  };
-};
-
-/** Sends her to something silly in another room, and hides well elsewhere. */
-export const decoy: BotMaker = () => {
-  let stage = 0;
-  let key = 0;
-  let to = { f: 0, x: 0 };
-  return (r, rng) => {
-    const out = reflexes(r, 0.6);
-    const { kid, house } = r;
-    if (stage === 0) {
-      // Something by a door, into a room where it is silly.
-      const ok = r.things.flatMap((t) =>
-        house.doors
-          .filter((d) => d.f === t.f && Math.abs(d.x - t.x) < 2.6)
-          .map((d) => ({ t, x: d.x + Math.sign(d.x - t.x) * 0.9 }))
-          .filter(({ x }) => !suits(t.kind, roomAt(house, { f: t.f, x }).id))
-      );
-      const one = pick(rng, ok);
-      key = one.t.key;
-      to = { f: one.t.f, x: one.x };
-      out.push({ do: "lift", key, isRun: false });
-      stage = 1;
-    } else if (stage === 1 && kid.carrying === key) {
-      out.push({ do: "put", ...to });
-      stage = 2;
-    } else if (stage === 2 && kid.carrying === null && idle(r)) {
-      const been = r.gran.mind.memory.been;
-      const from = roomAt(house, kid.at).id;
-      const ok = r.things.filter(
-        (t) =>
-          free(r, t) &&
-          !been[t.kind] &&
-          t.key !== key &&
-          roomAt(house, t).id !== from &&
-          (route(house, kid.at, t)?.length ?? 9) < 6
-      );
-      out.push({ do: "become", key: pick(rng, ok).key, isRun: false });
-      stage = 3;
-    }
-    return out;
-  };
-};
-
-/** In behind something, and hope. */
-export const small: BotMaker = () => {
-  let stage = 0;
-  return (r, rng) => {
-    const out = reflexes(r, 0.35);
-    if (stage === 0) {
-      stage = 1;
-      out.push({ do: "hide", spot: pick(rng, r.house.spots).id, isRun: false });
-    }
-    return out;
-  };
+/** Always the same place, whatever it is. */
+export const homebird = (f: number, x: number): BotMaker => {
+  const near =
+    (reach: number): Taste =>
+    (r, n) =>
+      n.seat.f === f && Math.abs(n.seat.x - x) < reach && isNatural(r, n);
+  return planner({ likes: [near(0.7), near(1.6), isNatural], holds: 0.5 });
 };
 
 export function play(
@@ -251,6 +261,7 @@ export function score(
   let fooled = 0;
   let used = 0;
   let pokes = 0;
+  let finds = 0;
   const by: Record<string, number> = {};
   for (let i = 0; i < rounds; i += 1) {
     const r = play(maker, night, from + i * 101);
@@ -259,6 +270,7 @@ export function score(
       found += 1;
       by[r.foundBy ?? "?"] = (by[r.foundBy ?? "?"] ?? 0) + 1;
     }
+    finds += r.finds;
     if (r.fooledHer) fooled += 1;
     if (r.log.some((l) => l.event.is === "use" && l.event.isKid)) used += 1;
     pokes += r.log.filter((l) => l.event.is === "poke").length;
@@ -270,27 +282,28 @@ export function score(
     fooled: pc(fooled),
     used: pc(used),
     pokes: pokes / rounds,
+    finds: finds / rounds,
     by,
   };
 }
 
-/** The same trick, round after round, with Gran remembering. */
+/** The same trick, round after round: how often she never finds you. */
 export function streak(
   maker: BotMaker,
   night: number,
   rounds: number,
   tries: number
 ): number[] {
-  const away = Array.from({ length: rounds }, () => 0);
+  const clean = Array.from({ length: rounds }, () => 0);
   for (let i = 0; i < tries; i += 1) {
     let memory = newMemory();
     for (let n = 0; n < rounds; n += 1) {
       const r = play(maker, night, i * 977 + n * 31 + 5, memory);
-      if (r.ending !== "caught") away[n] += 1;
+      if (r.finds === 0) clean[n] += 1;
       memory = learn(r);
     }
   }
-  return away.map((n) => Math.round((100 * n) / tries));
+  return clean.map((n) => Math.round((100 * n) / tries));
 }
 
 /** Never hides: stands at the clock and waits to be seen. */
@@ -309,8 +322,7 @@ export const shuffler: BotMaker = () => {
   return (r) => {
     if (!isSent) {
       isSent = true;
-      const hall = r.things.find((t) => roomAt(r.house, t).id === "hall");
-      return [{ do: "become", key: (hall ?? r.things[0]).key, isRun: false }];
+      return [{ do: "be", kind: r.pocket[0].kind }];
     }
     if (r.phase !== "hunt" || !r.kid.as) return [];
     const x = Math.floor(r.tick / 30) % 2 === 0 ? 1 : -1;
@@ -318,17 +330,12 @@ export const shuffler: BotMaker = () => {
   };
 };
 
-/** Becomes whatever stands nearest to the clock, and lunges for it if found. */
-export const camper: BotMaker = () => {
-  let isSent = false;
-  return (r) => {
-    const out = reflexes(r, 0.5);
-    if (isSent) return out;
-    isSent = true;
-    const { clock } = r.house;
-    const near = r.things
-      .filter((t) => t.f === clock.f)
-      .sort((a, b) => Math.abs(a.x - clock.x) - Math.abs(b.x - clock.x));
-    return [{ do: "become", key: near[0].key, isRun: false }, ...out];
-  };
-};
+/** Sits by the clock, and lunges for it if found. */
+export const camper = planner({
+  likes: [
+    (r, n) =>
+      n.seat.f === 0 && Math.abs(n.seat.x - 8.35) < 2.4 && isNatural(r, n),
+    isNatural,
+  ],
+  holds: 0.5,
+});

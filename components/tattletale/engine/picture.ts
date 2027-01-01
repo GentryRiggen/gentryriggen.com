@@ -45,16 +45,16 @@ export function pictureOf(gl: WebGLRenderer, look: Look, kind: KindId): string {
   c.height = SIZE;
   const g = c.getContext("2d")!;
   const out = g.createImageData(SIZE, SIZE);
-  const isLinear = Math.pow(1 / 255, 1 / 2.2);
   for (let y = 0; y < SIZE; y += 1)
     for (let x = 0; x < SIZE; x += 1) {
       const a = ((SIZE - 1 - y) * SIZE + x) * 4;
       const b = (y * SIZE + x) * 4;
-      for (let k = 0; k < 3; k += 1)
-        out.data[b + k] = Math.min(
-          255,
-          255 * Math.pow(dots[a + k], 1 / 2.2) * isLinear
-        );
+      const grey = (dots[a] + dots[a + 1] + dots[a + 2]) / 3;
+      for (let k = 0; k < 3; k += 1) {
+        // Deeper and richer than it is drawn: it has to be told at a glance.
+        const v = Math.max(0, grey + (dots[a + k] - grey) * 1.25) / 255;
+        out.data[b + k] = Math.min(255, 255 * Math.pow(v, 0.78) * 1.12);
+      }
       out.data[b + 3] = dots[a + 3];
     }
   g.putImageData(out, 0, 0);

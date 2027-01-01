@@ -8,6 +8,8 @@ export interface Kind {
   size: "small" | "middle" | "big";
   /** Rooms where nobody would look twice. */
   rooms: readonly RoomId[];
+  /** It lives on a table, and looks silly on the floor. */
+  isTable?: boolean;
   use: UseId;
   isLight?: boolean;
 }
@@ -32,14 +34,15 @@ export const KINDS: Readonly<Record<KindId, Kind>> = {
     half: 0.25,
     tall: 0.4,
     size: "small",
-    rooms: ["kitchen", "living"],
+    rooms: ["kitchen", "living", "pantry"],
+    isTable: true,
     use: "pour",
   },
   umbrellas: {
     half: 0.2,
     tall: 0.95,
     size: "middle",
-    rooms: ["hall", "landing"],
+    rooms: ["hall", "landing", "pantry"],
     use: "drop",
   },
   plant: {
@@ -53,21 +56,21 @@ export const KINDS: Readonly<Record<KindId, Kind>> = {
     half: 0.32,
     tall: 0.8,
     size: "middle",
-    rooms: ["children", "bedroom"],
+    rooms: ["children", "bedroom", "attic"],
     use: "hug",
   },
   stool: {
     half: 0.24,
     tall: 0.62,
     size: "middle",
-    rooms: ["kitchen", "bathroom", "pantry"],
+    rooms: ["kitchen", "bathroom", "pantry", "attic"],
     use: "sit",
   },
   bin: {
     half: 0.21,
     tall: 0.5,
     size: "small",
-    rooms: ["children", "bedroom", "living"],
+    rooms: ["children", "bedroom", "living", "bathroom"],
     use: "bin",
   },
   clock: {
@@ -75,6 +78,7 @@ export const KINDS: Readonly<Record<KindId, Kind>> = {
     tall: 0.46,
     size: "small",
     rooms: ["living", "bedroom", "landing"],
+    isTable: true,
     use: "wind",
   },
   books: {
@@ -88,14 +92,15 @@ export const KINDS: Readonly<Record<KindId, Kind>> = {
     half: 0.2,
     tall: 0.36,
     size: "small",
-    rooms: ["bathroom"],
+    rooms: ["bathroom", "children", "kitchen"],
     use: "squeak",
   },
   cushion: {
     half: 0.26,
     tall: 0.42,
     size: "small",
-    rooms: ["living", "bedroom"],
+    rooms: ["living", "bedroom", "children"],
+    isTable: true,
     use: "plump",
   },
   vase: {
@@ -103,41 +108,42 @@ export const KINDS: Readonly<Record<KindId, Kind>> = {
     tall: 0.56,
     size: "small",
     rooms: ["living", "landing", "hall"],
+    isTable: true,
     use: "dust",
   },
   boots: {
     half: 0.24,
     tall: 0.56,
     size: "small",
-    rooms: ["hall", "pantry"],
+    rooms: ["hall", "pantry", "landing"],
     use: "shake",
   },
   pumpkin: {
     half: 0.32,
     tall: 0.55,
     size: "middle",
-    rooms: ["pantry", "kitchen"],
+    rooms: ["pantry", "kitchen", "hall"],
     use: "knock",
   },
   cello: {
     half: 0.3,
     tall: 1.55,
     size: "big",
-    rooms: ["living", "attic"],
+    rooms: ["living", "attic", "children"],
     use: "play",
   },
   hatstand: {
     half: 0.28,
     tall: 1.7,
     size: "big",
-    rooms: ["hall", "bedroom"],
+    rooms: ["hall", "bedroom", "landing"],
     use: "hang",
   },
   globe: {
     half: 0.28,
     tall: 0.8,
     size: "middle",
-    rooms: ["children", "attic"],
+    rooms: ["children", "attic", "living"],
     use: "spin",
   },
   can: {
@@ -151,35 +157,35 @@ export const KINDS: Readonly<Record<KindId, Kind>> = {
     half: 0.26,
     tall: 1.5,
     size: "big",
-    rooms: ["attic", "bedroom"],
+    rooms: ["attic", "bedroom", "landing"],
     use: "dress",
   },
   horse: {
     half: 0.48,
     tall: 1,
     size: "big",
-    rooms: ["children", "attic"],
+    rooms: ["children", "attic", "living"],
     use: "rock",
   },
   gramophone: {
     half: 0.32,
     tall: 0.95,
     size: "middle",
-    rooms: ["attic", "living"],
+    rooms: ["attic", "living", "bedroom"],
     use: "wind",
   },
   wool: {
     half: 0.24,
     tall: 0.42,
     size: "small",
-    rooms: ["living", "bedroom"],
+    rooms: ["living", "bedroom", "attic"],
     use: "plump",
   },
   broom: {
     half: 0.18,
     tall: 1.45,
     size: "big",
-    rooms: ["pantry", "kitchen"],
+    rooms: ["pantry", "kitchen", "hall"],
     use: "sweep",
   },
 };

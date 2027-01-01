@@ -6,7 +6,13 @@ import { KINDS } from "@/lib/tattletale/kinds";
 import { BALL } from "@/lib/tattletale/kid";
 import type { Round } from "@/lib/tattletale/types";
 import type { Hit } from "../engine/hands";
-import { bodyPoint, floorY, linkPoint, thingPoint } from "../engine/layout";
+import {
+  bodyPoint,
+  floorY,
+  kidPoint,
+  linkPoint,
+  thingPoint,
+} from "../engine/layout";
 import type { Frames } from "./Hud";
 import { DISPLAY, SHADE, TEXT } from "./style";
 
@@ -27,6 +33,8 @@ export function cueFor(hit: Hit, r: Round): HouseCue | null {
       if (l.kind === "slide") return "what-slide";
       return l.isLoud ? "what-creaky" : "what-stairs";
     }
+    case "pocket":
+      return `what-${hit.kind}`;
     case "self":
       return "what-you";
     case "gran":
@@ -53,11 +61,11 @@ function topOf(hit: Hit, r: Round, v: { x: number; y: number; z: number }) {
   const { house, kid, gran, dog, ball, toy } = r;
   if (hit.on === "thing") {
     const t = r.things.find((o) => o.key === hit.key)!;
-    thingPoint(house, t.kind, t, v);
+    thingPoint(house, t, v);
     v.y += KINDS[t.kind].tall;
   } else if (hit.on === "spot") {
     const s = house.spots.find((o) => o.id === hit.id)!;
-    set(s.x, floorY(s.f) + (s.kind === "bed" ? 1 : 1.9), -0.9);
+    set(s.x, floorY(s.f) + (s.most ?? 1.9), -0.9);
   } else if (hit.on === "link") {
     const l = house.links.find((o) => o.id === hit.id)!;
     if (l.kind === "secret") {
@@ -68,8 +76,7 @@ function topOf(hit: Hit, r: Round, v: { x: number; y: number; z: number }) {
       v.y += 0.9;
     }
   } else if (hit.on === "self") {
-    if (kid.as) thingPoint(house, kid.as, kid.at, v);
-    else bodyPoint(house, kid.at, v);
+    kidPoint(r, v);
     v.y += kid.as ? KINDS[kid.as].tall : 1.2;
   } else if (hit.on === "gran") {
     bodyPoint(house, gran.at, v);
@@ -100,6 +107,14 @@ export default function LookAt({ hit, cue, frames }: LookAtProps) {
     const onFrame: Parameters<Frames["add"]>[0] = (g) => {
       const o = box.current;
       if (!o) return;
+      if (hit.on === "pocket") {
+        // It is at the bottom of the screen, and so is its name.
+        const { width: w, height: h } = g.eye;
+        const up = w < 640 ? 196 : h < 500 ? 70 : 92;
+        o.style.transform = `translate3d(${((w - o.offsetWidth) / 2).toFixed(1)}px,${(h - up - o.offsetHeight).toFixed(1)}px,0)`;
+        o.style.visibility = "visible";
+        return;
+      }
       topOf(hit, g.round, v);
       const a = g.eye.toScreen(v.x, v.y, v.z);
       const { width: w, height: h } = g.eye;

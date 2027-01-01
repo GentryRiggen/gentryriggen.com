@@ -1,4 +1,4 @@
-import type { ClueKind, SpotKind, UseId } from "../types";
+import type { ClueKind, Odd, RoomId, SpotKind, UseId } from "../types";
 import { WHAT } from "./what";
 
 /**
@@ -45,7 +45,12 @@ const CLUES: Record<`clue-${ClueKind}`, readonly string[]> = {
     "Well, well. Muddy feet.",
     "Those feet went that way.",
   ],
-  "clue-dark": ["Why is that lamp off?", "All my lamps are lit. All but one."],
+  "clue-place": [
+    "Who left that there?",
+    "That's an odd place for it.",
+    "Nobody puts it there.",
+  ],
+  "clue-hunch": ["I wonder.", "Just a feeling.", "Let me try that one."],
   "clue-dog": ["What have you found, Biscuit?", "Good dog. Show me."],
   "clue-noise": ["I heard that.", "What was that?", "Old ears. Good ears."],
   "clue-stir": [
@@ -103,6 +108,7 @@ const GRAN = {
   check: ["Nobody in here.", "Not in there, then."],
   bluff: ["Nobody in here. Off I go."],
   gasp: ["There you are!", "Aha!", "Found you!"],
+  tag: ["Got you! One. Two. Three.", "Tag! Off you go. One. Two. Three."],
   lost: ["Where did you go?", "Quick little feet."],
   secret: ["So that's how you do it."],
   caught: [
@@ -115,21 +121,26 @@ const GRAN = {
 } as const;
 
 /** What gave you away. */
-const TOLD: Record<`told-${ClueKind | "saw" | "spot"}`, readonly string[]> = {
+const TOLD: Record<
+  `told-${Exclude<ClueKind, "place"> | Odd | "saw"}`,
+  readonly string[]
+> = {
   "told-wrong": ["That doesn't live there. She knows her own house."],
   "told-many": ["One too many. She counts."],
   "told-moved": ["It stood somewhere else before. She remembers."],
   "told-again": ["You've been that before. She remembers."],
   "told-door": ["You ran, and the door stayed open. It told on you."],
   "told-prints": ["Your feet were wet. The floor told on you."],
-  "told-dark": ["Her lamps are all lit. You weren't."],
+  "told-floor": ["That lives on a table. She saw it on the floor."],
+  "told-way": ["Right in the way. Nobody leaves things there."],
+  "told-alone": ["All alone in the middle. That looked odd."],
+  "told-hunch": ["She only had a feeling. Bad luck."],
   "told-dog": ["Biscuit was pleased to see you. Too pleased."],
   "told-noise": ["You were loud, and she listens."],
   "told-stir": ["You moved, and she was looking."],
   "told-giggle": ["The giggle got out."],
   "told-lost": ["It was there, and then it wasn't. She noticed."],
   "told-saw": ["She saw you. You were being you."],
-  "told-spot": ["She always looks in there."],
 };
 
 /** What you made the house say. */
@@ -140,7 +151,8 @@ const LIED: Record<`lied-${ClueKind | "any"}`, readonly string[]> = {
   "lied-again": ["She was so sure that was you."],
   "lied-door": ["You left that door open for her."],
   "lied-prints": ["Your footprints told her a fib."],
-  "lied-dark": ["You put out her lamp, and she blamed it."],
+  "lied-place": ["An odd place, she thought. It wasn't you."],
+  "lied-hunch": ["She had a feeling. A wrong one."],
   "lied-dog": ["Biscuit only wanted his ball."],
   "lied-noise": ["The noise was there. You weren't."],
   "lied-stir": ["Something moved. Not you."],
@@ -179,22 +191,28 @@ const HOUSE = {
   ...USED,
   ...WHAT,
   "tell-doubted": ["It was you. She wouldn't believe it."],
-  "tell-close": ["She was this close."],
+  "tell-never": ["She was this close. She never noticed."],
+  "tell-swap": ["You took its place. She never noticed."],
+  "tell-shelf": ["Just where it belongs. She never noticed."],
+  "tell-cover": ["Tucked away, with only a bit showing. Clever."],
+  "tell-kin": ["One more of the same. She never noticed."],
   "tell-home": ["And you ran for it."],
-  "how-become": ["Tap something, and be it."],
+  "how-pocket": ["These are yours tonight. Where would one look right?"],
+  "how-be": ["Tap one, and be it right here."],
+  "how-drag": ["Or drag one to where you want it."],
+  "how-next": ["That one is no good now. Be another."],
   "how-still": ["Now stay still."],
   "how-look": ["Look round first. Nobody is counting yet."],
   "how-ready": ["Got a plan? Press Ready, and she counts."],
   "how-hold": ["Hold Shh. Keep the giggle in."],
   "how-out": ["Hop out when you want to be you again."],
-  "how-run": ["She's seen you. Run to the clock!"],
+  "how-run": ["She's seen you. Run, and be something else!"],
   "how-clock": ["The clock is lit. Tap it to run home, or stay hidden."],
   "how-walk": ["Tap where you want to go. Tap again to run."],
   "how-carry": ["Tap the hand, and carry it off."],
   "how-put": ["Now tap where it should go."],
-  "how-gap": ["Its place is empty. Tap there, and be it."],
   "night-1": ["Gran knows where everything lives."],
-  "night-2": ["Tonight, she counts."],
+  "night-2": ["Tonight, she has counted some things."],
   "night-3": ["Tonight, she remembers."],
   "night-4": ["Tonight, Biscuit is awake."],
   "night-5": ["Tonight, she only pretends to leave."],
@@ -250,7 +268,8 @@ export const NOTES: Record<ClueKind, string> = {
   again: "Not the same trick. Not every time.",
   door: "Never trust a door.",
   prints: "Never trust a footprint.",
-  dark: "A dark lamp is only a dark lamp.",
+  place: "Things end up in odd places.",
+  hunch: "A feeling is only a feeling.",
   dog: "Never trust Biscuit.",
   noise: "Never trust a squeak.",
   stir: "My eyes play tricks.",
@@ -260,10 +279,22 @@ export const NOTES: Record<ClueKind, string> = {
 
 export const SPOT_NAMES: Record<SpotKind, string> = {
   curtain: "Behind the curtain",
-  bed: "In the bed",
+  table: "Under the table",
   sofa: "Behind the sofa",
   coats: "In the coats",
   understairs: "Under the stairs",
   bath: "Behind the shower curtain",
   screen: "Behind the screen",
+};
+
+export const ROOM_NAMES: Record<RoomId, string> = {
+  pantry: "In the pantry",
+  kitchen: "In the kitchen",
+  hall: "In the hall",
+  living: "In the living room",
+  bathroom: "In the bathroom",
+  landing: "On the landing",
+  bedroom: "In my bedroom",
+  children: "In the children's room",
+  attic: "In the attic",
 };

@@ -1,6 +1,13 @@
-import { linkOf, topAt } from "@/lib/tattletale/house/space";
-import { KINDS } from "@/lib/tattletale/kinds";
-import type { Body, House, KindId, Link, Place } from "@/lib/tattletale/types";
+import { linkOf } from "@/lib/tattletale/house/space";
+import { riseOf } from "@/lib/tattletale/seat";
+import type {
+  Body,
+  House,
+  Link,
+  Round,
+  Seat,
+  SpotKind,
+} from "@/lib/tattletale/types";
 
 /** Where the engine's floors and x's are in the picture. */
 
@@ -50,16 +57,29 @@ export function bodyPoint(house: House, at: Body, out: Vec): Vec {
   return out;
 }
 
-/** Where a thing stands: on the floor, or up on a table if it is small. */
-export function thingPoint(
-  house: House,
-  kind: KindId | null,
-  at: Place,
-  out: Vec
-): Vec {
-  const top = kind && KINDS[kind].size === "small" ? topAt(house, at) : 0;
+/** How far back something is when it is tucked behind or under that. */
+const TUCKED: Readonly<Record<SpotKind, number>> = {
+  curtain: -1.32,
+  understairs: -0.92,
+  coats: -1.34,
+  sofa: -1.4,
+  screen: -0.98,
+  bath: -0.98,
+  table: Z_WALL,
+};
+
+/** Where a thing stands: on the floor, up on a table, or behind something. */
+export function thingPoint(house: House, at: Seat, out: Vec): Vec {
   out.x = at.x;
-  out.y = floorY(at.f) + top;
-  out.z = top > 0 ? Z_WALL + 0.12 : Z_THING;
+  out.y = floorY(at.f) + riseOf(house, at);
+  const spot = at.spot && house.spots.find((s) => s.id === at.spot);
+  out.z = spot ? TUCKED[spot.kind] : at.isUp ? Z_WALL + 0.12 : Z_THING;
   return out;
+}
+
+/** And you, as yourself or as one of them. */
+export function kidPoint(r: Round, out: Vec): Vec {
+  const { kid, house } = r;
+  if (!kid.as || kid.at.link) return bodyPoint(house, kid.at, out);
+  return thingPoint(house, { ...kid.at, isUp: kid.isUp, spot: kid.spot }, out);
 }
