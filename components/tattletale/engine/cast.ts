@@ -222,7 +222,8 @@ export class Cast {
     };
     bodyPoint(this.house, r.gran.at, v);
     go(this.gran.root, v.x, v.y, v.z);
-    bodyPoint(this.house, r.kid.at, v);
+    if (r.kid.as) bodyPoint(this.house, r.kid.at, v);
+    else kidPoint(r, v);
     go(this.kid.root, v.x, v.y, v.z);
     if (r.dog) {
       bodyPoint(this.house, r.dog.at, v);
@@ -429,6 +430,7 @@ export class Cast {
         : 1;
     }
     const p = kidAct(r, time, this.walked);
+    if (kid.spot && !kid.as) this.peek(p, r, time, isWatched && !this.isTold);
     settle(this.kidPose, p, kid.isMoving ? 0.85 : 0.6);
     const pop =
       since < FOLD && !kid.as
@@ -436,6 +438,36 @@ export class Cast {
         : 1;
     this.kid.root.scale.set(2 - pop, pop, 2 - pop);
     this.kid.pose(this.kidPose);
+  }
+
+  /** In a hiding place: flat as a plate, and a look out when she's gone by. */
+  private peek(p: KidPose, r: Round, time: number, isWatched: boolean): void {
+    const kind = this.house.spots.find((o) => o.id === r.kid.spot)!.kind;
+    const out = isWatched ? 0 : 1;
+    p.yaw = 0;
+    p.footL = [0.06, 0, 0];
+    p.footR = [-0.06, 0, 0];
+    p.left = [0.1, 0.02, 0.1];
+    p.right = [-0.1, 0.02, 0.1];
+    p.lids = isWatched ? 0.1 : 1.1;
+    p.mouth = isWatched ? "calm" : "smile";
+    p.look = [
+      Math.sign(r.gran.at.x - r.kid.at.x) * 0.9,
+      r.gran.at.f - r.kid.at.f,
+    ];
+    if (kind === "table") {
+      // On your hands and knees, more or less.
+      p.sink = -0.47;
+      p.headPitch = 0.1;
+      return;
+    }
+    const way = kind === "bath" ? -1 : 1;
+    p.tip = way * (-0.34 * out + Math.sin(time * 1.4) * 0.03 * out);
+    p.headTip = way * 0.2 * out;
+    if (kind === "sofa") {
+      p.sink = out ? 0.05 : -0.28;
+      p.tip = 0;
+    }
   }
 
   private biscuit(r: Round, time: number): void {

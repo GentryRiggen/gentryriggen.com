@@ -236,6 +236,39 @@ export const homebird = (f: number, x: number): BotMaker => {
   return planner({ likes: [near(0.7), near(1.6), isNatural], holds: 0.5 });
 };
 
+/** No things at all: behind a curtain, under a table, as nobody but itself. */
+export const hider: BotMaker = () => {
+  let isSet = false;
+  let hasFled = false;
+  const go = (r: Round, rng: Rng, isRun: boolean): Command[] => {
+    const { hid } = r.gran.mind.memory;
+    const far = (s: { f: number; x: number }) =>
+      Math.abs(s.x - r.kid.at.x) + 4 * Math.abs(s.f - r.kid.at.f);
+    const all = r.house.spots.filter((s) =>
+      isRun ? far(s) > 3 && far(s) < 14 : far(s) < 22
+    );
+    const fresh = all.filter((s) => oftenAt(hid, s) < 0.2);
+    const { id } = pick(rng, fresh.length > 0 ? fresh : all);
+    return [{ do: "hide", spot: id, isRun }];
+  };
+  return (r, rng) => {
+    const out = quiet(r, 0.5);
+    if (!isSet) {
+      isSet = true;
+      return [...out, ...go(r, rng, false)];
+    }
+    if (isAfter(r)) {
+      if (hasFled) return out;
+      hasFled = true;
+      if (r.isClockLit && r.kid.at.f === 0)
+        return [...out, { do: "home", isRun: true }];
+      return [...out, ...go(r, rng, true)];
+    }
+    if (r.gran.doing.do !== "gasp") hasFled = false;
+    return out;
+  };
+};
+
 export function play(
   maker: BotMaker,
   night: number,

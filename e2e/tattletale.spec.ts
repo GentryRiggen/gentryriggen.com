@@ -113,7 +113,7 @@ test("one of the ten, dragged to a good place, and she walks past", async ({
 }) => {
   await open(page);
   await play(page);
-  await expect(page.locator('[data-testid^="own-"]')).toHaveCount(10);
+  await expect(page.locator('[data-testid^="own-"]')).toHaveCount(11);
   const kind = await plan(page);
   expect((await round(page)).as).toBeNull();
   await ready(page);
@@ -202,6 +202,24 @@ test("a thing can be picked up and carried upstairs", async ({ page }) => {
     key
   );
   expect(f).toBe(1);
+});
+
+test("a tap on the coats, and you are behind them as yourself", async ({
+  page,
+}) => {
+  await open(page);
+  await play(page);
+  await ready(page);
+  const spot = () =>
+    page.evaluate(() => window.__tattletale!.game.round.kid.spot);
+  const to = await page.evaluate(() =>
+    window.__tattletale!.game.eye.toScreen(12, 1, -0.9)
+  );
+  await page.mouse.click(to.x, to.y);
+  await expect.poll(spot, SLOW).toBe("coats");
+  expect((await round(page)).as).toBeNull();
+  await page.getByTestId("hop-out").click();
+  await expect.poll(spot, SLOW).toBeNull();
 });
 
 test("found isn't over: it is used up, and another is a tap away", async ({

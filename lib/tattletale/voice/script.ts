@@ -122,7 +122,7 @@ const GRAN = {
 
 /** What gave you away. */
 const TOLD: Record<
-  `told-${Exclude<ClueKind, "place"> | Odd | "saw"}`,
+  `told-${Exclude<ClueKind, "place"> | Odd | "saw" | "spot"}`,
   readonly string[]
 > = {
   "told-wrong": ["That doesn't live there. She knows her own house."],
@@ -140,6 +140,7 @@ const TOLD: Record<
   "told-stir": ["You moved, and she was looking."],
   "told-giggle": ["The giggle got out."],
   "told-lost": ["It was there, and then it wasn't. She noticed."],
+  "told-spot": ["She had a look in there, just in case."],
   "told-saw": ["She saw you. You were being you."],
 };
 
@@ -194,19 +195,20 @@ const HOUSE = {
   "tell-never": ["She was this close. She never noticed."],
   "tell-swap": ["You took its place. She never noticed."],
   "tell-shelf": ["Just where it belongs. She never noticed."],
-  "tell-cover": ["Tucked away, with only a bit showing. Clever."],
+  "tell-cover": ["Tucked away, and ever so quiet. Clever."],
   "tell-kin": ["One more of the same. She never noticed."],
   "tell-home": ["And you ran for it."],
   "how-pocket": ["These are yours tonight. Where would one look right?"],
   "how-be": ["Tap one, and be it right here."],
+  "how-hide": ["Or just hide. Tap the curtain, or a table."],
   "how-drag": ["Drag one to where you want it."],
-  "how-next": ["That one is no good now. Be another."],
+  "how-next": ["That one is no good now. Be another, or just hide."],
   "how-still": ["Now stay still."],
   "how-look": ["Look round first. Nobody is counting yet."],
   "how-ready": ["Got a plan? Press Ready, and she counts."],
   "how-hold": ["Hold Shh. Keep the giggle in."],
   "how-out": ["Hop out when you want to be you again."],
-  "how-run": ["She's seen you. Run, and be something else!"],
+  "how-run": ["She's seen you. Run, and hide again!"],
   "how-clock": ["The clock is lit. Tap it to run home, or stay hidden."],
   "how-walk": ["Tap where you want to go. Tap again to run."],
   "how-carry": ["Tap the hand, and carry it off."],

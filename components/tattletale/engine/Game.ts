@@ -1,13 +1,14 @@
 import { PCFShadowMap, WebGLRenderer } from "three";
 import { gapTo } from "@/lib/tattletale/gran/view";
 import { GRANS_HOUSE } from "@/lib/tattletale/house/gran";
-import { freeSeat } from "@/lib/tattletale/kid";
+import { freeSeat, isHid } from "@/lib/tattletale/kid";
 import { newRound, step, TICKS } from "@/lib/tattletale/round";
+import { seatOfYou } from "@/lib/tattletale/seat";
 import { tell, type Beat } from "@/lib/tattletale/story";
 import type {
   Command,
-  KindId,
   Memory,
+  Own,
   Round,
   RoundEvent,
 } from "@/lib/tattletale/types";
@@ -40,7 +41,7 @@ export interface Host {
 
 /** One of the ten at the end of a finger. */
 interface Held {
-  kind: KindId;
+  kind: Own;
   px: number;
   py: number;
   lift: number;
@@ -78,7 +79,7 @@ export class Game {
   isMoved = false;
   private held: Held | null = null;
   /** What you will be, and where, as soon as she counts. */
-  wish: { kind: KindId; f: number; x: number; y: number } | null = null;
+  wish: { kind: Own; f: number; x: number; y: number } | null = null;
   private coast = { x: 0, y: 0 };
   private closeness = 0;
   private old = 0;
@@ -190,7 +191,7 @@ export class Game {
   // ---- One of the ten, held over the house
 
   /** At the end of a finger, `lift` above it so that it can be seen. */
-  hold(kind: KindId, px: number, py: number, lift: number): void {
+  hold(kind: Own, px: number, py: number, lift: number): void {
     this.held = { kind, px, py, lift };
   }
 
@@ -227,7 +228,10 @@ export class Game {
     if (want)
       this.look.ghost = {
         kind: want.kind,
-        seat: freeSeat(r, want.kind, want.f, want.x, want.y),
+        seat:
+          want.kind === "me"
+            ? seatOfYou(r.house, want.f, want.x)
+            : freeSeat(r, want.kind, want.f, want.x, want.y),
       };
     else if (r.kid.errand.do === "be" && r.kid.legs.length > 0)
       this.look.ghost = r.kid.errand;
@@ -323,7 +327,7 @@ export class Game {
   }
 
   /** A little picture of one of her things, for the notebook. */
-  picture(kind: KindId): string {
+  picture(kind: Own): string {
     return pictureOf(this.gl, this.look, kind);
   }
 
@@ -481,7 +485,7 @@ export class Game {
     }
     if (this.mode === "play") {
       const r = this.round;
-      const isTense = r.phase === "hunt" && r.kid.as !== null && gapTo(r) < 2.6;
+      const isTense = r.phase === "hunt" && isHid(r) && gapTo(r) < 2.6;
       this.closeness +=
         ((isTense ? 1 : 0) - this.closeness) * (1 - Math.exp(-dt * 1.3));
     }

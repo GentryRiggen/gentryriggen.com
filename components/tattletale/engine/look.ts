@@ -4,6 +4,7 @@ import {
   FrontSide,
   Group,
   Mesh,
+  type Object3D,
   Scene,
   type BufferGeometry,
   type DataArrayTexture,
@@ -16,6 +17,7 @@ import { KINDS } from "@/lib/tattletale/kinds";
 import type {
   House,
   KindId,
+  Own,
   Round,
   RoundEvent,
   Seat,
@@ -66,7 +68,8 @@ import { ThoughtCloud } from "./bubble";
 import { Cast, TWOS } from "./cast";
 import type { Eye } from "./eye";
 import type { Mode } from "./Game";
-import { floorY, TALL, thingPoint, Z_WALK, Z_WALL } from "./layout";
+import { floorY, TALL, thingPoint, youPoint, Z_WALK, Z_WALL } from "./layout";
+import { KidPuppet, waiting } from "../puppets/kid";
 
 /** The film set: the house, what is in it, everybody, and the light. */
 
@@ -139,8 +142,8 @@ export class Look {
   private lit: Stuffed[] = [];
   private isShown = false;
   /** What it would look like there: see-through, and true to size. */
-  ghost: { kind: KindId; seat: Seat } | null = null;
-  private seen: { kind: KindId; mesh: Stuffed } | null = null;
+  ghost: { kind: Own; seat: Seat } | null = null;
+  private seen: { kind: Own; mesh: Object3D; made: Stuffed[] } | null = null;
   /** Poses so far: the film's own count of pictures. */
   frame = 0;
 
@@ -481,23 +484,50 @@ export class Look {
     edge.material.uniforms.uPower.value = 0.75 + Math.sin(time * 7) * 0.25;
   }
 
+  private one(kind: KindId) {
+    const mesh = this.thing(kind);
+    return { mesh, made: [mesh] };
+  }
+
+  /** Another you, standing as you stand. */
+  you(): { mesh: Object3D; made: Stuffed[] } {
+    const made: Stuffed[] = [];
+    const puppet = new KidPuppet((c) => {
+      const m = this.piece(c);
+      made.push(m);
+      return m;
+    });
+    puppet.pose(waiting());
+    return { mesh: puppet.root, made };
+  }
+
   private haunt(r: Round, time: number): void {
     const { ghost } = this;
     if (this.seen && this.seen.kind !== ghost?.kind) {
       this.scene.remove(this.seen.mesh);
-      this.seen.mesh.material.dispose();
+      for (const m of this.seen.made) m.material.dispose();
       this.seen = null;
     }
     if (!ghost) return;
     if (!this.seen) {
-      const mesh = this.thing(ghost.kind);
-      mesh.castShadow = false;
-      mesh.material.uniforms.uSee.value = 1;
-      mesh.material.uniforms.uLift.value = 1;
-      this.seen = { kind: ghost.kind, mesh };
+      const { mesh, made } =
+        ghost.kind === "me" ? this.you() : this.one(ghost.kind);
+      for (const m of made) {
+        m.castShadow = false;
+        m.material.uniforms.uSee.value = 1;
+        m.material.uniforms.uLift.value = 1;
+      }
+      this.seen = { kind: ghost.kind, mesh, made };
       this.scene.add(mesh);
     }
-    const v = thingPoint(r.house, ghost.seat, { x: 0, y: 0, z: 0 });
+    const spot =
+      ghost.kind === "me" &&
+      r.house.spots.find((s) => s.id === ghost.seat.spot);
+    const v = { x: 0, y: 0, z: 0 };
+    if (spot) youPoint(spot, v);
+    else thingPoint(r.house, ghost.seat, v);
+    // Before what will hide it, or there would be nothing to see of it.
+    if (ghost.seat.spot) v.z = Math.max(v.z, -0.5);
     const { mesh } = this.seen;
     mesh.position.set(v.x, v.y, v.z);
     mesh.rotation.z = Math.sin(time * 3) * 0.02;

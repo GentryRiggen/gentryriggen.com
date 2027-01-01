@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { Round, RoundEvent } from "@/lib/tattletale/types";
+import { isHid } from "@/lib/tattletale/kid";
 import type { HouseCue } from "@/lib/tattletale/voice/script";
 import type { TattleSound } from "./audio/tattleSound";
 import { told } from "./options";
@@ -32,6 +33,7 @@ export function useHints(sound: TattleSound) {
         put(null);
         // What you have, and then what to do with it.
         if (how === "how-pocket") offer("how-drag");
+        else if (how === "how-be") offer("how-hide");
       }, STAYS);
   }
   function offer(how: How, isLoud = true): void {
@@ -90,13 +92,19 @@ export function useHints(sound: TattleSound) {
           done("how-be");
           if (r.finds > 0) done("how-next");
           offer("how-still");
+        } else if (e.is === "hid") {
+          done("how-be");
+          done("how-hide");
+          offer("how-still");
         } else if (e.is === "fold") done("how-out");
         else if (e.is === "hunt") {
           done("how-still");
-          if (!r.kid.as) offer("how-be");
+          if (!isHid(r)) offer("how-be");
         } else if (e.is === "gasp") offer("how-run");
-        else if (e.is === "lost" || e.is === "tag") offer("how-next");
-        else if (e.is === "chime") offer("how-clock");
+        else if (e.is === "lost" || e.is === "tag") {
+          // Only if it was one of the ten that she found.
+          if (r.pocket.some((o) => o.isUsed)) offer("how-next");
+        } else if (e.is === "chime") offer("how-clock");
         else if (e.is === "step" && e.who === "kid" && e.gait === "run")
           done("how-walk");
         else if (e.is === "over") {
@@ -105,13 +113,13 @@ export function useHints(sound: TattleSound) {
         }
       }
       const { kid } = r;
-      if (r.phase === "hunt" && kid.as && kid.isHolding && kid.giggle > 0.25)
+      if (r.phase === "hunt" && isHid(r) && kid.isHolding && kid.giggle > 0.25)
         done("how-hold");
     },
     /** Each picture: what can't wait for an event. */
     watch(r: Round) {
       const { kid } = r;
-      if (r.phase === "hunt" && kid.as && kid.giggle > 0.35 && !kid.isHolding)
+      if (r.phase === "hunt" && isHid(r) && kid.giggle > 0.35 && !kid.isHolding)
         offer("how-hold");
     },
   };

@@ -32,7 +32,7 @@ export interface Beat {
   /** Seconds into the round: the moment itself. */
   t: number;
   verdict: Verdict;
-  clue: ClueKind | null;
+  clue: ClueKind | "spot" | null;
   odd: Odd | null;
   clever: Clever;
   thing: KindId | null;
@@ -60,16 +60,18 @@ export function tell(r: Round): Beat[] {
   const kindOf = (target: Target, t: number): KindId | null =>
     typeof target === "string"
       ? null
-      : (r.things.find((o) => o.key === target)?.kind ?? guiseAt(r, t)?.kind) ||
-        null;
+      : (r.things.find((o) => o.key === target)?.kind ??
+        guiseAt(r, t)?.kind ??
+        null);
   for (let i = 0; i < r.log.length; i += 1) {
     const { t, event } = r.log[i];
     if (event.is === "gasp" || event.is === "tag") {
       const clue = event.is === "tag" || event.how === "saw" ? null : event.how;
       // The moment she noticed, rather than the moment she pounced.
-      const told = clue
-        ? before(r, i, (e) => e.is === "clue" && e.clue.kind === clue)
-        : null;
+      const told =
+        clue && clue !== "spot"
+          ? before(r, i, (e) => e.is === "clue" && e.clue.kind === clue)
+          : null;
       const noticed = told?.event.is === "clue" ? told.event.clue : null;
       beats.push({
         ...NOTHING,
@@ -134,22 +136,24 @@ function passed(r: Round): Beat | null {
       guiseAt(r, l.t - 0.05)?.t === was?.t
   );
   if (!was || isOver || gap > 4) return null;
-  const standing = { kind: was.kind, ...was.at };
-  const clever: Clever = r.gran.mind.known.some(
-    (k) =>
-      k.kind === was.kind &&
-      k.f === was.at.f &&
-      Math.abs(k.x - was.at.x) < 0.4 &&
-      r.things.some((o) => o.key === k.key && o.isTouched)
-  )
-    ? "swap"
-    : was.at.spot
-      ? "cover"
-      : hasKin(r.house, r.things, standing)
-        ? "kin"
-        : was.at.isUp
-          ? "shelf"
-          : null;
+  const { kind } = was;
+  const clever: Clever = !kind
+    ? "cover"
+    : r.gran.mind.known.some(
+          (k) =>
+            k.kind === was.kind &&
+            k.f === was.at.f &&
+            Math.abs(k.x - was.at.x) < 0.4 &&
+            r.things.some((o) => o.key === k.key && o.isTouched)
+        )
+      ? "swap"
+      : was.at.spot
+        ? "cover"
+        : hasKin(r.house, r.things, { kind, ...was.at })
+          ? "kin"
+          : was.at.isUp
+            ? "shelf"
+            : null;
   return { ...NOTHING, t, verdict: "never", clever, thing: was.kind, at };
 }
 
@@ -162,18 +166,22 @@ function before(
   return null;
 }
 
-/** What you were, then, and where you had put yourself. */
-function guiseAt(
-  r: Round,
-  t: number
-): { kind: KindId; at: Seat; t: number } | null {
-  let was: { kind: KindId; at: Seat; t: number } | null = null;
+/** What you were, then, and where you had put yourself (null: as you). */
+function guiseAt(r: Round, t: number): Guise | null {
+  let was: Guise | null = null;
   for (const l of r.log) {
     if (l.t > t) break;
-    if (l.event.is === "fold")
+    if (l.event.is === "hid") was = { kind: null, at: l.event.at, t: l.t };
+    else if (l.event.is === "fold")
       was = l.event.kind && { kind: l.event.kind, at: l.event.at, t: l.t };
   }
   return was;
+}
+
+interface Guise {
+  kind: KindId | null;
+  at: Seat;
+  t: number;
 }
 
 /** The three marks of a night. */

@@ -6,6 +6,7 @@ import type {
   Link,
   Round,
   Seat,
+  Spot,
   SpotKind,
 } from "@/lib/tattletale/types";
 
@@ -77,9 +78,30 @@ export function thingPoint(house: House, at: Seat, out: Vec): Vec {
   return out;
 }
 
+/** As yourself, a bit to one side: along, and up. */
+const ASIDE: Partial<Record<SpotKind, readonly [number, number]>> = {
+  curtain: [0.18, 0],
+  understairs: [0.2, 0],
+  coats: [0.06, 0],
+  sofa: [-0.28, 0.1],
+  screen: [0.42, 0],
+  bath: [-0.5, 0.16],
+};
+
+/** You yourself, behind or under that. */
+export function youPoint(spot: Spot, out: Vec): Vec {
+  const [dx, dy] = ASIDE[spot.kind] ?? [0, 0];
+  out.x = spot.x + dx;
+  out.y = floorY(spot.f) + dy;
+  out.z = TUCKED[spot.kind];
+  return out;
+}
+
 /** And you, as yourself or as one of them. */
 export function kidPoint(r: Round, out: Vec): Vec {
   const { kid, house } = r;
+  const spot = !kid.as && house.spots.find((s) => s.id === kid.spot);
+  if (spot) return youPoint(spot, out);
   if (!kid.as || kid.at.link) return bodyPoint(house, kid.at, out);
   return thingPoint(house, { ...kid.at, isUp: kid.isUp, spot: kid.spot }, out);
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { type RefObject, useEffect, useRef, useState } from "react";
-import type { KindId } from "@/lib/tattletale/types";
+import type { Own } from "@/lib/tattletale/types";
 import { SCRIPT } from "@/lib/tattletale/voice/script";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
 import type { Game } from "../engine/Game";
@@ -12,10 +12,10 @@ interface PocketProps {
   frames: Frames;
   game: RefObject<Game | null>;
   /** What you have tonight, each with its picture. */
-  own: readonly { kind: KindId; picture: string }[];
+  own: readonly { kind: Own; picture: string }[];
   /** Nobody is counting yet: a tap only says what it is. */
   isPlanning: boolean;
-  onName: (kind: KindId) => void;
+  onName: (kind: Own) => void;
 }
 
 /** Farther than this and it has been picked up. */
@@ -23,11 +23,11 @@ const SLOP = 9;
 /** A finger hides what it holds, so that is held above it. */
 const LIFT = 46;
 
-const nameOf = (kind: KindId): string =>
-  SCRIPT[`what-${kind}`][0].split(".")[0];
+const nameOf = (kind: Own): string =>
+  kind === "me" ? "Only you" : SCRIPT[`what-${kind}`][0].split(".")[0];
 
 /**
- * The ten things you can be tonight, in a row at the edge. A tap is "be it
+ * You, and the ten things you can be tonight, in a row at the edge. A tap is "be it
  * here"; one pulled out over the house is "be it there". Once you are
  * something only that is left of the row, until it is asked for.
  */
@@ -42,24 +42,30 @@ export default function Pocket({
   const held = useRef<{ id: number; x: number; y: number; isUp: boolean }>(
     null
   );
-  const [as, setAs] = useState<KindId | null>(null);
+  const [as, setAs] = useState<Own | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isOver, setIsOver] = useState(false);
 
   useEffect(() => {
-    let was: KindId | null = null;
+    let was: Own | null = null;
     const onFrame = (g: Game) => {
       const { round: r } = g;
-      if (r.kid.as !== was) {
-        was = r.kid.as;
+      const now = r.kid.as ?? (r.kid.spot ? "me" : null);
+      if (now !== was) {
+        was = now;
         setAs(was);
         setIsOpen(false);
       }
       if (r.ending) setIsOver(true);
       const all = row.current?.children;
       if (!all) return;
+      (all[0] as HTMLElement | undefined)?.setAttribute(
+        "data-wish",
+        String(g.wish?.kind === "me")
+      );
       r.pocket.forEach((o, i) => {
-        const el = all[i] as HTMLElement | undefined;
+        // After you yourself, who are never used up.
+        const el = all[i + 1] as HTMLElement | undefined;
         if (!el) return;
         el.dataset.used = String(o.isUsed);
         (el as HTMLButtonElement).disabled = o.isUsed;
@@ -72,7 +78,7 @@ export default function Pocket({
     return () => void frames.delete(onFrame);
   }, [frames]);
 
-  const pull = (kind: KindId) => {
+  const pull = (kind: Own) => {
     const where = (e: React.PointerEvent) => {
       const box = row.current!.parentElement!.parentElement!;
       const at = box.getBoundingClientRect();
@@ -133,7 +139,7 @@ export default function Pocket({
   if (isOver) return null;
   const isTucked = as !== null && !isOpen;
   const size =
-    "size-12 max-sm:size-[min(3.25rem,15vw)] short:size-11 max-[820px]:size-11 max-sm:max-[820px]:size-[min(3.25rem,15vw)]";
+    "size-12 max-sm:size-[min(3.25rem,14.5vw)] short:size-11 max-[820px]:size-11 max-sm:max-[820px]:size-[min(3.25rem,14.5vw)]";
   const picture = (src: string) => (
     // eslint-disable-next-line @next/next/no-img-element -- drawn just now, in the game
     <img
@@ -165,7 +171,7 @@ export default function Pocket({
       ) : (
         <div
           ref={row}
-          className="grid grid-cols-10 max-sm:grid-cols-5"
+          className="grid grid-cols-11 max-sm:grid-cols-6"
           role="group"
           aria-label="What you can be tonight"
         >

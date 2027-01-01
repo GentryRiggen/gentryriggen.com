@@ -13,7 +13,7 @@ import { learn } from "@/lib/tattletale/memory";
 import { NIGHTS } from "@/lib/tattletale/nights";
 import { afterRound } from "@/lib/tattletale/save";
 import { type Beat, isWon, marksOf } from "@/lib/tattletale/story";
-import type { KindId, Round, RoundEvent } from "@/lib/tattletale/types";
+import type { KindId, Own, Round, RoundEvent } from "@/lib/tattletale/types";
 import { TATTLETALE_VERSION } from "@/lib/tattletale/version";
 import { type HouseCue, SCRIPT } from "@/lib/tattletale/voice/script";
 import { Ear } from "./audio/ear";
@@ -81,9 +81,7 @@ export default function Tattletale() {
   const [looked, setLooked] = useState<{ hit: Hit; cue: HouseCue } | null>(
     null
   );
-  const [own, setOwn] = useState<readonly { kind: KindId; picture: string }[]>(
-    []
-  );
+  const [own, setOwn] = useState<readonly { kind: Own; picture: string }[]>([]);
   const [counted, setCounted] = useState<readonly CountedKind[]>([]);
   const [beats, setBeats] = useState<readonly Beat[]>([]);
   const [beat, setBeat] = useState(0);
@@ -341,7 +339,8 @@ export default function Tattletale() {
     if (!g) return;
     g.start(n, Math.floor(Math.random() * 2 ** 31), memory);
     const { pocket, gran, things } = g.round;
-    setOwn(pocket.map(({ kind }) => ({ kind, picture: g.picture(kind) })));
+    const all: Own[] = ["me", ...pocket.map((o) => o.kind)];
+    setOwn(all.map((kind) => ({ kind, picture: g.picture(kind) })));
     setCounted(
       gran.mind.counted.map((kind) => ({
         kind,

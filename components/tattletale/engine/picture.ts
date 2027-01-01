@@ -1,25 +1,26 @@
 import {
-  Mesh,
   PerspectiveCamera,
   Scene,
   SRGBColorSpace,
   WebGLRenderTarget,
+  type Object3D,
   type WebGLRenderer,
 } from "three";
 import { KINDS } from "@/lib/tattletale/kinds";
-import type { KindId } from "@/lib/tattletale/types";
+import type { Own } from "@/lib/tattletale/types";
 import type { Look } from "./look";
 
 /** One of her things on nothing at all, as a picture for a page. */
 
 const SIZE = 192;
-const made = new Map<KindId, string>();
+const YOU = { tall: 1.14, half: 0.3 };
+const made = new Map<Own, string>();
 
-export function pictureOf(gl: WebGLRenderer, look: Look, kind: KindId): string {
+export function pictureOf(gl: WebGLRenderer, look: Look, kind: Own): string {
   const had = made.get(kind);
   if (had) return had;
-  const { tall, half } = KINDS[kind];
-  const model: Mesh = look.thing(kind);
+  const { tall, half } = kind === "me" ? YOU : KINDS[kind];
+  const model: Object3D = kind === "me" ? look.you().mesh : look.thing(kind);
   // Under the kitchen lamp.
   model.position.set(5.2, 0, 0);
   const scene = new Scene();

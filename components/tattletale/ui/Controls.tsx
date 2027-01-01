@@ -3,7 +3,7 @@
 import { type RefObject, useEffect, useRef } from "react";
 import { isUsingKid } from "@/lib/tattletale/gran/act";
 import { gapTo } from "@/lib/tattletale/gran/view";
-import { BALL } from "@/lib/tattletale/kid";
+import { BALL, isHid } from "@/lib/tattletale/kid";
 import { KINDS } from "@/lib/tattletale/kinds";
 import type { Round } from "@/lib/tattletale/types";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
@@ -40,7 +40,7 @@ const PART =
 function inReach(r: Round): number | null {
   const { kid, gran } = r;
   const d = gran.doing.do;
-  if (kid.as || kid.at.link || kid.carrying !== null) return null;
+  if (isHid(r) || kid.at.link || kid.carrying !== null) return null;
   if (kid.fold > 0 || d === "gasp" || d === "chase") return null;
   if (kid.isMoving || kid.errand.do !== "stand") return null;
   let best: number | null = null;
@@ -89,7 +89,7 @@ export default function Controls({
       const { kid } = r;
       const isPlay = g.mode === "play";
       const isHide = isPlay && g.hands.way === "hide";
-      const isHid = kid.as !== null;
+      const isIn = isHid(r);
 
       // Pick it up.
       const key = isHide ? inReach(r) : null;
@@ -120,18 +120,20 @@ export default function Controls({
       }
 
       // At your feet: a step either way, and out.
-      if (there(feet.current, isHide && isHid && !r.ending)) {
+      if (there(feet.current, isHide && isIn && !r.ending)) {
         kidPoint(r, v);
         const p = eye.toScreen(v.x, v.y, v.z);
         const half = kid.as
           ? Math.max(26, KINDS[kid.as].half * eye.scale + 4)
           : 26;
         at(feet.current!, p.x, Math.min(h - 58, p.y + 2));
+        // Nobody shuffles about behind a curtain.
+        feet.current!.dataset.still = String(!kid.as);
         feet.current!.style.setProperty("--half", `${half.toFixed(0)}px`);
       }
 
       // Shh.
-      if (there(shh.current, isPlay && isHid && !r.ending)) {
+      if (there(shh.current, isPlay && isIn && !r.ending)) {
         const isNear = r.phase === "hunt" && (gapTo(r) < 3.6 || isUsingKid(r));
         const isOn = isNear || kid.giggle > 0.05 || kid.isHolding;
         shh.current!.dataset.on = String(isOn);
@@ -246,12 +248,16 @@ export default function Controls({
         <PutGlyph className="size-8" />
       </button>
 
-      <div ref={feet} hidden className="absolute top-0 left-0 text-[#fbf0d9]">
+      <div
+        ref={feet}
+        hidden
+        className="group absolute top-0 left-0 text-[#fbf0d9]"
+      >
         <button
           type="button"
           data-testid="shuffle-left"
           aria-label="Shuffle left"
-          className={`absolute right-[calc(var(--half)+2px)] grid size-12 place-items-center ${GLOW} ${PART} ${FOCUS}`}
+          className={`absolute right-[calc(var(--half)+2px)] grid size-12 place-items-center group-data-[still=true]:hidden ${GLOW} ${PART} ${FOCUS}`}
           {...hold((isOn) => hands()?.shuffle(isOn ? -1 : 0))}
         >
           {arrow("M15 5l-7 7 7 7")}
@@ -274,7 +280,7 @@ export default function Controls({
           type="button"
           data-testid="shuffle-right"
           aria-label="Shuffle right"
-          className={`absolute left-[calc(var(--half)+2px)] grid size-12 place-items-center ${GLOW} ${PART} ${FOCUS}`}
+          className={`absolute left-[calc(var(--half)+2px)] grid size-12 place-items-center group-data-[still=true]:hidden ${GLOW} ${PART} ${FOCUS}`}
           {...hold((isOn) => hands()?.shuffle(isOn ? 1 : 0))}
         >
           {arrow("M9 5l7 7-7 7")}

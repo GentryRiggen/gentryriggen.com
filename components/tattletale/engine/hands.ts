@@ -1,7 +1,8 @@
 import { KINDS } from "@/lib/tattletale/kinds";
-import { BALL } from "@/lib/tattletale/kid";
+import { BALL, isHid } from "@/lib/tattletale/kid";
+import { coverAt } from "@/lib/tattletale/seat";
 import { linkOf } from "@/lib/tattletale/house/space";
-import type { Command, KindId, Link, Round } from "@/lib/tattletale/types";
+import type { Command, Link, Own, Round } from "@/lib/tattletale/types";
 import type { Eye } from "./eye";
 import {
   bodyPoint,
@@ -24,7 +25,7 @@ export type Hit =
   | { on: "dog" }
   | { on: "thing"; key: number }
   /** One of the ten in your pocket. */
-  | { on: "pocket"; kind: KindId }
+  | { on: "pocket"; kind: Own }
   | { on: "ball" }
   | { on: "spot"; id: string }
   | { on: "link"; id: string }
@@ -150,7 +151,7 @@ export class Hands {
 
   private get isHidden(): boolean {
     const r = this.round();
-    return Boolean(r?.kid.as);
+    return r !== null && isHid(r);
   }
 
   /** What is under a finger: near enough counts. */
@@ -211,9 +212,10 @@ export class Hands {
     if (r.ball && kid.carrying !== BALL)
       offer(gap(r.ball.x, floorY(r.ball.f), 0.1, 0.16, 0.3), { on: "ball" });
     offer(gap(r.toy.x, floorY(r.toy.f), 0.3, 0.16, 0.25), { on: "toy" }, 1.1);
-    // Only a name for somebody looking: a tap there is a tap on the place.
-    if (isLook)
-      for (const s of house.spots)
+    // On the curtain is behind it; on the floor before it is only the floor.
+    const isLow = this.rise(px, py) < 0.14;
+    for (const s of house.spots)
+      if (isLook || (!isLow && kid.carrying === null))
         offer(
           gap(s.x, floorY(s.f), -0.9, s.isLow ? s.half : 0.42, s.most ?? 1.5),
           { on: "spot", id: s.id },
@@ -399,6 +401,9 @@ export class Hands {
       return;
     }
     switch (hit.on) {
+      case "spot":
+        this.send({ do: "hide", spot: hit.id, isRun });
+        return;
       case "thing":
         this.beside(r, hit.key, y, isRun);
         return;
@@ -439,11 +444,25 @@ export class Hands {
   drop(): void {
     this.send({ do: "drop" });
   }
-  /** One of the ten: right here, or over there. */
-  be(kind: KindId, at?: { f: number; x: number; y: number }): void {
-    const does = this.round()?.gran.doing.do;
+  /** One of the ten, or only you: right here, or over there. */
+  be(kind: Own, at?: { f: number; x: number; y: number }): void {
+    const r = this.round();
+    const does = r?.gran.doing.do;
     const isRun = does === "gasp" || does === "chase" || does === "tag";
     this.goal = at ? { on: "floor", f: at.f, x: at.x } : null;
+    if (kind === "me") {
+      if (!r) return;
+      // A tap on yourself is you again, or you behind what you stand at.
+      if (!at && isHid(r)) {
+        this.hopOut();
+        return;
+      }
+      const to = at ?? r.kid.at;
+      const spot = coverAt(r.house, to.f, to.x);
+      if (spot) this.send({ do: "hide", spot: spot.id, isRun });
+      else if (at) this.send({ do: "go", ...at, isRun });
+      return;
+    }
     this.send({ do: "be", kind, at, isRun });
   }
   hopOut(): void {
@@ -478,7 +497,7 @@ export class Hands {
     if (
       !isArrow &&
       !digit &&
-      !["Space", "Enter", "KeyL", "KeyF", "KeyC"].includes(code)
+      !["Space", "Enter", "KeyL", "KeyF", "KeyC", "KeyH"].includes(code)
     )
       return false;
     if (isDown && this.keys.has(code)) return true;
@@ -492,6 +511,7 @@ export class Hands {
     else if (isDown && code === "KeyL") this.onKey("way");
     else if (isDown && code === "KeyF") this.onKey("find");
     else if (isDown && code === "KeyC") this.arms(r);
+    else if (isDown && code === "KeyH") this.be("me");
     else if (isDown && code === "Enter") this.act(r);
     return true;
   }

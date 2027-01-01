@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { aimOf, readingOf } from "@/lib/tattletale/gran/aim";
+import { isHid } from "@/lib/tattletale/kid";
 import { KINDS } from "@/lib/tattletale/kinds";
 import { linkOf, roomAt } from "@/lib/tattletale/house/space";
 import type { Round } from "@/lib/tattletale/types";
@@ -121,7 +122,7 @@ export default function Hud({ frames }: HudProps) {
       const isPlay = g.mode === "play";
       const isHide = isPlay && hands.way === "hide";
       const { kid, gran } = r;
-      const isHid = kid.as !== null;
+      const isIn = isHid(r);
 
       // Gran, counting.
       bodyPoint(r.house, gran.at, v);
@@ -196,10 +197,10 @@ export default function Hud({ frames }: HudProps) {
       const k = eye.toScreen(v.x, v.y + tall, v.z);
       show(
         you.current!,
-        g.mode === "plan" || (isPlay && (isHid || r.phase === "count")) ? 1 : 0
+        g.mode === "plan" || (isPlay && (isIn || r.phase === "count")) ? 1 : 0
       );
       at(you.current!, k.x, k.y - 6);
-      you.current!.dataset.hid = String(isHid);
+      you.current!.dataset.hid = String(isIn);
 
       // Where you said you'd go.
       const isGoing = isHide && kid.legs.length > 0;
@@ -220,7 +221,7 @@ export default function Hud({ frames }: HudProps) {
       }
 
       // Ways up and down from here.
-      const up = isHide && !isHid ? arrowsOf(r) : [];
+      const up = isHide && !isIn ? arrowsOf(r) : [];
       arrows.current.forEach((o, i) => {
         if (!o) return;
         const b = up[i];

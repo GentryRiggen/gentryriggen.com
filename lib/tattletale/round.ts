@@ -3,7 +3,7 @@ import { roomBy, roomOf } from "./house/space";
 import { gapTo } from "./gran/view";
 import { hear, hearGiggle, isLie, isUsingKid, stepGran } from "./gran/act";
 import { dogIn, stepDog } from "./dog";
-import { command, DT, stepGiggle, stepKid, type Say } from "./kid";
+import { command, DT, isHid, stepGiggle, stepKid, type Say } from "./kid";
 import { KIND_IDS } from "./kinds";
 import { nightOf } from "./nights";
 import { between, pick, shuffled, type Rng } from "./rng";
@@ -162,6 +162,7 @@ const sayTo =
 const KEEP: ReadonlySet<RoundEvent["is"]> = new Set([
   "hunt",
   "fold",
+  "hid",
   "tag",
   "pass",
   "clue",
@@ -233,7 +234,7 @@ const HURRY = 5;
 function count(r: Round): void {
   if (r.phase !== "count") return;
   const { kid } = r;
-  const isStill = kid.as !== null && !kid.isMoving;
+  const isStill = isHid(r) && !kid.isMoving;
   r.settled = isStill ? r.settled + DT : 0;
   r.isSettled = r.settled > SETTLES && r.toCount > 3;
   r.toCount -= DT * (r.isSettled ? HURRY : 1);
@@ -290,7 +291,7 @@ export function step(r: Round, commands: readonly Command[] = []): void {
   const { hunted } = r;
   call(r, say);
   if (r.phase === "hunt") {
-    if (kid.as) r.hasHid = true;
+    if (isHid(r)) r.hasHid = true;
     const isLit = hunted >= night.chime;
     if (isLit && !r.isClockLit) say({ is: "chime", at: house.clock });
     r.isClockLit = isLit;
@@ -303,7 +304,7 @@ export function step(r: Round, commands: readonly Command[] = []): void {
       say(event);
       ears(r, event, say);
     });
-    if (kid.as && gap < r.nearest.gap - 0.05) {
+    if (isHid(r) && gap < r.nearest.gap - 0.05) {
       if (gap < 1.2 && r.nearest.gap >= 1.2)
         say({ is: "close", at: { f: kid.at.f, x: kid.at.x } });
       r.nearest = { gap, t, at: { f: kid.at.f, x: kid.at.x } };
@@ -318,7 +319,7 @@ export function step(r: Round, commands: readonly Command[] = []): void {
       !kid.at.link &&
       kid.at.f === house.clock.f &&
       Math.abs(kid.at.x - house.clock.x) < 0.4 &&
-      kid.as === null &&
+      !isHid(r) &&
       kid.fold === 0;
     if (
       isAtClock &&
@@ -335,7 +336,7 @@ export function step(r: Round, commands: readonly Command[] = []): void {
     if (event.is === "clue") {
       const { clue } = event;
       const mine =
-        kid.as !== null &&
+        isHid(r) &&
         clue.targets.some(
           (o) => o.target === r.things.length || o.target === kid.spot
         );
