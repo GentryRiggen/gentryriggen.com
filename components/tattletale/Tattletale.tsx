@@ -199,7 +199,7 @@ export default function Tattletale() {
         hints.wished();
       }
     }
-    if (g.mode === "plan") sound.play("title");
+    if (g.mode === "plan") sound.play("plan");
     else if (g.mode === "play") {
       sound.play(ear.current!.beat(g.round, dt));
       hints.watch(g.round);

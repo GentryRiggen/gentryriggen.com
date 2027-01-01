@@ -8,6 +8,18 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.3.0",
+    date: "2027-01-01",
+    title: "The band moves in",
+    highlights: [
+      "Real music, with a tune of its own: a sneaky band with a plucked bass, finger snaps, brushes, a clarinet and a trumpet",
+      "The band plays what Gran is up to. Far away it tiptoes, next door it starts to hurry, and when she leans over you it can hardly stand it",
+      "When she pokes you, everybody stops. If she is wrong the trumpet laughs at her; if she is right, run",
+      "The tall clock ticks in time, and her slippers are easier to hear over the music",
+      "On an iPhone or iPad the game now plays even when the device is on silent. You can turn that off in the menu",
+    ],
+  },
+  {
     version: "0.2.0",
     date: "2027-01-01",
     title: "Look first, then hide",
