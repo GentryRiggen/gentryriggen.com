@@ -1,52 +1,40 @@
+import { MAIN_BUTTON } from "./styles";
+
+const LINK = "underline underline-offset-4 hover:text-term-fg";
+
 export default function Footer() {
   return (
-    <footer className="mx-auto max-w-5xl px-4 pt-6 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-6">
-      <div className="reveal rounded-2xl border border-term-border bg-term-bar/40 p-6 sm:p-8">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-term-accent">
-          {"// off the clock"}
-        </p>
-        <p className="mt-3 text-lg text-term-text">
-          CrossFit every weekday. I can walk on my hands. Golf, when
-          nobody&apos;s keeping score. Serious about cheeseburgers. Dad jokes on
-          request.
-        </p>
-        <p className="mt-3 text-lg text-term-text">
-          Always up for talking shop about AI and leading teams, or hearing what
-          you&apos;re building. LinkedIn is the fastest way to reach me.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 font-semibold">
-          <a
-            href="https://www.linkedin.com/in/gentryriggen"
-            className="text-term-link hover:underline"
-          >
-            LinkedIn ↗
+    <footer className="mx-auto max-w-6xl px-5 pt-20 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-8 sm:pt-32">
+      <h2 className="max-w-[18ch] text-4xl leading-[1.02] font-bold tracking-[-.04em] text-balance text-term-fg sm:text-6xl">
+        Tell me what you&apos;re building.
+      </h2>
+      <p className="mt-5 max-w-[58ch] text-lg leading-relaxed text-pretty text-term-text">
+        I&apos;m always up for talking shop about AI and leading teams. Off the
+        clock it&apos;s CrossFit, golf when nobody&apos;s keeping score, and
+        cheeseburgers, which I take seriously. I can walk on my hands. Dad jokes
+        on request.
+      </p>
+      <a
+        href="https://www.linkedin.com/in/gentryriggen"
+        className={`mt-7 min-h-13 px-7 text-lg ${MAIN_BUTTON}`}
+      >
+        Message me on LinkedIn
+      </a>
+      <div className="mt-20 flex flex-col gap-x-8 gap-y-2 border-t border-term-border pt-6 text-sm leading-relaxed text-term-muted sm:flex-row sm:justify-between">
+        <p className="shrink-0">
+          <span>&copy; {new Date().getFullYear()} Gentry Riggen</span>
+          {" · "}
+          <a href="/llms.txt" className={LINK}>
+            For AI agents
           </a>
-          <a
-            href="https://github.com/gentryriggen"
-            className="text-term-link hover:underline"
-          >
-            GitHub ↗
-          </a>
-          <a href="/llms.txt" className="text-term-link hover:underline">
-            llms.txt, for AI agents
-          </a>
-        </div>
-      </div>
-      <div className="mt-8 text-center font-mono text-xs text-term-faint">
-        <p>&copy; {new Date().getFullYear()} Gentry Riggen</p>
-        <p className="mt-1 text-[10px]">
+        </p>
+        <p>
           Protected by reCAPTCHA: Google&apos;s{" "}
-          <a
-            href="https://policies.google.com/privacy"
-            className="underline underline-offset-2"
-          >
+          <a href="https://policies.google.com/privacy" className={LINK}>
             Privacy Policy
           </a>{" "}
           and{" "}
-          <a
-            href="https://policies.google.com/terms"
-            className="underline underline-offset-2"
-          >
+          <a href="https://policies.google.com/terms" className={LINK}>
             Terms
           </a>{" "}
           apply.

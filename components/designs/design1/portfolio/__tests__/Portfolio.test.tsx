@@ -1,43 +1,71 @@
-import { render, screen } from "@testing-library/react";
-import GameGallery from "../GameGallery";
-import LiveStats from "../LiveStats";
-import Toolbox from "../Toolbox";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { GAMES } from "../../games";
+import Career from "../Career";
+import GamesLink from "../GamesLink";
+import YearOfWork from "../YearOfWork";
 
-describe("LiveStats", () => {
-  beforeEach(() => {
-    // The live file never arrives in these tests.
+describe("YearOfWork", () => {
+  it("shows the build-time numbers before the live ones arrive", () => {
     global.fetch = jest.fn(() => new Promise<Response>(() => {}));
-  });
-
-  it("shows the build-time numbers on first render, not zeros", () => {
-    render(<LiveStats releases={217} games={6} />);
+    render(<YearOfWork releases={217} games={6} />);
     expect(screen.getByText("217")).toBeInTheDocument();
-    expect(screen.getByText("6")).toBeInTheDocument();
-    expect(screen.queryByText("0")).not.toBeInTheDocument();
+    expect(screen.getByText(/across 6 games/)).toBeInTheDocument();
+  });
+
+  it("goes without the chart when they never do", async () => {
+    global.fetch = jest.fn().mockRejectedValue(new Error("offline"));
+    render(<YearOfWork releases={217} games={6} />);
+    await screen.findByText(/across 6 games\./);
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  it("says a week's count, and keeps it when a finger lifts", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        contributions: 7692,
+        weeks: Array.from({ length: 52 }, (_, i) => i),
+      }),
+    }) as unknown as typeof fetch;
+    render(<YearOfWork releases={217} games={6} />);
+    const chart = await screen.findByRole("img", { name: /51 in the busiest/ });
+    chart.getBoundingClientRect = () => ({ left: 0, width: 520 }) as DOMRect;
+    fireEvent(
+      chart,
+      new MouseEvent("pointerdown", { bubbles: true, clientX: 515 })
+    );
+    expect(screen.getByText(/This week: 51 contributions/)).toBeInTheDocument();
   });
 });
 
-describe("Toolbox", () => {
-  it("lists every skill group as visible text", () => {
-    render(<Toolbox />);
-    expect(screen.getByText("Leadership")).toBeInTheDocument();
-    expect(screen.getByText("Claude Code")).toBeInTheDocument();
-    expect(screen.getByText("TypeScript")).toBeInTheDocument();
+describe("Career", () => {
+  it("lists the jobs and what Gentry builds with", () => {
+    render(<Career />);
+    expect(screen.getByText("Lockheed Martin")).toBeInTheDocument();
+    expect(screen.getByText(/Claude Code/)).toBeInTheDocument();
   });
 });
 
-describe("GameGallery", () => {
-  it("gives the featured games cards and the rest a text link", () => {
-    render(<GameGallery latest={[]} />);
-    const cards = screen.getAllByRole("listitem");
-    expect(cards.map((li) => li.textContent)).toEqual([
-      expect.stringContaining("Wingworks"),
-      expect.stringContaining("Shipwreck"),
-      expect.stringContaining("Ship Builder"),
-      expect.stringContaining("Hardpoint"),
-    ]);
-    for (const name of ["Planet Smasher", "Plane Builder"]) {
-      expect(screen.getByRole("link", { name })).toBeInTheDocument();
-    }
+describe("GamesLink", () => {
+  it("leads to every game, and names the newest release", () => {
+    render(
+      <GamesLink
+        latest={{
+          gameId: "shipwreck",
+          gameName: "Shipwreck",
+          version: "1.0.0",
+          date: "Dec 30",
+          title: "The Ice Cream Ship",
+          href: "/shipwreck/versions",
+        }}
+      />
+    );
+    expect(screen.getByTestId("games-link")).toHaveAttribute("href", "/games");
+    expect(screen.getByTestId("games-link")).toHaveTextContent(
+      `${GAMES.length} of them`
+    );
+    expect(
+      screen.getByRole("link", { name: "Shipwreck, The Ice Cream Ship" })
+    ).toHaveAttribute("href", "/shipwreck/versions");
   });
 });

@@ -12,7 +12,8 @@ import { summarizeReleases } from "@/components/designs/design1/releases";
 export default function Page() {
   const shipped = summarizeReleases(CHANGELOGS);
   return (
-    <Home intro={<Intro />}>
+    <Home>
+      <Intro />
       <Portfolio shipped={shipped} />
     </Home>
   );

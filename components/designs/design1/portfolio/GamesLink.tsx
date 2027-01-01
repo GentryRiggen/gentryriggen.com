@@ -6,6 +6,12 @@ import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMoti
 import { coverUrl } from "@/lib/game-kit/covers";
 import { CONSOLE_GAMES } from "@/lib/games-console/catalog";
 import { GAMES } from "../games";
+import type { ShippedRelease } from "../releases";
+import { TEXT_LINK } from "./styles";
+
+interface GamesLinkProps {
+  latest?: ShippedRelease;
+}
 
 /** How long each game's picture is up. */
 const SHOW_MS = 3200;
@@ -14,7 +20,7 @@ const SHOW_MS = 3200;
  * The way to /games: a small one of it, showing the games off one by one.
  * All of it is one link. Dark in both themes, like the page it opens.
  */
-export default function GamesLink() {
+export default function GamesLink({ latest }: GamesLinkProps) {
   const isStill = usePrefersReducedMotion();
   const [at, setAt] = useState(0);
   const showNext = useEffectEvent(() => {
@@ -29,14 +35,11 @@ export default function GamesLink() {
   const game = GAMES[at];
 
   return (
-    <section
-      aria-label="Games"
-      className="relative z-10 mx-auto max-w-5xl px-4 font-sans sm:px-6 sm:pt-6"
-    >
+    <section aria-label="Games" className="mx-auto max-w-6xl px-3 sm:px-8">
       <a
         href="/games"
         data-testid="games-link"
-        className={`group relative isolate flex flex-col overflow-hidden rounded-3xl bg-[#07090c] text-white shadow-[0_24px_60px_-28px_var(--tint)] ring-1 ring-black/10 transition-shadow duration-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-term-accent dark:ring-white/15 sm:min-h-[27rem] sm:justify-end ${CONSOLE_GAMES[game.id]?.tint ?? ""}`}
+        className={`group relative isolate flex flex-col overflow-hidden rounded-3xl bg-[#07090c] text-white shadow-[0_24px_60px_-28px_var(--tint)] ring-1 ring-black/10 transition-shadow duration-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-term-accent dark:ring-white/15 sm:min-h-[30rem] sm:justify-end ${CONSOLE_GAMES[game.id]?.tint ?? ""}`}
       >
         <span
           aria-hidden="true"
@@ -93,6 +96,21 @@ export default function GamesLink() {
           </span>
         </span>
       </a>
+      <p className="mt-5 px-2 leading-relaxed text-term-muted sm:px-0">
+        {latest && (
+          <>
+            Just shipped:{" "}
+            <a href={latest.href} className={TEXT_LINK}>
+              {latest.gameName}, {latest.title}
+            </a>
+            .{" "}
+          </>
+        )}
+        <a href="/account" className={TEXT_LINK}>
+          One sign-in
+        </a>{" "}
+        keeps your games on every device.
+      </p>
     </section>
   );
 }

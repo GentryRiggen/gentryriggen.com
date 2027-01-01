@@ -2,31 +2,25 @@ import type { ReactNode } from "react";
 
 interface SectionProps {
   id: string;
-  /** Small code-style label above the heading, e.g. "play". */
-  label: string;
   title: string;
   children: ReactNode;
 }
 
-/** One band of the homepage portfolio. */
-export default function Section({ id, label, title, children }: SectionProps) {
+/** One part of the homepage: its title beside it, or above on a phone. */
+export default function Section({ id, title, children }: SectionProps) {
   return (
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="reveal mx-auto max-w-5xl px-4 py-14 sm:px-6 sm:py-20"
+      className="mx-auto grid max-w-6xl gap-x-16 gap-y-6 px-5 pt-16 sm:px-8 sm:pt-24 lg:grid-cols-[16rem_1fr]"
     >
-      <p className="font-mono text-xs uppercase tracking-[0.2em] text-term-accent">
-        {"// "}
-        {label}
-      </p>
       <h2
         id={`${id}-title`}
-        className="mt-2 text-2xl font-bold tracking-tight text-term-fg sm:text-4xl"
+        className="text-3xl leading-[1.08] font-bold tracking-[-.03em] text-balance text-term-fg sm:text-4xl"
       >
         {title}
       </h2>
-      <div className="mt-8 sm:mt-10">{children}</div>
+      <div className="min-w-0">{children}</div>
     </section>
   );
 }
