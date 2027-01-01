@@ -58,3 +58,28 @@ test("two tabs lose nothing", () => {
   keepSave(localStorage, a);
   expect(keepSave(localStorage, b).reached).toBe(3);
 });
+
+test("a save from before the ten things keeps every mark", () => {
+  const old = {
+    v: 1,
+    reached: 4,
+    marks: { 1: won, 3: { never: false, fooled: true, home: true } },
+    memory: {
+      trust: { many: 0.7 },
+      been: { lamp: 2 },
+      hid: { coats: 2 },
+      knowsSecret: true,
+    },
+    rounds: 9,
+  };
+  const s = parseSave(JSON.stringify(old))!;
+  expect(s.marks).toEqual(old.marks);
+  expect(s).toMatchObject({ v: 1, reached: 4, rounds: 9 });
+  expect(s.memory).toMatchObject({
+    been: { lamp: 2 },
+    // Where she looks is kept by place now, and the ten come fresh.
+    hid: {},
+    pocket: [],
+    knowsSecret: true,
+  });
+});

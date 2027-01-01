@@ -112,6 +112,12 @@ test("one of the ten, dragged to a good place, and she walks past", async ({
   page,
 }) => {
   await open(page);
+  // The same house and the same ten every time.
+  await page.evaluate(() => {
+    const real = Math.random;
+    Math.random = () => 0.42;
+    setTimeout(() => (Math.random = real), 1500);
+  });
   await play(page);
   await expect(page.locator('[data-testid^="own-"]')).toHaveCount(11);
   const kind = await plan(page);
@@ -124,10 +130,13 @@ test("one of the ten, dragged to a good place, and she walks past", async ({
     if ((await round(page)).mode !== "play") break;
     await page.evaluate(() => {
       const { game } = window.__tattletale!;
-      const { giggle, isHolding } = game.round.kid;
-      const isOn = isHolding ? giggle > 0.1 : giggle > 0.55;
-      if (isOn !== isHolding) game.hands.key("Space", isOn);
-      game.skip(0.4);
+      for (let n = 0; n < 10; n += 1) {
+        const { giggle, isHolding } = game.round.kid;
+        // Only while it is high: a breath held for nothing runs out.
+        const isOn = giggle > 0.6;
+        if (isOn !== isHolding) game.hands.key("Space", isOn);
+        game.skip(0.1);
+      }
     });
   }
   expect((await round(page)).ending).toBe("kettle");
