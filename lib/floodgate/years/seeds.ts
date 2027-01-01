@@ -17,12 +17,8 @@ export const SEEDS: readonly Seed[] = [
   { seed: 25, size: 5 },
   { seed: 9, size: 3.5 },
   { seed: 17, size: 3.5 },
-  { seed: 16, size: 4.5 },
   { seed: 3, size: 4.5 },
   { seed: 5, size: 3 },
-  { seed: 4, size: 5 },
-  { seed: 22, size: 5.5 },
-  { seed: 24, size: 4 },
   { seed: 29, size: 5 },
 ];
 

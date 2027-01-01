@@ -24,7 +24,7 @@ export const CHANGELOG: readonly Release[] = [
       "Every year has three drops: everybody dry, one thing the town asks for (fill the pond, save the bridge, keep a picnic dry), and a third of your earth left over",
       "Then somebody new wants to move in, and you choose where. Up the hill is safe. By the river is where more people want to live. Each place brings the town something useful too",
       "The next flood is bigger. Some come as one wave, some last, and some come twice. What you built last year is still there",
-      "Six years, then the town is yours to keep, and there's a new valley: green ones, snowy ones, deserts, moors and valleys in autumn. There are fourteen",
+      "Six years, then the town is yours to keep, and there's a new valley: green ones, snowy ones, deserts, moors and valleys in autumn. There are ten",
       "Stuck? After three wet tries you can mop up and go on anyway",
       "The four old valleys are under Just dig, with their towns, finds and wishes as you left them. The dares haven't changed",
       "Hold it! has gone. This is what it wanted to be",
