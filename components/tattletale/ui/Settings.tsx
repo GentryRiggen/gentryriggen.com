@@ -1,12 +1,13 @@
 "use client";
 
-import { Captions, House, NotebookPen, RotateCcw } from "lucide-react";
+import { BellOff, Captions, House, NotebookPen, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import {
   useChannelSwitches,
   useVoiceSwitch,
 } from "@/components/game-kit/menu/channelSwitches";
 import GameMenuPanel from "@/components/game-kit/menu/GameMenuPanel";
+import { canPlayOnSilent, onSilent, setOnSilent } from "../audio/onSilent";
 import { tattleChannels } from "../audio/useTattleSound";
 import { TATTLETALE_MENU } from "../menuLook";
 import { captions } from "../options";
@@ -32,6 +33,7 @@ export default function Settings({
   const channels = useChannelSwitches(tattleChannels);
   const voice = useVoiceSwitch(tattleChannels.voice);
   const hasCaptions = captions.useValue();
+  const isOnSilent = onSilent.useValue();
   const ask = `min-h-12 cursor-pointer px-3 ${FOCUS}`;
   return (
     <GameMenuPanel
@@ -45,6 +47,17 @@ export default function Settings({
           isOn: hasCaptions,
           onToggle: () => captions.set(!hasCaptions),
         },
+        ...(canPlayOnSilent()
+          ? [
+              {
+                id: "silent",
+                icon: BellOff,
+                label: "Play on silent",
+                isOn: isOnSilent,
+                onToggle: () => setOnSilent(!isOnSilent),
+              },
+            ]
+          : []),
       ]}
       account="tattletale"
       actions={[

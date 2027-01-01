@@ -1,35 +1,46 @@
 import type { VoiceEngine } from "@/components/game-audio/primitives";
 import type { Cue } from "@/lib/tattletale/voice/script";
 import { Band, type Mood } from "./band";
+import type { Cue as BandCue } from "./music/stings";
 import { type NoiseId, recipeOf } from "./noises";
 import { createSpeaker, type Place2 } from "./speaker";
 
 /** The mixing desk: the house, the band, and two voices. */
 
 const EFFECTS = 0.8;
-const MUSIC = 0.5;
+const MUSIC = 0.8;
 const VOICE = 0.95;
 /** The band steps back while somebody talks. */
 const UNDER_VOICE = 0.45;
+/** And while the menu is open, in the middle of a round. */
+const UNDER_MENU = 0.4;
+/** No word from the round for this long: it has been paused. */
+const PAUSED_MS = 400;
 const MOST = 26;
+/** How long a noise may take, at most; a tick of the clock is over at once. */
+const LONGEST_MS = 3600;
+const TICK_MS = 400;
 
 interface Rig {
   engine: VoiceEngine;
   effects: GainNode;
   muffle: BiquadFilterNode;
   music: GainNode;
+  /** The band, making room for a footstep. */
+  dip: GainNode;
   voice: GainNode;
-  band: Band;
   steam: GainNode;
 }
 
 export class TattleSound {
   private rig: Rig | null = null;
-  private mood: Mood = "off";
+  private readonly band: Band;
   private isMusicOn = true;
   private isEffectsOn = true;
   private isVoiceOn = true;
   private isTalking = false;
+  private heardAt = 0;
+  private isWaiting = false;
   private muffled = 0;
   private atOnce = 0;
   /** Where Gran is, to the ear. */
@@ -46,7 +57,19 @@ export class TattleSound {
     }
   );
 
-  constructor(private readonly engineNow: () => VoiceEngine | null) {}
+  /** Where the tall clock is, to the ear. */
+  clock: Place2 = { pan: 0, gain: 0.5 };
+
+  constructor(
+    private readonly engineNow: () => VoiceEngine | null,
+    seed = Math.floor(Math.random() * 2 ** 31)
+  ) {
+    this.band = new Band(seed, (t, isTock, loud) => {
+      const { pan, gain } = this.clock;
+      const wait = t - (this.rig?.engine.ctx.currentTime ?? t);
+      this.noise(isTock ? "tock" : "tick", pan, gain * loud, Math.max(0, wait));
+    });
+  }
 
   /** What everything goes through; made again if iOS took the last one. */
   private now(): Rig | null {
@@ -65,7 +88,8 @@ export class TattleSound {
     muffle.frequency.value = 18000;
     muffle.connect(engine.bus);
     const effects = gain(EFFECTS, muffle);
-    const music = gain(0, engine.bus);
+    const dip = gain(1, engine.bus);
+    const music = gain(0, dip);
     const voice = gain(1, engine.bus);
     const steam = gain(0, effects);
     const hiss = ctx.createBufferSource();
@@ -81,11 +105,11 @@ export class TattleSound {
       effects,
       muffle,
       music,
+      dip,
       voice,
       steam,
-      band: new Band(engine, music),
     };
-    this.rig.band.play(this.mood);
+    this.band.sit(ctx, music);
     this.mix();
     return this.rig;
   }
@@ -95,7 +119,11 @@ export class TattleSound {
     if (!rig) return;
     const t = rig.engine.ctx.currentTime;
     rig.music.gain.setTargetAtTime(
-      this.isMusicOn ? MUSIC * (this.isTalking ? UNDER_VOICE : 1) : 0,
+      this.isMusicOn
+        ? MUSIC *
+            (this.isTalking ? UNDER_VOICE : 1) *
+            (this.isWaiting ? UNDER_MENU : 1)
+        : 0,
       t,
       0.12
     );
@@ -103,6 +131,7 @@ export class TattleSound {
   }
 
   setMusicOn(isOn: boolean): void {
+    if (this.isMusicOn && !isOn) this.band.rest();
     this.isMusicOn = isOn;
     this.mix();
   }
@@ -116,14 +145,44 @@ export class TattleSound {
   }
 
   play(mood: Mood): void {
-    this.mood = mood;
-    this.now()?.band.play(mood);
+    this.now();
+    this.band.play(mood);
+  }
+  /** What just happened, for the band. */
+  cue(cue: BandCue, secs?: number): void {
+    if (this.isMusicOn) this.band.cue(cue, secs);
+  }
+  /** How hot it is, and while she counts how near the end of it she is. */
+  heat(heat: number, climb: number): void {
+    this.heardAt = Date.now();
+    this.band.conductor.feel(heat);
+    this.band.conductor.rise(climb);
+  }
+  /** What the band is doing, for the tests. */
+  get playing(): { moment: Mood; heat: number; isHeard: boolean } {
+    const { now, heat } = this.band.conductor;
+    return { moment: now, heat, isHeard: this.hasBeat };
+  }
+  /** A sound you need to hear, this near: the band leans out of its way. */
+  makeRoom(near: number): void {
+    const { rig } = this;
+    if (!rig || near < 0.35) return;
+    const { currentTime: t } = rig.engine.ctx;
+    rig.dip.gain.cancelScheduledValues(t);
+    rig.dip.gain.setTargetAtTime(1 - near * 0.45, t, 0.008);
+    rig.dip.gain.setTargetAtTime(1, t + 0.1, 0.07);
+  }
+  /** The band is keeping time, and the tall clock with it. */
+  get hasBeat(): boolean {
+    return this.isMusicOn && this.rig !== null && this.band.isPlaying;
   }
 
   /** One sound, from over there. */
   noise(id: NoiseId, pan = 0, gain = 1, after = 0): void {
     const rig = this.isEffectsOn ? this.now() : null;
-    if (!rig || this.atOnce >= MOST || gain < 0.02) return;
+    // The clock goes fast when she is near: it mustn't take a footstep's place.
+    const isClock = id === "tick" || id === "tock";
+    if (!rig || gain < 0.02 || (!isClock && this.atOnce >= MOST)) return;
     const { ctx } = rig.engine;
     const out = ctx.createGain();
     out.gain.value = gain;
@@ -136,14 +195,14 @@ export class TattleSound {
     }
     last.connect(rig.effects);
     recipeOf(id)({ ...rig.engine, bus: out }, ctx.currentTime + 0.005 + after);
-    this.atOnce += 1;
+    if (!isClock) this.atOnce += 1;
     window.setTimeout(
       () => {
-        this.atOnce -= 1;
+        if (!isClock) this.atOnce -= 1;
         out.disconnect();
         last.disconnect();
       },
-      3600 + after * 1000
+      (isClock ? TICK_MS : LONGEST_MS) + after * 1000
     );
   }
 
@@ -186,6 +245,15 @@ export class TattleSound {
     const rig = this.now();
     if (!rig) return;
     this.speaker.loadAll();
-    if (this.isMusicOn) rig.band.tick();
+    const { moment } = this.playing;
+    const isWaiting =
+      (moment === "hunt" || moment === "chase" || moment === "count") &&
+      Date.now() - this.heardAt > PAUSED_MS;
+    if (isWaiting !== this.isWaiting) {
+      this.isWaiting = isWaiting;
+      if (isWaiting) this.band.conductor.feel(0);
+      this.mix();
+    }
+    if (this.isMusicOn) this.band.tick();
   }
 }
