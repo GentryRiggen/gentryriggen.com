@@ -1,7 +1,14 @@
 import { deal, dealPocket } from "./deal";
 import { roomBy, roomOf } from "./house/space";
 import { gapTo } from "./gran/view";
-import { hear, hearGiggle, isLie, isUsingKid, stepGran } from "./gran/act";
+import {
+  hear,
+  hearGiggle,
+  hearTitter,
+  isLie,
+  isUsingKid,
+  stepGran,
+} from "./gran/act";
 import { dogIn, stepDog } from "./dog";
 import { command, DT, isHid, stepGiggle, stepKid, type Say } from "./kid";
 import { KIND_IDS } from "./kinds";
@@ -96,8 +103,13 @@ export function newRound(
       errand: { do: "stand" },
       stick: null,
       giggle: 0,
-      breath: 1,
-      isHolding: false,
+      quiet: null,
+      lastQuiet: null,
+      touch: { isDown: false, lean: 0, caught: null },
+      slips: 0,
+      calm: 0,
+      alone: 99,
+      luck: { s: (seed ^ 0x51ed27) | 0 },
       wet: 0,
       wetWith: "mud",
       fold: 0,
@@ -174,6 +186,9 @@ const KEEP: ReadonlySet<RoundEvent["is"]> = new Set([
   "used",
   "stare",
   "giggle",
+  "hush",
+  "phew",
+  "titter",
   "gasp",
   "lost",
   "sawSecret",
@@ -217,6 +232,7 @@ function ears(r: Round, event: RoundEvent, say: Say): void {
     // Puff! It is a small noise.
     if (gap < 5) hear(r, event.at, 0.7, "noise", say);
   } else if (event.is === "giggle") hearGiggle(r, say);
+  else if (event.is === "titter") hearTitter(r, say);
 }
 
 function finish(r: Round, how: Ending, say: Say): void {

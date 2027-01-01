@@ -1,6 +1,4 @@
 import { hasKin, judge, oftenAt } from "../eye";
-import { isUsingKid } from "../gran/act";
-import { gapTo } from "../gran/view";
 import { GRANS_HOUSE } from "../house/gran";
 import { roomAt } from "../house/space";
 import { suits } from "../kinds";
@@ -8,6 +6,7 @@ import { learn, newMemory } from "../memory";
 import { pick, type Rng } from "../rng";
 import { newRound, step } from "../round";
 import { seatAt, settle } from "../seat";
+import { NONE, quietly, SURE, type Finger } from "../fingers";
 import type {
   Command,
   House,
@@ -103,16 +102,11 @@ const be = (n: Nook, isRun: boolean): Command => ({
 interface Plan {
   /** Where they would like to be, in order of liking. */
   likes: readonly Taste[];
-  /** When the giggle gets this bad, and she is near, they hold it. */
-  holds: number;
+  /** How good they are at keeping quiet. */
+  hand?: Finger;
   /** Rather somewhere new than where she knows to look. */
   isFresh?: boolean;
 }
-
-const quiet = (r: Round, holds: number): Command[] => {
-  const wants = r.kid.giggle > holds && (gapTo(r) < 2.6 || isUsingKid(r));
-  return wants === r.kid.isHolding ? [] : [{ do: "hold", isOn: wants }];
-};
 
 function choose(r: Round, rng: Rng, p: Plan): Nook | null {
   const nooks = all(r).filter((n) => {
@@ -139,8 +133,9 @@ const planner =
   () => {
     let isSet = false;
     let hasFled = false;
+    const quiet = quietly(p.hand ?? SURE);
     return (r, rng) => {
-      const out = quiet(r, p.holds);
+      const out = quiet(r, rng);
       if (!isSet) {
         isSet = true;
         const n = choose(r, rng, p);
@@ -159,19 +154,18 @@ const planner =
   };
 
 /** Any old thing, anywhere. */
-export const dumper = planner({ likes: [() => true], holds: 0.7 });
+export const dumper = planner({ likes: [() => true] });
 /** The right room, and the middle of its floor. */
-export const middler = planner({ likes: [isMiddle], holds: 0.55 });
+export const middler = planner({ likes: [isMiddle] });
 /** Where it might always have stood. */
-export const natural = planner({ likes: [isNatural], holds: 0.5 });
+export const natural = planner({ likes: [isNatural] });
 /** Behind something, or among its own. */
 export const clever = planner({
   likes: [isClever, isNatural],
-  holds: 0.5,
   isFresh: true,
 });
 /** The same, and never holds the giggle in. */
-export const giggler = planner({ likes: [isNatural], holds: 9 });
+export const giggler = planner({ likes: [isNatural], hand: NONE });
 
 /** Takes a real one off to another room, and is it where it stood. */
 export const swapper =
@@ -233,7 +227,7 @@ export const homebird = (f: number, x: number): BotMaker => {
     (reach: number): Taste =>
     (r, n) =>
       n.seat.f === f && Math.abs(n.seat.x - x) < reach && isNatural(r, n);
-  return planner({ likes: [near(0.7), near(1.6), isNatural], holds: 0.5 });
+  return planner({ likes: [near(0.7), near(1.6), isNatural] });
 };
 
 /** No things at all: behind a curtain, under a table, as nobody but itself. */
@@ -251,8 +245,9 @@ export const hider: BotMaker = () => {
     const { id } = pick(rng, fresh.length > 0 ? fresh : all);
     return [{ do: "hide", spot: id, isRun }];
   };
+  const quiet = quietly(SURE);
   return (r, rng) => {
-    const out = quiet(r, 0.5);
+    const out = quiet(r, rng);
     if (!isSet) {
       isSet = true;
       return [...out, ...go(r, rng, false)];
@@ -370,5 +365,4 @@ export const camper = planner({
       n.seat.f === 0 && Math.abs(n.seat.x - 8.35) < 2.4 && isNatural(r, n),
     isNatural,
   ],
-  holds: 0.5,
 });

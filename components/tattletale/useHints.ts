@@ -100,7 +100,9 @@ export function useHints(sound: TattleSound) {
         else if (e.is === "hunt") {
           done("how-still");
           if (!isHid(r)) offer("how-be");
-        } else if (e.is === "gasp") offer("how-run");
+        } else if (e.is === "hush") offer(`how-${e.id}`);
+        else if (e.is === "phew") done(`how-${e.id}`);
+        else if (e.is === "gasp") offer("how-run");
         else if (e.is === "lost" || e.is === "tag") {
           // Only if it was one of the ten that she found.
           if (r.pocket.some((o) => o.isUsed)) offer("how-next");
@@ -112,15 +114,6 @@ export function useHints(sound: TattleSound) {
           put(null);
         }
       }
-      const { kid } = r;
-      if (r.phase === "hunt" && isHid(r) && kid.isHolding && kid.giggle > 0.25)
-        done("how-hold");
-    },
-    /** Each picture: what can't wait for an event. */
-    watch(r: Round) {
-      const { kid } = r;
-      if (r.phase === "hunt" && isHid(r) && kid.giggle > 0.35 && !kid.isHolding)
-        offer("how-hold");
     },
   };
 }

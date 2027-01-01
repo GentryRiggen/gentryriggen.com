@@ -1,0 +1,271 @@
+"use client";
+
+import { type RefObject, useEffect, useRef } from "react";
+import { isUsingKid } from "@/lib/tattletale/gran/act";
+import { gapTo } from "@/lib/tattletale/gran/view";
+import { isHid } from "@/lib/tattletale/kid";
+import {
+  isComing,
+  isSwelling,
+  type Quiet,
+  swellOf,
+  tickleOf,
+} from "@/lib/tattletale/quiet";
+import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
+import type { Game } from "../engine/Game";
+import { ShhGlyph } from "./Glyphs";
+import type { Frames } from "./Hud";
+
+interface KeepQuietProps {
+  frames: Frames;
+  game: RefObject<Game | null>;
+}
+
+/** The picture is this wide, in its own units. */
+const SIZE = 160;
+const MID = SIZE / 2;
+const RIM = 70;
+const ROUND = 2 * Math.PI * RIM;
+/** As far as this is all the way over, in pixels. */
+const SLIDE = 62;
+/** Nobody has to be more exact than a fingertip. */
+const TIP = 46;
+const MOST = 6;
+const GLOW = "drop-shadow-[0_0_4px_rgba(8,10,20,.95)]";
+
+const spotOf = (b: { x: number; y: number }) => ({
+  x: 34 + b.x * (SIZE - 68),
+  y: 34 + b.y * (SIZE - 68),
+});
+
+/**
+ * By the thumb, while Gran is near: whichever small game it is (quiet.ts),
+ * and the giggle itself round the rim. Only there when it is wanted, and
+ * nothing in it says what she thinks.
+ */
+export default function KeepQuiet({ frames, game }: KeepQuietProps) {
+  const root = useRef<HTMLDivElement>(null);
+  const rim = useRef<SVGCircleElement>(null);
+  const parts = useRef<Partial<Record<Quiet["id"] | "idle", SVGGElement>>>({});
+  const disc = useRef<SVGCircleElement>(null);
+  const cup = useRef<SVGGElement>(null);
+  const knob = useRef<SVGCircleElement>(null);
+  const nose = useRef<SVGGElement>(null);
+  const fingers = useRef<SVGGElement>(null);
+  const bubbles = useRef<(SVGGElement | null)[]>([]);
+  const held = useRef<{ id: number; x: number; from: number } | null>(null);
+
+  useEffect(() => {
+    const onFrame = (g: Game) => {
+      const { round: r } = g;
+      const { kid } = r;
+      const el = root.current!;
+      const q = kid.quiet;
+      const isClose = r.phase === "hunt" && (gapTo(r) < 3.6 || isUsingKid(r));
+      const isOn =
+        g.mode === "play" &&
+        isHid(r) &&
+        !r.ending &&
+        (q !== null || isClose || kid.giggle > 0.05);
+      if (el.hidden === isOn) el.hidden = !isOn;
+      if (!isOn) return;
+      const id = q?.id ?? "idle";
+      if (el.dataset.game !== id) {
+        el.dataset.game = id;
+        for (const [name, part] of Object.entries(parts.current))
+          part.style.display = name === id ? "" : "none";
+      }
+      rim.current!.style.strokeDashoffset = String(
+        ROUND * (1 - Math.min(1, kid.giggle))
+      );
+      rim.current!.style.stroke = kid.giggle > 0.72 ? "#ff7a5c" : "#ffcf7a";
+      if (!q) return;
+      el.dataset.down = String(kid.touch.isDown);
+      if (q.id === "breathe") {
+        disc.current!.style.transform = `scale(${(0.3 + 0.7 * swellOf(q)).toFixed(3)})`;
+        disc.current!.style.fill =
+          isSwelling(q) === kid.touch.isDown ? "#8ccbe4" : "#ff9a76";
+      } else if (q.id === "balance") {
+        cup.current!.style.transform = `rotate(${(q.tilt * 48).toFixed(1)}deg)`;
+        knob.current!.style.transform = `translateX(${(q.lean * 46).toFixed(1)}px)`;
+      } else if (q.id === "sneeze") {
+        const k = tickleOf(q);
+        nose.current!.style.transform = `scale(${(0.72 + k * 0.5).toFixed(3)})`;
+        nose.current!.style.fill = isComing(q) ? "#ff7a5c" : "#f2b79a";
+        fingers.current!.style.opacity = kid.touch.isDown ? "1" : "0.28";
+        fingers.current!.style.transform = kid.touch.isDown
+          ? "none"
+          : "translateY(16px)";
+      } else
+        bubbles.current.forEach((b, i) => {
+          if (!b) return;
+          const o = q.all[i];
+          const isThere = o && q.t >= o.at && !o.went;
+          b.style.display = isThere ? "" : "none";
+          if (!isThere) return;
+          const { x, y } = spotOf(o);
+          const k = (q.t - o.at) / o.life;
+          b.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${(0.5 + 0.6 * k).toFixed(3)})`;
+        });
+    };
+    frames.add(onFrame);
+    return () => void frames.delete(onFrame);
+  }, [frames]);
+
+  const hands = () => game.current?.hands;
+  const quiet = () => game.current?.round.kid.quiet ?? null;
+  const release = (e: React.PointerEvent) => {
+    if (held.current?.id !== e.pointerId) return;
+    held.current = null;
+    hands()?.hush(false);
+  };
+  const part = (id: Quiet["id"] | "idle") => (o: SVGGElement | null) => {
+    if (o) parts.current[id] = o;
+  };
+  return (
+    <div
+      className={`pointer-events-none absolute right-0 bottom-0 ${SAFE_INSETS}`}
+    >
+      <div
+        ref={root}
+        hidden
+        data-testid="quiet"
+        role="button"
+        tabIndex={-1}
+        aria-label="Keep the giggle in."
+        className={`pointer-events-auto relative size-40 cursor-pointer touch-none select-none [-webkit-touch-callout:none] data-[game=idle]:pointer-events-none short:size-36 [&[hidden]]:hidden ${GLOW}`}
+        onPointerDown={(e) => {
+          if (held.current) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          const q = quiet();
+          held.current = {
+            id: e.pointerId,
+            x: e.clientX,
+            from: q?.id === "balance" ? q.lean : 0,
+          };
+          hands()?.hush(true);
+          if (q?.id !== "titters") return;
+          const box = e.currentTarget.getBoundingClientRect();
+          const k = SIZE / box.width;
+          const x = (e.clientX - box.left) * k;
+          const y = (e.clientY - box.top) * k;
+          let best = -1;
+          let least = TIP;
+          q.all.forEach((b, i) => {
+            if (b.went || q.t < b.at) return;
+            const at = spotOf(b);
+            const gap = Math.hypot(at.x - x, at.y - y);
+            if (gap >= least) return;
+            least = gap;
+            best = i;
+          });
+          if (best >= 0) hands()?.pop(best);
+        }}
+        onPointerMove={(e) => {
+          const h = held.current;
+          if (h?.id !== e.pointerId || quiet()?.id !== "balance") return;
+          hands()?.lean(h.from + (e.clientX - h.x) / SLIDE);
+        }}
+        onPointerUp={release}
+        onPointerCancel={release}
+      >
+        <svg
+          viewBox={`0 0 ${SIZE} ${SIZE}`}
+          aria-hidden="true"
+          className="absolute inset-0 size-full overflow-visible"
+        >
+          <circle
+            cx={MID}
+            cy={MID}
+            r={RIM}
+            fill="#1b2036"
+            fillOpacity=".38"
+            stroke="#fbf0d9"
+            strokeOpacity=".3"
+            strokeWidth="2"
+          />
+          <circle
+            ref={rim}
+            cx={MID}
+            cy={MID}
+            r={RIM}
+            fill="none"
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeDasharray={ROUND}
+            transform={`rotate(-90 ${MID} ${MID})`}
+          />
+          <g ref={part("idle")} transform="translate(56 56)">
+            <ShhGlyph className="size-12 text-[#fbf0d9]" />
+          </g>
+          <g ref={part("breathe")} style={{ display: "none" }}>
+            <circle
+              ref={disc}
+              cx={MID}
+              cy={MID}
+              r={RIM - 8}
+              fillOpacity=".85"
+              className="origin-center"
+            />
+          </g>
+          <g ref={part("balance")} style={{ display: "none" }}>
+            <g ref={cup} style={{ transformOrigin: "80px 104px" }}>
+              <path
+                d="M52 58h56c0 24-10 42-28 42S52 82 52 58Z"
+                fill="#fbf0d9"
+              />
+              <path
+                d="M108 66c14-2 16 18-5 20"
+                fill="none"
+                stroke="#fbf0d9"
+                strokeWidth="6"
+              />
+              <ellipse cx="80" cy="58" rx="28" ry="6" fill="#9c5a34" />
+              <path d="M54 104h52" stroke="#fbf0d9" strokeWidth="6" />
+            </g>
+            <path
+              d="M34 126h92"
+              stroke="#fbf0d9"
+              strokeOpacity=".5"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+            <circle ref={knob} cx={MID} cy="126" r="9" fill="#ffcf7a" />
+          </g>
+          <g ref={part("sneeze")} style={{ display: "none" }}>
+            <g ref={nose} style={{ transformOrigin: "80px 74px" }}>
+              <path d="M80 38c5 18 24 26 24 42 0 12-10 17-24 17s-24-5-24-17c0-16 19-24 24-42Z" />
+              <circle cx="71" cy="86" r="4" fill="#5b2c22" />
+              <circle cx="89" cy="86" r="4" fill="#5b2c22" />
+            </g>
+            <g ref={fingers} fill="#ffe3ad" className="transition-transform">
+              <rect x="44" y="76" width="18" height="42" rx="9" />
+              <rect x="98" y="76" width="18" height="42" rx="9" />
+            </g>
+          </g>
+          <g ref={part("titters")} style={{ display: "none" }}>
+            {Array.from({ length: MOST }, (_, i) => (
+              <g
+                key={i}
+                ref={(o) => {
+                  bubbles.current[i] = o;
+                }}
+                style={{ display: "none" }}
+              >
+                <circle r="24" fill="#ffcf7a" />
+                <path
+                  d="M-12-4q4-6 8 0M4-4q4-6 8 0M-10 5q10 12 20 0Z"
+                  fill="none"
+                  stroke="#5b2c22"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </g>
+            ))}
+          </g>
+        </svg>
+      </div>
+    </div>
+  );
+}

@@ -421,7 +421,7 @@ export class Cast {
         pop * (k < 0.15 ? 0.5 : 1),
         2 - pop
       );
-      const puff = kid.isHolding ? 0.07 : 0;
+      const puff = kid.quiet && kid.touch.isDown ? 0.07 : 0;
       g.scale.x *= 1 + puff;
       g.scale.y *= 1 - puff * 0.4;
       g.material.uniforms.uGlowUp.value = KINDS[kid.as].isLight

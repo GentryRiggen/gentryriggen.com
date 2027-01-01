@@ -12,6 +12,7 @@ import {
   TIPTOE,
 } from "./house/space";
 import { KINDS, SIZES } from "./kinds";
+import { newQuiet, stepQuiet } from "./quiet";
 import { keepIn, seatAt, settle, surfaceAt } from "./seat";
 import type {
   Command,
@@ -39,8 +40,6 @@ export const BALL = -1;
 const STRIDE = { run: 0.62, tiptoe: 0.44, shuffle: 0.3, carry: 0.42, still: 9 };
 /** Prints before your feet are dry. */
 const WET = 9;
-const BREATH = 5;
-const CATCH_BREATH = 3.2;
 
 export type Say = (event: RoundEvent) => void;
 
@@ -144,7 +143,15 @@ export function command(r: Round, c: Command, say: Say): void {
   const { kid, house } = r;
   if (r.phase === "over") return;
   if (c.do === "hold") {
-    kid.isHolding = c.isOn;
+    kid.touch.isDown = c.isOn;
+    return;
+  }
+  if (c.do === "lean") {
+    kid.touch.lean = c.to;
+    return;
+  }
+  if (c.do === "catch") {
+    kid.touch.caught = c.i;
     return;
   }
   if (c.do === "stick") {
@@ -511,9 +518,27 @@ function arrive(r: Round, say: Say): void {
   } else if (e.do === "squeak") say({ is: "squeak", at: { ...r.toy } });
 }
 
+/** So near that you want to laugh. */
+const NEAR = 2.6;
+/** It tickles this much before you have to do something about it. */
+const TICKLES = 0.38;
+/** She has to be away this long before old titters are forgotten. */
+const FORGOTTEN = 4;
+
+/** How hard it is to keep quiet just now, 0 to 1. */
+export function hardnessOf(r: Round, isUsed: boolean): number {
+  const size = r.kid.as ? KINDS[r.kid.as].size : "middle";
+  return (
+    r.night.hush +
+    (isUsed ? 0.15 : 0) +
+    (size === "small" ? 0.1 : size === "big" ? -0.1 : 0)
+  );
+}
+
 /**
  * The giggle: it grows while she is near, and gallops while she is using you.
- * Holding it in costs breath.
+ * When it tickles there is a small game to keep it in (quiet.ts). Once or
+ * twice it is only a titter; after that the whole giggle gets out.
  */
 export function stepGiggle(
   r: Round,
@@ -522,28 +547,50 @@ export function stepGiggle(
   say: Say
 ): void {
   const { kid, night } = r;
-  const isHidden = isHid(r);
-  const isNear = isHidden && gap < 2.6;
-  if (kid.isHolding && kid.breath > 0 && (isNear || isUsed)) {
-    kid.breath = Math.max(0, kid.breath - DT / BREATH);
-    kid.giggle = Math.max(0, kid.giggle - 0.05 * DT);
-    if (kid.breath > 0) return;
-    // All out of breath: it nearly bursts.
-    kid.giggle = Math.min(0.97, kid.giggle + 0.12);
+  const { touch } = kid;
+  const isNear = isHid(r) && (gap < NEAR || isUsed);
+  const at = { f: kid.at.f, x: kid.at.x };
+  kid.calm = Math.max(0, kid.calm - DT);
+  kid.alone = isNear ? 0 : kid.alone + DT;
+  if (kid.alone > FORGOTTEN) kid.slips = 0;
+  if (!isHid(r) || kid.alone > 0.6) kid.quiet = null;
+  const q = kid.quiet;
+  if (q) {
+    const how = stepQuiet(q, touch, DT);
+    touch.caught = null;
+    kid.giggle = TICKLES + (0.97 - TICKLES) * Math.min(1, q.strain);
+    if (how === "on") return;
+    kid.quiet = null;
+    kid.lastQuiet = q.id;
+    if (how === "kept") {
+      kid.giggle = 0.05;
+      kid.calm = 3.4 - 1.4 * night.hush;
+      say({ is: "phew", id: q.id, at });
+      return;
+    }
+    kid.slips += 1;
+    kid.calm = 1.4;
+    kid.giggle = 0.2;
+    if (kid.slips > night.slips) {
+      kid.slips = 0;
+      kid.giggle = 0.3;
+      say({ is: "giggle", at });
+    } else say({ is: "titter", id: q.id, at });
     return;
   }
-  if (!kid.isHolding || !isNear)
-    kid.breath = Math.min(1, kid.breath + DT / CATCH_BREATH);
-  if (!isNear && !isUsed) {
+  touch.caught = null;
+  if (!isNear) {
     kid.giggle = Math.max(0, kid.giggle - 0.14 * DT);
     return;
   }
+  if (kid.calm > 0) return;
   const size = kid.as ? SIZES[KINDS[kid.as].size].tickle : 1;
-  const rate = isUsed ? 0.6 : 0.23 * (1 - gap / 2.9);
+  const rate = isUsed ? 0.9 : 0.3 * (1 - gap / 2.9);
   kid.giggle += rate * size * night.tickle * DT;
-  if (kid.giggle < 1) return;
-  kid.giggle = 0.4;
-  say({ is: "giggle", at: { f: kid.at.f, x: kid.at.x } });
+  if (kid.giggle < TICKLES) return;
+  touch.lean = 0;
+  kid.quiet = newQuiet(kid.luck, kid.lastQuiet, hardnessOf(r, isUsed));
+  say({ is: "hush", id: kid.quiet.id, at });
 }
 
 export const kidRoom = (r: Round): RoomId => roomAt(r.house, r.kid.at).id;

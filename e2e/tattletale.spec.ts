@@ -132,10 +132,17 @@ test("one of the ten, dragged to a good place, and she walks past", async ({
     await page.evaluate(() => {
       const { game } = window.__tattletale!;
       for (let n = 0; n < 10; n += 1) {
-        const { giggle, isHolding } = game.round.kid;
-        // Only while it is high: a breath held for nothing runs out.
-        const isOn = giggle > 0.6;
-        if (isOn !== isHolding) game.hands.key("Space", isOn);
+        const q = game.round.kid.quiet;
+        if (q?.id === "balance")
+          game.hands.lean(
+            -q.waves.reduce((a, w) => a + w.size * Math.sin(w.speed * q.t), 0)
+          );
+        const isOn =
+          (q?.id === "breathe" &&
+            q.turns.filter((t) => t <= q.t).length % 2 === 1) ||
+          (q?.id === "sneeze" && q.t > q.secs - 0.5) ||
+          (q?.id === "titters" && n % 2 === 0);
+        if (isOn !== game.round.kid.touch.isDown) game.hands.key("Space", isOn);
         game.skip(0.1);
       }
     });

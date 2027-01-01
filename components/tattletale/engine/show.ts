@@ -1,7 +1,7 @@
-import { gapTo } from "@/lib/tattletale/gran/view";
+import { QUICK, quietly } from "@/lib/tattletale/fingers";
 import { newMemory } from "@/lib/tattletale/memory";
 import { newRound, step } from "@/lib/tattletale/round";
-import type { Command, House, KindId, Round } from "@/lib/tattletale/types";
+import type { House, KindId, Round } from "@/lib/tattletale/types";
 
 /** Behind the title: somebody is a chair, and Gran is about. */
 
@@ -18,7 +18,8 @@ const AS: readonly KindId[] = [
 export class Show {
   round: Round;
   private n = 0;
-  private isOn = false;
+  private readonly quiet = quietly(QUICK);
+  private readonly rng = { s: 7 };
 
   constructor(
     private readonly house: House,
@@ -45,19 +46,9 @@ export class Show {
   /** A step; true when it is another round. */
   step(): boolean {
     const r = this.round;
-    const sent: Command[] = [];
-    const wants: boolean =
-      gapTo(r) < 3 &&
-      r.kid.giggle > (this.isOn ? 0.15 : 0.4) &&
-      r.kid.breath > (this.isOn ? 0.05 : 0.5);
-    if (wants !== this.isOn) {
-      this.isOn = wants;
-      sent.push({ do: "hold", isOn: wants });
-    }
-    step(r, sent);
+    step(r, this.quiet(r, this.rng));
     if (r.phase !== "over" && !r.wasFound) return false;
     this.round = this.deal();
-    this.isOn = false;
     return true;
   }
 }

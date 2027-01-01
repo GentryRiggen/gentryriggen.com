@@ -1,8 +1,6 @@
 "use client";
 
 import { type RefObject, useEffect, useRef } from "react";
-import { isUsingKid } from "@/lib/tattletale/gran/act";
-import { gapTo } from "@/lib/tattletale/gran/view";
 import { BALL, isHid } from "@/lib/tattletale/kid";
 import { KINDS } from "@/lib/tattletale/kinds";
 import type { Round } from "@/lib/tattletale/types";
@@ -17,10 +15,10 @@ import {
   HopGlyph,
   LookGlyph,
   PutGlyph,
-  ShhGlyph,
 } from "./Glyphs";
 import { at, type Frames } from "./Hud";
-import { DISPLAY, FOCUS, MAIN, SHADE, TEXT } from "./style";
+import KeepQuiet from "./KeepQuiet";
+import { FOCUS, MAIN, SHADE, TEXT } from "./style";
 
 interface ControlsProps {
   frames: Frames;
@@ -31,7 +29,6 @@ interface ControlsProps {
   onReady: () => void;
 }
 
-const ROUND = 2 * Math.PI * 30;
 const GLOW = "drop-shadow-[0_0_4px_rgba(8,10,20,.95)]";
 const PART =
   "touch-none cursor-pointer select-none [-webkit-touch-callout:none] active:scale-90 transition-[scale] duration-100 motion-reduce:transition-none";
@@ -71,9 +68,6 @@ export default function Controls({
   const hand = useRef<HTMLButtonElement>(null);
   const put = useRef<HTMLButtonElement>(null);
   const feet = useRef<HTMLDivElement>(null);
-  const shh = useRef<HTMLButtonElement>(null);
-  const giggle = useRef<SVGCircleElement>(null);
-  const breath = useRef<SVGCircleElement>(null);
   const find = useRef<HTMLButtonElement>(null);
   const gran = useRef<HTMLButtonElement>(null);
 
@@ -130,20 +124,6 @@ export default function Controls({
         // Nobody shuffles about behind a curtain.
         feet.current!.dataset.still = String(!kid.as);
         feet.current!.style.setProperty("--half", `${half.toFixed(0)}px`);
-      }
-
-      // Shh.
-      if (there(shh.current, isPlay && isIn && !r.ending)) {
-        const isNear = r.phase === "hunt" && (gapTo(r) < 3.6 || isUsingKid(r));
-        const isOn = isNear || kid.giggle > 0.05 || kid.isHolding;
-        shh.current!.dataset.on = String(isOn);
-        shh.current!.dataset.held = String(kid.isHolding);
-        giggle.current!.style.strokeDashoffset = String(
-          ROUND * (1 - kid.giggle)
-        );
-        giggle.current!.style.stroke =
-          kid.giggle > 0.72 ? "#ff7a5c" : "#ffcf7a";
-        breath.current!.style.transform = `scale(${(0.25 + kid.breath * 0.75).toFixed(3)})`;
       }
 
       // Back to you.
@@ -359,59 +339,7 @@ export default function Controls({
         )}
       </div>
 
-      <div className={`absolute right-0 bottom-0 ${SAFE_INSETS}`}>
-        <button
-          ref={shh}
-          type="button"
-          hidden
-          data-testid="shh"
-          aria-label="Shh. Hold to keep the giggle in."
-          className={`relative size-20 text-[#fbf0d9] opacity-45 transition-[opacity,scale] duration-200 data-[on=true]:scale-110 data-[on=true]:opacity-100 ${GLOW} touch-none cursor-pointer select-none [-webkit-touch-callout:none] [&[hidden]]:hidden ${FOCUS}`}
-          {...hold((isOn) => hands()?.hush(isOn))}
-        >
-          <svg
-            viewBox="0 0 72 72"
-            aria-hidden="true"
-            className="absolute inset-0 size-full"
-          >
-            <circle cx="36" cy="36" r="30" fill="#1b2036" fillOpacity=".55" />
-            <circle
-              ref={breath}
-              cx="36"
-              cy="36"
-              r="27"
-              fill="#8ccbe4"
-              fillOpacity=".55"
-              className="origin-center"
-            />
-            <circle
-              cx="36"
-              cy="36"
-              r="30"
-              fill="none"
-              stroke="#fbf0d9"
-              strokeOpacity=".4"
-              strokeWidth="3"
-            />
-            <circle
-              ref={giggle}
-              cx="36"
-              cy="36"
-              r="30"
-              fill="none"
-              strokeWidth="6"
-              strokeDasharray={ROUND}
-              transform="rotate(-90 36 36)"
-            />
-          </svg>
-          <span
-            className={`absolute inset-0 flex flex-col items-center justify-center text-xl leading-none ${DISPLAY} ${SHADE}`}
-          >
-            <ShhGlyph className="size-7" />
-            Shh
-          </span>
-        </button>
-      </div>
+      <KeepQuiet frames={frames} game={game} />
 
       {isPlanning && (
         <div className={`absolute right-0 bottom-0 ${SAFE_INSETS}`}>

@@ -219,10 +219,7 @@ export default function Tattletale() {
       }
     }
     if (g.mode === "plan") sound.play("plan");
-    else if (g.mode === "play") {
-      sound.play(ear.current!.beat(g.round, dt));
-      hints.watch(g.round);
-    }
+    else if (g.mode === "play") sound.play(ear.current!.beat(g.round, dt));
   };
   const onLook = (hit: Hit) => {
     const r = game.current?.round;
