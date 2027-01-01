@@ -134,6 +134,31 @@ describe("the paint tray in the HUD (1.7)", () => {
   });
 });
 
+describe("the car colours (1.105)", () => {
+  it("paints her hull, then the other bits, one thing at a time", () => {
+    const { store, onLivery } = hud("titanic");
+    fireEvent.click(screen.getByTestId("shipwreck-livery"));
+    fireEvent.click(screen.getByTestId("shipwreck-cars"));
+    expect(screen.getAllByTestId("shipwreck-car-color")).toHaveLength(24);
+    fireEvent.click(screen.getByLabelText("Paint: Flamingo"));
+    // Her funnels stay as near as the garage has to her own buff.
+    expect(store.getState().livery).toBe("car-flamingo-sunset");
+    fireEvent.click(screen.getByTestId("shipwreck-car-bits"));
+    fireEvent.click(screen.getByLabelText("Paint: Lime"));
+    expect(onLivery).toHaveBeenLastCalledWith("car-flamingo-lime");
+    expect(screen.getByLabelText("Paint: Lime")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Flamingo and lime");
+    // Closed and opened again: still on the car colours. Back: her own.
+    fireEvent.click(screen.getByTestId("shipwreck-paint-close"));
+    fireEvent.click(screen.getByTestId("shipwreck-livery"));
+    fireEvent.click(screen.getByTestId("shipwreck-cars-back"));
+    expect(screen.getByTestId("shipwreck-paint-real")).toBeTruthy();
+  });
+});
+
 describe("the paint brush on the title", () => {
   it("is beside the choices for every ship, and paints her", () => {
     const onLivery = jest.fn();

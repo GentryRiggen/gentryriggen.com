@@ -17,6 +17,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.105.0",
+    date: "2026-12-31",
+    title: "Car colours",
+    highlights: [
+      "Paint any ship the same colours as your cars in Tide's Out! Tap Paint her, then Car colours",
+      "Pick one colour for the ship and another for the other bits, like her funnels. There are 24 of each, so you can have a flamingo pink Titanic with lime funnels",
+      "It gets bright while you paint on the start screen, so you can see what you are doing even on a dark night",
+      "The paints don't cover up the ship any more on the start screen",
+    ],
+  },
+  {
     version: "1.104.0",
     date: "2026-12-30",
     title: "The Ice Cream Ship",

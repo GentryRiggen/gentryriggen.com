@@ -4,7 +4,13 @@ import { interiorFor } from "./interior";
 import { PLACES_BY_SHIP } from "./places";
 import { ramSeaOf } from "./ram/ramSpec";
 import { titanic } from "./ships/titanic";
-import { resolveLivery, storyIdOf, type ShipSpec } from "./ships/types";
+import { carPaintOf } from "./ships/carPaints";
+import {
+  liveryOfSpec,
+  resolveLivery,
+  storyIdOf,
+  type ShipSpec,
+} from "./ships/types";
 import type { SimFrame } from "./sim/track";
 import type { WaveVariant } from "./sim/wave";
 import { isToyStorm } from "./toys/words";
@@ -179,11 +185,16 @@ const YACHT_FUN_WORDS =
 const FLAVOUR_WORDS =
   "Just for fun: the same ship in another flavour. This one melts too.";
 
+/** The car colours', on any ship. */
+const CAR_WORDS =
+  "Just for fun: painted like the cars in Tide's Out. No real ship like her wore these.";
+
 /** What the paint brush says when tapped: the livery she is in now. */
 export function liveryHelp(ship: ShipSpec, id: string | null): Help | null {
   const now = resolveLivery(ship, id);
-  const livery = ship.liveries?.find((l) => l.id === now);
+  const livery = liveryOfSpec(ship, now);
   if (!livery) return null;
+  if (carPaintOf(livery.id)) return { title: livery.label, lines: [CAR_WORDS] };
   return {
     title: livery.label,
     lines: [

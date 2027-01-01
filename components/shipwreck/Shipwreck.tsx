@@ -114,6 +114,7 @@ import {
   walkSticker,
 } from "@/lib/shipwreck/stickers";
 import {
+  liveryOfSpec,
   resolveLivery,
   storyIdOf,
   type ShipId,
@@ -145,7 +146,7 @@ import {
   type ShipwreckModelHooks,
   type ShipwreckScreen,
 } from "@/lib/shipwreck/testHooks";
-import { resolveTime } from "@/lib/shipwreck/times";
+import { daylightOf, resolveTime } from "@/lib/shipwreck/times";
 import {
   currentShipwreckSave,
   useShipwreckSave,
@@ -838,6 +839,16 @@ export default function Shipwreck() {
     [saveLivery, settleStage]
   );
 
+  // Painting her on the start screen: by day, or a night hides the colours.
+  // (Her real time is back as the paints close; a run starts at it too.)
+  const [isPainting, setIsPainting] = useState(false);
+  useEffect(() => {
+    if (!isPainting || isStageWaiting) return;
+    const { setTime } = playback.getState();
+    setTime(daylightOf(stageStory(playback.getState())));
+    return () => setTime(null);
+  }, [isPainting, isStageWaiting, ship, wreck]);
+
   // Her own style (1.45, "Make her yours"): the one saved for her, on the
   // stage whenever the ship changes; remembered per ship (no analytics: a
   // typed name never leaves the device).
@@ -1204,7 +1215,7 @@ export default function Shipwreck() {
         getChallengeEnd: () => challengeEndRef.current,
         setLivery: (id) => {
           const own = getShip(playback.getState().ship);
-          if (own.liveries?.some((l) => l.id === id)) chooseLivery(id);
+          if (liveryOfSpec(own, id)) chooseLivery(id);
         },
         livery: () => {
           const s = playback.getState();
@@ -1741,6 +1752,7 @@ export default function Shipwreck() {
           }}
           livery={savedLivery}
           onLivery={chooseLivery}
+          onPainting={setIsPainting}
           style={savedStyle}
           onStyle={chooseStyle}
           styledSeen={styledSeen}

@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useImperativeHandle, useMemo, type Ref } from "react";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
-import type { ShipSpec } from "@/lib/shipwreck/ships/types";
+import { liveryOfSpec, type ShipSpec } from "@/lib/shipwreck/ships/types";
 import type { ModelQuality } from "./buildShip";
 import {
   createTitanicModel,
@@ -49,8 +49,7 @@ export default function TitanicModel({
   onReady,
 }: TitanicModelProps) {
   // Only an id outside her listed liveries needs building in.
-  const extra =
-    livery && !spec.liveries?.some((l) => l.id === livery) ? livery : null;
+  const extra = livery && !liveryOfSpec(spec, livery) ? livery : null;
   const model = useMemo(
     () => createTitanicModel(spec, { quality, breakX, livery: extra, bigName }),
     [spec, quality, breakX, extra, bigName]
