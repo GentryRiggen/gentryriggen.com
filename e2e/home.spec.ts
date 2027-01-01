@@ -7,7 +7,7 @@ test.describe("Home Page", () => {
       page.getByRole("heading", { level: 1, name: "Gentry Riggen" })
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Play something I made" })
+      page.getByRole("link", { name: /All my games in one place/ })
     ).toBeVisible();
   });
 

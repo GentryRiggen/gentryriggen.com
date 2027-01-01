@@ -1,14 +1,7 @@
 import Image from "next/image";
-
-const FACTS = [
-  "Director of Software Engineering",
-  "15 years shipping",
-  "Dad",
-  "Colorado",
-];
+import { MAIN_BUTTON, TEXT_LINK } from "./styles";
 
 const LINKS = [
-  { label: "Play a game", href: "/games", primary: true },
   { label: "LinkedIn", href: "https://www.linkedin.com/in/gentryriggen" },
   { label: "GitHub", href: "https://github.com/gentryriggen" },
 ];
@@ -17,77 +10,70 @@ export default function Intro() {
   return (
     <section
       aria-labelledby="intro-title"
-      className="reveal mx-auto max-w-5xl px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-10 sm:px-6 sm:pt-24 sm:pb-6"
+      className="mx-auto grid max-w-6xl grid-cols-[4.5rem_1fr] items-center gap-x-4 px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-10 sm:px-8 sm:pt-14 lg:grid-cols-[1fr_21rem] lg:gap-x-16 lg:pt-20 lg:pb-16"
     >
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
-        <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full border-2 border-term-accent/60 shadow-[0_0_40px_color-mix(in_srgb,var(--term-accent)_25%,transparent)] sm:h-28 sm:w-28">
-          <Image
-            src="/gentry-riggen_web Medium.jpeg"
-            alt="Gentry Riggen"
-            width={112}
-            height={112}
-            unoptimized
-            className="h-full w-full object-cover"
-          />
-        </div>
-        <div>
-          <h1
-            id="intro-title"
-            className="text-4xl font-bold tracking-tight text-term-fg sm:text-6xl"
-          >
-            Gentry Riggen
-          </h1>
-          <p className="mt-2 text-xl text-term-accent sm:text-2xl">
-            I turn ideas into things you can click.
-          </p>
-        </div>
+      <div className="size-18 overflow-hidden rounded-2xl lg:order-2 lg:row-span-2 lg:size-84 lg:rounded-[2rem]">
+        <Image
+          src="/gentry-riggen_web Medium.jpeg"
+          alt="Gentry Riggen"
+          width={640}
+          height={605}
+          priority
+          unoptimized
+          className="size-full object-cover object-[52%_30%]"
+        />
       </div>
-
-      <p className="mt-8 max-w-3xl text-lg leading-relaxed text-term-text">
-        I lead software engineering at{" "}
-        <a
-          href="https://jbrec.com"
-          className="text-term-link underline decoration-term-link/40 underline-offset-4 hover:decoration-term-link"
+      <div className="pr-14 lg:order-1 lg:self-end lg:pr-0">
+        <h1
+          id="intro-title"
+          className="text-xl leading-tight font-semibold text-term-fg sm:text-2xl"
         >
-          John Burns Research and Consulting
-        </a>
-        , where we&apos;re rebuilding the platform and putting AI into the
-        products our clients use every day. These days I don&apos;t write or
-        review code myself. I describe what I want, and AI agents build it
-        inside a harness of tests, checks and other agents reviewing their work.
-      </p>
-
-      <p className="mt-4 max-w-3xl text-lg leading-relaxed text-term-text">
-        Outside work I&apos;m in Colorado with my family, and I build games for
-        my boys. You can play them below.
-      </p>
-
-      <ul className="mt-6 flex flex-wrap gap-2 font-mono text-xs">
-        {FACTS.map((fact) => (
-          <li
-            key={fact}
-            className="rounded-full border border-term-border bg-term-bar/60 px-3 py-1 text-term-muted"
-          >
-            {fact}
-          </li>
-        ))}
-      </ul>
-
-      <div className="mt-8 flex flex-wrap gap-3">
-        {LINKS.map((link) => (
+          Gentry Riggen
+        </h1>
+        <p className="mt-0.5 text-base leading-snug text-term-muted sm:text-lg">
+          Director of Software Engineering
+        </p>
+      </div>
+      <div className="col-span-2 mt-8 lg:order-3 lg:col-span-1 lg:mt-6 lg:self-start">
+        <p className="max-w-[13ch] text-[clamp(2.75rem,12.5vw,5.25rem)] leading-[.98] font-bold tracking-[-.045em] text-balance text-term-fg sm:max-w-[15ch] lg:text-[5.25rem]">
+          I turn ideas into things you can{" "}
           <a
-            key={link.label}
-            href={link.href}
-            className={
-              link.primary
-                ? "rounded-lg bg-term-accent px-5 py-2.5 font-semibold text-term-bg transition hover:brightness-110"
-                : "rounded-lg border border-term-border px-5 py-2.5 font-semibold text-term-fg transition hover:border-term-accent/60 hover:text-term-accent"
-            }
+            href="/games"
+            aria-label="click. Play my games"
+            className="text-term-accent decoration-[.06em] underline-offset-[.12em] hover:underline"
           >
-            {link.label}
-            {link.primary ? " →" : " ↗"}
+            click.
           </a>
-        ))}
+        </p>
+        <p className="mt-7 max-w-[62ch] text-lg leading-relaxed text-pretty text-term-text">
+          I lead software engineering at{" "}
+          <a href="https://jbrec.com" className={TEXT_LINK}>
+            John Burns Research and Consulting
+          </a>
+          , where we&apos;re rebuilding the platform and putting AI into the
+          products our clients use every day. I don&apos;t write or review code
+          myself these days: I describe what I want, and AI agents build it
+          inside a harness of tests, checks and other agents reviewing their
+          work.
+        </p>
+        <p className="mt-4 max-w-[62ch] text-lg leading-relaxed text-pretty text-term-text">
+          Outside work I&apos;m in Colorado with my family, building games for
+          my boys.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-2 sm:gap-3">
+          <a href="/games" className={`min-h-12 px-4.5 sm:px-6 ${MAIN_BUTTON}`}>
+            Play a game
+          </a>
+          {LINKS.map((link) => (
+            <a
+              key={link.label}
+              href={link.href}
+              className="inline-flex min-h-12 items-center rounded-full border border-term-border px-4.5 font-semibold sm:px-6 text-term-fg transition-colors hover:border-term-accent hover:text-term-accent"
+            >
+              {link.label}
+            </a>
+          ))}
+        </div>
       </div>
     </section>
   );

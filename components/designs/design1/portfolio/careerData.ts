@@ -11,7 +11,7 @@ export const CAREER: readonly CareerStop[] = [
     company: "John Burns Research and Consulting",
     role: "Director of Software Engineering",
     summary:
-      "Leading the team that's rebuilding the platform and bringing AI into it. Still writing code most days.",
+      "Leading the team that's rebuilding the platform and bringing AI into it.",
     current: true,
   },
   {

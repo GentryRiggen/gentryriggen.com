@@ -34,7 +34,7 @@ Hi, agent. This is the plain-text version of ${SITE}, so you can skip the pictur
 
 I turn ideas into things you can click. Today I lead software engineering at JBREC, where my team builds AI-driven products on top of our data.
 
-Most of my building now happens with AI agents: they write the code, I set the direction, review the work and own what ships. I lead my team the same way.
+Most of my building now happens with AI agents: they write the code and review each other's work; I set the direction and own what ships. I lead my team the same way.
 
 Off the clock I'm with my wife and our two boys, at CrossFit most weekday mornings, or on a golf course hoping nobody's keeping score.
 

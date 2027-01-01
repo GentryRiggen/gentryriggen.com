@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import ThemeSwatch from "./ThemeSwatch";
 import { TERMINAL_THEMES, useTerminalTheme } from "./terminalTheme";
 
-/** The homepage's top-corner button: a menu of every terminal theme. */
+/** The homepage's top-corner button: a menu of every colour theme. */
 export default function ThemeMenu() {
   const { themeId, setThemeId } = useTerminalTheme();
   const [isOpen, setIsOpen] = useState(false);
@@ -30,14 +30,14 @@ export default function ThemeMenu() {
   return (
     <div
       ref={rootRef}
-      className="fixed top-[calc(1.5rem+env(safe-area-inset-top))] right-6 z-50 font-mono"
+      className="absolute top-[calc(1.75rem+env(safe-area-inset-top))] right-5 z-50 sm:right-8 sm:top-8"
     >
       <button
         type="button"
         onClick={() => setIsOpen((open) => !open)}
         aria-label="Choose theme"
         aria-expanded={isOpen}
-        className="p-3 rounded-full bg-term-bar/80 hover:bg-term-bar border border-term-border backdrop-blur-sm shadow-sm text-term-accent cursor-pointer"
+        className="p-3 rounded-full border border-term-border text-term-muted transition-colors hover:text-term-accent cursor-pointer"
       >
         {/* Palette icon */}
         <svg
