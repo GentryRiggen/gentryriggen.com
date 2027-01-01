@@ -35,6 +35,9 @@ interface PlayHudProps {
   tools?: readonly Tool[];
   pins: readonly Pin[];
   isTrayOpen: boolean;
+  /** The land is shown in its depths. */
+  isDepths: boolean;
+  onDepths: () => void;
   /** A sheet lies over it. */
   isCovered: boolean;
   /** A dare just won: how well. */
@@ -76,6 +79,8 @@ export default function PlayHud({
   tools,
   pins,
   isTrayOpen,
+  isDepths,
+  onDepths,
   hint,
   isCalm,
   isCovered,
@@ -154,6 +159,8 @@ export default function PlayHud({
               tools={tools}
               earth={hold ? hold.earth : null}
               undos={view.undos}
+              isDepths={isDepths}
+              onDepths={onDepths}
               onTool={onTool}
               onToy={onToy}
               onUndo={onUndo}
@@ -165,6 +172,8 @@ export default function PlayHud({
               tools={tools}
               earth={hold ? hold.earth : null}
               isTrayOpen={isTrayOpen}
+              isDepths={isDepths}
+              onDepths={onDepths}
               undos={view.undos}
               onTool={onTool}
               onToy={onToy}

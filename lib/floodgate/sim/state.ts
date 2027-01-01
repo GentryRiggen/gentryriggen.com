@@ -21,7 +21,8 @@ export interface Under {
   /** How much of the valley's own ground went by itself here: a river bed
    * keeps its big stones, so the deeper it has cut the harder it gets. */
   readonly worn: Float32Array;
-  /** 1 where the player dug or blasted. */
+  /** 1 where the player dug or blasted; more, up to `NEAT` more, the finer the
+   * hand: a careful cut has walls that stand. */
   readonly dug: Uint8Array;
   /** 1 where the valley's own ground is rock through and through: a few stones
    * in the grass are none, and a bit of earth in a crag is. */
@@ -350,6 +351,10 @@ const LEAN = 0.2;
 const SLUMP = 0.36;
 const SLUMPS = 0.08;
 const MOST_SLIDES = 2500;
+/** The finest cut there can be is this much more than 1 in `dug`. */
+export const NEAT = 10;
+/** Its walls stand this much steeper, for each of those. */
+const STANDS = 0.3;
 
 /** Loose ground that stands too steep slides down, a bit each step. */
 export function slideGround(field: Field, under: Under): void {
@@ -393,10 +398,12 @@ export function slideGround(field: Field, under: Under): void {
         if (isWhole && first[i] - first[j] + LEAN > holds)
           holds = first[i] - first[j] + LEAN;
         const steep = g - ground[j];
-        let over = steep - holds;
+        const neat = dug[j] > 1 ? 1 + (dug[j] - 1) * STANDS : 1;
+        let over = steep - holds * neat;
         let isRunning = false;
-        if (over <= 0 && kind === STUFF.sand && dug[j] === 1) {
-          over = steep - SLUMP * CELL * (dx !== 0 && dz !== 0 ? 1.414 : 1);
+        if (over <= 0 && kind === STUFF.sand && dug[j] > 0) {
+          const most = SLUMP * neat * CELL;
+          over = steep - most * (dx !== 0 && dz !== 0 ? 1.414 : 1);
           isRunning = true;
         }
         if (over > most) {

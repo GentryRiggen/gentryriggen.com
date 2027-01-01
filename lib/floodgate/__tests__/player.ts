@@ -38,10 +38,18 @@ const DT = 1 / 60;
 const FINGER = 40;
 
 export class Player {
+  /** How fine the hand is: 1 from afar, less from close by. */
+  size = 1;
   /** Everything told so far. */
   readonly events: SessionEvent[] = [];
 
   constructor(readonly s: Session) {}
+
+  /** Comes closer, or goes back. */
+  hand(size: number): this {
+    this.size = size;
+    return this;
+  }
 
   private step(): void {
     this.events.push(...stepSession(this.s));
@@ -125,7 +133,7 @@ export class Player {
   }
 
   private use(tool: Tool, x: number, z: number, isStart: boolean): void {
-    this.events.push(...applyTool(this.s, tool, x, z, DT, isStart));
+    this.events.push(...applyTool(this.s, tool, x, z, DT, isStart, this.size));
   }
 }
 

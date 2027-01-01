@@ -32,3 +32,25 @@ it("digs a trench that never runs uphill, up a slope and over a hump", () => {
     if (i > 0) expect(y).toBeLessThan(floor[i - 1] + 0.6);
   });
 });
+
+it("leads a thread of water through a fine ditch, where a broad one is a stream", () => {
+  const ditch = (size: number) => {
+    const p = playIn("creek").pull(1).wait(20).hand(size);
+    p.stroke("dig", [
+      [-2, 5],
+      [7, 8.5],
+      [15, 9.8],
+    ]);
+    p.wait(20);
+    // Across it, halfway: how much of it is wet.
+    let wet = 0;
+    for (let z = 2; z < 15; z += 0.5)
+      if (waterAt(p.s.field, 7, z) > 0.05) wet += 0.5;
+    const isAwake = p.waitFor(() => p.count("goal") > 0, 60);
+    return { wet, isAwake };
+  };
+  const [broad, fine] = [ditch(1), ditch(0.5)];
+  expect(fine.wet).toBeGreaterThan(0);
+  expect(fine.wet).toBeLessThan(broad.wet * 0.75);
+  expect(fine.isAwake).toBe(true);
+});

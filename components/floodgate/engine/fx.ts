@@ -293,31 +293,32 @@ export class Fx {
 
   // ---- What happens in the valley
 
-  dig(f: Field, x: number, z: number, isPile: boolean): void {
+  /** `much`: 1, or less for a finer hand, in this and in `boom`. */
+  dig(f: Field, x: number, z: number, isPile: boolean, much = 1): void {
     const y = levelAt(f, x, z);
     const isWet = waterAt(f, x, z) > 0.25;
     const at = { x, y: y + 0.2, z };
     this.burst(
-      isPile ? 3 : 5,
+      (isPile ? 3 : 5) * much,
       {
         kind: "clod",
         ...at,
-        size: 0.34,
+        size: 0.34 * (0.4 + 0.6 * much),
         life: 0.9,
         color: this.earth,
         fall: 22,
       },
-      5,
-      isPile ? 4 : 9,
-      1.6
+      5 * much,
+      (isPile ? 4 : 9) * (0.3 + 0.7 * much),
+      1.6 * much
     );
     if (isWet)
       this.burst(
-        5,
+        5 * much,
         {
           kind: "drop",
           ...at,
-          size: 0.26,
+          size: 0.26 * (0.4 + 0.6 * much),
           life: 0.7,
           color: this.white,
           fall: 20,
@@ -332,7 +333,7 @@ export class Fx {
         {
           kind: "dust",
           ...at,
-          size: 2.4,
+          size: 2.4 * much,
           life: 1.1,
           color: this.dusty,
           grow: 0.8,
@@ -344,55 +345,56 @@ export class Fx {
       );
   }
 
-  boom(f: Field, x: number, z: number): void {
+  boom(f: Field, x: number, z: number, much = 1): void {
+    const fast = Math.sqrt(much);
     const y = levelAt(f, x, z);
     const isWet = waterAt(f, x, z) > 0.4;
     const at = { x, y: y + 0.4, z };
     this.burst(
-      70,
+      70 * much,
       {
         kind: "clod",
         ...at,
-        size: 0.62,
+        size: 0.62 * fast,
         life: 1.9,
         color: this.earth,
         fall: 24,
       },
-      15,
-      23,
-      2.5
+      15 * fast,
+      23 * fast,
+      2.5 * much
     );
     this.burst(
-      16,
+      16 * fast,
       {
         kind: "dust",
         ...at,
-        size: 5,
+        size: 5 * much,
         life: 1.9,
         color: this.dusty,
         grow: 1.1,
         drag: 2.6,
       },
-      15,
-      7,
-      2
+      15 * much,
+      7 * fast,
+      2 * much
     );
     this.burst(
-      14,
+      14 * fast,
       {
         kind: "spark",
         ...at,
-        size: 0.7,
+        size: 0.7 * fast,
         life: 0.5,
         color: this.gold,
         fall: 8,
         drag: 1,
       },
-      16,
-      15,
+      16 * fast,
+      15 * fast,
       1
     );
-    if (isWet) this.splash(f, x, z, 2.2);
+    if (isWet) this.splash(f, x, z, 2.2 * much);
   }
 
   burstDam(f: Field, x: number, z: number, size: number): void {

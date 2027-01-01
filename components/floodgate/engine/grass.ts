@@ -11,14 +11,14 @@ import {
 } from "three";
 import { HALF, indexAt, N } from "@/lib/floodgate/grid";
 import { STUFF, type Field } from "@/lib/floodgate/types";
-import { FIELD, LIGHT, TAIL, type Shared } from "./glsl";
+import { DEPTHS, FIELD, LIGHT, TAIL, type Shared } from "./glsl";
 
 /** Tufts that come up where the ground wakes, and flowers among them. */
 
 const TUFTS = 30000;
 const FLOWERS = 4200;
 
-const VERT = /* glsl */ `${FIELD}
+const VERT = /* glsl */ `${FIELD}${DEPTHS}
 uniform float uLively;
 uniform vec4 uWave;
 uniform vec3 uGrass;
@@ -64,6 +64,7 @@ void main() {
   #endif
   tall *= 1.0 + hop * 0.9;
   tall *= 1.0 - afar * mix(0.55, 0.25, smoothstep(0.1, 0.55, green));
+  tall *= 1.0 - depthsAt(spot);
   if (tall < 0.05) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float e = 0.5;
   vec3 n = normalize(vec3(h.x - top(spot + vec2(e, 0.0)), e, h.x - top(spot + vec2(0.0, e))));

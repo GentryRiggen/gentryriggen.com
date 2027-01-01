@@ -51,6 +51,10 @@ export function makeShared() {
     uCloud: v(new Vector2(0, -999)),
     /** 0 all asleep under the dust, 1 all awake in golden light. */
     uDawn: v(0.6),
+    /** The depths: from where they spread, how far they are, 1 on or 0 off. */
+    uDepths: v(new Vector4(0, 0, 999, 0)),
+    /** The lowest and the highest ground worth telling apart. */
+    uSpan: v(new Vector3(-6, 2, 14)),
   };
 }
 export type Shared = ReturnType<typeof makeShared>;
@@ -314,6 +318,47 @@ float waking(vec2 p) {
   if (uWave.w < 0.01) return 0.0;
   float d = length(p - uWave.xy) - uWave.z;
   return uWave.w * hump((d + 3.0) / (d < -3.0 ? 9.0 : 2.0));
+}
+`;
+
+/**
+ * The valley as a model of its own heights, cut out of layers of card: dark is
+ * low and pale is high (so it reads without the colours too), a line at every
+ * layer and a heavier one at every fifth. Needs FIELD.
+ */
+export const DEPTHS = /* glsl */ `
+uniform vec4 uDepths;
+/** The lowest land, the height half of it lies under, the highest. */
+uniform vec3 uSpan;
+/** How much of a place is shown that way: it sweeps over the land. */
+float depthsAt(vec2 p) {
+  float in1 = smoothstep(uDepths.z, uDepths.z - 5.0, length(p - uDepths.xy));
+  return mix(1.0 - in1, in1, uDepths.w);
+}
+vec3 highColor(float y) {
+  float t = y < uSpan.y
+    ? max(0.0, (y - uSpan.x) / (uSpan.y - uSpan.x)) * 2.5
+    : 2.5 + min(1.0, (y - uSpan.y) / (uSpan.z - uSpan.y)) * 2.5;
+  vec3 c = mix(vec3(0.028, 0.012, 0.06), vec3(0.125, 0.022, 0.13), clamp(t, 0.0, 1.0));
+  c = mix(c, vec3(0.42, 0.05, 0.105), clamp(t - 1.0, 0.0, 1.0));
+  c = mix(c, vec3(0.74, 0.165, 0.07), clamp(t - 2.0, 0.0, 1.0));
+  c = mix(c, vec3(0.88, 0.45, 0.13), clamp(t - 3.0, 0.0, 1.0));
+  return mix(c, vec3(0.94, 0.85, 0.6), clamp(t - 4.0, 0.0, 1.0));
+}
+/** One layer's colour, its edge, and its shadow on the layer below. */
+vec3 layers(float y, float wide) {
+  float id = floor(y);
+  float into = y - id;
+  // So close together that they would only be a grey: they go.
+  float some = 1.0 - smoothstep(0.22, 0.55, wide);
+  vec3 c = mix(highColor(y), highColor(id + 0.5), 0.8 * some);
+  c *= 1.0 - 0.3 * smoothstep(0.55, 1.0, into) * some;
+  float off = min(into, 1.0 - into) / max(wide, 1e-4);
+  float line = (1.0 - smoothstep(0.5, 1.5, off)) * some;
+  float five = y / 5.0;
+  float off5 = abs(fract(five + 0.5) - 0.5) * 5.0 / max(wide, 1e-4);
+  float line5 = (1.0 - smoothstep(1.0, 2.1, off5)) * (1.0 - smoothstep(0.8, 1.8, wide));
+  return c * (1.0 - max(line * 0.5, line5 * 0.8));
 }
 `;
 

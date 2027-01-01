@@ -29,7 +29,7 @@ import type {
   Thing,
   ThingId,
 } from "@/lib/floodgate/types";
-import { FIELD, LIGHT, TAIL, type Shared } from "./glsl";
+import { DEPTHS, FIELD, LIGHT, TAIL, type Shared } from "./glsl";
 import * as models from "./models";
 
 /** All that stands on the ground, floats on the water or lies buried. */
@@ -66,7 +66,7 @@ void main() {
  * How everything that stands on the land is lit. `uOwn`: how awake a place is,
  * under 0 for what is no such place. `uFound`: a find that has just come up.
  */
-export const PAINT_FRAG = /* glsl */ `${FIELD}${LIGHT}
+export const PAINT_FRAG = /* glsl */ `${FIELD}${LIGHT}${DEPTHS}
 uniform float uGlowing;
 uniform float uOwn;
 uniform float uFound;
@@ -105,6 +105,9 @@ void main() {
   c += vec3(2.1, 1.05, 0.32) * vLit * (0.75 + 0.35 * vC.g);
   // Just out of the ground, it stands in a light of its own.
   c += (vC * 0.55 + vec3(1.0, 0.72, 0.32) * pow(1.0 - max(0.0, dot(n, eye)), 2.0) * 0.8) * uFound;
+  // Among the depths all of it is white card, the thirsty places a little less.
+  float card = depthsAt(vP.xz) * (uOwn < 0.0 ? 0.9 : 0.5);
+  if (card > 0.0) c = mix(c, vec3(0.62, 0.6, 0.55) * (0.75 + 0.3 * dot(vC, vec3(0.33))) * light, card);
   if (h.y > 0.03 && vP.y < level) {
     float murk = texture2D(tM, onMap(vP.xz)).a;
     c *= through((level - vP.y) * 1.9, murk);

@@ -16,7 +16,7 @@ import { waterAt } from "@/lib/floodgate/sim";
 import { KINDS } from "@/lib/floodgate/things";
 import { N } from "@/lib/floodgate/grid";
 import type { Field, Sea, Session, ThingId } from "@/lib/floodgate/types";
-import { FIELD, LIGHT, TAIL, type Shared } from "./glsl";
+import { DEPTHS, FIELD, LIGHT, TAIL, type Shared } from "./glsl";
 import { edgeGeometry, type Grid } from "./ground";
 
 /**
@@ -183,7 +183,7 @@ vec3 skyOn(vec3 r) {
 }
 `;
 
-const TOP_FRAG = /* glsl */ `${FIELD}${LIGHT}${BODY}
+const TOP_FRAG = /* glsl */ `${FIELD}${LIGHT}${BODY}${DEPTHS}
 uniform float uSeaLevel;
 uniform float uEvery;
 varying vec3 vP;
@@ -375,6 +375,17 @@ void main() {
   }
 
   c += vec3(0.2, 0.42, 0.2) * waking(p) * 0.22 * exp(-depth * 2.0);
+  // The depths: pale where it is shallow, blue where it is deep, and still
+  // seen to run. The layers of its bed show through.
+  float shown = depthsAt(p);
+  if (shown > 0.0) {
+    vec3 blue = mix(vec3(0.34, 0.86, 0.84), vec3(0.03, 0.42, 0.78), smoothstep(0.0, 1.8, depth));
+    blue = mix(blue, vec3(0.008, 0.1, 0.46), smoothstep(1.4, 5.0, depth));
+    blue *= 0.86 + 0.28 * streak + 0.12 * smoothstep(0.55, 0.75, a.b);
+    float cover = mix(0.66, 0.9, smoothstep(0.0, 4.0, depth));
+    c = mix(c, blue * cover, shown);
+    veil = mix(veil, cover, shown);
+  }
   gl_FragColor = vec4(c, 1.0);
   ${TAIL}
   gl_FragColor = vec4(gl_FragColor.rgb * rim, veil * rim);

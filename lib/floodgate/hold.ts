@@ -167,9 +167,9 @@ export function pickBoon(run: HoldRun, field: Field, id: BoonId): void {
 export const isBusy = ({ hold }: HoldRun): boolean =>
   hold.offer !== null || hold.stage === "over";
 
-/** Pays for a blast; null if there isn't earth enough. */
-export function payBlast(run: HoldRun): number | null {
-  const cost = run.valley.hold.earth * BLAST;
+/** Pays for a blast, less for a small one; null if there isn't earth enough. */
+export function payBlast(run: HoldRun, size: number): number | null {
+  const cost = run.valley.hold.earth * BLAST * size;
   if (run.hold.earthLeft < cost) return null;
   run.hold.earthLeft -= cost;
   return cost;

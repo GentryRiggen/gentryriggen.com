@@ -62,9 +62,14 @@ const STILL_SHUT = 14;
 /** Seconds without a place waking before she says what one of them wants. */
 const STUCK = 40;
 const PEEKS_AT = 0.22;
+/** A hand this fine has found out by itself that coming closer does it. */
+const IS_FINE = 0.8;
+/** So many swipes from the same old place, and she says so. */
+const ROUGH_SWIPES = 5;
 
 /** Told once on a device and never again. */
-export type Once = Tool | "gate" | "flood" | "lava" | "tank" | "rock";
+export type Once =
+  Tool | "gate" | "flood" | "lava" | "tank" | "rock" | "close" | "depths";
 export interface Memory {
   has(what: Once): boolean;
   add(what: Once): void;
@@ -78,6 +83,8 @@ export interface Teller {
   beat(s: Session): void;
   /** Taken in the hand. */
   tool(tool: Tool): void;
+  /** The valley is shown in its depths. */
+  depths(): void;
   /** The handle was moved, by the player. */
   gate(to: Gate): void;
   /** A place's pin was tapped. */
@@ -231,6 +238,10 @@ export function createTeller(
           if (e.size >= BIG_BURST && s.mode !== "dare")
             afterwards("burst", "burst");
           break;
+        case "dug":
+        case "piled":
+          if (e.size < IS_FINE && !memory.has("close")) memory.add("close");
+          break;
         case "boom":
           hush(HUSH.boom);
           break;
@@ -257,7 +268,11 @@ export function createTeller(
           afterwards("surge", e.size >= BIG_SURGE ? "surge" : "small");
           break;
         case "undone":
-          remark("undo", "undo");
+          // It came out wrong: now is when it helps to know.
+          if (!memory.has("close") && maySpeak("must")) {
+            memory.add("close");
+            speak("first-close", "must");
+          } else remark("undo", "undo");
           break;
         case "flood":
           if (isFirst("flood")) speak("first-flood", "must");
@@ -282,6 +297,10 @@ export function createTeller(
       if (waiting.length > 0) return;
       if (s.mode === "play" && s.t > STILL_SHUT && !memory.has("gate"))
         remark("gate", "still-gate");
+      if (s.undos >= ROUGH_SWIPES && !memory.has("close") && maySpeak("chat")) {
+        memory.add("close");
+        speak("first-close", "chat");
+      }
       if (s.mode === "hold") return;
       if (s.gate === 0 && s.tank > 0.5 && s.tank < 0.85) remark("tank", "tank");
       if (s.mode !== "play") return;
@@ -300,6 +319,9 @@ export function createTeller(
     },
     tool(tool) {
       if (isFirst(tool)) speak(`how-${tool}`, "must");
+    },
+    depths() {
+      if (isFirst("depths")) speak("how-depths", "must");
     },
     gate(to) {
       const was = gate;
