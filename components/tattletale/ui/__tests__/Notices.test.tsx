@@ -8,9 +8,15 @@ jest.mock("@/components/account/CloudInvite", () => ({
 }));
 
 type On = "title" | "done" | null;
-const at = (on: On, isUpdateReady = true, onUpdate = () => {}) => (
+const at = (
+  on: On,
+  isUpdateReady = true,
+  onUpdate = () => {},
+  isCovered = false
+) => (
   <Notices
-    on={on}
+    screen={on}
+    isCovered={isCovered}
     isUpdateReady={isUpdateReady}
     onUpdate={onUpdate}
     isWorthKeeping
@@ -44,4 +50,7 @@ it("invites on the title only, one card at a time", () => {
   }
   rerender(at("title", false));
   expect(screen.getByTestId("invite")).toBeVisible();
+  // The menu over it hides it, and doesn't use it up.
+  rerender(at("title", false, () => {}, true));
+  expect(screen.getByTestId("invite").parentElement).toHaveClass("hidden");
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ownerHere } from "@/components/account/cloudSync";
 import { useCloudSave } from "@/components/account/useAccount";
 import GameShell from "@/components/game-kit/GameShell";
 import GameMenuButton from "@/components/game-kit/menu/GameMenuButton";
@@ -15,7 +16,7 @@ import { NIGHTS } from "@/lib/tattletale/nights";
 import { afterRound } from "@/lib/tattletale/save";
 import { marksWon } from "@/lib/tattletale/score";
 import { type Beat, isWon, marksOf } from "@/lib/tattletale/story";
-import type { KindId, Memory, Round, RoundEvent } from "@/lib/tattletale/types";
+import type { KindId, Round, RoundEvent } from "@/lib/tattletale/types";
 import { TATTLETALE_VERSION } from "@/lib/tattletale/version";
 import { type HouseCue, SCRIPT } from "@/lib/tattletale/voice/script";
 import { Ear } from "./audio/ear";
@@ -97,8 +98,8 @@ export default function Tattletale() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const game = useRef<Game | null>(null);
   const ear = useRef<Ear | null>(null);
-  /** What Gran knew as this round began. */
-  const knew = useRef<Memory | null>(null);
+  /** As this round began: whose game it was, and what Gran knew. */
+  const began = useRef<{ owner: string | null; memory: string }>(null);
   const [frames] = useState<Frames>(() => new Set());
   const night = picked ?? save?.reached ?? 1;
 
@@ -160,7 +161,13 @@ export default function Tattletale() {
     const was = readSave();
     // The account's game arrived meanwhile: her notes in it are the ones to
     // keep, not what she made of a round begun without them.
-    const memory = was.memory === knew.current ? learn(r) : was.memory;
+    const memory =
+      JSON.stringify(was.memory) === began.current?.memory
+        ? learn(r)
+        : was.memory;
+    // Somebody else signed in while it was on: it isn't theirs to have won.
+    const owner = began.current?.owner ?? null;
+    const isTheirs = owner !== null && ownerHere("tattletale") !== owner;
     const won = marksOf(r);
     const { save: next, fresh } = afterRound(
       was,
@@ -169,14 +176,14 @@ export default function Tattletale() {
       isWon(r),
       memory
     );
-    writeSave(next);
+    if (!isTheirs) writeSave(next);
     const note = newNote(was.memory, memory);
     setResult({
       words: endWords(r),
       isWin: isWon(r),
       won,
       fresh,
-      all: readSave().marks[r.night.n],
+      all: next.marks[r.night.n],
       note: note && {
         words: note.words,
         picture: note.kind ? (game.current?.picture(note.kind) ?? null) : null,
@@ -335,7 +342,10 @@ export default function Tattletale() {
     setIsPlanning(true);
     setLooked(null);
     const { memory } = readSave();
-    knew.current = memory;
+    began.current = {
+      owner: ownerHere("tattletale"),
+      memory: JSON.stringify(memory),
+    };
     game.current?.start(n, Math.floor(Math.random() * 2 ** 31), memory);
     hints.plan();
   };
@@ -488,13 +498,12 @@ export default function Tattletale() {
         )}
 
         <Notices
-          on={
-            page === null &&
-            isReady &&
-            (screen === "title" || screen === "done")
+          screen={
+            (isReady || isBroken) && (screen === "title" || screen === "done")
               ? screen
               : null
           }
+          isCovered={page !== null}
           isUpdateReady={isUpdateReady}
           onUpdate={update}
           isWorthKeeping={save !== null && marksWon(save) > 0}

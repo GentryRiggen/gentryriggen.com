@@ -1,4 +1,8 @@
-import { type Bundle, isSameGame } from "@/lib/account/cloudGame";
+import {
+  type Bundle,
+  gameFingerprint,
+  isSameGame,
+} from "@/lib/account/cloudGame";
 import { buildOf } from "@/lib/account/cloudSave";
 import { type Common, decide } from "@/lib/account/decide";
 import { TATTLETALE_CLOUD as game } from "../cloudSave";
@@ -14,7 +18,7 @@ const here = bundle({
   reached: 2,
   rounds: 3,
   marks: { 1: hid },
-  memory: { ...newMemory(), been: { lamp: 2 } },
+  memory: { ...newMemory(), been: { lamp: 2 }, knowsSecret: true },
 });
 const there = bundle({
   reached: 4,
@@ -55,9 +59,27 @@ it("keeps every mark won on either device, whichever way round", () => {
       rounds: 9,
       marks: { 1: { never: true, fooled: true, home: false }, 3: hid },
     });
-    // The Gran you are playing against here.
-    expect(joined.memory).toEqual(parseSave(a[SAVE_KEY])!.memory);
+    // The Gran who has played more with you, and all either knew for good.
+    expect(joined.memory).toEqual({
+      ...parseSave(there[SAVE_KEY])!.memory,
+      knowsSecret: true,
+    });
   }
+});
+
+it("a save damaged here and played on from nothing forgets nothing", () => {
+  const base = gameFingerprint(game, there);
+  const next = decide(
+    game,
+    bundle({ rounds: 1, marks: { 2: hid } }),
+    cloud(there),
+    { ...first, rev: 4, base }
+  );
+  const joined = parseSave(
+    (next as { merged: Bundle }).merged[SAVE_KEY] ?? null
+  )!;
+  expect(Object.keys(joined.marks)).toEqual(["1", "2", "3"]);
+  expect(joined.memory.been).toEqual({ chair: 1 });
 });
 
 it("knows an untouched game, a lost round, an unreadable one and a newer one", () => {

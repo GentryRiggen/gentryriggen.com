@@ -7,7 +7,8 @@
  * What is the game: the nights, the marks, the rounds played, and what Gran
  * knows about you. Her notebook is half of the fun, so she must know you on
  * the other iPad too. Two of her can't be added up (what she remembers fades
- * round by round), so a join keeps the one you are playing against here.
+ * round by round), so a join keeps the one who has played more rounds with you:
+ * one round on a new iPad must not make her forget a hundred.
  *
  * What is the device's, and stays: sound, captions, playing on silent, and
  * which hints it has shown (`tattletale:ui:*`). One iPad is loud and another
@@ -16,7 +17,7 @@
  */
 import type { Bundle, CloudGame } from "@/lib/account/cloudGame";
 import { buildOf } from "@/lib/account/cloudSave";
-import { join, newSave, parseSave, type Save, SAVE_KEY } from "./save";
+import { isNewerSave, join, parseSave, type Save, SAVE_KEY } from "./save";
 import { marksWon } from "./score";
 import { TATTLETALE_VERSION } from "./version";
 
@@ -24,15 +25,8 @@ import { TATTLETALE_VERSION } from "./version";
 const saveIn = (bundle: Bundle): Save | null =>
   parseSave(bundle[SAVE_KEY] ?? null);
 
-/** Written by a later save version than this build makes. */
-function isNewer(bundle: Bundle): boolean {
-  try {
-    const o = JSON.parse(bundle[SAVE_KEY] ?? "null") as { v?: unknown } | null;
-    return Number(o?.v) > newSave().v;
-  } catch {
-    return false;
-  }
-}
+const isNewer = (bundle: Bundle): boolean =>
+  isNewerSave(bundle[SAVE_KEY] ?? null);
 
 /** Marks and nights only ever grow. */
 function progressOf(bundle: Bundle): number {
@@ -40,12 +34,21 @@ function progressOf(bundle: Bundle): number {
   return save ? marksWon(save) + save.reached - 1 : 0;
 }
 
-/** Every mark won on either is kept. */
+/** Every mark won on either is kept, and the Gran who knows you best. */
 function merge(mine: Bundle, theirs: Bundle): Bundle | null {
   if (isNewer(mine) || isNewer(theirs)) return null;
   const here = saveIn(mine);
   const there = saveIn(theirs);
-  return here && there && { [SAVE_KEY]: JSON.stringify(join(here, there)) };
+  if (!here || !there) return null;
+  const wiser = there.rounds > here.rounds ? there.memory : here.memory;
+  const joined: Save = {
+    ...join(here, there),
+    memory: {
+      ...wiser,
+      knowsSecret: here.memory.knowsSecret || there.memory.knowsSecret,
+    },
+  };
+  return { [SAVE_KEY]: JSON.stringify(joined) };
 }
 
 export const TATTLETALE_CLOUD: CloudGame = {

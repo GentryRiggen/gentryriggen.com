@@ -5,8 +5,10 @@ import UpdatePill from "@/components/update/UpdatePill";
 import { SAFE_SIDES } from "@/lib/game-kit/safeArea";
 
 interface NoticesProps {
-  /** Null while a round is on, or the notebook is open: nothing is said. */
-  on: "title" | "done" | null;
+  /** Null while a round is on: nothing is said. */
+  screen: "title" | "done" | null;
+  /** By the menu or the notebook: both wait behind, and aren't used up. */
+  isCovered: boolean;
   isUpdateReady: boolean;
   onUpdate: () => void;
   /** There is something worth keeping. */
@@ -26,19 +28,24 @@ const PLACE = {
 
 /** What the site has to say, between rounds and out of the way. */
 export default function Notices({
-  on,
+  screen,
+  isCovered,
   isUpdateReady,
   onUpdate,
   isWorthKeeping,
 }: NoticesProps) {
-  const place = `pointer-events-none absolute inset-x-0 z-10 flex justify-center ${SAFE_SIDES} ${PLACE[on ?? "title"]}`;
+  // No z-index: the sign-in sheet opens from in here, over everything.
+  const place =
+    screen && !isCovered
+      ? `pointer-events-none absolute inset-x-0 flex justify-center ${SAFE_SIDES} ${PLACE[screen]}`
+      : "hidden";
   return (
     <>
       {/* Kept and only hidden during a round, so Later is for the visit. */}
       {isUpdateReady && (
         <UpdatePill
           onUpdate={onUpdate}
-          className={on ? place : "hidden"}
+          className={place}
           accentClassName="bg-[#ffb64a] text-[#2c1a16] hover:bg-[#ffc56e] focus-visible:ring-amber-200"
         />
       )}
@@ -46,7 +53,7 @@ export default function Notices({
         <CloudInvite
           game="tattletale"
           isInline
-          isDue={on === "title" && isWorthKeeping && !isUpdateReady}
+          isDue={screen === "title" && isWorthKeeping && !isUpdateReady}
           message="Sign in to keep your marks on any device."
         />
       </div>
