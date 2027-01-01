@@ -32,6 +32,8 @@ test(
 );
 
 for (const [name, width, height] of [
+  ["very small phone", 320, 568],
+  ["narrow phone", 360, 640],
   ["phone", 375, 667],
   ["phone on its side", 667, 375],
   ["iPad", 744, 1133],
@@ -52,5 +54,11 @@ for (const [name, width, height] of [
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(width);
+    // The tabs stop before the sound button.
+    const last = await page
+      .getByRole("button", { name: "Stats" })
+      .boundingBox();
+    const sound = await page.getByRole("switch").boundingBox();
+    expect(last!.x + last!.width).toBeLessThanOrEqual(sound!.x);
   });
 }

@@ -68,7 +68,7 @@ export default function Backdrop({
       </div>
       {/* Tall screens fade the picture into the page; wide ones shade the
           corner the words sit in. */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(7,9,12,.5)_0%,transparent_18%,transparent_32%,#07090c_60%)] sm:bg-[linear-gradient(to_bottom,rgba(7,9,12,.6)_0%,transparent_20%,transparent_45%,rgba(7,9,12,.92)_100%),linear-gradient(75deg,rgba(7,9,12,.9)_0%,rgba(7,9,12,.58)_36%,transparent_66%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(7,9,12,.8)_0%,rgba(7,9,12,.66)_calc(env(safe-area-inset-top)_+_2rem),transparent_calc(env(safe-area-inset-top)_+_6.5rem)),linear-gradient(to_bottom,transparent_32%,#07090c_60%)] sm:bg-[linear-gradient(to_bottom,rgba(7,9,12,.6)_0%,transparent_20%,transparent_45%,rgba(7,9,12,.92)_100%),linear-gradient(75deg,rgba(7,9,12,.9)_0%,rgba(7,9,12,.58)_36%,transparent_66%)]" />
     </div>
   );
 }

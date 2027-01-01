@@ -82,7 +82,7 @@ export const CONSOLE_GAMES: Readonly<Record<string, ConsoleGame>> = {
     words: "insect ladybug beetle butterfly nature science animals",
     tint: "[--tint:#a8dc6a]",
     title: `font-[family-name:var(--font-gc-bug),ui-rounded,sans-serif] text-[clamp(3.25rem,10vw,7.5rem)] leading-[.9]`,
-    focus: "object-[88%_50%]",
+    focus: "object-[100%_50%]",
     motes: {
       shape: "dot",
       colors: ["#fff7c2", "#ffffff", "#ffe27a"],

@@ -306,7 +306,9 @@ export default function GamesConsole({ shelf }: GamesConsoleProps) {
         ) : (
           <main
             ref={page}
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+            // Runs on under the home bar (PAGE pads its end), and what scrolls away
+            // fades out below the tabs.
+            className="-mb-[env(safe-area-inset-bottom)] min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-mask-image:linear-gradient(to_bottom,transparent,#000_.9rem)] [mask-image:linear-gradient(to_bottom,transparent,#000_.9rem)]"
           >
             {tab === "all" ? (
               <Library

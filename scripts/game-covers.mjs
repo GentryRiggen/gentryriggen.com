@@ -93,6 +93,8 @@ const shots = {
     },
   },
   shipwreck: {
+    // Tall enough that the whole clip is her canvas, not the page below it.
+    viewport: { width: 1200, height: 900 },
     clip: { x: 0, y: 160, width: 730, height: 456.25 },
     css: CANVAS_ONLY,
     async stage(page) {
@@ -139,11 +141,26 @@ const browser = await chromium.launch({
 for (const [slug, shot] of Object.entries(shots)) {
   if (!wants(slug)) continue;
   const page = await browser.newPage({
-    viewport: { width: 1200, height: 750 },
+    viewport: shot.viewport ?? { width: 1200, height: 750 },
     colorScheme: "light",
     deviceScaleFactor: 2,
   });
   await shot.stage(page);
+  const isFilled = await page.evaluate(
+    ({ x, y, width, height }) =>
+      [...document.querySelectorAll("canvas")].some((canvas) => {
+        const box = canvas.getBoundingClientRect();
+        return (
+          box.left <= x &&
+          box.top <= y &&
+          box.right >= x + width &&
+          box.bottom >= y + height
+        );
+      }),
+    shot.clip
+  );
+  if (!isFilled)
+    throw new Error(`${slug}: the clip runs past the canvas (a blank band)`);
   await page.addStyleTag({ content: shot.css });
   await page.waitForTimeout(400);
   await save(sharp(await page.screenshot({ clip: shot.clip })), slug);

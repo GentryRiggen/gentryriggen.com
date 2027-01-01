@@ -33,8 +33,24 @@ export default function ReleaseGrid({ games, releases }: ReleaseGridProps) {
   const rows = [...games].sort((a, b) => a.firstDay.localeCompare(b.firstDay));
   const picked = at && rows.find((g) => g.id === at.game);
 
+  const pick = (event: React.PointerEvent) => {
+    // A touch belongs to the square it began on: ask what is under it now.
+    const under = document.elementFromPoint(event.clientX, event.clientY);
+    const square = under?.closest<HTMLElement>("[data-square]");
+    if (!square) return;
+    const [game, week] = (square.dataset.square ?? "").split(" ");
+    if (at?.game !== game || at.week !== Number(week))
+      setAt({ game, week: Number(week) });
+  };
+
   return (
-    <figure className="mt-7" onPointerLeave={() => setAt(null)}>
+    <figure
+      className="mt-7"
+      // A finger always leaves; what it picked stays.
+      onPointerLeave={(event) => {
+        if (event.pointerType === "mouse") setAt(null);
+      }}
+    >
       <figcaption className="min-h-6 text-base text-white/80">
         {picked && at ? (
           <>
@@ -43,10 +59,15 @@ export default function ReleaseGrid({ games, releases }: ReleaseGridProps) {
             {plural(counts[at.game]?.[at.week] ?? 0)}
           </>
         ) : (
-          "Releases each week. Point at a square to count them."
+          "Releases by week. Pick a square."
         )}
       </figcaption>
-      <table className="mt-3 w-full table-fixed border-separate border-spacing-[2px] sm:border-spacing-[3px]">
+      <table
+        // A finger can run along the squares too.
+        onPointerDown={pick}
+        onPointerMove={pick}
+        className="mt-3 w-full touch-pan-y table-fixed border-separate border-spacing-[2px] sm:border-spacing-[3px]"
+      >
         <thead>
           <tr>
             <th scope="col" className="w-28 sm:w-40">
@@ -82,8 +103,7 @@ export default function ReleaseGrid({ games, releases }: ReleaseGridProps) {
                 return (
                   <td
                     key={start}
-                    onPointerEnter={() => setAt({ game: game.id, week })}
-                    onPointerDown={() => setAt({ game: game.id, week })}
+                    data-square={`${game.id} ${week}`}
                     className={`h-7 rounded-[4px] p-0 sm:h-8 ${SHADES[shadeOf(count)]} ${isOn ? "outline-2 outline-white" : ""}`}
                   >
                     <span className="sr-only">{count}</span>

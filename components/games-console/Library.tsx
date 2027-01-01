@@ -7,6 +7,7 @@ import { KINDS, type Kind } from "@/lib/games-console/catalog";
 import { findGames, findReleases } from "@/lib/games-console/search";
 import type { ReleaseLine, ShelfGame } from "@/lib/games-console/shelf";
 import { shortDay } from "@/lib/games-console/weeks";
+import { sentence } from "./Hero";
 import Mark from "./Mark";
 import { FOCUS, PAGE } from "./styles";
 import type { ShelfEntry } from "./useShelf";
@@ -105,7 +106,7 @@ export default function Library({
       {shown.length > 0 && (
         <ul
           data-testid="console-library"
-          className="mt-7 grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-x-6 lg:grid-cols-3"
+          className="mt-7 grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-x-6 lg:grid-cols-3 short:grid-cols-3"
         >
           {shown.map((entry) => (
             <LibraryCard
@@ -180,7 +181,7 @@ function LibraryCard({ entry, onLaunch }: LibraryCardProps) {
           {game.name}
         </span>
         <span className="mt-1 block text-[15px] leading-snug text-white/75">
-          {game.tagline.charAt(0).toUpperCase() + game.tagline.slice(1)}
+          {sentence(game.tagline)}
         </span>
         <span className="mt-1 block text-sm text-white/55">
           Updated {shortDay(game.latestDay)}

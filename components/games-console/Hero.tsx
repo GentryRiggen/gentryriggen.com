@@ -26,6 +26,10 @@ export const figureLabel = (f: Figure): string =>
 export const figureText = (value: number | string): string =>
   typeof value === "number" ? value.toLocaleString("en-US") : value;
 
+/** "dig a valley" as it starts a line. */
+export const sentence = (text: string): string =>
+  text.charAt(0).toUpperCase() + text.slice(1);
+
 /** The chosen game: its name in its own letters, what it is, and Play. */
 export default function Hero({
   game,
@@ -56,8 +60,12 @@ export default function Hero({
         >
           {game.name}
         </h1>
-        <p className="mt-3 line-clamp-4 max-w-[34rem] max-sm:[@media(max-height:44rem)]:line-clamp-2 text-base leading-relaxed text-white/85 sm:mt-5 sm:text-lg short:mt-2 short:line-clamp-2 short:text-sm">
+        <p className="mt-3 max-w-[34rem] text-base leading-relaxed text-white/85 max-sm:[@media(max-height:44rem)]:hidden sm:mt-5 sm:text-lg short:hidden">
           {game.description}
+        </p>
+        {/* No room for all of that (a phone in Safari, or on its side). */}
+        <p className="mt-2 hidden max-w-[34rem] text-base leading-snug text-white/90 max-sm:[@media(max-height:44rem)]:block short:block">
+          {sentence(game.tagline)}.
         </p>
         {figures.length > 0 && (
           <dl className="mt-4 flex flex-wrap gap-x-7 gap-y-2 short:hidden">
@@ -96,7 +104,7 @@ export default function Hero({
           className={`inline-flex min-h-13 items-center gap-2.5 rounded-full bg-white/12 px-4.5 text-base font-medium text-white backdrop-blur-md transition-colors hover:bg-white/20 sm:px-5 sm:text-lg short:min-h-11 short:text-base ${FOCUS}`}
         >
           <Dices aria-hidden="true" className="size-5" />
-          Surprise me
+          <span className="max-[359px]:sr-only">Surprise me</span>
         </button>
         {game.news && (
           <a
