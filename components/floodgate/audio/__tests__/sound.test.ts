@@ -34,9 +34,9 @@ describe("the narrator", () => {
     const { say, caption } = LINES[id];
     for (const words of [say, caption]) {
       expect(words.split(" ").length).toBeGreaterThanOrEqual(3);
-      // A dare may need a few more to say what it wants.
+      // A dare or a wish may need a few more to say what it wants.
       expect(words.split(" ").length).toBeLessThanOrEqual(
-        id.startsWith("dare-") ? 14 : 9
+        /^(dare|wish)-/.test(id) ? 14 : 9
       );
       expect(words).not.toContain("!");
     }

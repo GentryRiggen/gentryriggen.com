@@ -1,6 +1,28 @@
-import type { End } from "../../useNotices";
+import type { End, TownGain } from "../../useNotices";
 import Bar from "./Bar";
-import { DropIcon, LineIcon, Press } from "./kit";
+import { DropIcon, LineIcon, PersonIcon, Press } from "./kit";
+import { nowIsA } from "./names";
+
+/** What it did for the town; past a milestone, that and nothing else. */
+function Gain({ name, more, rank }: TownGain) {
+  return (
+    <span
+      data-testid="town-gain"
+      className="flex items-center gap-1 text-[#d3f0fa]"
+    >
+      {rank !== null ? (
+        nowIsA(name, rank)
+      ) : (
+        <>
+          +{more}
+          <PersonIcon className="size-3.5" />
+          <span className="sr-only">more live</span>
+          <span className="fg-phone:sr-only">in {name}</span>
+        </>
+      )}
+    </span>
+  );
+}
 
 interface EndBarProps {
   end: End;
@@ -25,7 +47,7 @@ export function EndBar({ end, onAgain, onNext }: EndBarProps) {
     return (
       <Bar
         testId="dare-won"
-        isShort
+        isShort={!end.town?.rank}
         actions={
           <>
             {again(false)}
@@ -55,6 +77,7 @@ export function EndBar({ end, onAgain, onNext }: EndBarProps) {
             {end.swipes === 1 ? "One swipe" : `${end.swipes} swipes`}
           </span>
         )}
+        {end.town && <Gain {...end.town} />}
       </Bar>
     );
   if (end.kind === "lost")
@@ -97,19 +120,28 @@ export function EndBar({ end, onAgain, onNext }: EndBarProps) {
           {end.isBest ? "Your best" : `Best ${end.best}`}
         </span>
       )}
+      {end.town && <Gain {...end.town} />}
     </Bar>
   );
 }
 
 interface AwakeBarProps {
   name: string;
+  /** What the town would still like. */
+  wishes: number;
   onNext: () => void;
   onHold: () => void;
   onStay: () => void;
 }
 
 /** The whole valley is awake: where to now? It goes by itself. */
-export function AwakeBar({ name, onNext, onHold, onStay }: AwakeBarProps) {
+export function AwakeBar({
+  name,
+  wishes,
+  onNext,
+  onHold,
+  onStay,
+}: AwakeBarProps) {
   return (
     <Bar
       testId="awake"
@@ -136,6 +168,11 @@ export function AwakeBar({ name, onNext, onHold, onStay }: AwakeBarProps) {
       }
     >
       {name} is awake
+      {wishes > 0 && (
+        <span className="opacity-70 fg-phone:hidden">
+          {wishes === 1 ? "One wish left" : `${wishes} wishes left`}
+        </span>
+      )}
     </Bar>
   );
 }

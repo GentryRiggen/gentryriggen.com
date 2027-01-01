@@ -13,7 +13,15 @@ export function useHand(ear: Ear) {
   const [toy, setToy] = useState<ToyId>("duck");
   const [isTrayOpen, setIsTrayOpen] = useState(false);
   const [isDepths, setIsDepths] = useState(false);
+  const [isLooking, setIsLooking] = useState(false);
   return {
+    /** The open hand: one finger moves the land, the tool is put away. */
+    isLooking,
+    look: () => {
+      ear.tap();
+      setIsLooking(true);
+      setIsTrayOpen(false);
+    },
     tool,
     toy,
     isTrayOpen,
@@ -26,12 +34,14 @@ export function useHand(ear: Ear) {
     /** A valley opens with this in the hand. */
     start: (first: Tool) => {
       setTool(first);
+      setIsLooking(false);
       setIsTrayOpen(false);
     },
     take: (next: Tool) => {
-      // Toy, pressed again.
-      setIsTrayOpen(next === "toy" && tool === "toy" && !isTrayOpen);
+      // The toys come out with the toy; pressed again, they go.
+      setIsTrayOpen(next === "toy" && !isTrayOpen);
       setTool(next);
+      setIsLooking(false);
       ear.tool(next);
     },
     takeToy: (next: ToyId) => {

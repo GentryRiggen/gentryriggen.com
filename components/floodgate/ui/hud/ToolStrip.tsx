@@ -16,7 +16,8 @@ import {
   TYPE,
 } from "./kit";
 import { Disc, Fill } from "./Earth";
-import { TOOL_NAMES, TOY_NAMES } from "./names";
+import { HAND, TOOL_NAMES, TOY_NAMES } from "./names";
+import type { ToolsProps } from "./tools";
 
 const NAME_MS = 1100;
 /** One tool's room along the strip: the disc moves by it. */
@@ -27,44 +28,30 @@ const UNDER: Record<number, string> = {
   2: "translate-y-[200%]",
   3: "translate-y-[300%]",
   4: "translate-y-[400%]",
+  5: "translate-y-[500%]",
 };
 
-interface ToolStripProps {
-  tool: Tool;
-  toy: ToyId;
-  /** What may be used here; a dare may leave some out. */
-  tools?: readonly Tool[];
-  /** Hold it!: what is left of the earth, 0 to 1. Null: there is no end to it. */
-  earth: number | null;
-  isTrayOpen: boolean;
-  undos: number;
-  /** The land is shown in its depths. */
-  isDepths: boolean;
-  onDepths: () => void;
-  onTool: (tool: Tool) => void;
-  onToy: (toy: ToyId) => void;
-  onUndo: () => void;
-}
-
 /**
- * The tools: one slim strip of glass at the left hand, along the bottom on a
- * phone held upright. The one in the hand is the cream disc, which slides.
+ * The tools: one slim strip of glass at the left hand, the open hand on
+ * top, which moves the land. The one in the hand is the cream disc, which slides.
  */
 export default function ToolStrip({
   tool,
   toy,
   tools = TOOLS,
+  isLooking,
   earth,
   isTrayOpen,
   undos,
   isDepths,
+  onHand,
   onDepths,
   onTool,
   onToy,
   onUndo,
-}: ToolStripProps) {
+}: ToolsProps) {
   /** Said beside it for a moment when it is taken, then gone. */
-  const [named, setNamed] = useState<Tool | null>(null);
+  const [named, setNamed] = useState<Tool | "move" | "all" | null>(null);
   useEffect(() => {
     if (!named) return;
     const timer = window.setTimeout(() => setNamed(null), NAME_MS);
@@ -72,10 +59,14 @@ export default function ToolStrip({
   }, [named]);
 
   const take = (id: Tool) => {
-    setNamed(id === tool ? null : id);
+    setNamed(id === tool && !isLooking ? null : id);
     onTool(id);
   };
-  const at = Math.max(0, tools.indexOf(tool));
+  const look = () => {
+    setNamed(isLooking ? "all" : "move");
+    onHand();
+  };
+  const at = isLooking ? 0 : Math.max(0, tools.indexOf(tool)) + 1;
 
   return (
     <div data-fades className={`relative ${FADES}`}>
@@ -88,10 +79,36 @@ export default function ToolStrip({
           aria-hidden="true"
           className={`absolute top-1 left-1 rounded-full transition-transform ${SPRING} ${SPOT} ${UNDER[at]}`}
         >
-          <Disc earth={tool === "pile" || tool === "stone" ? earth : null} />
+          <Disc
+            earth={
+              !isLooking && (tool === "pile" || tool === "stone") ? earth : null
+            }
+          />
         </span>
+        <button
+          type="button"
+          aria-label={HAND.move}
+          aria-pressed={isLooking}
+          aria-keyshortcuts="H"
+          data-testid="tool-hand"
+          onPointerDown={(e) => {
+            if (e.button === 0) look();
+          }}
+          onClick={(e) => {
+            if (e.detail === 0) look();
+          }}
+          className={`relative grid cursor-pointer place-items-center rounded-full ${SPOT} ${PRESS} ${FOCUS} ${isLooking ? "text-[#15181a]" : "text-[#f4eee0]"}`}
+        >
+          <LineIcon is="hand" className="size-7.5" />
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute left-full ml-3 whitespace-nowrap text-[#f4eee0] transition-opacity ${TYPE.line} ${LEGIBLE} ${named === "move" || named === "all" ? "opacity-100 duration-75" : "opacity-0 duration-300"}`}
+          >
+            {named === "all" ? HAND.all : HAND.move}
+          </span>
+        </button>
         {tools.map((id) => {
-          const isOn = id === tool;
+          const isOn = !isLooking && id === tool;
           return (
             <button
               key={id}
@@ -170,7 +187,7 @@ function Measure({ earth }: { earth: number }) {
   );
 }
 
-/** Toy, pressed again: all ten slide out beside it. */
+/** With the toy in the hand: all ten slide out beside it. */
 function Toys({ toy, onToy }: { toy: ToyId; onToy: (toy: ToyId) => void }) {
   return (
     <div

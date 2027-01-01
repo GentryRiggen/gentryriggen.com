@@ -1,4 +1,5 @@
 import type { Session, SessionEvent } from "../../types";
+import { TOWNS } from "../../towns";
 import { VALLEYS } from "../../valleys";
 import { type Cue, LINE_IDS } from "../lines";
 import { createTeller, type Once } from "../when";
@@ -144,4 +145,46 @@ test("the depths are explained the first time", () => {
   g.teller.depths();
   g.pass(5);
   expect(g.cues().filter((c) => c === "how-depths")).toHaveLength(1);
+});
+
+test("a milestone has its word after the one for what brought it", () => {
+  const g = game(ALL);
+  (g.s.goals[0] as { isDone: boolean }).isDone = true;
+  g.hear({ kind: "goal", goal: g.s.goals[0].goal });
+  g.hear({ kind: "rank", rank: 1 });
+  g.pass(3);
+  expect(g.cues()).toEqual(["woke-creek-mill"]);
+  g.pass(2);
+  expect(g.cues()).toEqual(["woke-creek-mill", "rank-1"]);
+});
+
+test.each([
+  ["before", ["rank", "awake"]],
+  ["after", ["awake", "rank"]],
+])("a rank told %s the whole valley wakes is said last", (_, order) => {
+  const g = game(ALL);
+  for (const one of g.s.goals) (one as { isDone: boolean }).isDone = true;
+  for (const kind of order) g.hear({ kind, rank: 2 });
+  g.pass(8);
+  expect(g.cues()).toEqual(["awake-creek", "rank-2"]);
+});
+
+test("a wish waits for a quiet moment, and is not asked for once granted", () => {
+  const wish = { id: "creek-duck" };
+  const g = game(ALL);
+  g.hear({ kind: "find", find: { id: "pot" } });
+  g.hear({ kind: "wish", wish });
+  g.pass(5);
+  expect(g.cues()).toEqual(["find-pot"]);
+  g.pass(8);
+  expect(g.cues()).toEqual(["find-pot", "wish-creek-duck"]);
+  g.hear({ kind: "wish", wish });
+  g.hear({ kind: "granted", wish });
+  g.pass(20);
+  expect(g.cues().slice(2)).toEqual(["granted"]);
+});
+
+test("every wish of every town is recorded in its own words", () => {
+  for (const town of Object.values(TOWNS))
+    for (const { id } of town.wishes) expect(LINE_IDS).toContain(`wish-${id}`);
 });

@@ -8,8 +8,11 @@ import {
   type Goal,
   type Hold,
   type Mode,
+  type Rank,
   type Session,
+  type TownHad,
   type ValleyId,
+  type Wish,
 } from "@/lib/floodgate/types";
 import { VALLEYS } from "@/lib/floodgate/valleys";
 import type { Mood } from "../audio/useFloodSound";
@@ -58,7 +61,17 @@ export interface DareView {
   readonly isGateFixed: boolean;
 }
 
+export interface TownView {
+  readonly folk: number;
+  readonly rank: Rank;
+  readonly had: TownHad;
+  readonly wish: Wish | null;
+  /** How many there are to grant, all told. */
+  readonly wishes: number;
+}
+
 export interface View {
+  readonly town: TownView | null;
   readonly places: PlacesView;
   readonly undos: number;
   readonly hold: HoldView | null;
@@ -68,8 +81,15 @@ export interface View {
 const inTwentieths = (part: number) => Math.ceil(part * 20) / 20;
 
 export function viewOf(s: Session): View {
-  const { hold } = s;
+  const { hold, town } = s;
   return {
+    town: town && {
+      folk: town.folk,
+      rank: town.rank,
+      had: town.had,
+      wish: town.wish?.wish ?? null,
+      wishes: town.plan.wishes.length,
+    },
     places: {
       goals: s.goals.map(({ goal, part, isDone }) => ({
         goal,

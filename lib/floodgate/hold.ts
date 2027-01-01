@@ -61,16 +61,22 @@ const empty = (valley: Valley): Hold => ({
   boons: [],
 });
 
+/** The houses of the town that a flood mustn't get to. */
+export function homesIn(valley: Valley): readonly { x: number; z: number }[] {
+  const { town } = valley.hold;
+  return valley.things.filter(
+    (put) =>
+      put.kind === "house" &&
+      Math.hypot(put.x - town.x, put.z - town.z) <= town.r
+  );
+}
+
 export function newHold(valley: Valley, dice: () => number): HoldRun {
-  const { town, earth } = valley.hold;
+  const { earth } = valley.hold;
   return {
     hold: empty(valley),
     valley,
-    homes: valley.things.filter(
-      (put) =>
-        put.kind === "house" &&
-        Math.hypot(put.x - town.x, put.z - town.z) <= town.r
-    ),
+    homes: homesIn(valley),
     dice,
     wetFor: 0,
     landLeft: earth * FROM_THE_LAND,
@@ -113,8 +119,12 @@ export function floodFlow({ hold, valley }: HoldRun): number {
   return full * (1 + WAVE * wave) * Math.min(1, dying);
 }
 
-function isTownWet({ homes, hold }: HoldRun, field: Field): boolean {
-  const most = dryUpTo(hold);
+/** More water than `most` stands at one of these doors. */
+export function isAnyWet(
+  homes: HoldRun["homes"],
+  field: Field,
+  most: number
+): boolean {
   return homes.some(({ x, z }) => {
     const deep =
       waterAt(field, x, z) * 2 +
@@ -133,7 +143,8 @@ export function stepHold(
 ): SessionEvent[] {
   const { hold, valley } = run;
   if (hold.stage !== "flood") return [];
-  run.wetFor = isTownWet(run, field) ? run.wetFor + dt : 0;
+  const isWet = isAnyWet(run.homes, field, dryUpTo(hold));
+  run.wetFor = isWet ? run.wetFor + dt : 0;
   if (run.wetFor > wetAfter(hold)) {
     hold.stage = "over";
     hold.left = 0;

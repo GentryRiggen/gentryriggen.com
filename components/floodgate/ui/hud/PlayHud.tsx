@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import type {
   BoonId,
   Gate,
@@ -11,17 +11,18 @@ import type {
 import { VALLEYS } from "@/lib/floodgate/valleys";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import type { View } from "../views";
-import type { Frames, Taps } from "./frames";
+import type { Frames, TapAt, Taps } from "./frames";
 import GateTube from "./GateTube";
 import Helps from "./Helps";
 import { LEGIBLE, TYPE } from "./kit";
 import Pins, { type Pin } from "./Pins";
 import Swipes from "./Swipes";
+import ToolRow from "./ToolRow";
 import ToolStrip from "./ToolStrip";
-import ToolThumb from "./ToolThumb";
 import TopLine from "./TopLine";
 import { useIsPhone } from "./useIsPhone";
 import { useSwipeNear } from "./useSwipeNear";
+import type { ToolsProps } from "./tools";
 
 interface PlayHudProps {
   canvas: RefObject<HTMLCanvasElement | null>;
@@ -34,6 +35,9 @@ interface PlayHudProps {
   toy: ToyId;
   tools?: readonly Tool[];
   pins: readonly Pin[];
+  /** The open hand: one finger moves the land. */
+  isLooking: boolean;
+  onHand: () => void;
   isTrayOpen: boolean;
   /** The land is shown in its depths. */
   isDepths: boolean;
@@ -52,16 +56,15 @@ interface PlayHudProps {
   onLook: (pin: Pin) => void;
   onSheet: () => void;
   onHelp: (id: BoonId) => void;
+  /** Somebody from the town stands there. */
+  folkAt: TapAt;
   news?: ReactNode;
+  /** A milestone, large over the valley. */
+  milestone?: ReactNode;
   words?: ReactNode;
   /** What ends a thing, low in the middle. */
   bar?: ReactNode;
 }
-
-const PLACES = (view: View): string => {
-  const { goals } = view.places;
-  return `${goals.filter((g) => g.part >= 1).length} of ${goals.length}`;
-};
 
 /**
  * Everything over the valley while it is played: tools at the left hand, the
@@ -78,6 +81,8 @@ export default function PlayHud({
   toy,
   tools,
   pins,
+  isLooking,
+  onHand,
   isTrayOpen,
   isDepths,
   onDepths,
@@ -92,20 +97,50 @@ export default function PlayHud({
   onLook,
   onSheet,
   onHelp,
+  folkAt,
   news,
+  milestone,
   words,
   bar,
 }: PlayHudProps) {
   const root = useRef<HTMLDivElement>(null);
   useSwipeNear(canvas, root);
   const isPhone = useIsPhone();
+  // After the pins, which are a child of this: a pin wins.
+  const folk = useRef(folkAt);
+  useEffect(() => {
+    folk.current = folkAt;
+  });
+  useEffect(() => {
+    const tapAt: TapAt = (x, y) => folk.current(x, y);
+    taps.add(tapAt);
+    return () => {
+      taps.delete(tapAt);
+    };
+  }, [taps]);
   const { hold, dare } = view;
   const isOver = hold?.stage === "over" || (dare && dare.stage !== "on");
   // A phone has room for one thing at a time.
   const isBusy = isOver || (isPhone && hold?.offer);
+  const handed: ToolsProps = {
+    tool,
+    toy,
+    tools,
+    isLooking,
+    earth: hold ? hold.earth : null,
+    isTrayOpen,
+    undos: view.undos,
+    isDepths,
+    onHand,
+    onDepths,
+    onTool,
+    onToy,
+    onUndo,
+  };
   return (
     <div
       ref={root}
+      data-milestone={Boolean(milestone)}
       className={`group/hud pointer-events-none absolute inset-0 z-10 text-[#f4eee0] transition-opacity duration-150 ${isCovered ? "invisible opacity-0" : ""}`}
     >
       <Pins
@@ -138,8 +173,9 @@ export default function PlayHud({
             count={
               hold
                 ? `Flood ${hold.stage === "build" ? hold.held + 1 : Math.max(1, hold.flood)}`
-                : PLACES(view)
+                : ""
             }
+            folk={hold ? null : (view.town?.folk ?? 0)}
             onOpen={onSheet}
           />
         )}
@@ -150,36 +186,9 @@ export default function PlayHud({
 
       {!isBusy && tools?.length !== 0 && (
         <div
-          className={`absolute left-0 flex ${isPhone ? "bottom-0 z-10 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))]" : "inset-y-0 items-center pl-[max(0.875rem,env(safe-area-inset-left))]"}`}
+          className={`absolute left-0 flex ${isPhone ? "bottom-0 z-10 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] max-[359px]:pl-1" : "inset-y-0 items-center pl-[max(0.875rem,env(safe-area-inset-left))]"}`}
         >
-          {isPhone ? (
-            <ToolThumb
-              tool={tool}
-              toy={toy}
-              tools={tools}
-              earth={hold ? hold.earth : null}
-              undos={view.undos}
-              isDepths={isDepths}
-              onDepths={onDepths}
-              onTool={onTool}
-              onToy={onToy}
-              onUndo={onUndo}
-            />
-          ) : (
-            <ToolStrip
-              tool={tool}
-              toy={toy}
-              tools={tools}
-              earth={hold ? hold.earth : null}
-              isTrayOpen={isTrayOpen}
-              isDepths={isDepths}
-              onDepths={onDepths}
-              undos={view.undos}
-              onTool={onTool}
-              onToy={onToy}
-              onUndo={onUndo}
-            />
-          )}
+          {isPhone ? <ToolRow {...handed} /> : <ToolStrip {...handed} />}
         </div>
       )}
 
@@ -206,6 +215,8 @@ export default function PlayHud({
         </div>
       )}
 
+      {milestone}
+
       {hold?.offer && (
         // safe-area-ok: in the middle, clear of every edge
         <div className="absolute inset-0 grid place-items-center">
@@ -216,9 +227,9 @@ export default function PlayHud({
       <div
         className={`absolute inset-x-0 bottom-0 flex flex-col items-center gap-4 fg-phone:gap-2 ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
-        {words}
+        {!(isPhone && isTrayOpen) && words}
         {/* A tall phone is too narrow for words between the two thumbs. */}
-        {isPhone && !isBusy && <div className="hidden h-13 portrait:block" />}
+        {isPhone && !isBusy && <div className="hidden h-28 portrait:block" />}
         {(!isPhone || isOver) && bar}
       </div>
     </div>

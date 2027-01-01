@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { TOWNS } from "@/lib/floodgate/towns";
 import { CLUES } from "@/lib/floodgate/clues";
 import { placeName } from "@/lib/floodgate/placeNames";
 import type { FindId, Goal, ValleyId } from "@/lib/floodgate/types";
@@ -11,11 +12,16 @@ import { FindIcon, FOCUS, GoalIcon, Press, PRESS } from "./hud/kit";
 import Picture from "./Picture";
 import { findPicture } from "./pictures";
 import Sheet from "./Sheet";
+import TownPart from "./TownPart";
+import type { TownView } from "./views";
 
 interface ValleySheetProps {
   valley: ValleyId;
   goals: readonly { readonly goal: Goal; readonly part: number }[];
   finds: readonly { readonly id: FindId; readonly isFound: boolean }[];
+  /** None in a dare. */
+  town: TownView | null;
+  onOtherWish: () => void;
   /** The camera goes to it. */
   onLook: (goal: Goal) => void;
   onSay: (id: FindId) => void;
@@ -29,6 +35,8 @@ export default function ValleySheet({
   valley,
   goals,
   finds,
+  town,
+  onOtherWish,
   onLook,
   onSay,
   onPutBack,
@@ -45,7 +53,7 @@ export default function ValleySheet({
         isAsking ? (
           <div className="fg-fade flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
             <p className="px-3 text-lg leading-tight font-semibold">
-              Every ditch and dam goes. What you found stays.
+              Every ditch and dam goes. The town and what you found stay.
             </p>
             <Press
               tone="loud"
@@ -71,6 +79,7 @@ export default function ValleySheet({
         )
       }
     >
+      {town && <TownPart town={town} onOtherWish={onOtherWish} />}
       <div className="mx-auto grid max-w-4xl grid-cols-1 gap-x-14 gap-y-3 min-[560px]:grid-cols-2 sm:gap-y-6 short:gap-x-6">
         <section aria-label="Places">
           <ul>
@@ -98,7 +107,7 @@ export default function ValleySheet({
                       </span>
                       <span className="block text-sm leading-tight font-semibold text-[#f4eee0]/75 sm:text-base short:text-sm">
                         {isAwake
-                          ? "Awake"
+                          ? (TOWNS[valley].goals[goal.id]?.brings ?? "Awake")
                           : captionOf(`wants-${valley}-${goal.id}`)}
                       </span>
                     </span>

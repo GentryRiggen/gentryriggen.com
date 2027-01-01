@@ -31,6 +31,10 @@ interface Act {
 /** The hand has to be gone this long. */
 const HAND_GONE = 0.35;
 const FRONT = 48;
+/** A look at a new house: less than anything else worth seeing. */
+const A_LOOK = 1.5;
+/** How close the town is seen as it becomes a village. */
+const TOWN_NEAR = 0.34;
 
 export class Director {
   isCalm = false;
@@ -109,6 +113,24 @@ export class Director {
       }
       case "goal":
         return this.nod(3, e.goal.x, e.goal.z, s);
+      case "granted": {
+        const { at } = e.wish.wants;
+        return this.nod(3, at.x, at.z, s);
+      }
+      case "built":
+        // The first of a few; the others stand by it.
+        return e.isAgain || this.waiting.some((w) => w.act.rank === A_LOOK)
+          ? null
+          : { ...this.nod(A_LOOK, e.x, e.z, s), after: 0.9, keeps: 5 };
+      case "rank":
+        return s.town
+          ? {
+              rank: 4,
+              after: 0.9,
+              keeps: 6,
+              shots: () => this.townShot(s),
+            }
+          : null;
       case "burst":
         return e.size > 0.45 ? this.nod(2, e.x, e.z, s) : null;
       case "surge":
@@ -141,6 +163,29 @@ export class Director {
     };
     return [
       { to: close, ease: 1.1, last: 2.9 },
+      { to: () => was, ease: 1.3, last: 1.2 },
+    ];
+  }
+
+  /** The town from low down, while what is new in it goes up. */
+  private townShot(s: Session): Shot[] | null {
+    if (!s.town) return null;
+    const { eye } = this;
+    const { at } = s.town.plan;
+    const was = this.from();
+    const close = () => {
+      const to = eye.poseOf(at.x, at.z, TOWN_NEAR);
+      const y = levelAt(s.field, at.x, at.z);
+      // No hill between it and the eye, and as low as that allows.
+      for (const pitch of [0.42, 0.55, 0.7])
+        for (const round of [0, 0.35, -0.35, 0.8, -0.8]) {
+          const from = { ...to, yaw: was.yaw + round, pitch };
+          if (eye.isClear(from, at.x, y + 2, at.z)) return from;
+        }
+      return to;
+    };
+    return [
+      { to: close, ease: 0.9, last: 3.9 },
       { to: () => was, ease: 1.3, last: 1.2 },
     ];
   }

@@ -203,6 +203,9 @@ export const MARKS = {
   depths: (
     <path d="M11 9.500c0-2 2.200-3.300 5-3.300s5 1.300 5 3.300-2.200 3.300-5 3.300-5-1.300-5-3.300zM9.300 13c-1.400.8-2.300 1.900-2.300 3.200 0 2.700 4 4.700 9 4.700s9-2 9-4.700c0-1.300-.9-2.400-2.300-3.200M5.600 19.200C4.200 20.300 3.500 21.400 3.500 22.500c0 3 5.500 4.800 12.500 4.800s12.500-1.800 12.500-4.800c0-1.100-.7-2.200-2.100-3.300" />
   ),
+  hand: (
+    <path d="M9.5 17.5V9a2.2 2.2 0 0 1 4.4 0v6M13.9 14V6.2a2.2 2.2 0 0 1 4.4 0V14M18.3 14V7.8a2.2 2.2 0 0 1 4.4 0v7.7M22.7 15.5v-3.3a2.2 2.2 0 0 1 4.3 0V19c0 5.5-3.6 9-8.8 9-4 0-6-1.6-7.8-4.4L6 17.3c-1.2-2.4 1.7-4 3.3-2l.2.3" />
+  ),
   undo: <path d="M10.5 6.5L5 12l5.5 5.5M5.5 12H18a6.5 6.5 0 0 1 0 13h-5" />,
   again: <path d="M25.5 10.5A11 11 0 1 0 27 16M26 5v6h-6" />,
   next: <path d="M12 6l10 10-10 10" />,
@@ -225,6 +228,14 @@ export const MARKS = {
   ),
   outhouse: (
     <path d="M9 27.5V11h14v16.5zM6.5 11.5L16 5l9.5 6.5M13 27.5V16h6v11.5M16 19.5v1.5" />
+  ),
+  // An island: water all the way round.
+  ring: (
+    <path d="M10.5 16.500c1.500-4 3-6 5.500-6s4 2 5.500 6M5 15.500c-2 5.500 4 10 11 10s13-4.500 11-10M9.500 19.500c2-1.500 4.300-1.500 6.500 0s4.500 1.500 6.500 0" />
+  ),
+  // A hill with a kite over it.
+  hill: (
+    <path d="M3.500 26.500c5-.5 7-9 12.500-9s7.500 8.500 12.500 9zM20.500 4l4 4-4 5-4-5zM20.500 13l-2 4" />
   ),
   // Off and away.
   out: <path d="M14 6H5.5v20H14M12.5 16h15M21.5 10l6 6-6 6" />,
@@ -255,6 +266,19 @@ export const LineIcon = ({ is, className }: IconProps & { is: MarkId }) => (
 );
 export const FindIcon = ({ id, className }: IconProps & { id: FindId }) => (
   <Line className={className}>{FINDS[id]}</Line>
+);
+
+/** Somebody: small, so it is filled and not drawn in lines. */
+export const PersonIcon = ({ className = "size-4" }: IconProps) => (
+  <svg
+    viewBox="0 0 32 32"
+    aria-hidden="true"
+    fill="currentColor"
+    className={className}
+  >
+    <circle cx="16" cy="9.5" r="6" />
+    <path d="M5 29c0-7.500 4.500-11.500 11-11.500S27 21.500 27 29z" />
+  </svg>
 );
 
 /** One of a dare's three drops: water in it, or only its outline. */

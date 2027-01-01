@@ -8,7 +8,16 @@ import type { SoundId } from "./types";
  */
 export type Sting = Extract<
   SoundId,
-  "goal" | "awake" | "find" | "held" | "over" | "best" | "won" | "lost"
+  | "goal"
+  | "awake"
+  | "find"
+  | "held"
+  | "over"
+  | "best"
+  | "won"
+  | "lost"
+  | "rank"
+  | "granted"
 >;
 
 export interface StingNote {
@@ -208,6 +217,96 @@ const won =
     { voice: "bass", midi: home - 24, at: 0, long: 1.4, level: 0.55 },
   ];
 
+/**
+ * The town is something it wasn't: the town band's own fanfare. One horn and a
+ * drum for a hamlet; each rank brings a player more and a longer tune.
+ */
+const fanfare =
+  (rank: 1 | 2 | 3 | 4 | 5): Write =>
+  (home) => {
+    const tune = (
+      [
+        [0, 0, 0.14],
+        [0, 0.17, 0.14],
+        [7, 0.34, 0.3],
+        [4, 0.68, 0.14],
+        [7, 0.85, 0.14],
+        [9, 1.02, 0.14],
+        [11, 1.19, 0.14],
+      ] as const
+    ).slice(0, rank < 3 ? 3 : rank < 5 ? 5 : 7);
+    const [, last, long] = tune[tune.length - 1];
+    const end = last + long + 0.04;
+    const loud = 0.5 + 0.05 * rank;
+    return [
+      ...tune.flatMap(([step, at, holds]): StingNote[] => [
+        { voice: "horn", midi: home + step, at, long: holds, level: loud },
+        {
+          voice: "marimba",
+          midi: home + step + 12,
+          at,
+          long: 1,
+          level: loud * 0.7,
+        },
+        ...(rank > 1
+          ? [
+              {
+                voice: "horn" as const,
+                midi: home + step - 5,
+                at,
+                long: holds,
+                level: loud * 0.5,
+              },
+            ]
+          : []),
+      ]),
+      ...chord(home, "horn", [4, 7, 12], end, 1.1, loud * 0.75),
+      ...(rank > 1
+        ? run(home, "harp", [12, 16, 19, 24, 28], 0.07, 0.5, end + 0.04)
+        : []),
+      ...(rank > 2
+        ? chord(home, "strings", [0, 4, 7, 12], end, 1.3, 0.34)
+        : []),
+      ...(rank > 3
+        ? chord(home, "piano", [-12, -5, 4, 7], end, 1.6, 0.45)
+        : []),
+      { voice: "bass", midi: home - 24, at: end, long: 1.2, level: 0.6 },
+      ...beat("big", rank > 2 ? [0, last, end] : [0, end], 0.6),
+      ...beat("snare", rank > 3 ? [end - 0.24, end - 0.12, end] : [end], 0.4),
+      ...(rank > 2 ? beat("crash", [end], 0.35 + 0.05 * rank) : []),
+      ...(rank > 4
+        ? beat(
+            "tamb",
+            [0.2, 0.4, 0.6, 0.8, 1].map((one) => end + one),
+            0.45
+          )
+        : []),
+    ];
+  };
+
+/** What they asked for: a skip and a bow. */
+const granted =
+  (steps: readonly number[]): Write =>
+  (home) => [
+    ...run(home, "pizz", steps, 0.13, 0.7, 0, 0.4),
+    ...run(home + 12, "marimba", steps, 0.13, 0.5),
+    ...chord(home, "kalimba", [12, 16, 19], steps.length * 0.13, 1.3, 0.45),
+    {
+      voice: "whistle",
+      midi: home + 19,
+      at: steps.length * 0.13,
+      long: 0.5,
+      level: 0.35,
+    },
+    {
+      voice: "bass",
+      midi: home - 24,
+      at: steps.length * 0.13,
+      long: 0.8,
+      level: 0.5,
+    },
+  ];
+
 /** Two notes and a shrug. */
 const lost =
   (first: number, then: number): Write =>
@@ -276,5 +375,12 @@ export const STINGS: Record<Sting, readonly Write[]> = {
   ],
   won: [won([0, 4, 7, 12, 16]), won([-5, 0, 7, 9, 12]), won([0, 7, 4, 9, 12])],
   lost: [lost(4, 1), lost(7, 3), lost(2, -1)],
+  // One for each rank, hamlet first: not any of them, but the one.
+  rank: [fanfare(1), fanfare(2), fanfare(3), fanfare(4), fanfare(5)],
+  granted: [
+    granted([0, 4, 7, 4, 9]),
+    granted([7, 4, 0, 7]),
+    granted([0, 2, 4, 7]),
+  ],
 };
 export const isSting = (id: SoundId): id is Sting => id in STINGS;

@@ -17,11 +17,23 @@ const NOT_FAR = 30;
 const MEANT = 5;
 /** Waking up a picture that moves by itself takes a real swipe. */
 const MEANT_MORE = 12;
-/** Two fingers turn the land from here on: spreading them always turns a bit. */
-const TWIST = 0.09;
+/** Two fingers turn the land from here on, in radians: it has to be meant, as
+ * spreading them always turns a bit. */
+const TWIST = 0.24;
+/** With a boom or a toy, a finger off at once moves the land; one that waits
+ * first is taking aim. In ms, and CSS pixels. */
+const AIMS = 260;
+const OFF = 14;
+/** A tap that only moves the land: this short, and this still. */
+const TAP_MS = 320;
+const STILL = 9;
 
 export interface Reach {
   tool(): Tool;
+  /** The hand is open: one finger moves the land, and nothing is worked. */
+  isLooking(): boolean;
+  /** A tap with the open hand. */
+  poke(at: Dot): void;
   isOn(at: Dot): boolean;
   /**
    * A finger is down with a tool: nothing is done yet. True: it stopped a
@@ -74,6 +86,8 @@ export class Hands {
   private canTurn = false;
   private isWaking = false;
   private isSpace = false;
+  /** It may still turn out to be a tap of the open hand. */
+  private mayPoke = false;
   private isPad = false;
   private wheeled = 0;
   private spread = 1;
@@ -178,6 +192,7 @@ export class Hands {
     const [first] = Array.from(this.down.values());
     this.down.set(e.pointerId, { at, from: at, t: e.timeStamp });
     this.reach.hover(null);
+    this.mayPoke = false;
     if (first) {
       const age = e.timeStamp - first.t;
       const isStray =
@@ -197,6 +212,11 @@ export class Hands {
       this.mode = "turn";
       this.turned = at;
       this.reach.turn(0, 0);
+      return;
+    }
+    if (this.reach.isLooking()) {
+      this.mayPoke = true;
+      this.hold();
       return;
     }
     this.mode = "aim";
@@ -248,6 +268,11 @@ export class Hands {
     if (!f) return;
     const { reach } = this;
     if (this.mode === "aim") {
+      if (isOnce(reach.tool()) && now - f.t < AIMS && far(f.at, f.from) > OFF) {
+        reach.cancel();
+        this.hold();
+        return;
+      }
       const isMeant =
         far(f.at, f.from) > (this.isWaking ? MEANT_MORE : MEANT) ||
         (!this.isWaking && now - f.t > WAIT);
@@ -301,6 +326,14 @@ export class Hands {
       return;
     }
     if (this.mode === "map" || this.mode === "turn") this.reach.letGo();
+    if (
+      this.mayPoke &&
+      isDone &&
+      e.timeStamp - f.t < TAP_MS &&
+      far(f.at, f.from) < STILL
+    )
+      this.reach.poke(f.at);
+    this.mayPoke = false;
     if (!this.down.size) this.mode = "none";
   }
 

@@ -8,6 +8,7 @@ import * as finds from "./finds";
 import { buildGate, type GateModel } from "./gate";
 import { GOALS, type GoalModel } from "./goals";
 import * as grown from "./nature";
+import * as town from "./town";
 import * as toys from "./toys";
 
 /**
@@ -18,10 +19,25 @@ import * as toys from "./toys";
 export type { Alive, GateModel, GoalModel };
 
 const { HUB, SAILS, SAIL_TOP, ...built } = buildings;
+const {
+  WHEEL,
+  WHEEL_TOP,
+  WHEEL_HUB,
+  WHEEL_R,
+  CABIN,
+  CABINS,
+  KITE,
+  KITE_TOP,
+  KITE_AT,
+  BALLOON,
+  BALLOON_TOP,
+  ...towns
+} = town;
 const THINGS: Record<ThingId, () => BufferGeometry> = {
   ...built,
   ...grown,
   ...toys,
+  ...towns,
 };
 /** These are as long as the water rules say; the rest are as tall. */
 const LONG: ReadonlySet<ThingId> = new Set([
@@ -71,11 +87,34 @@ export const goal = (drawn: Goal["drawn"]): GoalModel =>
 /** What comes to it once it is awake. */
 export const alive = (drawn: Goal["drawn"]): Alive =>
   once(`alive:${drawn}`, ALIVE[drawn]);
-/** The windmill's sails, and where they turn, as big as the mill is drawn. */
-export const sails = () =>
-  once("sails", () => {
-    const k = KINDS.windmill.h / SAIL_TOP;
-    const g = SAILS().scale(k, k, k);
-    return { g, at: HUB.map((n) => n * k) as [number, number, number] };
+/** What moves on a thing that stands still, and where it is hung: as big as
+ *  the thing is drawn. */
+export interface Part {
+  readonly g: BufferGeometry;
+  readonly at: readonly [number, number, number];
+}
+const part = (
+  key: string,
+  kind: ThingId,
+  top: number,
+  build: () => BufferGeometry,
+  at: readonly [number, number, number]
+): Part =>
+  once(key, () => {
+    const k = KINDS[kind].h / top;
+    return { g: build().scale(k, k, k), at: [at[0] * k, at[1] * k, at[2] * k] };
   });
+export const sails = () => part("sails", "windmill", SAIL_TOP, SAILS, HUB);
+export const wheel = () =>
+  part("wheel", "bigwheel", WHEEL_TOP, WHEEL, WHEEL_HUB);
+export const CABIN_COUNT = CABINS;
+/** Hangs from the rim: `r` from the hub, `n` of them. */
+export const cabin = () => ({
+  ...part("cabin", "bigwheel", WHEEL_TOP, CABIN, WHEEL_HUB),
+  r: (WHEEL_R * KINDS.bigwheel.h) / WHEEL_TOP,
+  n: CABINS,
+});
+export const kiteUp = () => part("kiteUp", "kite", KITE_TOP, KITE, KITE_AT);
+export const balloonUp = () =>
+  part("balloonUp", "balloon", BALLOON_TOP, BALLOON, [0, 0, 0]);
 export const gate = (): GateModel => once("gate", buildGate);

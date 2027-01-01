@@ -1,5 +1,6 @@
 import {
   addFind,
+  grantWish,
   holdBest,
   newProgress,
   wakeGoal,
@@ -21,6 +22,7 @@ const played: Progress = {
   finds: ["trex", "anchor"],
   held: { canyon: 4 },
   dares: { "creek-1": 3, "beach-6": 5 },
+  wishes: ["creek-kite"],
   last: "canyon",
 };
 
@@ -37,6 +39,7 @@ it("drops what it doesn't know, and keeps the rest", () => {
     finds: ["anchor", "gold", "trex"],
     held: { creek: 2.8, canyon: -1, beach: "3" },
     dares: { "creek-1": 0, "creek-2": -1, "creek-7": 2, "beach-6": "4" },
+    wishes: ["creek-kite", 4, "creek-kite", "Oh no!", "beach-duck"],
     last: "moon",
   };
   expect(parseSave(JSON.stringify(raw))).toEqual({
@@ -44,6 +47,7 @@ it("drops what it doesn't know, and keeps the rest", () => {
     finds: ["trex", "anchor"],
     held: { creek: 2 },
     dares: { "creek-1": 0 },
+    wishes: ["beach-duck", "creek-kite"],
     last: "creek",
   });
 });
@@ -59,12 +63,14 @@ it("joins another tab's save, and never makes it less", () => {
   let here = wakeGoal(newProgress(), "creek", "pond");
   here = holdBest(addFind(here, "whale"), "canyon", 2);
   here = wonDare(wonDare(here, "creek-1", 4), "beach-6", 2);
+  here = grantWish(here, "beach-moat");
   expect(saveProgress(localStorage, here)).toEqual({
     goals: { creek: ["fountain", "mill", "pond"] },
     finds: ["trex", "anchor", "whale"],
     held: { canyon: 4 },
     // The fewer swipes win.
     dares: { "creek-1": 3, "beach-6": 2 },
+    wishes: ["beach-moat", "creek-kite"],
     last: "creek",
   });
 });
@@ -74,6 +80,7 @@ it("gives back the same progress when there is no news", () => {
   expect(addFind(played, "trex")).toBe(played);
   expect(holdBest(played, "canyon", 4)).toBe(played);
   expect(wonDare(played, "creek-1", 3)).toBe(played);
+  expect(grantWish(played, "creek-kite")).toBe(played);
 });
 
 it("never writes over a newer game's save", () => {

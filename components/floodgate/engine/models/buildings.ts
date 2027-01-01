@@ -19,8 +19,10 @@ import {
 import {
   bar,
   boards,
+  box,
   CLAY,
   cone,
+  corners,
   DARK_TIMBER,
   finish,
   GREY_STONE,
@@ -42,42 +44,6 @@ import {
 /** Everything built that stands in a valley: fronts to +z, foot at y = 0. */
 
 const PI = Math.PI;
-
-/** Four walls of the same kind round a floor of w by d. */
-function box(
-  s: Sculpt,
-  w: number,
-  d: number,
-  build: (wide: number, i: number) => BufferGeometry,
-  paint: Tint | number,
-  y = 0
-): void {
-  for (let i = 0; i < 4; i += 1) {
-    const [wide, out] = i % 2 ? [d, w / 2] : [w, d / 2];
-    s.within([0, y, 0], [0, (i * PI) / 2, 0], () =>
-      s.add(build(wide, i), paint, [0, 0, out])
-    );
-  }
-}
-
-/** Posts at the four corners. */
-function corners(
-  s: Sculpt,
-  w: number,
-  d: number,
-  h: number,
-  thick: number,
-  paint: Tint | number,
-  y = 0
-): void {
-  for (const x of [-1, 1])
-    for (const z of [-1, 1])
-      s.add(slab(thick, h, thick), paint, [
-        (x * w) / 2,
-        y + h / 2,
-        (z * d) / 2,
-      ]);
-}
 
 export function house(): BufferGeometry {
   const s = new Sculpt();

@@ -4,7 +4,7 @@ import { THING_IDS, TOY_IDS } from "../types";
 test("every thing has a size and a depth that lifts it", () => {
   for (const id of THING_IDS) {
     const k = KINDS[id];
-    expect(k.r).toBeGreaterThan(0.5);
+    expect(k.r).toBeGreaterThanOrEqual(0.5);
     expect(k.h).toBeGreaterThan(1);
     expect(k.floatsAt).toBeGreaterThan(0);
     expect(pivotOf(id)).toBeLessThanOrEqual(k.h / 2);

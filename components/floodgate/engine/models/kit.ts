@@ -440,6 +440,42 @@ export const THATCH = pieces(0xc29a4e, 0xa67b34, 0x8c7440);
 
 // ------------------------------------------------------- parts of houses
 
+/** Four walls of the same kind round a floor of w by d. */
+export function box(
+  s: Sculpt,
+  w: number,
+  d: number,
+  build: (wide: number, i: number) => Geometry,
+  paint: Tint | number,
+  y = 0
+): void {
+  for (let i = 0; i < 4; i += 1) {
+    const [wide, out] = i % 2 ? [d, w / 2] : [w, d / 2];
+    s.within([0, y, 0], [0, (i * Math.PI) / 2, 0], () =>
+      s.add(build(wide, i), paint, [0, 0, out])
+    );
+  }
+}
+
+/** Posts at the four corners. */
+export function corners(
+  s: Sculpt,
+  w: number,
+  d: number,
+  h: number,
+  thick: number,
+  paint: Tint | number,
+  y = 0
+): void {
+  for (const x of [-1, 1])
+    for (const z of [-1, 1])
+      s.add(slab(thick, h, thick), paint, [
+        (x * w) / 2,
+        y + h / 2,
+        (z * d) / 2,
+      ]);
+}
+
 /** Both sides of a pitched roof, its ridge along x at (0, y, 0). */
 export function pitched(
   s: Sculpt,

@@ -24,6 +24,7 @@ const isObject = (x: unknown): x is Record<string, unknown> =>
  */
 const GOAL_ID = /^[a-z][a-z0-9-]{0,23}$/;
 const MOST_GOALS = 12;
+const MOST_WISHES = 99;
 const MOST = 9999;
 
 /** A whole number from `least` up, or null. */
@@ -32,7 +33,7 @@ const countOf = (raw: unknown, least: number): number | null =>
     ? Math.min(MOST, Math.floor(raw))
     : null;
 
-const goalList = (raw: unknown): string[] =>
+const idList = (raw: unknown, most: number): string[] =>
   Array.isArray(raw)
     ? Array.from(
         new Set(
@@ -42,7 +43,7 @@ const goalList = (raw: unknown): string[] =>
         )
       )
         .sort()
-        .slice(0, MOST_GOALS)
+        .slice(0, most)
     : [];
 
 /** A save's text as progress, or null when it can't be read at all. */
@@ -57,7 +58,7 @@ export function parseSave(text: string): Progress | null {
   const goals: Partial<Record<ValleyId, readonly string[]>> = {};
   const held: Partial<Record<ValleyId, number>> = {};
   for (const id of VALLEY_IDS) {
-    const done = goalList(isObject(raw.goals) ? raw.goals[id] : null);
+    const done = idList(isObject(raw.goals) ? raw.goals[id] : null, MOST_GOALS);
     if (done.length) goals[id] = done;
     const n = countOf(isObject(raw.held) ? raw.held[id] : 0, 1);
     if (n !== null) held[id] = n;
@@ -76,6 +77,8 @@ export function parseSave(text: string): Progress | null {
       : [],
     held,
     dares,
+    // Not in a save from before 1.2.
+    wishes: idList(raw.wishes, MOST_WISHES),
     last: VALLEY_IDS.find((id) => id === last) ?? newProgress().last,
   };
 }

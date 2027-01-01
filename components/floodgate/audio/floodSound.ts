@@ -52,7 +52,11 @@ const STING_S: Record<Sting, number> = {
   best: 3.2,
   won: 1.8,
   lost: 0.9,
+  rank: 2.6,
+  granted: 1.3,
 };
+/** The milestones, hamlet to full house. */
+const RANKS = 5;
 /** The band keeps out of the way for this long when a tank is let go. */
 const SURGE_S = [2.5, 6] as const;
 /** Before the front of it arrives, the whole valley holds its breath. */
@@ -466,7 +470,7 @@ export function createFloodSound(
     );
   }
 
-  function playSting(r: Rig, id: Sting) {
+  function playSting(r: Rig, id: Sting, size: number) {
     const { ctx } = r.engine;
     const writes = STINGS[id];
     const home = homeOf(pieceOf(now_) ?? "title");
@@ -477,7 +481,12 @@ export function createFloodSound(
     out.connect(r.effects);
     out.connect(wet).connect(r.hall);
     const at = ctx.currentTime + 0.02;
-    for (const note of writes[another(id, writes.length)](home))
+    // A rank has its own, by how far up it is; of the others any will do.
+    const which =
+      id === "rank"
+        ? Math.max(0, Math.min(RANKS, Math.round(size * RANKS)) - 1)
+        : another(id, writes.length);
+    for (const note of writes[which](home))
       sound(ctx, out, note, at + note.at, note.long);
     setTimeout(() => {
       out.disconnect();
@@ -500,7 +509,7 @@ export function createFloodSound(
       const gap = isNoise(id) ? RECIPES[id].gap : STING_GAP_S;
       if (now - (playedAt.get(id) ?? -Infinity) < gap) return;
       playedAt.set(id, now);
-      if (isSting(id)) playSting(r, id);
+      if (isSting(id)) playSting(r, id, size);
       // The friendly flop has a real one under it.
       const noise = id === "over" ? "splash" : id;
       if (!isNoise(noise)) return;

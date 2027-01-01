@@ -10,7 +10,9 @@ import type {
   Tool,
   ToyId,
   ValleyId,
+  Wish,
 } from "@/lib/floodgate/types";
+import { KINDS } from "@/lib/floodgate/things";
 import { createTeller, type Memory } from "@/lib/floodgate/voice/when";
 import type { FloodSound, Mood, SoundId } from "./types";
 
@@ -18,6 +20,8 @@ import type { FloodSound, Mood, SoundId } from "./types";
 export interface Animals {
   readonly drink: number;
   readonly float: number;
+  /** And how many townsfolk go by in their rings. */
+  readonly folkAfloat?: number;
 }
 
 /**
@@ -45,6 +49,10 @@ export interface Ear {
   gate(from: Gate, to: Gate): void;
   /** A pin is tapped; `isAwake`: nothing to ask for any more. */
   place(goal: Goal, isAwake: boolean): void;
+  /** The town's wish is tapped: it is asked for again. */
+  wishTapped(wish: Wish): void;
+  /** Somebody in the valley is tapped, and has something to say. */
+  folk(): void;
   boon(id: BoonId): void;
   /** So many drops fall into the glass, each a note higher. */
   drops(n: Drops): void;
@@ -59,6 +67,11 @@ const SPLASH: Partial<Record<string, SoundId>> = {
   piano: "piano",
   beachball: "plop",
 };
+
+/** Moving in, and a milestone, each after the tune for what brought them. */
+const ARRIVES_MS = 1_300;
+export const RANK_MS = { usual: 2_200, awake: 3_500 } as const;
+const MOST_RANK = 5;
 
 const FALL = [1, 2, 3] as const;
 /** From one drop to the next. */
@@ -96,6 +109,24 @@ export function createEar(a: FloodSound, memory: Memory): Ear {
 
   /** As it was at the last beat. */
   let tank = 0;
+  /** What is still to be heard of the town; leaving, it isn't. */
+  let ranking: { n: number; timer: ReturnType<typeof setTimeout> } | null =
+    null;
+  let arriving: ReturnType<typeof setTimeout> | undefined;
+  let awakeAt = -Infinity;
+  const rankIn = (n: number, ms: number) => {
+    if (ranking) clearTimeout(ranking.timer);
+    const timer = setTimeout(() => {
+      ranking = null;
+      a.play("rank", n);
+    }, ms);
+    ranking = { n, timer };
+  };
+  const quiet = () => {
+    if (ranking) clearTimeout(ranking.timer);
+    ranking = null;
+    clearTimeout(arriving);
+  };
 
   const sounds = (e: SessionEvent, tool: Tool): void => {
     switch (e.kind) {
@@ -129,7 +160,25 @@ export function createEar(a: FloodSound, memory: Memory): Ear {
       case "goal":
         return a.play("goal");
       case "awake":
+        awakeAt = performance.now();
+        if (ranking) rankIn(ranking.n, RANK_MS.awake);
         return a.play("awake");
+      case "grew":
+        clearTimeout(arriving);
+        arriving = setTimeout(() => a.play("arrive"), ARRIVES_MS);
+        return;
+      case "rank": {
+        const isAwake = performance.now() - awakeAt < 500;
+        const ms = isAwake ? RANK_MS.awake : RANK_MS.usual;
+        return rankIn(e.rank / MOST_RANK, ms);
+      }
+      case "wish":
+        return a.play("wish");
+      case "granted":
+        return a.play("granted");
+      case "built":
+        // A clock tower is a deeper knock than a lamp.
+        return a.play("hammer", Math.min(1, KINDS[e.thing].r / 3.4));
       case "find":
         return a.play("find");
       case "flood":
@@ -149,6 +198,7 @@ export function createEar(a: FloodSound, memory: Memory): Ear {
   return {
     open: teller.open,
     close() {
+      quiet();
       teller.close();
       a.hush();
     },
@@ -170,6 +220,7 @@ export function createEar(a: FloodSound, memory: Memory): Ear {
       });
       if (mood === "title" || mood === "off") return;
       teller.beat(s);
+      if (animals?.folkAfloat) teller.folkAfloat();
       if (animals && animals.float > 0) teller.animals("afloat");
       else if (animals && animals.drink > 1) teller.animals("back");
     },
@@ -208,6 +259,11 @@ export function createEar(a: FloodSound, memory: Memory): Ear {
       a.play("pin");
       if (!isAwake) teller.place(goal);
     },
+    wishTapped(wish) {
+      a.play("pin");
+      teller.wish(wish);
+    },
+    folk: () => a.play("folk", Math.random()),
     boon(id) {
       a.play(`boon-${id}`);
       teller.boon(id);

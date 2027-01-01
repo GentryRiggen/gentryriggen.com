@@ -15,6 +15,7 @@ module.exports = [
   "lib/floodgate/__tests__/valleysA.play.test.ts",
   "lib/floodgate/__tests__/valleysB.play.test.ts",
   "lib/floodgate/__tests__/daresA.play.test.ts",
+  "lib/floodgate/__tests__/towns.play.test.ts",
   "lib/floodgate/__tests__/daresB.play.test.ts",
   "lib/floodgate/sim/__tests__/water.test.ts",
   "lib/hardpoint/battle/__tests__/lookahead.sim.test.ts",

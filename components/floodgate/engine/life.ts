@@ -1,7 +1,6 @@
 import { Group, Matrix4, Vector3 } from "three";
 import { HALF, indexAt, isOnMap } from "@/lib/floodgate/grid";
 import { heightAt, levelAt, waterAt } from "@/lib/floodgate/sim";
-import { KINDS } from "@/lib/floodgate/things";
 import type {
   Goal,
   Session,
@@ -12,6 +11,15 @@ import { Beasts, type Pose } from "./beasts";
 import type { Shared } from "./glsl";
 import { butterfly, KIN, type Kin } from "./models/animals";
 import { homeLight, lay } from "./things";
+import {
+  isGood,
+  isTaken,
+  near,
+  roll,
+  roundThings,
+  turnTo,
+  uphill,
+} from "./walk";
 import { Blots, Smoke, type Blot } from "./wisps";
 
 /**
@@ -52,13 +60,6 @@ const FLY_TINTS = [
   [0.4, 0.55, 0.95],
   [0.96, 0.94, 0.9],
 ] as const;
-
-const roll = (a: number, b: number) => a + (b - a) * Math.random();
-/** The short way round from one heading to another. */
-const turnTo = (from: number, to: number) => {
-  const d = (to - from) % (Math.PI * 2);
-  return d > Math.PI ? d - Math.PI * 2 : d < -Math.PI ? d + Math.PI * 2 : d;
-};
 
 interface Animal extends Pose {
   doing: "doze" | "go" | "graze" | "drink" | "look" | "flee" | "float";
@@ -179,35 +180,9 @@ export class Life {
       const isWith = near && i % 3 !== 0 && k < 40;
       const x = isWith ? near.x + roll(-4, 4) : roll(-50, 50);
       const z = isWith ? near.z + roll(-4, 4) : roll(-22, 54);
-      if (this.isGood(s, x, z) && !this.isTaken(s, x, z, 1.2)) return { x, z };
+      if (isGood(s, x, z) && !isTaken(s, x, z, 1.2)) return { x, z };
     }
     return null;
-  }
-
-  private isGood(s: Session, x: number, z: number): boolean {
-    if (Math.abs(x) > HALF - 5 || Math.abs(z) > HALF - 5) return false;
-    const { field: f } = s;
-    if (f.lava[indexAt(x, z)] > 0.01) return false;
-    if (waterAt(f, x, z) > 0.12) return false;
-    const h = heightAt(f, x, z);
-    const e = 1.4;
-    const steep = Math.max(
-      Math.abs(heightAt(f, x + e, z) - h),
-      Math.abs(heightAt(f, x, z + e) - h),
-      Math.abs(heightAt(f, x - e, z) - h),
-      Math.abs(heightAt(f, x, z - e) - h)
-    );
-    return steep < 1.1;
-  }
-
-  private isTaken(s: Session, x: number, z: number, room: number): boolean {
-    for (const t of s.things)
-      if (
-        t.state === "fixed" &&
-        Math.hypot(t.x - x, t.z - z) < KINDS[t.kind].r * t.size * 0.85 + room
-      )
-        return true;
-    return false;
   }
 
   /** Something happened: those near it look up, or trot off. */
@@ -253,7 +228,7 @@ export class Life {
       a.doing = "look";
       a.left = roll(0.6, 2.4);
       if (!isNow) continue;
-      const at = this.near(s, goal, goal.r + 1, goal.r + 9);
+      const at = near(s, goal, goal.r + 1, goal.r + 9);
       if (at) Object.assign(a, { x: at.x, z: at.z, lie: 0 });
     }
     const isWet =
@@ -276,21 +251,6 @@ export class Life {
         fz: goal.z + Math.cos(a) * 80,
       });
     }
-  }
-
-  private near(
-    s: Session,
-    at: { x: number; z: number },
-    from: number,
-    to: number
-  ): { x: number; z: number } | null {
-    for (let k = 0; k < 24; k += 1) {
-      const a = roll(0, 6.28);
-      const r = roll(from, to);
-      const [x, z] = [at.x + Math.sin(a) * r, at.z + Math.cos(a) * r];
-      if (this.isGood(s, x, z) && !this.isTaken(s, x, z, 0.8)) return { x, z };
-    }
-    return null;
   }
 
   update(s: Session, dt: number, isCalm: boolean, dawn: number): void {
@@ -333,7 +293,7 @@ export class Life {
       if (a.doing !== "flee" || a.left < 0) {
         a.doing = "flee";
         a.left = roll(1.2, 2);
-        this.uphill(s, a);
+        this.flee(s, a);
       }
     } else if (deep >= swims && a.doing !== "float") {
       a.doing = "float";
@@ -353,7 +313,7 @@ export class Life {
         if (deep < swims * 0.75) {
           a.doing = "flee";
           a.left = roll(1.4, 2.4);
-          this.uphill(s, a);
+          this.flee(s, a);
         }
         break;
       }
@@ -389,7 +349,7 @@ export class Life {
         a.z = nz;
       }
       a.stride += (step / (0.2 * a.size)) * (isCrab ? 2 : 1);
-      this.roundThings(s, a);
+      roundThings(s, a, 0.3 * a.size);
     }
     const edge = HALF - 2.5;
     a.x = Math.min(edge, Math.max(-edge, a.x));
@@ -471,10 +431,10 @@ export class Life {
     if (a.doing !== "look" && Math.random() < 0.4) return this.rest(a, "look");
     const isThirsty = Math.random() < 0.4;
     const at = isThirsty
-      ? this.near(s, home, home.r + 0.9, home.r + 2)
+      ? near(s, home, home.r + 0.9, home.r + 2)
       : Math.random() < 0.6
-        ? this.near(s, a, 2, 9)
-        : this.near(s, home, home.r + 2, home.r + 15);
+        ? near(s, a, 2, 9)
+        : near(s, home, home.r + 2, home.r + 15);
     if (!at) return this.rest(a, "graze");
     a.doing = "go";
     a.lowTo = 0;
@@ -483,43 +443,10 @@ export class Life {
     a.left = 26;
   }
 
-  /** The best way out of the wet: high, dry and not far. */
-  private uphill(s: Session, a: Animal): void {
-    const f = s.field;
-    let best = -1e9;
-    const from = heightAt(f, a.x, a.z);
-    for (let i = 0; i < 16; i += 1) {
-      const way = (i / 16) * Math.PI * 2;
-      for (const r of [3, 7]) {
-        const [x, z] = [a.x + Math.sin(way) * r, a.z + Math.cos(way) * r];
-        if (!isOnMap(x, z)) continue;
-        const good =
-          Math.min(4, heightAt(f, x, z) - from) -
-          Math.min(2, waterAt(f, x, z)) * 4 -
-          (f.lava[indexAt(x, z)] > 0.01 ? 60 : 0) -
-          r * 0.1;
-        if (good <= best) continue;
-        best = good;
-        a.tx = a.x + Math.sin(way) * 9;
-        a.tz = a.z + Math.cos(way) * 9;
-      }
-    }
-  }
-
-  /** Not through a house. */
-  private roundThings(s: Session, a: Animal): void {
-    for (const t of s.things) {
-      if (t.state !== "fixed" || t.kind === "bridge" || t.kind === "bush")
-        continue;
-      const room = KINDS[t.kind].r * t.size * 0.8 + 0.3 * a.size;
-      const dx = a.x - t.x;
-      const dz = a.z - t.z;
-      const d2 = dx * dx + dz * dz;
-      if (d2 >= room * room || d2 < 1e-4) continue;
-      const d = Math.sqrt(d2);
-      a.x = t.x + (dx / d) * room;
-      a.z = t.z + (dz / d) * room;
-    }
+  private flee(s: Session, a: Animal): void {
+    const to = uphill(s, a);
+    a.tx = to.x;
+    a.tz = to.z;
   }
 
   // ---- Birds

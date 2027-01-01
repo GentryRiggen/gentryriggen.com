@@ -1,4 +1,5 @@
 import { DARES } from "../dares";
+import { TOWNS } from "../towns";
 import type { DareId, ValleyId } from "../types";
 import { type Line, type Said, SCRIPT } from "./script";
 
@@ -8,8 +9,9 @@ export type { Line } from "./script";
 export type Cue =
   | keyof typeof SCRIPT
   | `${"wants" | "woke"}-${ValleyId}-${string}`
-  | `dare-${DareId}`;
-/** One line of a cue: `burst-3`, `find-pot`, `dare-creek-1`. */
+  | `dare-${DareId}`
+  | `wish-${string}`;
+/** One line of a cue: `burst-3`, `find-pot`, `dare-creek-1`, `wish-creek-duck`. */
 export type LineId = string;
 
 /** A dare is said in its own words: change its `ask` and it wants recording. */
@@ -18,7 +20,17 @@ const asks = Object.fromEntries(
     .flat()
     .map((dare) => [`dare-${dare.id}`, [dare.ask]])
 );
-const CUES: Readonly<Record<string, readonly Said[]>> = { ...SCRIPT, ...asks };
+/** So is a wish: `towns/`. */
+const wishes = Object.fromEntries(
+  Object.values(TOWNS)
+    .flatMap((town) => town.wishes)
+    .map((wish) => [`wish-${wish.id}`, [wish.ask]])
+);
+const CUES: Readonly<Record<string, readonly Said[]>> = {
+  ...SCRIPT,
+  ...asks,
+  ...wishes,
+};
 
 const idsOf = (cue: string): readonly LineId[] => {
   const said = Object.prototype.hasOwnProperty.call(CUES, cue) ? CUES[cue] : [];

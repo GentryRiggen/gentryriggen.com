@@ -70,6 +70,8 @@ export const PAINT_FRAG = /* glsl */ `${FIELD}${LIGHT}${DEPTHS}
 uniform float uGlowing;
 uniform float uOwn;
 uniform float uFound;
+/** An empty town: how thick the dust lies on what was built there. */
+uniform float uDust;
 varying float vLit;
 varying vec3 vP;
 varying vec3 vN;
@@ -87,7 +89,7 @@ void main() {
   float ao = mix(0.55, 1.0, smoothstep(-0.2, 1.6, over)) * mix(relief.g, 1.0, smoothstep(0.0, 4.0, over));
   vec3 c = vC;
   // A place that sleeps is grey with dust, most of it on what faces up.
-  float dust = uOwn < 0.0 ? 0.0 : (1.0 - uOwn) * (0.42 + 0.3 * smoothstep(0.1, 0.9, n.y));
+  float dust = (uOwn < 0.0 ? uDust : 1.0 - uOwn) * (0.42 + 0.3 * smoothstep(0.1, 0.9, n.y));
   c = mix(c, mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), uSand, 0.35) * vec3(0.86, 0.8, 0.72), dust);
   // Wet as high as the water stands about it.
   float level = h.x + h.y + h.z;
@@ -116,6 +118,109 @@ void main() {
   ${TAIL}
 }`;
 
+/** Put up by people: grey with dust for as long as nobody lives there. */
+const BUILT: ReadonlySet<ThingId> = new Set([
+  "house",
+  "shed",
+  "barn",
+  "windmill",
+  "bridge",
+  "outhouse",
+  "beachhut",
+  "watertower",
+  "jetty",
+  "bakery",
+  "shop",
+  "stall",
+  "school",
+  "museum",
+  "clocktower",
+  "bandstand",
+  "bigwheel",
+  "greenhouse",
+  "lamppost",
+]);
+/** 0 with nobody there, most of the way with the first eight, 1 with thirty. */
+const livedIn = (folk: number): number =>
+  folk < 8 ? (folk / 8) * 0.7 : Math.min(1, 0.7 + ((folk - 8) / 22) * 0.3);
+
+/** Seconds a new building takes to come out of the ground. */
+const RISES = 1.1;
+/** How high and how wide it is so far: up first, a little past, and settles. */
+function risen(age: number): { high: number; wide: number } {
+  if (age >= RISES) return { high: 1, wide: 1 };
+  if (age <= 0) return { high: 0, wide: 0 };
+  const k = age / RISES;
+  const high = 1 - Math.exp(-6.2 * k) * Math.cos(k * 8.2);
+  return { high, wide: 1 + 0.16 * (1 - high) };
+}
+
+/** What moves on a thing, drawn apart from it. */
+interface Mover {
+  readonly kind: ThingId;
+  readonly part: () => models.Part;
+  readonly per: number;
+  /** On from the thing's own place: `m` is that, `n` which one of its kind,
+   * `i` which of its `per`. */
+  move(m: Matrix4, how: Moving, n: number, i: number): void;
+}
+interface Moving {
+  /** How far the wind has turned things, and the time; still for reduced
+   * motion, where `sway` is small too. */
+  readonly wind: number;
+  readonly time: number;
+  readonly sway: number;
+}
+const WHEEL_TURNS = 0.34;
+const MOVERS: readonly Mover[] = [
+  {
+    kind: "windmill",
+    part: models.sails,
+    per: 1,
+    move: (m, { wind }, n) => m.multiply(A.makeRotationZ(-wind - n * 1.3)),
+  },
+  {
+    kind: "bigwheel",
+    part: models.wheel,
+    per: 1,
+    move: (m, { wind }) => m.multiply(A.makeRotationZ(-wind * WHEEL_TURNS)),
+  },
+  {
+    // The cabins go round with it, and hang straight down.
+    kind: "bigwheel",
+    part: models.cabin,
+    per: models.CABIN_COUNT,
+    move: (m, { wind, time, sway }, _n, i) => {
+      const { r, n } = models.cabin();
+      const a = wind * WHEEL_TURNS + (i / n) * Math.PI * 2;
+      m.multiply(A.makeTranslation(Math.sin(a) * r, Math.cos(a) * r, 0));
+      m.multiply(A.makeRotationZ(Math.sin(time * 1.3 + i * 2) * 0.09 * sway));
+    },
+  },
+  {
+    kind: "kite",
+    part: models.kiteUp,
+    per: 1,
+    move: (m, { time, sway }, n) => {
+      const t = time + n * 2.1;
+      m.multiply(A.makeRotationZ((Math.sin(t * 0.7) * 0.1 - 0.04) * sway));
+      m.multiply(A.makeRotationX((Math.sin(t * 1.1 + 1) * 0.07 + 0.05) * sway));
+      m.multiply(A.makeRotationY(Math.sin(t * 0.43) * 0.4 * sway));
+    },
+  },
+  {
+    kind: "balloon",
+    part: models.balloonUp,
+    per: 1,
+    move: (m, { time, sway }, n) => {
+      const t = time * 0.8 + n * 2.1;
+      m.multiply(A.makeTranslation(0, Math.sin(t) * 0.16 * sway, 0));
+      m.multiply(A.makeRotationZ(Math.sin(t * 0.7) * 0.035 * sway));
+      m.multiply(A.makeRotationX(Math.sin(t * 0.5 + 2) * 0.03 * sway));
+    },
+  },
+];
+
 /** How lit the `i`th house is: the shader's own sum. */
 export function homeLight(i: number, dawn: number): number {
   const at = ((i * 0.618 + 0.13) % 1) * 0.8;
@@ -125,6 +230,7 @@ export function homeLight(i: number, dawn: number): number {
 
 const M = new Matrix4();
 const A = new Matrix4();
+const PLACE = new Matrix4();
 const Q = new Quaternion();
 const E = new Euler();
 const P = new Vector3();
@@ -179,6 +285,9 @@ export class Things {
   private readonly sunEye = new OrthographicCamera(-1, 1, 1, -1, 1, 400);
   private readonly dark: ShaderMaterial;
   private readonly paint: ShaderMaterial;
+  /** For what people built: the same, and it can be dusty. */
+  private readonly town: ShaderMaterial;
+  private dust = 0;
   private readonly lamp: ShaderMaterial;
   /** One more of them, for what has a state of its own. */
   private readonly ownPaint: (awake: number) => ShaderMaterial;
@@ -186,7 +295,7 @@ export class Things {
   private kinds = new Map<ThingId, InstancedMesh>();
   private goals: GoalView[] = [];
   private finds: FindView[] = [];
-  private sails: InstancedMesh | null = null;
+  private movers: (InstancedMesh | null)[] = MOVERS.map(() => null);
   private wind = 0;
   private door: Mesh | null = null;
   private doorAt = 0;
@@ -206,6 +315,7 @@ export class Things {
       uGlowing: { value: 0 },
       uOwn: { value: awake },
       uFound: { value: 0 },
+      uDust: { value: 0 },
     });
     this.ownPaint = (awake) =>
       new ShaderMaterial({
@@ -220,6 +330,7 @@ export class Things {
       fragmentShader: PAINT_FRAG,
       side: DoubleSide,
     });
+    this.town = this.ownPaint(-1);
     this.lamp = new ShaderMaterial({
       uniforms: own(0),
       vertexShader: VERT,
@@ -245,6 +356,7 @@ export class Things {
   open(s: Session): void {
     this.clear();
     const { valley, field } = s;
+    this.settleDust(s, 1);
     for (const g of s.goals) {
       const { drawn, x, z, r } = g.goal;
       const m = models.goal(drawn);
@@ -334,7 +446,11 @@ export class Things {
       this.group.remove(had);
       had.dispose();
     }
-    const m = new InstancedMesh(models.thing(kind), this.paint, n + 4);
+    const m = new InstancedMesh(
+      models.thing(kind),
+      BUILT.has(kind) ? this.town : this.paint,
+      n + 4
+    );
     m.instanceMatrix.setUsage(DynamicDrawUsage);
     m.frustumCulled = false;
     this.kinds.set(kind, m);
@@ -343,6 +459,21 @@ export class Things {
   }
 
   private readonly counts = new Map<ThingId, number>();
+
+  /** The dust goes as the first folk come. `k`: this much of the way now. */
+  private settleDust(s: Session, k: number): void {
+    const want = s.town ? 1 - livedIn(s.town.folk) : 0;
+    this.dust += (want - this.dust) * k;
+    this.town.uniforms.uDust.value = this.dust;
+  }
+
+  /** Where a thing stands, as far as it has risen. */
+  private stand(t: Thing, now: number): Matrix4 {
+    lay(t, M);
+    if (t.bornAt === undefined || now - t.bornAt >= RISES) return M;
+    const { high, wide } = risen(now - t.bornAt);
+    return M.multiply(A.makeScale(wide, high, wide));
+  }
 
   update(s: Session, dt: number, isCalm: boolean): void {
     const { counts } = this;
@@ -354,14 +485,16 @@ export class Things {
     for (const t of s.things) {
       if (t.state === "gone") continue;
       const m = this.kinds.get(t.kind)!;
-      m.setMatrixAt(m.count, lay(t, M));
+      // Not there yet, it still has its number: its lamp is its own.
+      m.setMatrixAt(m.count, this.stand(t, s.t));
       m.count += 1;
     }
     this.kinds.forEach((m) => {
       m.visible = m.count > 0;
       m.instanceMatrix.needsUpdate = true;
     });
-    this.turnSails(s, dt, isCalm);
+    this.settleDust(s, 1 - Math.exp(-dt * 0.9));
+    this.moveParts(s, dt, isCalm);
 
     const k = 1 - Math.exp(-dt * 2.2);
     s.goals.forEach((g, i) => {
@@ -464,33 +597,49 @@ export class Things {
     return h / 6 - foot - 0.16 * (top * r - foot);
   }
 
-  /** The windmills: hardly at all while it is dry, well once it is green. */
-  private turnSails(s: Session, dt: number, isCalm: boolean): void {
+  /** Sails and the like: hardly at all while it is dry, well once it is green. */
+  private moveParts(s: Session, dt: number, isCalm: boolean): void {
     this.wind += dt * (0.12 + 1.15 * this.u.uDawn.value) * (isCalm ? 0.4 : 1);
-    const mills = this.kinds.get("windmill");
-    if (!mills?.count) {
-      if (this.sails) this.sails.visible = false;
-      return;
-    }
-    const { g, at } = models.sails();
-    if (!this.sails || this.sails.instanceMatrix.count < mills.count) {
-      if (this.sails) this.group.remove(this.sails);
-      this.sails?.dispose();
-      this.sails = new InstancedMesh(g, this.paint, mills.count + 3);
-      this.sails.frustumCulled = false;
-      this.group.add(this.sails);
-    }
-    let n = 0;
-    for (const t of s.things) {
-      if (t.kind !== "windmill" || t.state === "gone") continue;
-      lay(t, M).multiply(A.makeTranslation(at[0], at[1], at[2]));
-      M.multiply(A.makeRotationZ(-this.wind - n * 1.3));
-      this.sails.setMatrixAt(n, M);
-      n += 1;
-    }
-    this.sails.count = n;
-    this.sails.visible = n > 0;
-    this.sails.instanceMatrix.needsUpdate = true;
+    const how: Moving = {
+      wind: this.wind,
+      time: this.time,
+      sway: isCalm ? 0.15 : 1,
+    };
+    MOVERS.forEach((mover, k) => {
+      const { kind, per } = mover;
+      const count = this.kinds.get(kind)?.count ?? 0;
+      const had = this.movers[k];
+      if (!count) {
+        if (had) had.visible = false;
+        return;
+      }
+      const { g, at } = mover.part();
+      let mesh = had;
+      if (!mesh || mesh.instanceMatrix.count < count * per) {
+        if (mesh) this.group.remove(mesh);
+        mesh?.dispose();
+        mesh = new InstancedMesh(g, this.town, (count + 2) * per);
+        mesh.frustumCulled = false;
+        this.movers[k] = mesh;
+        this.group.add(mesh);
+      }
+      let n = 0;
+      for (const t of s.things) {
+        if (t.kind !== kind || t.state === "gone") continue;
+        PLACE.copy(this.stand(t, s.t)).multiply(
+          A.makeTranslation(at[0], at[1], at[2])
+        );
+        for (let i = 0; i < per; i += 1) {
+          M.copy(PLACE);
+          mover.move(M, how, n, i);
+          mesh.setMatrixAt(n * per + i, M);
+        }
+        n += 1;
+      }
+      mesh.count = n * per;
+      mesh.visible = n > 0;
+      mesh.instanceMatrix.needsUpdate = true;
+    });
   }
 
   drawShade(r: WebGLRenderer): void {
@@ -529,8 +678,8 @@ export class Things {
   private clear(): void {
     this.kinds.forEach((m) => m.dispose());
     this.kinds.clear();
-    this.sails?.dispose();
-    this.sails = null;
+    for (const m of this.movers) m?.dispose();
+    this.movers = MOVERS.map(() => null);
     for (const v of [...this.goals, ...this.finds]) v.paint.dispose();
     this.goals = [];
     this.finds = [];
@@ -540,7 +689,7 @@ export class Things {
   dispose(): void {
     this.clear();
     this.shade.dispose();
-    for (const m of [this.dark, this.paint, this.lamp]) m.dispose();
+    for (const m of [this.dark, this.paint, this.town, this.lamp]) m.dispose();
   }
 }
 

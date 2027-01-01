@@ -10,6 +10,7 @@
  */
 import { dareOf } from "../dares";
 import {
+  endTool,
   goAgain,
   letItCome,
   newSession,
@@ -72,6 +73,7 @@ export class Player {
         this.step();
       }
     }
+    this.events.push(...endTool(this.s, tool));
     return this;
   }
 
