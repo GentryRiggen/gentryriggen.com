@@ -1,6 +1,7 @@
 import type { BufferAttribute, Group, Mesh, Texture } from "three";
 import { BRITANNIC_PAINT } from "@/lib/shipwreck/ships/britannic";
-import type { ShipSpec } from "@/lib/shipwreck/ships/types";
+import { carPaintOf } from "@/lib/shipwreck/ships/carPaints";
+import { liveryOfSpec, type ShipSpec } from "@/lib/shipwreck/ships/types";
 import { britannicRecipe, type BritannicPaint } from "./britannicRecipe";
 import type { QualitySettings } from "./buildShip";
 import { GeoBuffer, box, rgb } from "./geoBuffer";
@@ -36,7 +37,7 @@ function isLook(look: string): look is BritannicPaint {
 /** A paint's look: her own two, or a fun paint's (over the liner, 1.7). */
 function lookOf(spec: ShipSpec, id: string): BritannicPaint | null {
   if (isLook(id)) return id;
-  const from = spec.liveries?.find((l) => l.id === id)?.fun?.from ?? null;
+  const from = liveryOfSpec(spec, id)?.fun?.from ?? null;
   return from !== null && isLook(from) ? from : null;
 }
 
@@ -212,6 +213,11 @@ export function attachBritannicLivery(
       const r = t.recipeOf(next);
       hulls.set(next, hullPaintOf(r, spec));
       if (look === "liner") funnelsBy.set(next, linerFunnels(r));
+    }
+    // One car paint is kept: there are 576 of them.
+    if (carPaintOf(wearing) && wearing !== next) {
+      hulls.delete(wearing);
+      funnelsBy.delete(wearing);
     }
     worn = true;
     wearing = next;

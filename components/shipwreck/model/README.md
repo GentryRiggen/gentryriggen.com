@@ -824,6 +824,17 @@ funnel colours on first wear; her masts and boats keep the liner's).
 Every `Livery` has a `look` (hull, funnel, top; a band or dazzle) the
 tray draws as a little ship.
 
+### Car colours (1.105)
+
+The Tide's Out garage's 24 colours (`lib/tides-out/colors.ts`, the one
+table both games read) on every ship, one for her hull and one for the
+other bits (funnels, sheer line): `lib/shipwreck/ships/carPaints.ts`.
+An id says its pair ("car-cherry-snow") and `liveryOfSpec` makes the
+livery from it, a fun paint over the livery her other fun paints are
+over, so they are never in `spec.liveries`: ask `liveryOfSpec`, never
+search that list, or a car paint is missed. There are 576 pairs, so each
+model, and each recipe cache, keeps only the one she wears (`forget`).
+
 ### How the swap works (`shipModel.ts`)
 
 `createTitanicModel` builds her default livery exactly as before (the

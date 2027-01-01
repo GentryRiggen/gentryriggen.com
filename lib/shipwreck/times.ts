@@ -246,6 +246,14 @@ export function timesOf(ship: WreckId): TimeOption[] {
   ];
 }
 
+/** Broad daylight on her, to see her colours by ("real": it is already). */
+export function daylightOf(ship: WreckId): TimeId {
+  return (
+    timesOf(ship).find((o) => o.id === "afternoon" || o.id === "storm-day")
+      ?.id ?? "real"
+  );
+}
+
 /** `id` when the ship offers it, else "real". */
 export function resolveTime(ship: WreckId, id: string | null): TimeId {
   return timesOf(ship).some((o) => o.id === id) ? (id as TimeId) : "real";

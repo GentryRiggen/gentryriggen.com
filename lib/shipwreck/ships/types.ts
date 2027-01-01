@@ -1,4 +1,5 @@
 import type { RammerSpec } from "../ram/types";
+import { carLivery } from "./carPaints";
 
 /**
  * The ship data format. One file per ship (`titanic.ts`); the sim, the 3D
@@ -630,12 +631,12 @@ export function funLiveries(spec: ShipSpec): readonly Livery[] {
   return (spec.liveries ?? []).filter((l) => l.fun);
 }
 
-/** Her livery `id`, or undefined. */
+/** Her livery `id` (one of her list, or any car paint), or undefined. */
 export function liveryOfSpec(
   spec: ShipSpec,
   id: string | null | undefined
 ): Livery | undefined {
-  return spec.liveries?.find((l) => l.id === id);
+  return spec.liveries?.find((l) => l.id === id) ?? carLivery(spec, id);
 }
 
 /** The ship's default livery's id, or null when she has no choice. */
@@ -655,7 +656,7 @@ export function resolveLivery(
 ): string | null {
   const fallback = defaultLivery(spec);
   if (fallback === null) return null;
-  return spec.liveries!.some((l) => l.id === id) ? id! : fallback;
+  return liveryOfSpec(spec, id) ? id! : fallback;
 }
 
 /** The livery after `id` in her list (the paint button's next), or null. */
@@ -676,9 +677,7 @@ export function funnelPaintOf(
   id: string | null | undefined
 ): { funnel: number; top: number } | undefined {
   const now = resolveLivery(spec, id);
-  return (
-    spec.liveries?.find((l) => l.id === now)?.funnelPaint ?? spec.funnelPaint
-  );
+  return liveryOfSpec(spec, now)?.funnelPaint ?? spec.funnelPaint;
 }
 
 /**

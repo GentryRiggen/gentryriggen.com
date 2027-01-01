@@ -109,6 +109,8 @@ interface TitleScreenProps {
   /** The chosen ship's livery (null: hers) and the paint button's choice. */
   livery?: string | null;
   onLivery?: (id: string) => void;
+  /** Her paints opened or closed. */
+  onPainting?: (isPainting: boolean) => void;
   /** Her own style (1.45, "Make her yours") and what changes it. */
   style?: ShipStyle | null;
   onStyle?: (style: ShipStyle | null) => void;
@@ -253,6 +255,7 @@ export default function TitleScreen({
   onWhatIf,
   livery = null,
   onLivery,
+  onPainting,
   style = null,
   onStyle,
   styledSeen = true,
@@ -521,6 +524,7 @@ export default function TitleScreen({
                     onChange={onLivery}
                     bubble="above"
                     pill="Paint her"
+                    onOpen={onPainting}
                     style={style}
                     onStyle={onStyle}
                     styledSeen={styledSeen}

@@ -3,13 +3,21 @@
 import { useEffect, useState } from "react";
 import { liveryHelp, type Help } from "@/lib/shipwreck/help";
 import {
+  carPaintFrom,
+  carPaintId,
+  carPaintOf,
+  type CarPaint,
+} from "@/lib/shipwreck/ships/carPaints";
+import {
   funLiveries,
+  liveryOfSpec,
   realLiveries,
   resolveLivery,
   type Livery,
   type LiveryLook,
   type ShipSpec,
 } from "@/lib/shipwreck/ships/types";
+import { COLORS, COLOR_IDS, type ColorId } from "@/lib/tides-out/colors";
 import { styleFactsOf } from "@/components/shipwreck/model/styleFacts";
 import type { ShipStyle } from "@/lib/shipwreck/style";
 import RoundFace from "./RoundFace";
@@ -46,6 +54,8 @@ interface LiveryButtonProps {
   word?: string;
   /** The start screen's: a pill with these words, not a round button. */
   pill?: string;
+  /** Her paints or the studio opened or closed. */
+  onOpen?: (isOpen: boolean) => void;
 }
 
 /**
@@ -95,6 +105,110 @@ export function PaintChip({
   );
 }
 
+/** A round of one of the garage's colours. */
+function Dot({ color, className }: { color: ColorId; className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true" className={className}>
+      <circle
+        data-color={color}
+        cx={10}
+        cy={10}
+        r={9}
+        fill={hex(COLORS[color].hex)}
+        stroke="#f8fafc"
+        strokeOpacity={0.5}
+        strokeWidth={1}
+      />
+    </svg>
+  );
+}
+
+/** What the "Car colours" button shows of them. */
+const TASTE = ["tomato", "mango", "lime", "sky", "grape", "flamingo"] as const;
+
+const CAR_PARTS = [
+  ["hull", "Ship"],
+  ["bits", "Other bits"],
+] as const;
+
+/**
+ * The cars' colours (1.105): all 24 from the Tide's Out garage, for her
+ * hull or for the other bits (her funnels and lines), as on a car. The
+ * first tap starts from what she wears, so it changes one thing.
+ */
+function CarColors({
+  spec,
+  now,
+  onChange,
+  onBack,
+}: PaintRowsProps & { onBack: () => void }) {
+  const [part, setPart] = useState<keyof CarPaint>("hull");
+  const wearing = liveryOfSpec(spec, now);
+  if (!wearing) return null;
+  const isCar = carPaintOf(now) !== null;
+  const paint = carPaintFrom(wearing);
+  return (
+    <>
+      <div className="flex items-center gap-2 pr-10">
+        <button
+          type="button"
+          aria-label="Back to her ship paints"
+          data-testid="shipwreck-cars-back"
+          onClick={onBack}
+          className={`grid size-12 shrink-0 touch-manipulation place-items-center rounded-full border border-white/20 bg-slate-900/80 text-white active:scale-95 ${FOCUS}`}
+        >
+          <Icon name="back" className="size-6" />
+        </button>
+        <p role="status" className="text-base font-semibold text-white">
+          {isCar ? wearing.label : "Car colours"}
+        </p>
+      </div>
+      <div className="flex gap-2">
+        {CAR_PARTS.map(([key, name]) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={part === key}
+            data-testid={`shipwreck-car-${key}`}
+            onClick={() => setPart(key)}
+            className={`flex min-h-12 flex-1 touch-manipulation items-center justify-center gap-2 rounded-xl border-2 px-2 text-base font-semibold text-white active:scale-95 ${FOCUS} ${
+              part === key
+                ? "border-sky-300 bg-sky-800/70"
+                : "border-white/10 bg-sky-950/60"
+            }`}
+          >
+            <Dot color={paint[key]} className="size-6 shrink-0" />
+            {name}
+          </button>
+        ))}
+      </div>
+      <div
+        data-testid="shipwreck-car-colors"
+        className="grid grid-cols-6 gap-0.5"
+      >
+        {COLOR_IDS.map((id) => {
+          const isOn = isCar && paint[part] === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-label={`Paint: ${COLORS[id].name}`}
+              aria-pressed={isOn}
+              data-testid="shipwreck-car-color"
+              onClick={() => onChange(carPaintId({ ...paint, [part]: id }))}
+              className={`grid h-12 touch-manipulation place-items-center rounded-xl border-2 active:scale-90 ${FOCUS} ${
+                isOn ? "border-sky-300 bg-sky-800/70" : "border-transparent"
+              }`}
+            >
+              <Dot color={id} className="size-9" />
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 interface PaintRowsProps {
   spec: ShipSpec;
   /** The livery shown now (resolved: one of hers). */
@@ -106,11 +220,13 @@ interface PaintRowsProps {
 /**
  * The paint tray's insides: her real paints (the anchor row) above paints
  * just for fun (the sparkle row), each a little ship in its colours (56 px
- * chips), and what the last one tapped is. The HUD's and the title's
- * brush and the line-up's card (1.31) share it.
+ * chips), and what the last one tapped is. "Car colours" turns it over to
+ * the garage's. The HUD's and the title's brush and the line-up's card
+ * (1.31) share it.
  */
 export function PaintRows({ spec, now, onChange }: PaintRowsProps) {
   const [said, setSaid] = useState<Help | null>(null);
+  const [isCars, setIsCars] = useState(() => carPaintOf(now) !== null);
   useEffect(() => {
     if (!said) return;
     const id = setTimeout(() => setSaid(null), LIVERY_HELP_MS);
@@ -158,6 +274,19 @@ export function PaintRows({ spec, now, onChange }: PaintRowsProps) {
       </div>
     );
 
+  if (isCars)
+    return (
+      <CarColors
+        spec={spec}
+        now={now}
+        onChange={onChange}
+        onBack={() => {
+          setSaid(null);
+          setIsCars(false);
+        }}
+      />
+    );
+
   return (
     <>
       {row("real", realLiveries(spec))}
@@ -168,6 +297,19 @@ export function PaintRows({ spec, now, onChange }: PaintRowsProps) {
           <p className="text-sm text-slate-300">{said.lines[0]}</p>
         </div>
       )}
+      <button
+        type="button"
+        data-testid="shipwreck-cars"
+        onClick={() => setIsCars(true)}
+        className={`flex min-h-14 touch-manipulation items-center justify-center gap-3 rounded-xl border-2 border-white/25 bg-sky-950/60 px-3 text-lg font-bold text-white active:scale-95 ${FOCUS}`}
+      >
+        <span className="flex -space-x-1.5">
+          {TASTE.map((id) => (
+            <Dot key={id} color={id} className="size-6" />
+          ))}
+        </span>
+        Car colours
+      </button>
     </>
   );
 }
@@ -190,12 +332,19 @@ export default function LiveryButton({
   onStyledSeen,
   word,
   pill,
+  onOpen,
 }: LiveryButtonProps) {
   const [open, setOpen] = useState(false);
   const [studio, setStudio] = useState(false);
+  const isOpen = open || studio;
+  useEffect(() => {
+    if (!isOpen) return;
+    onOpen?.(true);
+    return () => onOpen?.(false);
+  }, [isOpen, onOpen]);
   const now = resolveLivery(spec, livery);
   if (now === null && !onStyle) return null;
-  const current = spec.liveries?.find((l) => l.id === now);
+  const current = liveryOfSpec(spec, now);
   const look = current?.look ?? spec.liveries?.[0]?.look ?? null;
   const isNew = !!onStyle && !styledSeen;
 
@@ -278,12 +427,14 @@ export default function LiveryButton({
           role="dialog"
           aria-label="Her paints"
           data-testid="shipwreck-paint-tray"
-          className={`${PANEL} pointer-events-auto absolute z-30 flex w-[19rem] max-w-[calc(100vw-6rem)] flex-col gap-3 p-3 text-left ${
+          className={`${PANEL} pointer-events-auto z-30 flex w-[19rem] max-w-[calc(100vw-6rem)] flex-col gap-3 p-3 text-left ${
             bubble === "left"
-              ? // From "More" on an upright phone: across the screen.
-                "right-full top-0 mr-3 max-sm:fixed max-sm:left-[max(1rem,env(safe-area-inset-left))] max-sm:right-[max(1rem,env(safe-area-inset-right))] max-sm:top-[calc(env(safe-area-inset-top)+10rem)] max-sm:mr-0 max-sm:w-auto max-sm:max-w-none"
-              : // On a low screen (a small phone): pinned, so none is off the top.
-                "bottom-full right-0 mb-3 [@media(max-height:46rem)]:fixed [@media(max-height:46rem)]:bottom-auto [@media(max-height:46rem)]:right-[max(0.75rem,env(safe-area-inset-right))] [@media(max-height:46rem)]:top-[max(0.75rem,env(safe-area-inset-top))] [@media(max-height:46rem)]:mb-0 [@media(max-height:46rem)]:max-h-[calc(100dvh-1.5rem-env(safe-area-inset-bottom))] [@media(max-height:46rem)]:overflow-y-auto short:w-[30rem]"
+              ? // Beside the rail, all of it on the screen; on an upright phone
+                // across its foot.
+                "fixed right-[calc(max(1rem,env(safe-area-inset-right))+5rem)] max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto landscape:top-[calc(max(1rem,env(safe-area-inset-top))+5rem)] landscape:max-h-[calc(100dvh-7rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] short:landscape:top-[max(0.75rem,env(safe-area-inset-top))] short:landscape:max-h-[calc(100dvh-1.5rem-env(safe-area-inset-bottom))] portrait:bottom-[calc(max(1rem,env(safe-area-inset-bottom))+6rem)] max-sm:portrait:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:portrait:left-[max(0.75rem,env(safe-area-inset-left))] max-sm:portrait:right-[max(0.75rem,env(safe-area-inset-right))] max-sm:portrait:w-auto max-sm:portrait:max-w-none"
+              : // Never over the ship being painted: at the foot of an upright
+                // screen, at the side of a wide one.
+                "fixed portrait:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:portrait:left-[max(0.75rem,env(safe-area-inset-left))] portrait:right-[max(0.75rem,env(safe-area-inset-right))] portrait:max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top))] portrait:w-[26rem] max-sm:portrait:w-auto portrait:max-w-none landscape:right-[max(0.75rem,env(safe-area-inset-right))] landscape:top-[max(0.75rem,env(safe-area-inset-top))] landscape:max-h-[calc(100dvh-1.5rem-env(safe-area-inset-bottom))] overflow-y-auto"
           }`}
         >
           <button

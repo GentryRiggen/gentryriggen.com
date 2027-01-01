@@ -74,6 +74,7 @@ import {
 } from "./britannicLivery";
 import { britannicRecipe, type BritannicPaint } from "./britannicRecipe";
 import { fitzgeraldRecipe } from "./fitzgeraldRecipe";
+import { carPaintOf } from "@/lib/shipwreck/ships/carPaints";
 import { withFunPaint } from "./funPaint";
 import {
   canBeBig,
@@ -319,6 +320,13 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
     "lexington",
   ].includes(spec.id);
   const fun = liveryOfSpec(spec, livery)?.fun;
+  if (fun && livery && carPaintOf(livery)) {
+    const last = carRecipes.get(spec);
+    if (last?.id === livery) return last.r;
+    const r = withFunPaint(recipeFor(spec, fun.from ?? own), fun.paint);
+    carRecipes.set(spec, { id: livery, r });
+    return r;
+  }
   const key = own === null ? "" : fun || reads ? (livery ?? own) : own;
   let r = byLivery.get(key);
   if (!r && fun) {
@@ -406,6 +414,9 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
   }
   return r;
 }
+
+/** The last car paint's recipe per spec: one is kept, of 576. */
+const carRecipes = new WeakMap<ShipSpec, { id: string; r: ShipRecipe }>();
 
 /** The Britannic's model recipe (both liveries' geometry), per spec. */
 const liveryRecipes = new WeakMap<ShipSpec, ShipRecipe>();
@@ -871,7 +882,7 @@ function buildModel(
       : [];
   const base = listed.length > 0 ? defaultLivery(spec) : null;
   const liveryIds = [...listed];
-  if (base !== null && options.livery && !liveryIds.includes(options.livery))
+  if (base !== null && options.livery && !liveryOfSpec(spec, options.livery))
     liveryIds.push(options.livery);
   const big = options.bigName === true && spec.id !== "britannic";
   /** Her recipe with a player's BIG names when asked for. */
@@ -1336,8 +1347,10 @@ function buildModel(
   // bands, the name boards). Instances, lines and boats must not move.
   /** A colour attribute and its numbers in each livery that differs. */
   const swaps: { attr: BufferAttribute; by: Map<string, Float32Array> }[] = [];
-  /** A mesh shown in some liveries only. */
-  const variants: { obj: Object3D; ids: Set<string> }[] = [];
+  /** A mesh shown in `ids` only, or (`isNotIn`) in every livery but them. */
+  const variants: { obj: Object3D; ids: Set<string>; isNotIn: boolean }[] = [];
+  const showsIn = (v: (typeof variants)[number], id: string) =>
+    v.ids.has(id) !== v.isNotIn;
   const hullPaints = new Map<string, HullPaint | undefined>();
   if (base !== null) hullPaints.set(base, hullPaintOf(recipe));
 
@@ -1349,8 +1362,10 @@ function buildModel(
   ) {
     if (!attr) return;
     const next = Float32Array.from(colors);
-    if (sameNumbers(attr.array, next)) return;
     let s = swaps.find((w) => w.attr === attr);
+    // Against the base's, not what she wears now: `setLivery` shows the
+    // base's where a livery has none of its own.
+    if (sameNumbers(s?.by.get(base!) ?? attr.array, next)) return;
     if (!s) {
       s = { attr, by: new Map([[base!, Float32Array.from(attr.array)]]) };
       swaps.push(s);
@@ -1364,14 +1379,29 @@ function buildModel(
   function notIn(obj: Object3D, id: string) {
     let v = variants.find((w) => w.obj === obj);
     if (!v) {
-      v = { obj, ids: new Set(liveryIds) };
+      v = { obj, ids: new Set(), isNotIn: true };
       variants.push(v);
     }
-    v.ids.delete(id);
+    v.ids.add(id);
   }
   function onlyIn(obj: Object3D, id: string) {
     obj.visible = false;
-    variants.push({ obj, ids: new Set([id]) });
+    variants.push({ obj, ids: new Set([id]), isNotIn: false });
+  }
+  /** Lets go of a livery's colours and its own meshes (a car paint's). */
+  function forget(id: string) {
+    prepared.delete(id);
+    hullPaints.delete(id);
+    for (const s of swaps) s.by.delete(id);
+    for (let i = variants.length - 1; i >= 0; i--) {
+      const { obj, ids, isNotIn } = variants[i];
+      if (!ids.delete(id) || isNotIn) continue;
+      variants.splice(i, 1);
+      obj.removeFromParent();
+      const g = (obj as Mesh).geometry;
+      geometries.splice(geometries.indexOf(g), 1);
+      g.dispose();
+    }
   }
 
   const prepared = new Set<string>(base === null ? [] : [base]);
@@ -1472,7 +1502,8 @@ function buildModel(
   let livery = base;
   let liveryMs = 0;
   function setLivery(id: string) {
-    if (livery === null || id === livery || !liveryIds.includes(id)) return;
+    if (livery === null || id === livery) return;
+    if (!liveryIds.includes(id) && !carPaintOf(id)) return;
     const t0 = performance.now();
     if (!prepared.has(id)) prepare({ id, r: dress(recipeFor(spec, id)) });
     for (const s of swaps) {
@@ -1480,8 +1511,10 @@ function buildModel(
       (s.attr.array as Float32Array).set(next);
       s.attr.needsUpdate = true;
     }
-    for (const v of variants) v.obj.visible = v.ids.has(id);
+    for (const v of variants) v.obj.visible = showsIn(v, id);
     mats.setHullPaint(hullPaints.get(id) ?? TITANIC_HULL_PAINT);
+    // One car paint is kept: there are 576 of them.
+    if (carPaintOf(livery)) forget(livery);
     livery = id;
     liveryMs = performance.now() - t0;
     handles.stats.liveryMs = liveryMs;
@@ -1610,7 +1643,8 @@ function buildModel(
     if (britLivery) undressName();
     try {
       if (!britLivery) return setLivery(id);
-      if (id === britLivery.wearing || !britIds.includes(id)) return;
+      if (id === britLivery.wearing) return;
+      if (!britIds.includes(id) && !carPaintOf(id)) return;
       const t0 = performance.now();
       if (!britLivery.setPaint(id)) return;
       handles.recipe = recipeFor(spec, id);
@@ -1860,7 +1894,7 @@ function buildModel(
           }
       } finally {
         for (const v of variants)
-          v.obj.visible = livery !== null && v.ids.has(livery);
+          v.obj.visible = livery !== null && showsIn(v, livery);
         dressFunnels();
       }
     },
