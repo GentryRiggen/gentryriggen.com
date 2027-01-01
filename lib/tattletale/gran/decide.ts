@@ -1,0 +1,159 @@
+import { middle, roomAt, routeSecs, route } from "../house/space";
+import { between, next, type Rng } from "../rng";
+import type { Clue, Intent, Place, Target } from "../types";
+import type { GranView } from "./view";
+
+/** She goes and pokes something at this much suspicion. */
+export const ENOUGH = 0.42;
+const HALF_LIFE = 34;
+
+/** What she saw or heard for herself she never doubts. */
+const isSure = (c: Clue): boolean =>
+  c.kind === "stir" || c.kind === "giggle" || c.kind === "again";
+
+export const worth = (
+  v: Pick<GranView, "mind" | "t">,
+  c: Clue,
+  isDoubting = v.t < v.mind.doubt
+): number =>
+  c.strength *
+  v.mind.memory.trust[c.kind] *
+  Math.pow(0.5, (v.t - c.born) / HALF_LIFE) *
+  (isDoubting && !isSure(c) ? 0.5 : 1);
+
+export interface Suspect {
+  target: Target;
+  at: Place;
+  score: number;
+  clue: Clue;
+}
+
+const placeOf = (v: GranView, target: Target): Place | null => {
+  if (typeof target === "string") {
+    const spot = v.house.spots.find((s) => s.id === target);
+    return spot ? { f: spot.f, x: spot.x } : null;
+  }
+  const known = v.mind.known.find((k) => k.key === target);
+  return known ? { f: known.f, x: known.x } : null;
+};
+
+/** Everything she has something against, the worst first. */
+export function suspects(
+  v: GranView,
+  isDoubting = v.t < v.mind.doubt
+): Suspect[] {
+  const by = new Map<Target, Suspect>();
+  for (const clue of v.mind.clues)
+    for (const { target, weight } of clue.targets) {
+      const at = placeOf(v, target);
+      if (!at) continue;
+      const score = worth(v, clue, isDoubting) * weight;
+      const was = by.get(target);
+      if (!was) by.set(target, { target, at, score, clue });
+      else {
+        if (score > worth(v, was.clue, isDoubting)) was.clue = clue;
+        was.score += score;
+      }
+    }
+  for (const s of by.values()) {
+    const hid =
+      typeof s.target === "string" ? (v.mind.memory.hid[s.target] ?? 0) : 0;
+    s.score += hid * 0.1;
+  }
+  return [...by.values()].sort((a, b) => b.score - a.score);
+}
+
+/** What she would have poked, had she not just been made a fool of. */
+export function doubts(v: GranView): Suspect | null {
+  if (v.t >= v.mind.doubt) return null;
+  const first = suspects(v, false)[0];
+  if (!first || first.score < ENOUGH || roomAt(v.house, first.at).id !== v.room)
+    return null;
+  return suspects(v)[0].score < ENOUGH ? first : null;
+}
+
+const secsTo = (v: GranView, at: Place): number => {
+  const from = { ...v.at, link: null, t: 0, face: v.face };
+  const legs = route(
+    v.house,
+    from,
+    at,
+    (l) =>
+      l.kind !== "slide" && (l.kind !== "secret" || v.mind.memory.knowsSecret),
+    v.night.walk
+  );
+  return legs ? routeSecs(v.house, from, legs, v.night.walk) : 99;
+};
+
+/** What to do next, from what she can see and what she remembers. */
+export function decide(
+  v: GranView,
+  rng: Rng,
+  been: { hasChecked: boolean; hasUsed: boolean; sinceUse: number }
+): Intent {
+  // Two the same is a coin to toss, and she takes her time over far ones.
+  const first = suspects(v)
+    .map((s) => ({
+      ...s,
+      score: s.score * between(rng, 0.94, 1.06) - secsTo(v, s.at) * 0.012,
+    }))
+    .sort((a, b) => b.score - a.score)[0];
+  if (first && first.score >= ENOUGH)
+    return {
+      go: "target",
+      target: first.target,
+      at: first.at,
+      clue: first.clue,
+    };
+
+  const spot = v.house.spots.find((s) => roomAt(v.house, s).id === v.room);
+  if (spot && !been.hasChecked) {
+    const hid = v.mind.memory.hid[spot.id] ?? 0;
+    const isFresh = !v.mind.cleared.some(
+      (c) => c.target === spot.id && v.t - c.at < 45
+    );
+    if (isFresh && next(rng) < v.night.habit + hid * 0.2)
+      return { go: "spot", spot: spot.id, at: spot };
+  }
+  if (!been.hasUsed && been.sinceUse > 7 && v.things.length > 0) {
+    // She uses what is near, and sooner what she had forgotten she had.
+    const far = (o: { key: number; x: number }) =>
+      Math.abs(o.x - v.at.x) - (v.mind.odd.includes(o.key) ? 2.2 : 0);
+    const near = [...v.things].sort((a, b) => far(a) - far(b));
+    const one = near[Math.min(near.length - 1, next(rng) < 0.62 ? 0 : 1)];
+    if (next(rng) < 0.85)
+      return { go: "use", key: one.key, at: { f: one.f, x: one.x } };
+  }
+  let best: Intent | null = null;
+  let most = -Infinity;
+  for (const room of v.house.rooms) {
+    if (room.id === v.room) continue;
+    let clue: Clue | null = null;
+    for (const c of v.mind.clues)
+      if (
+        c.room === room.id &&
+        c.targets.length === 0 &&
+        (!clue || worth(v, c) > worth(v, clue))
+      )
+        clue = c;
+    const at = clue ? clue.at : middle(room);
+    // "I know what you like to be."
+    let liked = 0;
+    if (v.night.clues.includes("again"))
+      for (const k of v.mind.known)
+        if (roomAt(v.house, k).id === room.id)
+          liked = Math.max(liked, v.mind.memory.been[k.kind] ?? 0);
+    const waited = Math.min(60, v.t - (v.mind.looked[room.id] ?? -30));
+    const score =
+      (clue ? worth(v, clue) * 2.4 : 0) +
+      waited * 0.02 +
+      liked * 0.35 -
+      secsTo(v, at) * 0.09 +
+      between(rng, 0, 0.45);
+    if (score > most) {
+      most = score;
+      best = { go: "room", room: room.id, at, clue };
+    }
+  }
+  return best!;
+}
