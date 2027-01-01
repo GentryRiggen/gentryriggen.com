@@ -1,6 +1,3 @@
-import { render, screen } from "@testing-library/react";
-import Shipped from "../Shipped";
-import { ShippedProvider } from "../ShippedContext";
 import { summarizeReleases } from "../releases";
 import { agentProfile } from "../agentProfile";
 import { SKILLS, SOCIAL_LINKS } from "../constants";
@@ -60,22 +57,6 @@ describe("summarizeReleases", () => {
   it("skips games with no changelog", () => {
     expect(summary.latest.some((r) => r.gameId === "ship-builder")).toBe(false);
   });
-});
-
-it("renders the releases as done todos linking to each changelog", () => {
-  render(
-    <ShippedProvider
-      shipped={summarizeReleases(CHANGELOGS, new Date("2026-12-01T00:00:00Z"))}
-    >
-      <Shipped />
-    </ShippedProvider>
-  );
-  expect(
-    screen.getByRole("link", { name: "Shipwreck 1.14.0" })
-  ).toHaveAttribute("href", "/shipwreck/versions");
-  expect(screen.getByText(": Any ship in any wreck")).toBeInTheDocument();
-  expect(screen.getByText(/6 releases shipped/)).toBeInTheDocument();
-  expect(screen.getAllByText("done:")).toHaveLength(3);
 });
 
 describe("agentProfile", () => {

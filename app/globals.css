@@ -226,7 +226,6 @@ button:focus-visible {
   border-radius: 0.5rem;
 }
 
-/* Terminal cursor blink animation */
 /* Shipwreck: going into the sea, rings of water wipe out from the middle. */
 @keyframes shipwreck-ripple {
   from {
@@ -306,21 +305,7 @@ button:focus-visible {
   }
 }
 
-@keyframes blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0;
-  }
-}
-
-.animate-blink {
-  animation: blink 1s step-end infinite;
-}
-
-/* Fade in animation for terminal output */
+/* Fade in animation */
 @keyframes fadeIn {
   from {
     opacity: 0;

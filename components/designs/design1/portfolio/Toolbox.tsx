@@ -1,6 +1,6 @@
 import { SKILLS } from "../constants";
 
-/** The same groups as the terminal's `skills` command, as visible chips. */
+/** The skill groups from constants.ts, as chips. */
 export default function Toolbox() {
   return (
     <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

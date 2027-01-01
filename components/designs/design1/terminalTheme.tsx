@@ -22,16 +22,6 @@ function isSiteMode(id: string): boolean {
   return id === "light" || id === "dark";
 }
 
-/** The theme a typed name means (`ayu`, `Ayu Mirage`, `solarized`…), if any. */
-export function findTerminalTheme(query: string): TerminalTheme | undefined {
-  const q = query.trim().toLowerCase().replace(/\s+/g, "-");
-  if (!q) return undefined;
-  return (
-    TERMINAL_THEMES.find((t) => t.id === q) ??
-    TERMINAL_THEMES.find((t) => t.id.startsWith(q))
-  );
-}
-
 interface TerminalThemeContextValue {
   themeId: string;
   setThemeId: (id: string) => void;

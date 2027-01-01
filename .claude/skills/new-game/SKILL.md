@@ -74,9 +74,9 @@ iconVersion: 1 })` from `@/lib/game-kit/metadata`; render one client
 10. **Release plumbing**: `lib/<slug>/version.ts` (`1.0.0`), `changelog.ts`, a
     changelog test, a "`<Name>` releases" section in `CLAUDE.md`, a "What's
     new" link in the game.
-11. **Site links**: `app/sitemap.ts` (and its test), a home-page line in
-    `components/designs/design1/Hobbies.tsx`, a terminal command in
-    `commandResponses.tsx` with tests.
+11. **Site links**: `app/sitemap.ts` (and its test), an entry in
+    `components/designs/design1/games.ts` and `changelogs.ts` (the home page,
+    /games and /llms.txt read them).
     11b. **Games console** (/games): an entry in `lib/games-console/catalog.ts`,
     its figures in `lib/games-console/progress.ts`, a card with no counts in
     `components/designs/design1/portfolio/games.ts`, both covers

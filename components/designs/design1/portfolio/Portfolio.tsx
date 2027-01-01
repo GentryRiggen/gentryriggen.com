@@ -3,6 +3,7 @@ import type { ShippedSummary } from "../releases";
 import Career from "./Career";
 import Footer from "./Footer";
 import GameGallery from "./GameGallery";
+import GamesLink from "./GamesLink";
 import LiveStats from "./LiveStats";
 import Now from "./Now";
 import Section from "./Section";
@@ -12,10 +13,11 @@ interface PortfolioProps {
   shipped: ShippedSummary;
 }
 
-/** The visual half of the homepage, below the terminal. */
+/** The homepage below the intro. */
 export default function Portfolio({ shipped }: PortfolioProps) {
   return (
     <div className="relative z-10 font-sans">
+      <GamesLink />
       <Section
         id="stats"
         label="shipping"
