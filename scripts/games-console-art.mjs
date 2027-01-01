@@ -47,22 +47,31 @@ await png(icon(0), 192, "icon-192-v1.png");
 await png(icon(0), 512, "icon-512-v1.png");
 await png(icon(0.2), 512, "icon-512-maskable-v1.png");
 
-const covers = fs
+/**
+ * Four across. Where the last row runs out come games cut off at the top, not
+ * the first two, which would be seen twice.
+ */
+const pictures = fs
   .readdirSync(COVERS)
   .filter((file) => file.endsWith(".webp"))
   .map(
     (file) =>
       `<img src="data:image/webp;base64,${fs.readFileSync(path.join(COVERS, file)).toString("base64")}">`
   );
+const SHOWN = Math.ceil(pictures.length / 4) * 4;
+const covers = Array.from(
+  { length: SHOWN },
+  (_, i) => pictures[(i < pictures.length ? i : i + 2) % pictures.length]
+);
 const browser = await chromium.launch({ channel: "chrome" });
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 await page.setContent(`<style>
   body{margin:0;width:1200px;height:630px;overflow:hidden;background:#07090c}
-  div{position:absolute;left:-90px;top:-150px;width:1380px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;transform:rotate(-7deg) scale(1.04)}
+  div{position:absolute;left:-170px;top:-150px;width:1560px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px;transform:rotate(-7deg) scale(1.04)}
   img{width:100%;aspect-ratio:8/5;object-fit:cover;border-radius:26px;display:block}
 </style><div>${covers.join("")}</div>`);
 await page.waitForTimeout(500);
 await sharp(await page.screenshot())
   .jpeg({ quality: 84 })
-  .toFile(path.join(OUT, "preview-v1.jpg"));
+  .toFile(path.join(OUT, "preview-v2.jpg"));
 await browser.close();

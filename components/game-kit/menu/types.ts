@@ -11,8 +11,6 @@ import type { AccountGame } from "@/lib/account/games";
 export interface GameMenuLook {
   /** The game's id in GAMES (its name, address and picture come from there). */
   slug: string;
-  /** For a game that isn't on that list yet. */
-  name?: string;
   version: string;
   /** Font variables the look needs (the menu is drawn on the page's body). */
   fonts?: string;

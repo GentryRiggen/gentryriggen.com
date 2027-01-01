@@ -14,7 +14,7 @@ const { metadata: base, viewport } = gameMetadata({
   allowZoom: true,
 });
 
-const PREVIEW = "/games-icons/preview-v1.jpg";
+const PREVIEW = "/games-icons/preview-v2.jpg";
 
 export const metadata = {
   ...base,

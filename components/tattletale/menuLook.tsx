@@ -6,7 +6,6 @@ import { DISPLAY, FOCUS } from "./ui/style";
 /** The site's menu as the night outside Gran's house, with her lamp on. */
 export const TATTLETALE_MENU: GameMenuLook = {
   slug: "tattletale",
-  name: "Tattletale",
   version: TATTLETALE_VERSION,
   fonts: `${tattleDisplay.variable} ${tattleText.variable}`,
   page: "bg-[linear-gradient(180deg,#1d2440,#11162a)] font-[family-name:var(--font-tattle-text),Georgia,serif] text-lg font-semibold text-[#fbf0d9]",

@@ -7,6 +7,10 @@ export interface GameCard {
 }
 
 export const GAME_CARDS: Readonly<Record<string, GameCard>> = {
+  tattletale: {
+    description:
+      "Hide and seek in a house that tells on you. Turn into a lamp, a chair or a teapot and keep very still: Gran used to be a detective, and she knows where everything belongs. So make the house lie for you.",
+  },
   floodgate: {
     description:
       "Build walls and ditches with your finger, pull the lever and watch a real river come down on a little town. Somebody got wet? Rewind and try again. Then the town grows, and the next flood is bigger.",

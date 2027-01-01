@@ -27,7 +27,7 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
 
 /** What's new, in every game: its menu's look, a page wide. */
 export default function GameVersions({ look, changelog }: GameVersionsProps) {
-  const name = look.name ?? GAMES.find((g) => g.id === look.slug)?.name;
+  const name = GAMES.find((g) => g.id === look.slug)?.name;
   return (
     <div className={look.fonts}>
       <div className={`min-h-[100dvh] ${look.page}`}>

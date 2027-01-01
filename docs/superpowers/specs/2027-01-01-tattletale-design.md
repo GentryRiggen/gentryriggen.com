@@ -267,11 +267,11 @@ That ordering is the design: **better ideas must score better.**
 
 ## First release (0.1.0)
 
-Live but **unlisted** (like Wingworks 0.1.0), so the boys can try it at
-`/tattletale` before it goes on the home page and /games. In: Gran's house, six
+Live but unlisted for its first day, then on /games and the sitemap the same
+day (Gentry asked), with the site's sign-in and cloud saves. In: Gran's house, six
 nights, the replay, sound and voice, the saved marks, home-screen icon,
-`/versions`, updates, e2e for the core loop. Left for 1.0: /games and the home
-page, cloud saves, analytics (these touch `firestore.rules`), offline play.
+`/versions`, updates, e2e for the core loop. Still to come: page views and
+gameplay counts (these touch `firestore.rules`), offline play.
 
 ## Play rules, one line each
 

@@ -87,6 +87,16 @@ export function parseSave(raw: string | null): Save | null {
   };
 }
 
+/** Written by a later version of the game than this one. */
+export function isNewerSave(raw: string | null): boolean {
+  try {
+    const o: unknown = JSON.parse(raw ?? "null");
+    return isRecord(o) && Number(o.v) > newSave().v;
+  } catch {
+    return false;
+  }
+}
+
 /** Two tabs, or a save and a round: nothing won is lost. */
 export function join(mine: Save, theirs: Save): Save {
   const marks: Save["marks"] = {};
@@ -126,10 +136,15 @@ export function loadSave(store: Storage): Save {
   return newSave();
 }
 
-/** Writes, keeping whatever another tab has won meanwhile. */
+/**
+ * Writes, keeping whatever another tab has won meanwhile. An old page left
+ * open never writes over a later version's save: it would lose what it can't
+ * read.
+ */
 export function keepSave(store: Storage, save: Save): Save {
   const all = join(save, loadSave(store));
   try {
+    if (isNewerSave(store.getItem(SAVE_KEY))) return all;
     store.setItem(SAVE_KEY, JSON.stringify(all));
   } catch {
     // Full or private: it lasts as long as the page.
