@@ -593,6 +593,19 @@ export function granAct(
       p.headTip = Math.sin(t * 2.4) * 0.06;
       if (r.toCount < 1.2) p.lean = 0;
       return o;
+    case "tag": {
+      // Her hands over her eyes: one, two, three.
+      const nod = Math.sin(t * 6.3);
+      p.yaw = 0.2;
+      p.left = [0.07, 0.24, 0.24];
+      p.right = [-0.07, 0.24, 0.24];
+      p.lids = 0;
+      p.headPitch = 0.1 + nod * 0.06;
+      p.headTip = nod * 0.08;
+      p.mouth = nod > 0 ? "o" : "smile";
+      p.sink = Math.abs(nod) * 0.02;
+      return o;
+    }
     case "think":
       p.yaw = face * 0.55;
       p.hasGlass = true;

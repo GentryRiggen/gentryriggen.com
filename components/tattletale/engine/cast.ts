@@ -17,7 +17,7 @@ import { DogPuppet } from "../puppets/dog";
 import { GranPuppet, standing, type GranPose } from "../puppets/gran";
 import { KidPuppet, waiting, type KidPose } from "../puppets/kid";
 import { dome, settle, type Maker } from "../puppets/rig";
-import { bodyPoint, floorY, thingPoint, Z_WALL, type Vec } from "./layout";
+import { bodyPoint, kidPoint, thingPoint, type Vec } from "./layout";
 
 /** Everybody in the picture, moved a pose at a time. */
 
@@ -222,20 +222,15 @@ export class Cast {
     };
     bodyPoint(this.house, r.gran.at, v);
     go(this.gran.root, v.x, v.y, v.z);
-    if (r.kid.spot) {
-      const s = this.house.spots.find((o) => o.id === r.kid.spot)!;
-      const [dx, dy, z] = SPOT_AT[s.kind] ?? [0, 0, Z_WALL];
-      go(this.kid.root, s.x + dx, floorY(s.f) + dy, z);
-    } else {
-      bodyPoint(this.house, r.kid.at, v);
-      go(this.kid.root, v.x, v.y, v.z);
-    }
+    if (r.kid.as) bodyPoint(this.house, r.kid.at, v);
+    else kidPoint(r, v);
+    go(this.kid.root, v.x, v.y, v.z);
     if (r.dog) {
       bodyPoint(this.house, r.dog.at, v);
       go(this.dog.root, v.x, v.y, v.z - (r.phase === "count" ? 0.94 : 0.12));
     }
     if (r.kid.as) {
-      thingPoint(this.house, r.kid.as, r.kid.at, v);
+      kidPoint(r, v);
       go(this.guise, v.x, v.y, v.z);
     }
   }
@@ -264,12 +259,12 @@ export class Cast {
     if (typeof key === "number" && key >= 0) {
       const t = isKid
         ? kid.as
-          ? { kind: kid.as, f: kid.at.f, x: kid.at.x }
+          ? { kind: kid.as, ...kid.at, isUp: kid.isUp, spot: kid.spot }
           : null
         : (r.things.find((o) => o.key === key) ?? null);
       if (t) {
         const kind = KINDS[t.kind];
-        thingPoint(this.house, t.kind, t, v);
+        thingPoint(this.house, t, v);
         const g = this.gran.root.position;
         target = {
           x: v.x - g.x,
@@ -435,7 +430,7 @@ export class Cast {
         : 1;
     }
     const p = kidAct(r, time, this.walked);
-    if (kid.spot) this.peek(p, r, time, isWatched && !this.isTold);
+    if (kid.spot && !kid.as) this.peek(p, r, time, isWatched && !this.isTold);
     settle(this.kidPose, p, kid.isMoving ? 0.85 : 0.6);
     const pop =
       since < FOLD && !kid.as
@@ -460,10 +455,10 @@ export class Cast {
       Math.sign(r.gran.at.x - r.kid.at.x) * 0.9,
       r.gran.at.f - r.kid.at.f,
     ];
-    if (kind === "bed") {
-      p.lean = -1.35;
-      p.sink = -0.2;
-      p.headPitch = 0.5;
+    if (kind === "table") {
+      // On your hands and knees, more or less.
+      p.sink = -0.47;
+      p.headPitch = 0.1;
       return;
     }
     const way = kind === "bath" ? -1 : 1;
@@ -523,15 +518,4 @@ const SAT_ON: Partial<Record<KindId, readonly [number, number, number]>> = {
   chair: [-0.17, 0.06, 0.02],
   stool: [0, -0.4, 0.02],
   horse: [0.1, 0.05, 0],
-};
-
-/** In a hiding place: along, up, and how far back. */
-const SPOT_AT: Readonly<Record<string, readonly [number, number, number]>> = {
-  curtain: [0.18, 0, -1.34],
-  understairs: [0.2, 0, -0.95],
-  coats: [0.06, 0, -1.36],
-  sofa: [-0.28, 0.1, -1.42],
-  screen: [0.42, 0, -0.95],
-  bath: [-0.5, 0.16, -1.0],
-  bed: [0.35, 0.72, -1.02],
 };

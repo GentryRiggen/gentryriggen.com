@@ -1,11 +1,12 @@
-import { deal } from "./deal";
+import { deal, dealPocket } from "./deal";
 import { roomBy, roomOf } from "./house/space";
 import { gapTo } from "./gran/view";
 import { hear, hearGiggle, isLie, isUsingKid, stepGran } from "./gran/act";
 import { dogIn, stepDog } from "./dog";
-import { command, DT, stepGiggle, stepKid, type Say } from "./kid";
+import { command, DT, isHid, stepGiggle, stepKid, type Say } from "./kid";
+import { KIND_IDS } from "./kinds";
 import { nightOf } from "./nights";
-import { between, pick, type Rng } from "./rng";
+import { between, pick, shuffled, type Rng } from "./rng";
 import type {
   Command,
   Ending,
@@ -29,11 +30,13 @@ export function newRound(
   const night = nightOf(n);
   const rng: Rng = { s: seed | 0 };
   const things = deal(house, rng);
-  const known = things.map(({ key, kind, f, x, isLit }) => ({
+  const known = things.map(({ key, kind, f, x, isLit, isUp, spot }) => ({
     key,
     kind,
     f,
     x,
+    isUp,
+    spot,
     isLit,
   }));
   const spare = house.toys.map((p) => ({
@@ -45,6 +48,17 @@ export function newRound(
     rng,
     spare.filter((p) => p !== toy)
   );
+  const pocket = dealPocket(rng, memory.pocket);
+  // Some of what you have, and some that she only says she has counted.
+  const counted = shuffled(rng, [
+    ...shuffled(
+      rng,
+      pocket.map((o) => o.kind)
+    ).slice(0, Math.ceil(night.counts / 2)),
+    ...shuffled(rng, KIND_IDS),
+  ])
+    .filter((k, i, all) => all.indexOf(k) === i)
+    .slice(0, night.counts);
   return {
     house,
     night,
@@ -58,6 +72,8 @@ export function newRound(
     calls: 0,
     phase: "count",
     things,
+    pocket,
+    finds: 0,
     doors: house.doors.map((d) => ({
       id: d.id,
       isOpen: false,
@@ -72,8 +88,9 @@ export function newRound(
       at: { ...house.start, link: null, t: 0, face: 1 },
       gait: "still",
       as: null,
-      copied: null,
+      isUp: false,
       spot: null,
+      reach: 0,
       legs: [],
       isRunning: false,
       errand: { do: "stand" },
@@ -98,9 +115,11 @@ export function newRound(
           been: { ...memory.been },
           hid: { ...memory.hid },
           knowsSecret: memory.knowsSecret,
+          pocket: memory.pocket,
         },
         known,
         marks: known.map((k) => ({ ...k })),
+        counted,
         clues: [],
         looked: {},
         cleared: [],
@@ -114,6 +133,8 @@ export function newRound(
       isHumming: false,
       hasChecked: false,
       hasUsed: false,
+      hasPoked: false,
+      keen: 0,
       lastUse: 0,
       stride: 0,
     },
@@ -142,6 +163,8 @@ const KEEP: ReadonlySet<RoundEvent["is"]> = new Set([
   "hunt",
   "fold",
   "hid",
+  "tag",
+  "pass",
   "clue",
   "poke",
   "oops",
@@ -190,7 +213,10 @@ function ears(r: Round, event: RoundEvent, say: Say): void {
     hear(r, event.at, 0.6, "noise", say);
   else if (event.is === "squeak" && gap < 15)
     hear(r, event.at, 0.95, "noise", say);
-  else if (event.is === "giggle") hearGiggle(r, say);
+  else if (event.is === "fold" && event.kind && r.phase === "hunt") {
+    // Puff! It is a small noise.
+    if (gap < 5) hear(r, event.at, 0.7, "noise", say);
+  } else if (event.is === "giggle") hearGiggle(r, say);
 }
 
 function finish(r: Round, how: Ending, say: Say): void {
@@ -208,7 +234,7 @@ const HURRY = 5;
 function count(r: Round): void {
   if (r.phase !== "count") return;
   const { kid } = r;
-  const isStill = (kid.as !== null || kid.spot !== null) && !kid.isMoving;
+  const isStill = isHid(r) && !kid.isMoving;
   r.settled = isStill ? r.settled + DT : 0;
   r.isSettled = r.settled > SETTLES && r.toCount > 3;
   r.toCount -= DT * (r.isSettled ? HURRY : 1);
@@ -236,12 +262,6 @@ function call(r: Round, say: Say): void {
   hear(r, { f: kid.at.f, x: (x0 + x1) / 2 }, 1.2, "noise", say);
 }
 
-/**
- * Seconds from being found until the clock is home. Enough to get there from
- * anywhere but the hall, where you would only have to put a hand out.
- */
-const WAKES = 2.2;
-
 /** One thirtieth of a second. */
 export function step(r: Round, commands: readonly Command[] = []): void {
   r.events = [];
@@ -263,19 +283,16 @@ export function step(r: Round, commands: readonly Command[] = []): void {
     gran.doing = { do: "look", left: 1.6, total: 1.6 };
     say({ is: "hunt" });
   }
-  if (r.phase === "hunt") r.hunted += DT;
+  // The kettle waits while she is after you.
+  const { do: now } = r.gran.doing;
+  const isAfter =
+    now === "gasp" || now === "chase" || now === "tag" || now === "huff";
+  if (r.phase === "hunt" && !isAfter) r.hunted += DT;
   const { hunted } = r;
   call(r, say);
   if (r.phase === "hunt") {
-    if (kid.as || kid.spot) r.hasHid = true;
-    // Found, you may run home early: once the clock has had time to wake.
-    const isHunted = gran.doing.do === "chase" || gran.doing.do === "gasp";
-    const isLit =
-      hunted >= night.chime ||
-      (isHunted &&
-        r.hasHid &&
-        r.foundAt !== null &&
-        hunted >= r.foundAt + WAKES);
+    if (isHid(r)) r.hasHid = true;
+    const isLit = hunted >= night.chime;
     if (isLit && !r.isClockLit) say({ is: "chime", at: house.clock });
     r.isClockLit = isLit;
   }
@@ -287,7 +304,7 @@ export function step(r: Round, commands: readonly Command[] = []): void {
       say(event);
       ears(r, event, say);
     });
-    if ((kid.as || kid.spot) && gap < r.nearest.gap - 0.05) {
+    if (isHid(r) && gap < r.nearest.gap - 0.05) {
       if (gap < 1.2 && r.nearest.gap >= 1.2)
         say({ is: "close", at: { f: kid.at.f, x: kid.at.x } });
       r.nearest = { gap, t, at: { f: kid.at.f, x: kid.at.x } };
@@ -302,8 +319,7 @@ export function step(r: Round, commands: readonly Command[] = []): void {
       !kid.at.link &&
       kid.at.f === house.clock.f &&
       Math.abs(kid.at.x - house.clock.x) < 0.4 &&
-      kid.as === null &&
-      kid.spot === null &&
+      !isHid(r) &&
       kid.fold === 0;
     if (
       isAtClock &&
@@ -319,11 +335,11 @@ export function step(r: Round, commands: readonly Command[] = []): void {
     const logged: Round["log"][number] = { t, event };
     if (event.is === "clue") {
       const { clue } = event;
-      const mine = clue.targets.some((o) =>
-        typeof o.target === "string"
-          ? o.target === kid.spot
-          : o.target === r.things.length
-      );
+      const mine =
+        isHid(r) &&
+        clue.targets.some(
+          (o) => o.target === r.things.length || o.target === kid.spot
+        );
       logged.isTrue = mine;
       logged.isLie =
         !mine && clue.targets.some((o) => isLie(r, clue.kind, o.target));

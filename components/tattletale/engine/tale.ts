@@ -55,7 +55,7 @@ const AFTER: Record<Beat["verdict"], number> = {
   lied: 1.5,
   used: 1.9,
   doubted: 1.3,
-  close: 0.9,
+  never: 1.3,
   home: 0.4,
 };
 

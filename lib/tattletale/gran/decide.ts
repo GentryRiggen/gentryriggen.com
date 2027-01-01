@@ -1,3 +1,4 @@
+import { oftenAt } from "../eye";
 import { middle, roomAt, routeSecs, route } from "../house/space";
 import { between, next, type Rng } from "../rng";
 import type { Clue, Intent, Place, Target } from "../types";
@@ -9,7 +10,10 @@ const HALF_LIFE = 34;
 
 /** What she saw or heard for herself she never doubts. */
 const isSure = (c: Clue): boolean =>
-  c.kind === "stir" || c.kind === "giggle" || c.kind === "again";
+  c.kind === "stir" ||
+  c.kind === "giggle" ||
+  c.kind === "again" ||
+  c.kind === "hunch";
 
 export const worth = (
   v: Pick<GranView, "mind" | "t">,
@@ -57,7 +61,7 @@ export function suspects(
     }
   for (const s of by.values()) {
     const hid =
-      typeof s.target === "string" ? (v.mind.memory.hid[s.target] ?? 0) : 0;
+      typeof s.target === "string" ? oftenAt(v.mind.memory.hid, s.at) : 0;
     s.score += hid * 0.1;
   }
   return [...by.values()].sort((a, b) => b.score - a.score);
@@ -85,6 +89,16 @@ const secsTo = (v: GranView, at: Place): number => {
   return legs ? routeSecs(v.house, from, legs, v.night.walk) : 99;
 };
 
+/** She heard you, in there: no dawdling. */
+export const isOff = (v: GranView): boolean =>
+  v.mind.clues.some(
+    (c) =>
+      c.targets.length === 0 &&
+      c.strength > 0.8 &&
+      c.room !== v.room &&
+      v.t - c.born < 12
+  );
+
 /** What to do next, from what she can see and what she remembers. */
 export function decide(
   v: GranView,
@@ -106,20 +120,31 @@ export function decide(
       clue: first.clue,
     };
 
-  const spot = v.house.spots.find((s) => roomAt(v.house, s).id === v.room);
-  if (spot && !been.hasChecked) {
-    const hid = v.mind.memory.hid[spot.id] ?? 0;
+  // The nearest thing to look behind.
+  const spot = v.house.spots
+    .filter((s) => roomAt(v.house, s).id === v.room)
+    .sort((a, b) => Math.abs(a.x - v.at.x) - Math.abs(b.x - v.at.x))[0];
+  const isBusy = isOff(v);
+  if (spot && !been.hasChecked && !isBusy) {
+    const hid = oftenAt(v.mind.memory.hid, spot);
     const isFresh = !v.mind.cleared.some(
       (c) => c.target === spot.id && v.t - c.at < 45
     );
     if (isFresh && next(rng) < v.night.habit + hid * 0.2)
       return { go: "spot", spot: spot.id, at: spot };
   }
-  if (!been.hasUsed && been.sinceUse > 8 && v.things.length > 0) {
+  if (
+    !been.hasUsed &&
+    !isBusy &&
+    been.sinceUse > 8 &&
+    v.things.some((t) => t.spot === null)
+  ) {
     // She uses what is near, and sooner what she had forgotten she had.
     const far = (o: { key: number; x: number }) =>
       Math.abs(o.x - v.at.x) - (v.mind.odd.includes(o.key) ? 2.2 : 0);
-    const near = [...v.things].sort((a, b) => far(a) - far(b));
+    const near = v.things
+      .filter((t) => t.spot === null)
+      .sort((a, b) => far(a) - far(b));
     const one = near[Math.min(near.length - 1, next(rng) < 0.62 ? 0 : 1)];
     if (next(rng) < 0.85)
       return { go: "use", key: one.key, at: { f: one.f, x: one.x } };
@@ -137,12 +162,11 @@ export function decide(
       )
         clue = c;
     const at = clue ? clue.at : middle(room);
-    // "I know what you like to be."
+    // "I know where you like to be."
     let liked = 0;
     if (v.night.clues.includes("again"))
-      for (const k of v.mind.known)
-        if (roomAt(v.house, k).id === room.id)
-          liked = Math.max(liked, v.mind.memory.been[k.kind] ?? 0);
+      for (let x = room.x0 + 0.5; x < room.x1; x += 1)
+        liked = Math.max(liked, oftenAt(v.mind.memory.hid, { f: room.f, x }));
     const waited = Math.min(60, v.t - (v.mind.looked[room.id] ?? -30));
     const score =
       (clue ? worth(v, clue) * 2.4 : 0) +

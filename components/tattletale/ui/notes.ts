@@ -1,7 +1,9 @@
 import { GRANS_HOUSE } from "@/lib/tattletale/house/gran";
+import { roomAt } from "@/lib/tattletale/house/space";
+import { coverAt } from "@/lib/tattletale/seat";
 import { CLUE_KINDS } from "@/lib/tattletale/memory";
 import type { ClueKind, KindId, Memory } from "@/lib/tattletale/types";
-import { NOTES, SPOT_NAMES } from "@/lib/tattletale/voice/script";
+import { NOTES, ROOM_NAMES, SPOT_NAMES } from "@/lib/tattletale/voice/script";
 
 /** What Gran has in her notebook about you: read off what she remembers. */
 export interface Note {
@@ -40,7 +42,14 @@ const NAMES: Record<KindId, string> = {
 };
 
 const DOUBTS = 0.82;
-const SPOTS = new Map(GRANS_HOUSE.spots.map((s) => [s.id, s.kind]));
+/** "1:5" is about there: behind the curtain, or in the bathroom. */
+function placeName(nook: string): string {
+  const [f, x] = nook.split(":").map(Number);
+  const spot = coverAt(GRANS_HOUSE, f, x);
+  return spot
+    ? SPOT_NAMES[spot.kind]
+    : ROOM_NAMES[roomAt(GRANS_HOUSE, { f, x }).id];
+}
 
 const beenNote = (kind: KindId, n: number): Note => ({
   id: kind,
@@ -72,11 +81,10 @@ export function notesOf(m: Memory): Note[] {
   for (const [id, n] of Object.entries(m.hid)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3)) {
-    const kind = SPOTS.get(id);
-    if (kind && n > 0.3)
+    if (n > 0.3)
       out.push({
         id,
-        words: `${SPOT_NAMES[kind]}. Look there.`,
+        words: `${placeName(id)}. Look there.`,
         kind: null,
         times: Math.min(3, Math.ceil(n)),
       });

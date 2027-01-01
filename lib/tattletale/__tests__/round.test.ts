@@ -4,9 +4,18 @@ import { roomAt, route, TIPTOE } from "../house/space";
 import { KIND_IDS, KINDS, suits } from "../kinds";
 import { learn, newMemory } from "../memory";
 import { newRound, step } from "../round";
-import { looksLike } from "../gran/view";
+import { looksLike, seesKid } from "../gran/view";
 import { marksOf, tell } from "../story";
-import { play, swapper, tidy } from "../testing/bots";
+import {
+  clever,
+  dumper,
+  giggler,
+  hider,
+  isNatural,
+  nooksFor,
+  play,
+  swapper,
+} from "../testing/bots";
 import type { Command, KindId, Round } from "../types";
 
 const open = (night = 2, seed = 5) =>
@@ -53,14 +62,59 @@ test("every room can be left two ways", () => {
       ).not.toBeNull();
 });
 
-test("a tap on a thing walks over and becomes it", () => {
+/** Something in the pocket of that size. */
+const has = (r: Round, size: string): KindId =>
+  r.pocket.find((o) => KINDS[o.kind].size === size)!.kind;
+
+test("you can be what is in your pocket, and nothing else", () => {
   const r = open();
-  const t = r.things.find((o) => o.kind === "pumpkin")!;
-  run(r, 14, { do: "become", key: t.key, isRun: false });
-  expect(r.kid.as).toBe("pumpkin");
-  expect(roomAt(r.house, r.kid.at).id).toBe(roomAt(r.house, t).id);
+  const not = KIND_IDS.find((k) => r.pocket.every((o) => o.kind !== k))!;
+  run(r, 1, { do: "be", kind: not });
+  expect(r.kid.as).toBeNull();
+  const kind = has(r, "big");
+  run(r, 1, { do: "be", kind });
+  // Right where you stand.
+  expect(r.kid.as).toBe(kind);
+  expect(r.kid.at.x).toBeCloseTo(9.4, 0);
   run(r, 1, { do: "self" });
   expect(r.kid.as).toBeNull();
+});
+
+test("behind every cover there is room for you yourself", () => {
+  for (const spot of GRANS_HOUSE.spots) {
+    const r = open();
+    r.toCount = 60;
+    run(r, 20, { do: "hide", spot: spot.id });
+    expect([r.kid.as, r.kid.spot]).toEqual([null, spot.id]);
+    // She sees nobody there, and nothing that would say so.
+    expect(seesKid(r)).toBe(false);
+    expect(looksLike(r)).toHaveLength(r.things.length);
+    run(r, 1, { do: "self" });
+    expect(r.kid.spot).toBeNull();
+  }
+});
+
+test("she looks behind things, and there you are; nothing is used up", () => {
+  let found = 0;
+  let clean = 0;
+  for (let seed = 1; seed < 40; seed += 1) {
+    const r = play(hider, 4, seed);
+    if (r.foundBy === "spot") found += 1;
+    if (!r.wasFound) clean += 1;
+    expect(r.pocket.every((o) => !o.isUsed)).toBe(true);
+    for (const b of tell(r)) expect(b.t).toBeLessThanOrEqual(r.tick / 30);
+  }
+  expect(found).toBeGreaterThan(5);
+  expect(clean).toBeGreaterThan(8);
+});
+
+test("somewhere else is a walk, and small things go up on the table", () => {
+  const r = open();
+  const kind = has(r, "small");
+  run(r, 9, { do: "be", kind, at: { f: 0, x: 5.3, y: 0.9 }, isRun: false });
+  expect(r.kid.as).toBe(kind);
+  expect(r.kid.isUp).toBe(true);
+  expect(roomAt(r.house, r.kid.at).id).toBe("kitchen");
 });
 
 test("running leaves doors open and prints behind; tiptoe does neither", () => {
@@ -81,14 +135,20 @@ test("the real chair can go in the pantry, and you where it stood", () => {
   expect(looksLike(r).some((t) => t.key === chair.key)).toBe(false);
   while (r.kid.at.f !== 0 || r.kid.carrying !== null) {
     expect(r.phase).not.toBe("over");
-    step(r, r.kid.errand.do === "put" ? [] : [{ do: "put", f: 0, x: 2 }]);
+    step(
+      r,
+      r.kid.errand.do === "put" ? [] : [{ do: "put", f: 0, x: 2, y: 0.1 }]
+    );
   }
   expect(roomAt(r.house, chair).id).toBe("pantry");
-  step(r, [{ do: "fill", key: chair.key, isRun: true }]);
+  // That it isn't in the pocket every time is the luck of the draw.
+  r.pocket[0] = { kind: "chair", isUsed: false };
+  const at = { ...stood, y: 0.1 };
+  step(r, [{ do: "be", kind: "chair", at, isRun: true }]);
   while (!r.kid.as && r.phase !== "over") step(r);
   expect(r.kid.as).toBe("chair");
   expect(r.kid.at.f).toBe(stood.f);
-  expect(r.kid.at.x).toBeCloseTo(stood.x, 5);
+  expect(r.kid.at.x).toBeCloseTo(stood.x, 1);
 });
 
 test("picking up a lamp pulls its plug; nothing is put in a doorway", () => {
@@ -98,19 +158,20 @@ test("picking up a lamp pulls its plug; nothing is put in a doorway", () => {
   expect(lamp.isLit).toBe(false);
   expect(lamp.isTouched).toBe(true);
   const door = r.house.doors.find((d) => d.f === lamp.f)!;
-  run(r, 20, { do: "put", f: door.f, x: door.x });
+  run(r, 20, { do: "put", f: door.f, x: door.x, y: 0.1 });
   expect(r.kid.carrying).toBeNull();
   expect(Math.abs(lamp.x - door.x)).toBeGreaterThan(0.3);
 });
 
 test("with your arms full, being something puts it down first", () => {
   const r = open(1, 7);
-  const [a, b] = r.things.filter((t) => t.f === 0);
+  const [a] = r.things.filter((t) => t.f === 0);
   run(r, 10, { do: "lift", key: a.key, isRun: true });
   expect(r.kid.carrying).toBe(a.key);
-  run(r, 12, { do: "become", key: b.key, isRun: false });
+  const kind = has(r, "big");
+  run(r, 3, { do: "be", kind });
   expect(r.kid.carrying).toBeNull();
-  expect(r.kid.as).toBe(b.kind);
+  expect(r.kid.as).toBe(kind);
 });
 
 test("you are quicker on the stairs than she is", () => {
@@ -126,15 +187,9 @@ test("you are quicker on the stairs than she is", () => {
   expect(on / 30).toBeLessThan(secs * 0.65);
 });
 
-/** What stands nearest to where you start. */
-const near = (r: Round) =>
-  r.things
-    .filter((t) => t.f === 0)
-    .sort((a, b) => Math.abs(a.x - 9.4) - Math.abs(b.x - 9.4))[0];
-
 test("she skips a few once you are hidden and still", () => {
   const a = open();
-  run(a, 13, { do: "become", key: near(a).key, isRun: false });
+  run(a, 13, { do: "be", kind: has(a, "big") });
   expect(a.phase).toBe("hunt");
   expect(run(open(), 13).phase).toBe("count");
 });
@@ -142,9 +197,7 @@ test("she skips a few once you are hidden and still", () => {
 test("a giggle held in costs breath, and one let out brings her", () => {
   let out = 0;
   for (let seed = 0; seed < 30; seed += 1) {
-    const r = open(6, seed);
-    step(r, [{ do: "become", key: near(r).key, isRun: false }]);
-    while (r.phase !== "over") step(r);
+    const r = play(giggler, 6, seed);
     if (r.log.some((l) => l.event.is === "giggle")) out += 1;
   }
   expect(out).toBeGreaterThan(3);
@@ -153,8 +206,10 @@ test("a giggle held in costs breath, and one let out brings her", () => {
 test("home counts once the clock is lit, and not before", () => {
   const r = open(1, 8);
   run(r, 3, { do: "go", f: 0, x: 11, isRun: false });
-  const t = r.things.find((o) => o.kind === "broom")!;
-  step(r, [{ do: "become", key: t.key, isRun: false }]);
+  const n = r.pocket
+    .flatMap((o) => nooksFor(r.house, r.things, o.kind))
+    .find((o) => o.seat.f === 1 && o.seat.x > 13 && isNatural(r, o))!;
+  step(r, [{ do: "be", kind: n.kind, at: { ...n.seat, y: n.y } }]);
   while (!r.isClockLit && r.phase !== "over") step(r);
   expect(r.phase).toBe("hunt");
   step(r, [{ do: "home", isRun: true }]);
@@ -162,20 +217,39 @@ test("home counts once the clock is lit, and not before", () => {
   expect(["home", "caught"]).toContain(r.ending);
 });
 
-test("the same guise again and again is remembered, then fades", () => {
+test("found isn't over: that thing is used up, and there are nine more", () => {
+  let again = 0;
+  for (let seed = 1; seed < 30; seed += 1) {
+    const r = play(dumper, 3, seed);
+    expect(r.finds).toBeLessThanOrEqual(r.night.finds);
+    expect(r.ending === "caught").toBe(r.finds === r.night.finds);
+    const used = r.pocket.filter((o) => o.isUsed).length;
+    expect(used).toBeLessThanOrEqual(r.finds);
+    if (r.finds > 0 && r.ending !== "caught") again += 1;
+  }
+  expect(again).toBeGreaterThan(2);
+});
+
+test("where you were and what you were are remembered, then fade", () => {
   let memory = newMemory();
-  for (let n = 0; n < 3; n += 1)
-    memory = learn(play(swapper("chair"), 3, n + 1, memory));
-  expect(memory.been.chair).toBeGreaterThan(1.3);
-  for (let n = 0; n < 5; n += 1)
-    memory = learn(play(swapper("teapot"), 3, n + 1, memory));
-  expect(memory.been.chair ?? 0).toBeLessThan(0.4);
+  const r = play(clever, 3, 1, memory);
+  memory = learn(r);
+  const [kind] = Object.keys(memory.been) as KindId[];
+  const [nook] = Object.keys(memory.hid);
+  expect(memory.been[kind]).toBe(1);
+  expect(memory.hid[nook]).toBe(1);
+  for (let n = 0; n < 4; n += 1) {
+    const q = newRound(GRANS_HOUSE, 3, n + 2, memory);
+    memory = learn(q);
+  }
+  expect(memory.been[kind]).toBeUndefined();
+  expect(memory.hid[nook]).toBeUndefined();
 });
 
 test("the house always has something to tell, four things at most", () => {
   const seen = new Set<string>();
   for (let seed = 0; seed < 40; seed += 1)
-    for (const bot of [tidy, swapper()]) {
+    for (const bot of [clever, dumper, swapper()]) {
       const r = play(bot, 4, seed);
       const beats = tell(r);
       expect(beats.length).toBeLessThanOrEqual(4);

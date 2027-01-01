@@ -33,24 +33,19 @@ const THINGS: Record<`what-${KindId}`, readonly string[]> = {
 };
 
 const SPOTS: Record<`what-spot-${SpotKind}`, readonly string[]> = {
-  "what-spot-curtain": [
-    "The curtain. You can hide behind it. She often looks.",
-  ],
-  "what-spot-bed": ["A bed. You can hide in it. She often looks."],
-  "what-spot-sofa": ["The sofa. You can hide behind it. She often looks."],
-  "what-spot-coats": ["The coats. You can hide in them. She often looks."],
-  "what-spot-understairs": [
-    "Under the stairs. You can hide there. She often looks.",
-  ],
-  "what-spot-bath": [
-    "The shower curtain. You can hide behind it. She often looks.",
-  ],
-  "what-spot-screen": ["The screen. You can hide behind it. She often looks."],
+  "what-spot-curtain": ["The curtain. You could hide behind it."],
+  "what-spot-sofa": ["The sofa. You could hide behind it."],
+  "what-spot-coats": ["The coats. You could hide in them."],
+  "what-spot-understairs": ["Under the stairs. You could hide there."],
+  "what-spot-bath": ["The shower curtain. You could hide behind it."],
+  "what-spot-screen": ["The screen. You could hide behind it."],
+  "what-spot-table": ["A table. You could hide under it."],
 };
 
 export const WHAT = {
   ...THINGS,
   ...SPOTS,
+  "what-me": ["Only you. Behind something, and ever so quiet."],
   "what-you": ["That's you. Gran hasn't seen you. Not yet."],
   "what-gran": ["Gran. She counts, and then she looks for you."],
   "what-dog": ["Biscuit. He wags his tail at you, whatever you are."],

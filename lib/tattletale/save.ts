@@ -48,7 +48,11 @@ function memoryFrom(o: unknown): Memory {
       if (hasOwn(KINDS, k)) out.been[k as KindId] = num(n, 0, 3, 0);
   if (isRecord(o.hid))
     for (const [k, n] of Object.entries(o.hid).slice(0, 40))
-      out.hid[k] = num(n, 0, 3, 0);
+      if (/^\d:\d\d?$/.test(k)) out.hid[k] = num(n, 0, 3, 0);
+  if (Array.isArray(o.pocket))
+    out.pocket = o.pocket.filter(
+      (k): k is KindId => typeof k === "string" && hasOwn(KINDS, k)
+    );
   out.knowsSecret = o.knowsSecret === true;
   return out;
 }

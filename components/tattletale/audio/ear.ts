@@ -1,3 +1,4 @@
+import { isHid } from "@/lib/tattletale/kid";
 import { KINDS } from "@/lib/tattletale/kinds";
 import type { Place, Round, RoundEvent } from "@/lib/tattletale/types";
 import type { Eye } from "../engine/eye";
@@ -66,9 +67,11 @@ export class Ear {
           break;
         case "fold":
           this.play(r, e.kind ? "fold" : "unfold", r.kid.at);
+          if (e.at.spot) this.play(r, "cloth", r.kid.at);
           break;
-        case "hid":
-          this.play(r, "cloth", r.kid.at);
+        case "tag":
+          this.play(r, "gasp", e.at);
+          say("tag", true);
           break;
         case "step":
           if (e.who === "gran") {
@@ -198,8 +201,8 @@ export class Ear {
     const { sound } = this;
     this.time += dt;
     const { kid } = r;
-    const isHid = kid.as !== null || kid.spot !== null;
-    sound.muffle(isHid && r.phase !== "over" ? 1 : 0);
+    const isIn = isHid(r);
+    sound.muffle(isIn && r.phase !== "over" ? 1 : 0);
     const [pan, near] = this.from(r, r.gran.at);
     sound.gran = { pan: pan * 0.8, gain: 0.4 + near * 0.6 };
     const isHunt = r.phase === "hunt";
@@ -230,7 +233,7 @@ export class Ear {
           sound.clock.gain
         );
     }
-    if (isHunt && isHid && kid.giggle > 0.3) {
+    if (isHunt && isIn && kid.giggle > 0.3) {
       this.tittered += dt;
       if (this.tittered > 1.15 - kid.giggle * 0.85) {
         this.tittered = 0;
@@ -240,7 +243,7 @@ export class Ear {
     }
     if (kid.isHolding !== this.wasHolding) {
       this.wasHolding = kid.isHolding;
-      if (isHunt && isHid)
+      if (isHunt && isIn)
         sound.noise(kid.isHolding ? "breath" : "phew", 0, 0.8);
     }
     this.mood = this.moodOf(r);

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { Round, RoundEvent } from "@/lib/tattletale/types";
+import { isHid } from "@/lib/tattletale/kid";
 import type { HouseCue } from "@/lib/tattletale/voice/script";
 import type { TattleSound } from "./audio/tattleSound";
 import { told } from "./options";
@@ -23,20 +24,26 @@ export function useHints(sound: TattleSound) {
   const timer = useRef(0);
   const shown = useRef(new Map<How, number>());
 
-  const put = (how: How | null) => {
+  function put(how: How | null): void {
     window.clearTimeout(timer.current);
     now.current = how;
     setHint(how);
-    if (how) timer.current = window.setTimeout(() => put(null), STAYS);
-  };
-  const offer = (how: How, isLoud = true) => {
+    if (how)
+      timer.current = window.setTimeout(() => {
+        put(null);
+        // What you have, and then what to do with it.
+        if (how === "how-pocket") offer("how-drag");
+        else if (how === "how-be") offer("how-hide");
+      }, STAYS);
+  }
+  function offer(how: How, isLoud = true): void {
     const times = shown.current.get(how) ?? 0;
     if (times >= TRIES || told.get().includes(how) || now.current === how)
       return;
     shown.current.set(how, times + 1);
     put(how);
     if (isLoud) sound.say(how);
-  };
+  }
   const done = (how: How) => {
     if (!told.get().includes(how)) told.set([...told.get(), how]);
     if (now.current === how) put(null);
@@ -50,18 +57,28 @@ export function useHints(sound: TattleSound) {
       shown.current.clear();
       put(null);
       // Once the night's own words have gone.
-      timer.current = window.setTimeout(() => offer("how-look"), WAITS);
+      timer.current = window.setTimeout(() => offer("how-pocket"), WAITS);
     },
     /** Something was looked at: that is how it is done. */
     looked() {
       if (told.get().includes("how-look")) return;
       done("how-look");
-      timer.current = window.setTimeout(() => offer("how-ready"), WAITS * 1.6);
+      done("how-pocket");
+      timer.current = window.setTimeout(() => offer("how-drag"), WAITS);
     },
-    begin(rounds: number) {
+    /** One of the ten was put somewhere, and nobody is counting yet. */
+    wished() {
+      done("how-pocket");
+      done("how-drag");
+      offer("how-ready");
+    },
+    begin(rounds: number, isPlanned: boolean) {
       done("how-look");
+      done("how-pocket");
       done("how-ready");
-      if (!told.get().includes("how-become")) offer("how-become");
+      // They are on their way to be it already.
+      if (isPlanned) return;
+      if (!told.get().includes("how-be")) offer("how-be");
       else if (rounds > 1)
         timer.current = window.setTimeout(() => offer("how-walk", false), 900);
     },
@@ -70,42 +87,39 @@ export function useHints(sound: TattleSound) {
         if (e.is === "lift") {
           done("how-carry");
           offer("how-put");
-        } else if (e.is === "put") {
-          done("how-put");
-          if (!r.gran.mind.marks.every((m) => m.key !== e.key))
-            offer("how-gap");
-        } else if (e.is === "fold" && e.kind) {
-          done("how-become");
-          if (r.things.some((t) => t.isTouched)) done("how-gap");
+        } else if (e.is === "put") done("how-put");
+        else if (e.is === "fold" && e.kind) {
+          done("how-be");
+          if (r.finds > 0) done("how-next");
+          offer("how-still");
+        } else if (e.is === "hid") {
+          done("how-be");
+          done("how-hide");
           offer("how-still");
         } else if (e.is === "fold") done("how-out");
         else if (e.is === "hunt") {
           done("how-still");
-          if (!r.kid.as && !r.kid.spot) offer("how-become");
-        } else if (e.is === "gasp" && r.hasHid) offer("how-run");
-        else if (e.is === "chime" && !r.wasFound) offer("how-clock");
+          if (!isHid(r)) offer("how-be");
+        } else if (e.is === "gasp") offer("how-run");
+        else if (e.is === "lost" || e.is === "tag") {
+          // Only if it was one of the ten that she found.
+          if (r.pocket.some((o) => o.isUsed)) offer("how-next");
+        } else if (e.is === "chime") offer("how-clock");
         else if (e.is === "step" && e.who === "kid" && e.gait === "run")
           done("how-walk");
         else if (e.is === "over") {
-          if (e.how === "home") done("how-run");
           if (e.how === "home") done("how-clock");
           put(null);
         }
       }
       const { kid } = r;
-      const isHid = kid.as !== null || kid.spot !== null;
-      if (r.phase === "hunt" && isHid && kid.isHolding && kid.giggle > 0.25)
+      if (r.phase === "hunt" && isHid(r) && kid.isHolding && kid.giggle > 0.25)
         done("how-hold");
     },
     /** Each picture: what can't wait for an event. */
     watch(r: Round) {
       const { kid } = r;
-      if (
-        r.phase === "hunt" &&
-        (kid.as || kid.spot) &&
-        kid.giggle > 0.35 &&
-        !kid.isHolding
-      )
+      if (r.phase === "hunt" && isHid(r) && kid.giggle > 0.35 && !kid.isHolding)
         offer("how-hold");
     },
   };

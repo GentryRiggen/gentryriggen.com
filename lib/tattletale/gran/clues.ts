@@ -1,5 +1,7 @@
 import { roomAt, roomBy } from "../house/space";
+import { hasKin, judge, oftenAt } from "../eye";
 import { KINDS, suits } from "../kinds";
+import { next, type Rng } from "../rng";
 import type { Clue, ClueKind, KindId, Known, Place, Target } from "../types";
 import type { GranView } from "./view";
 
@@ -48,14 +50,26 @@ function nearest(v: GranView, at: Place, within: number): Target | null {
   return best;
 }
 
+/** Where she left one of those: she knows her own house. */
+const isHome = (v: GranView, t: Known): boolean =>
+  v.mind.known.some(
+    (k) => k.kind === t.kind && k.f === t.f && Math.abs(k.x - t.x) < 0.4
+  );
+
+/** What is tucked behind a curtain she only sees from close by. */
+const CLOSE = 1.35;
+/** But what has no business in the room at all stands out sooner. */
+const ODDLY = 2.8;
+const canSee = (v: GranView, t: Known): boolean =>
+  t.spot === null ||
+  Math.abs(t.x - v.at.x) < (suits(t.kind, v.room) ? CLOSE : ODDLY);
+
+const strange = (v: GranView) =>
+  v.things.filter((t) => canSee(v, t) && !isHome(v, t) && !isCleared(v, t.key));
+
 const wrong: Row = (v) =>
-  v.things
-    .filter(
-      (t) =>
-        !suits(t.kind, v.room) &&
-        inRoom(v, v.mind.known, t.kind).length === 0 &&
-        !isCleared(v, t.key)
-    )
+  strange(v)
+    .filter((t) => !suits(t.kind, v.room))
     .map((t) => ({
       kind: "wrong",
       at: { f: t.f, x: t.x },
@@ -65,33 +79,43 @@ const wrong: Row = (v) =>
       thing: t.kind,
     }));
 
+/** A teapot on the floor, a cello in the doorway. */
+const place: Row = (v) =>
+  strange(v).flatMap((t) => {
+    const { isWrong, odd, score } = judge(v.house, v.things, t);
+    // Behind something she minds less.
+    if (isWrong || !odd || score < v.night.eye) return [];
+    return [
+      {
+        kind: "place" as const,
+        at: { f: t.f, x: t.x },
+        room: v.room,
+        targets: [{ target: t.key, weight: 1 }],
+        strength: 0.55 + score * 0.3,
+        thing: t.kind,
+        odd,
+      },
+    ];
+  });
+
 const many: Row = (v) => {
   const out: Draft[] = [];
-  for (const kind of new Set(v.things.map((t) => t.kind))) {
-    if (!suits(kind, v.room)) continue;
-    const here = v.things.filter((t) => t.kind === kind);
+  for (const kind of v.mind.counted) {
+    const here = v.things.filter((t) => t.kind === kind && canSee(v, t));
     const knows = inRoom(v, v.mind.known, kind).length;
     if (here.length <= knows) continue;
-    const canPlace = v.night.clues.includes("moved") && knows > 0;
     const left = here.filter((t) => !isCleared(v, t.key));
     if (left.length === 0) continue;
     out.push({
       kind: "many",
       at: { f: left[0].f, x: left[0].x },
       room: v.room,
-      // Once she minds where things stood, the one out of place is the one.
+      // She minds where things stood: the one out of place is the one.
       targets: left.map((t) => ({
         target: t.key,
-        weight:
-          left.length === 1
-            ? 1
-            : canPlace
-              ? off(v, t) > v.night.sharp
-                ? 0.95
-                : 0.5
-              : 0.72,
+        weight: left.length === 1 ? 1 : off(v, t) > v.night.sharp ? 0.95 : 0.5,
       })),
-      strength: 0.8,
+      strength: 0.85,
       thing: kind,
       count: here.length,
     });
@@ -104,7 +128,8 @@ const moved: Row = (v) =>
     const here = v.things.filter((o) => o.kind === t.kind).length;
     if (here > inRoom(v, v.mind.known, t.kind).length) return [];
     const gap = off(v, t);
-    if (gap < 0.9 || gap > 90 || isCleared(v, t.key)) return [];
+    if (gap < 0.9 || gap > 90 || isCleared(v, t.key) || !canSee(v, t))
+      return [];
     return [
       {
         kind: "moved" as const,
@@ -135,28 +160,20 @@ const again: Row = (v) => {
       thing: kind,
     });
   }
-  return out;
-};
-
-const dark: Row = (v) => {
-  const out = v.things.filter(
-    (t) => KINDS[t.kind].isLight && !t.isLit && !isCleared(v, t.key)
-  );
-  if (out.length === 0) return [];
-  return [
-    {
-      kind: "dark",
-      at: { f: out[0].f, x: out[0].x },
+  // "You were just about there, the last time."
+  for (const t of v.things) {
+    const often = oftenAt(v.mind.memory.hid, t);
+    if (often < 0.55 || isCleared(v, t.key) || !canSee(v, t)) continue;
+    out.push({
+      kind: "again",
+      at: { f: t.f, x: t.x },
       room: v.room,
-      targets: out.map((t) => ({
-        target: t.key,
-        weight: out.length === 1 ? 1 : 0.8,
-      })),
-      strength: 0.75,
-      thing: out[0].kind,
-      count: out.length,
-    },
-  ];
+      targets: [{ target: t.key, weight: 1 }],
+      strength: Math.min(1, 0.7 * often),
+      thing: t.kind,
+    });
+  }
+  return out;
 };
 
 const dog: Row = (v) => {
@@ -214,9 +231,9 @@ const prints: Row = (v) => {
 const ROWS: Partial<Record<ClueKind, Row>> = {
   prints,
   dog,
-  dark,
   many,
   wrong,
+  place,
   moved,
   again,
 };
@@ -226,3 +243,46 @@ export const stock = (v: GranView): Draft[] =>
   (Object.keys(ROWS) as ClueKind[]).flatMap((kind) =>
     v.night.clues.includes(kind) ? ROWS[kind]!(v) : []
   );
+
+/** What nothing in the room is worth, so that she may just go on. */
+const SHRUG = 0.4;
+/** What she doesn't remember seeing there. */
+const NEW = 1.5;
+
+/**
+ * No reason at all: she pokes at something because she feels like it. Sooner
+ * at what looks a little odd or new, or where you have been before; hardly at
+ * one of a pair, and behind a curtain only from close by.
+ */
+export function hunch(v: GranView, rng: Rng, isKeen: boolean): Draft | null {
+  const chance = isKeen ? 1 : v.night.hunch;
+  const roll = next(rng);
+  const pick = next(rng);
+  if (roll > chance) return null;
+  const all = v.things
+    .filter((t) => canSee(v, t) && !isCleared(v, t.key))
+    .map((t) => ({
+      t,
+      w:
+        (isHome(v, t)
+          ? 0.26 * (1 - v.night.recall)
+          : 0.3 + NEW * v.night.recall + judge(v.house, v.things, t).score) *
+        (t.spot === null ? 1 : 0.4) *
+        (hasKin(v.house, v.things, t) ? 0.5 : 1) *
+        (1 + 1.3 * oftenAt(v.mind.memory.hid, t)),
+    }));
+  let left = pick * all.reduce((sum, o) => sum + o.w, isKeen ? 0 : SHRUG);
+  for (const { t, w } of all) {
+    left -= w;
+    if (left > 0) continue;
+    return {
+      kind: "hunch",
+      at: { f: t.f, x: t.x },
+      room: v.room,
+      targets: [{ target: t.key, weight: 1 }],
+      strength: 0.75,
+      thing: t.kind,
+    };
+  }
+  return null;
+}

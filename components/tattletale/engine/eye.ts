@@ -65,11 +65,16 @@ export class Eye {
           Math.min(whole.tall, high * 1.2, Math.max(7.4, this.h / 58));
     const tall = most * (1 - close * (this.aspect < 1 ? 0.12 : 0.24));
     const shot = this.within({ x, y: y + 0.9, tall });
-    // Room to spare goes under the house, where the words are.
-    if (tall > high) shot.y = HOUSE.y1 + 0.1 - tall / 2;
     // And downstairs there is always room for them, and for what your feet
     // can do (on a phone on its side the words are at the top).
-    const under = ((this.h < 500 ? 58 : 128) * tall) / this.h;
+    // (and on a narrow one for two rows of pictures).
+    const px = this.h < 500 ? 58 : this.w < 640 ? 176 : 128;
+    const under = (px * tall) / this.h;
+    // Room to spare goes under the house, where the words are; and where there
+    // is still more of it, half goes above.
+    if (tall > high)
+      shot.y =
+        HOUSE.y1 + 0.1 - tall / 2 + Math.max(0, tall - high - under) * 0.6;
     if (y < 1) shot.y = Math.min(shot.y, tall / 2 - under);
     return shot;
   }

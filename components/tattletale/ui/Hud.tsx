@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { aimOf, readingOf } from "@/lib/tattletale/gran/aim";
-import { emptyPlace } from "@/lib/tattletale/kid";
+import { isHid } from "@/lib/tattletale/kid";
 import { KINDS } from "@/lib/tattletale/kinds";
 import { linkOf, roomAt } from "@/lib/tattletale/house/space";
 import type { Round } from "@/lib/tattletale/types";
@@ -14,6 +14,7 @@ import { arrowsOf } from "../engine/hands";
 import {
   bodyPoint,
   floorY,
+  kidPoint,
   linkPoint,
   TALL,
   thingPoint,
@@ -38,9 +39,8 @@ const show = (o: HTMLElement | SVGElement, k: number) => {
   if (was !== is) o.style.opacity = is;
 };
 
-/** As many as can be on one floor, and as many as you can have emptied. */
+/** As many as can be on one floor. */
 const ARROWS = 5;
-const GAPS = 3;
 
 /** Where your feet will go, from here to there, on the screen. */
 function routeOn(r: Round, eye: Eye, v: Vec): [number, number][] {
@@ -81,14 +81,15 @@ function topOf(r: Round, target: number | string, v: Vec): boolean {
     const s = r.house.spots.find((o) => o.id === target);
     if (!s) return false;
     v.x = s.x;
-    v.y = floorY(s.f) + (s.kind === "bed" ? 1 : 1.7);
+    v.y = floorY(s.f) + (s.most ?? 1.7);
     v.z = -0.9;
     return true;
   }
   const t = r.things.find((o) => o.key === target);
   const kind = t?.kind ?? r.kid.as;
   if (!kind) return false;
-  thingPoint(r.house, kind, t ?? r.kid.at, v);
+  if (t) thingPoint(r.house, t, v);
+  else kidPoint(r, v);
   v.y += KINDS[kind].tall;
   return true;
 }
@@ -110,7 +111,7 @@ export default function Hud({ frames }: HudProps) {
   const reading = useRef<HTMLDivElement>(null);
   const aim = useRef<HTMLDivElement>(null);
   const arrows = useRef<(HTMLDivElement | null)[]>([]);
-  const gaps = useRef<(HTMLDivElement | null)[]>([]);
+  const chances = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const v = { x: 0, y: 0, z: 0 };
@@ -121,7 +122,7 @@ export default function Hud({ frames }: HudProps) {
       const isPlay = g.mode === "play";
       const isHide = isPlay && hands.way === "hide";
       const { kid, gran } = r;
-      const isHid = kid.as !== null || kid.spot !== null;
+      const isIn = isHid(r);
 
       // Gran, counting.
       bodyPoint(r.house, gran.at, v);
@@ -173,25 +174,33 @@ export default function Hud({ frames }: HudProps) {
       left.current!.style.transform = `scaleX(${Math.min(1, r.hunted / r.night.hunt).toFixed(4)})`;
       chime.current!.style.left = `${(r.night.chime / r.night.hunt) * 100}%`;
       chime.current!.dataset.lit = String(r.isClockLit);
+      // How often she may still find you.
+      const last = String(r.night.finds - r.finds);
+      if (chances.current!.dataset.left !== `${last}/${r.night.finds}`) {
+        chances.current!.dataset.left = `${last}/${r.night.finds}`;
+        chances.current!.setAttribute("aria-label", `Chances left: ${last}`);
+        [...chances.current!.children].forEach((o, i) => {
+          // On some nights she gives you one fewer.
+          o.classList.toggle("hidden", i >= r.night.finds);
+          (o as HTMLElement).dataset.gone = String(i < r.finds);
+        });
+      }
 
       // You: the hat is always over you, whatever you are.
-      if (kid.as) thingPoint(r.house, kid.as, kid.at, v);
-      else bodyPoint(r.house, kid.at, v);
+      kidPoint(r, v);
       const thing = r.things.find((t) => t.key === kid.carrying);
       const tall = kid.as
         ? KINDS[kid.as].tall
-        : kid.spot
-          ? 1.35
-          : thing && KINDS[thing.kind].size !== "small"
-            ? 1.1 + Math.min(1, KINDS[thing.kind].tall)
-            : 1.25;
+        : thing && KINDS[thing.kind].size !== "small"
+          ? 1.1 + Math.min(1, KINDS[thing.kind].tall)
+          : 1.25;
       const k = eye.toScreen(v.x, v.y + tall, v.z);
       show(
         you.current!,
-        g.mode === "plan" || (isPlay && (isHid || r.phase === "count")) ? 1 : 0
+        g.mode === "plan" || (isPlay && (isIn || r.phase === "count")) ? 1 : 0
       );
       at(you.current!, k.x, k.y - 6);
-      you.current!.dataset.hid = String(isHid);
+      you.current!.dataset.hid = String(isIn);
 
       // Where you said you'd go.
       const isGoing = isHide && kid.legs.length > 0;
@@ -211,9 +220,8 @@ export default function Hud({ frames }: HudProps) {
         );
       }
 
-      // Ways up and down from here; places you have emptied; places to get
-      // behind.
-      const up = isHide && !isHid ? arrowsOf(r) : [];
+      // Ways up and down from here.
+      const up = isHide && !isIn ? arrowsOf(r) : [];
       arrows.current.forEach((o, i) => {
         if (!o) return;
         const b = up[i];
@@ -224,27 +232,6 @@ export default function Hud({ frames }: HudProps) {
         (o.firstElementChild as SVGElement).style.transform = b.isUp
           ? ""
           : "rotate(180deg)";
-      });
-      const empty =
-        isHide && !isHid
-          ? r.things.flatMap((t) => {
-              const p = emptyPlace(r, t.key);
-              return p ? [{ kind: t.kind, p }] : [];
-            })
-          : [];
-      gaps.current.forEach((o, i) => {
-        if (!o) return;
-        const b = empty[i];
-        show(o, b ? 1 : 0);
-        if (!b) return;
-        thingPoint(r.house, b.kind, b.p, v);
-        const p = eye.toScreen(v.x, v.y, v.z);
-        at(o, p.x, p.y);
-        const ring = o.firstElementChild as HTMLElement;
-        const wide = Math.max(34, KINDS[b.kind].half * 2 * eye.scale + 10);
-        const high = Math.max(40, KINDS[b.kind].tall * eye.scale);
-        ring.style.width = `${wide.toFixed(0)}px`;
-        ring.style.height = `${high.toFixed(0)}px`;
       });
     };
     frames.add(onFrame);
@@ -266,7 +253,15 @@ export default function Hud({ frames }: HudProps) {
           ref={time}
           className="mt-2 flex items-center gap-2.5 opacity-0 transition-opacity duration-500"
         >
-          <div className="relative h-[3px] w-40 rounded-full bg-[#fbf0d9]/30 shadow-[0_0_10px_rgba(8,10,20,.5)] sm:w-56">
+          <div ref={chances} role="img" className="flex" data-testid="chances">
+            {Array.from({ length: 3 }, (_, i) => (
+              <HatGlyph
+                key={i}
+                className="size-5 text-[#ffcf7a] drop-shadow-[0_0_3px_rgba(8,10,20,.9)] transition-opacity duration-500 data-[gone=true]:opacity-25"
+              />
+            ))}
+          </div>
+          <div className="relative h-[3px] w-32 rounded-full bg-[#fbf0d9]/30 shadow-[0_0_10px_rgba(8,10,20,.5)] sm:w-56">
             <div
               ref={left}
               className="absolute inset-0 origin-left rounded-full bg-[#fbf0d9]"
@@ -300,17 +295,6 @@ export default function Hud({ frames }: HudProps) {
           />
         </g>
       </svg>
-      {Array.from({ length: GAPS }, (_, i) => (
-        <div
-          key={i}
-          ref={(o) => void (gaps.current[i] = o)}
-          className={`${spot} transition-opacity duration-300`}
-        >
-          <div className="absolute flex -translate-x-1/2 -translate-y-full items-center justify-center rounded-xl border-2 border-dashed border-[#ffe3ad]/90">
-            <HatGlyph className={`size-6 text-[#ffe3ad] ${glow}`} />
-          </div>
-        </div>
-      ))}
       {Array.from({ length: ARROWS }, (_, i) => (
         <div
           key={i}

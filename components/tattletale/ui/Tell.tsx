@@ -10,11 +10,15 @@ import { DISPLAY, FOCUS, QUIET, SHADE } from "./style";
 export function cueOf(b: Beat): HouseCue {
   switch (b.verdict) {
     case "told":
-      return `told-${b.clue ?? (b.spot ? "spot" : "saw")}`;
+      return b.clue === "place"
+        ? `told-${b.odd ?? "alone"}`
+        : `told-${b.clue ?? "saw"}`;
     case "lied":
-      return `lied-${b.clue ?? "any"}`;
+      return `lied-${b.clue && b.clue !== "spot" ? b.clue : "any"}`;
     case "used":
-      return b.thing ? `used-${KINDS[b.thing].use}` : "tell-close";
+      return b.thing ? `used-${KINDS[b.thing].use}` : "tell-never";
+    case "never":
+      return `tell-${b.clever ?? "never"}`;
     default:
       return `tell-${b.verdict}`;
   }

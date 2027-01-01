@@ -34,7 +34,9 @@ export class Show {
     const r = newRound(this.house, 1, this.n * 7919, newMemory());
     const want = AS[this.n % AS.length];
     const t = r.things.find((o) => o.kind === want) ?? r.things[0];
-    step(r, [{ do: "become", key: t.key, isRun: true }]);
+    r.pocket[0] = { kind: t.kind, isUsed: false };
+    const at = { f: t.f, x: t.x + 0.9, y: 0.1 };
+    step(r, [{ do: "be", kind: t.kind, at, isRun: true }]);
     for (let i = 0; i < 2400 && r.phase === "count"; i += 1) step(r);
     for (let i = 0; i < 90; i += 1) step(r);
     return r;

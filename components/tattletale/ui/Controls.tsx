@@ -3,13 +3,13 @@
 import { type RefObject, useEffect, useRef } from "react";
 import { isUsingKid } from "@/lib/tattletale/gran/act";
 import { gapTo } from "@/lib/tattletale/gran/view";
-import { BALL } from "@/lib/tattletale/kid";
+import { BALL, isHid } from "@/lib/tattletale/kid";
 import { KINDS } from "@/lib/tattletale/kinds";
 import type { Round } from "@/lib/tattletale/types";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
 import type { Game } from "../engine/Game";
 import type { Way } from "../engine/hands";
-import { bodyPoint, floorY, thingPoint } from "../engine/layout";
+import { bodyPoint, floorY, kidPoint, thingPoint } from "../engine/layout";
 import {
   GlassesGlyph,
   HandGlyph,
@@ -40,18 +40,8 @@ const PART =
 function inReach(r: Round): number | null {
   const { kid, gran } = r;
   const d = gran.doing.do;
-  if (kid.spot || kid.at.link || kid.carrying !== null) return null;
-  // You are one now, and while she counts you can still take the real one.
-  if (kid.as) {
-    const t = r.things.find((o) => o.key === kid.copied);
-    return r.phase === "count" &&
-      t?.f === kid.at.f &&
-      Math.abs(t.x - kid.at.x) < 2
-      ? t.key
-      : null;
-  }
+  if (isHid(r) || kid.at.link || kid.carrying !== null) return null;
   if (kid.fold > 0 || d === "gasp" || d === "chase") return null;
-  if (kid.errand.do === "become") return kid.errand.key;
   if (kid.isMoving || kid.errand.do !== "stand") return null;
   let best: number | null = null;
   let least = 1.9;
@@ -99,7 +89,7 @@ export default function Controls({
       const { kid } = r;
       const isPlay = g.mode === "play";
       const isHide = isPlay && g.hands.way === "hide";
-      const isHid = kid.as !== null || kid.spot !== null;
+      const isIn = isHid(r);
 
       // Pick it up.
       const key = isHide ? inReach(r) : null;
@@ -107,7 +97,7 @@ export default function Controls({
       if (there(hand.current, key !== null)) {
         const t = r.things.find((o) => o.key === key);
         if (t) {
-          thingPoint(r.house, t.kind, t, v);
+          thingPoint(r.house, t, v);
           v.y += KINDS[t.kind].tall;
         } else {
           v.x = r.ball!.x;
@@ -130,19 +120,20 @@ export default function Controls({
       }
 
       // At your feet: a step either way, and out.
-      if (there(feet.current, isHide && isHid && !r.ending)) {
-        if (kid.as) thingPoint(r.house, kid.as, kid.at, v);
+      if (there(feet.current, isHide && isIn && !r.ending)) {
+        kidPoint(r, v);
         const p = eye.toScreen(v.x, v.y, v.z);
         const half = kid.as
           ? Math.max(26, KINDS[kid.as].half * eye.scale + 4)
           : 26;
         at(feet.current!, p.x, Math.min(h - 58, p.y + 2));
+        // Nobody shuffles about behind a curtain.
+        feet.current!.dataset.still = String(!kid.as);
         feet.current!.style.setProperty("--half", `${half.toFixed(0)}px`);
-        feet.current!.dataset.spot = String(kid.as === null);
       }
 
       // Shh.
-      if (there(shh.current, isPlay && isHid && !r.ending)) {
+      if (there(shh.current, isPlay && isIn && !r.ending)) {
         const isNear = r.phase === "hunt" && (gapTo(r) < 3.6 || isUsingKid(r));
         const isOn = isNear || kid.giggle > 0.05 || kid.isHolding;
         shh.current!.dataset.on = String(isOn);
@@ -266,7 +257,7 @@ export default function Controls({
           type="button"
           data-testid="shuffle-left"
           aria-label="Shuffle left"
-          className={`absolute right-[calc(var(--half)+2px)] grid size-12 place-items-center group-data-[spot=true]:hidden ${GLOW} ${PART} ${FOCUS}`}
+          className={`absolute right-[calc(var(--half)+2px)] grid size-12 place-items-center group-data-[still=true]:hidden ${GLOW} ${PART} ${FOCUS}`}
           {...hold((isOn) => hands()?.shuffle(isOn ? -1 : 0))}
         >
           {arrow("M15 5l-7 7 7 7")}
@@ -289,7 +280,7 @@ export default function Controls({
           type="button"
           data-testid="shuffle-right"
           aria-label="Shuffle right"
-          className={`absolute left-[calc(var(--half)+2px)] grid size-12 place-items-center group-data-[spot=true]:hidden ${GLOW} ${PART} ${FOCUS}`}
+          className={`absolute left-[calc(var(--half)+2px)] grid size-12 place-items-center group-data-[still=true]:hidden ${GLOW} ${PART} ${FOCUS}`}
           {...hold((isOn) => hands()?.shuffle(isOn ? 1 : 0))}
         >
           {arrow("M9 5l7 7-7 7")}
@@ -423,14 +414,12 @@ export default function Controls({
       </div>
 
       {isPlanning && (
-        <div
-          className={`absolute inset-x-0 bottom-0 flex justify-center ${SAFE_INSETS}`}
-        >
+        <div className={`absolute right-0 bottom-0 ${SAFE_INSETS}`}>
           <button
             type="button"
             data-testid="ready"
             onClick={onReady}
-            className={`${MAIN} mb-1`}
+            className={`${MAIN} m-2 px-6!`}
           >
             Ready!
           </button>
