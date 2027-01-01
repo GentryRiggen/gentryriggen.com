@@ -60,9 +60,40 @@ export class Eye {
     const most =
       this.aspect < 1
         ? Math.min(whole.tall, Math.max(high, 7.6 / this.aspect))
-        : Math.min(whole.tall, high * 1.2);
+        : // The whole house where there is room for it. On a phone on its side
+          // it would be too small to touch: a storey or two and a half, then.
+          Math.min(whole.tall, high * 1.2, Math.max(7.4, this.h / 58));
     const tall = most * (1 - close * (this.aspect < 1 ? 0.12 : 0.24));
-    return this.within({ x, y: y + 0.9, tall });
+    const shot = this.within({ x, y: y + 0.9, tall });
+    // Room to spare goes under the house, where the words are.
+    if (tall > high) shot.y = HOUSE.y1 + 0.1 - tall / 2;
+    // And downstairs there is always room for them, and for what your feet
+    // can do (on a phone on its side the words are at the top).
+    const under = ((this.h < 500 ? 58 : 128) * tall) / this.h;
+    if (y < 1) shot.y = Math.min(shot.y, tall / 2 - under);
+    return shot;
+  }
+
+  /** To look round: closer in than that, about there. */
+  close(x: number, y: number): Shot {
+    const { tall } = this.play(x, y, 0);
+    return this.free({ x, y, tall: Math.max(5.4, tall * 0.62) });
+  }
+
+  /** Where a hand may put the picture: anywhere that has some house in it. */
+  free(s: Shot): Shot {
+    const most = Math.max(this.whole.tall, HOUSE.y1 - HOUSE.y0) * 1.03;
+    const tall = Math.max(3.2, Math.min(most, s.tall));
+    // A little night at the edges, so the end of the house can be felt.
+    const keep = (v: number, a: number, b: number, half: number) => {
+      const inset = Math.min((b - a) / 2 - 1.2, half * 0.72);
+      return Math.max(a + inset, Math.min(b - inset, v));
+    };
+    return {
+      x: keep(s.x, HOUSE.x0, HOUSE.x1, (tall * this.aspect) / 2),
+      y: keep(s.y, HOUSE.y0, HOUSE.y1, tall / 2),
+      tall,
+    };
   }
 
   within(s: Shot): Shot {

@@ -1,4 +1,5 @@
 import {
+  BackSide,
   Color,
   DataArrayTexture,
   DoubleSide,
@@ -222,7 +223,7 @@ void main() {
   #endif
   c += vTint * glow * uGlowUp;
   c += uLift * (albedo * 0.5 + 0.06);
-  c += uMix * uOutline * pow(1.0 - nv, 1.6);
+  c += uMix * uOutline * (pow(1.0 - nv, 1.6) + 0.07);
   gl_FragColor = vec4(c, 1.0);
 }`;
 
@@ -299,6 +300,26 @@ export function stuffOf(set: Set3, ways: Ways = {}): ShaderMaterial {
   });
   Object.assign(mat.uniforms, set.uniforms);
   return mat;
+}
+
+/**
+ * A line of light round something: its own shape again, a hair bigger and
+ * inside out, so that only the edge of it shows.
+ */
+export function edgeOf(color: Color): ShaderMaterial {
+  return new ShaderMaterial({
+    side: BackSide,
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uColor: { value: color },
+      uWide: { value: 0.03 },
+      uPower: { value: 0 },
+    },
+    // Set back a little, so that it never shows through the thing itself.
+    vertexShader: `uniform float uWide; void main(){ vec4 at = modelViewMatrix * vec4(position + normalize(normal) * uWide, 1.0); gl_Position = projectionMatrix * at; vec4 back = projectionMatrix * vec4(at.xy, at.z - 0.3, 1.0); gl_Position.z = back.z / back.w * gl_Position.w; }`,
+    fragmentShader: `uniform vec3 uColor; uniform float uPower; void main(){ gl_FragColor = vec4(uColor * 1.15, uPower); }`,
+  });
 }
 
 /** Drawings on canvases, as one texture with a layer each. */

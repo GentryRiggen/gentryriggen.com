@@ -68,7 +68,7 @@ export class Ear {
           if (e.who === "gran") this.play(r, "slipper", e.at);
           else if (e.gait === "run") this.play(r, "run", e.at);
           else if (e.gait === "shuffle") this.play(r, "shuffle", e.at);
-          else if (e.gait === "shove") this.play(r, "shove", e.at);
+          else if (e.gait === "carry") this.play(r, "carry", e.at);
           else this.play(r, "tiptoe", e.at);
           break;
         case "door": {
@@ -90,6 +90,12 @@ export class Ear {
           break;
         case "squeak":
           this.play(r, "squeak", e.at);
+          break;
+        case "lift":
+          this.play(r, "lift", e.at);
+          break;
+        case "put":
+          this.play(r, "put", e.at);
           break;
         case "unplug":
           this.play(r, "clack", r.kid.at, 0.7);

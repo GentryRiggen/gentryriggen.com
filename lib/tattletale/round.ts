@@ -84,7 +84,7 @@ export function newRound(
       wet: 0,
       wetWith: "mud",
       fold: 0,
-      shoving: null,
+      carrying: null,
       isMoving: false,
       stride: 0,
       trail: 0,
@@ -158,6 +158,8 @@ const KEEP: ReadonlySet<RoundEvent["is"]> = new Set([
   "slide",
   "squeak",
   "unplug",
+  "lift",
+  "put",
   "chime",
   "close",
   "peep",
@@ -176,6 +178,12 @@ function ears(r: Round, event: RoundEvent, say: Say): void {
     // She can't peek while she counts, but she can listen.
     if (gap < (r.phase === "count" ? 9 : 5.2))
       hear(r, event.at, 0.62, "noise", say);
+  } else if (
+    (event.is === "step" && event.who === "kid" && event.gait === "carry") ||
+    event.is === "put"
+  ) {
+    // Something big in small arms bumps about a bit.
+    if (gap < 3.2) hear(r, event.at, 0.5, "noise", say);
   } else if (event.is === "slide" && gap < 12)
     hear(r, { f: event.at.f - 1, x: event.at.x + 2 }, 0.9, "noise", say);
   else if (event.is === "creak" && gap < 7)

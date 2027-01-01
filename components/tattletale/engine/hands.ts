@@ -1,75 +1,144 @@
-import { topAt } from "@/lib/tattletale/house/space";
-import { gapTo } from "@/lib/tattletale/gran/view";
-import { isUsingKid } from "@/lib/tattletale/gran/act";
-import { BALL } from "@/lib/tattletale/kid";
 import { KINDS } from "@/lib/tattletale/kinds";
-import type { Command, Round } from "@/lib/tattletale/types";
+import { BALL, emptyPlace } from "@/lib/tattletale/kid";
+import { linkOf, topAt } from "@/lib/tattletale/house/space";
+import type { Command, Link, Round } from "@/lib/tattletale/types";
 import type { Eye } from "./eye";
-import { floorY, linkPoint, thingPoint, bodyPoint, Z_WALK } from "./layout";
+import { bodyPoint, floorY, linkPoint, thingPoint, type Vec } from "./layout";
 
 /**
- * Fingers into commands. A tap goes there, or becomes it; a push anywhere is a
- * stick; a drag on a thing shoves it; and while you hide, a press holds the
- * giggle in.
+ * Fingers into commands. One rule, and no exceptions: a tap tells them what to
+ * do, and a drag looks around. Everything else has a control of its own, that
+ * can be seen (ui/Controls.tsx).
  */
 
 export type Hit =
   | { on: "self" }
+  | { on: "gran" }
+  | { on: "dog" }
   | { on: "thing"; key: number }
+  /** Where a thing stood that you took away. */
+  | { on: "gap"; key: number }
+  | { on: "ball" }
   | { on: "spot"; id: string }
   | { on: "link"; id: string }
   | { on: "clock" }
   | { on: "toy" }
+  | { on: "spill"; kind: "mud" | "flour" }
   | { on: "floor"; f: number; x: number };
 
-const TAP_MS = 260;
-const SLOP = 13;
-const FAST = 62;
+/** Looking: a tap only tells you what it is. Hiding: a tap does something. */
+export type Way = "look" | "hide";
 
-interface Down {
+/** Farther than this and it is a drag. */
+const SLOP = { mouse: 6, other: 12 };
+
+interface Finger {
   id: number;
+  x0: number;
+  y0: number;
   x: number;
   y: number;
   at: number;
-  hit: Hit;
-  is: "maybe" | "stick" | "shove" | "hold";
-  nx: number;
-  ny: number;
+  slop: number;
 }
 
-export interface StickView {
-  x: number;
-  y: number;
-  dx: number;
-  dy: number;
-  isRun: boolean;
+export interface Camera {
+  pan(dx: number, dy: number): void;
+  zoom(k: number, px: number, py: number): void;
+  /** Let go of, still going at this many pixels a second. */
+  fling(vx: number, vy: number): void;
+}
+
+/** The way up, or down, from one end of a link. */
+export interface Arrow extends Vec {
+  link: string;
+  isUp: boolean;
+}
+
+const same = (a: Hit, b: Hit): boolean => {
+  if (a.on === "floor" && b.on === "floor")
+    return a.f === b.f && Math.abs(a.x - b.x) < 0.8;
+  return JSON.stringify(a) === JSON.stringify(b);
+};
+
+/** The bit of floor that it stands on. */
+function placeOf(r: Round, hit: Hit): { f: number; x: number } | null {
+  if (hit.on === "link") {
+    const { a, b, isOneWay } = linkOf(r.house, hit.id);
+    const far = isOneWay || r.kid.at.f < b.f ? b : a;
+    return { f: far.f, x: far.x };
+  }
+  const at =
+    hit.on === "floor"
+      ? hit
+      : hit.on === "gap"
+        ? emptyPlace(r, hit.key)
+        : hit.on === "thing"
+          ? r.things.find((t) => t.key === hit.key)
+          : hit.on === "spot"
+            ? r.house.spots.find((s) => s.id === hit.id)
+            : hit.on === "clock"
+              ? r.house.clock
+              : hit.on === "toy"
+                ? r.toy
+                : hit.on === "ball"
+                  ? r.ball
+                  : null;
+  return at ? { f: at.f, x: at.x } : null;
+}
+
+/** An arrow at each foot and head on your floor. */
+export function arrowsOf(r: Round): Arrow[] {
+  const { kid, house } = r;
+  if (kid.at.link) return [];
+  const out: Arrow[] = [];
+  const end = (l: Link, isA: boolean) => {
+    const [from, to] = isA ? [l.a, l.b] : [l.b, l.a];
+    if (from.f !== kid.at.f || (l.isOneWay && !isA)) return;
+    const way = Math.sign(to.x - from.x);
+    const isUp = to.f > from.f;
+    out.push({
+      link: l.id,
+      isUp,
+      x: from.x + way * (isUp ? 0.62 : 0.3),
+      y: floorY(from.f) + (isUp ? 1.25 : 0.62),
+      z: -0.6,
+    });
+  };
+  for (const l of house.links) {
+    if (l.kind === "secret") continue;
+    end(l, true);
+    end(l, false);
+  }
+  return out;
 }
 
 export class Hands {
-  private down: Down | null = null;
-  private last = { at: -1e9, x: 0, y: 0 };
+  private readonly fingers = new Map<number, Finger>();
+  /** The one that may still turn out to be a tap. */
+  private tapper: Finger | null = null;
+  private vx = 0;
+  private vy = 0;
+  private lastMove = 0;
   private readonly keys = new Set<string>();
   private wasKeys = false;
-  /** Where you last tapped, for a mark on the floor. */
-  mark: { x: number; y: number; z: number; at: number; isRun: boolean } | null =
-    null;
+  private wasPad = new Set<number>();
+  private goal: Hit | null = null;
+  way: Way = "look";
 
   constructor(
     private readonly eye: Eye,
+    private readonly camera: Camera,
     private readonly round: () => Round | null,
-    private readonly send: (c: Command) => void
+    private readonly send: (c: Command) => void,
+    /** Somebody wants to know what this is. */
+    private readonly onLook: (hit: Hit) => void,
+    /** A key for something that isn't the round's. */
+    private readonly onKey: (does: "way" | "find" | "ready") => boolean
   ) {}
 
-  get stick(): StickView | null {
-    const d = this.down;
-    if (!d || d.is !== "stick") return null;
-    const dx = d.nx - d.x;
-    const dy = d.ny - d.y;
-    return { x: d.x, y: d.y, dx, dy, isRun: Math.hypot(dx, dy) > FAST };
-  }
-
-  get isPressing(): boolean {
-    return this.down !== null;
+  get isDragging(): boolean {
+    return this.fingers.size > 0 && this.tapper === null;
   }
 
   private get isHidden(): boolean {
@@ -81,7 +150,8 @@ export class Hands {
   hit(px: number, py: number): Hit {
     const r = this.round()!;
     const { eye } = this;
-    const { house, kid } = r;
+    const { house, kid, gran } = r;
+    const isLook = this.way === "look";
     const v = { x: 0, y: 0, z: 0 };
     const gap = (
       x: number,
@@ -100,9 +170,6 @@ export class Hands {
       // Among those it is on, the one whose middle is nearest.
       return dx + dy > 0 ? 1e3 : Math.abs(px - a.x) / w + Math.abs(py - cy) / h;
     };
-    if (kid.as) thingPoint(house, kid.as, kid.at, v);
-    else bodyPoint(house, kid.at, v);
-    const tall = kid.as ? KINDS[kid.as].tall : 1.1;
     let best: Hit = { on: "floor", ...eye.toHouse(px, py) };
     let least = 1e3;
     const offer = (g: number, hit: Hit, weight = 1) => {
@@ -110,23 +177,37 @@ export class Hands {
       least = g * weight;
       best = hit;
     };
-    offer(
-      gap(v.x, v.y, v.z, kid.as ? KINDS[kid.as].half : 0.26, tall),
-      { on: "self" },
-      0.7
-    );
-    for (const t of r.things) {
-      thingPoint(house, t.kind, t, v);
-      offer(gap(v.x, v.y, v.z, KINDS[t.kind].half, KINDS[t.kind].tall), {
-        on: "thing",
-        key: t.key,
-      });
+    // A tap on yourself does nothing, so you are never in the way of one.
+    if (isLook) {
+      if (kid.as) thingPoint(house, kid.as, kid.at, v);
+      else bodyPoint(house, kid.at, v);
+      const tall = kid.as ? KINDS[kid.as].tall : 1.1;
+      offer(gap(v.x, v.y, v.z, 0.26, tall), { on: "self" }, 0.8);
+      bodyPoint(house, gran.at, v);
+      offer(gap(v.x, v.y, v.z, 0.3, 1.9), { on: "gran" }, 0.9);
+      if (r.dog) {
+        bodyPoint(house, r.dog.at, v);
+        offer(gap(v.x, v.y, v.z, 0.35, 0.6), { on: "dog" });
+      }
+      for (const s of r.spills)
+        offer(
+          gap(s.x, floorY(s.f), 0.5, 0.3, 0.1),
+          { on: "spill", kind: s.kind },
+          1.2
+        );
     }
-    if (r.ball)
-      offer(gap(r.ball.x, floorY(r.ball.f), 0.1, 0.16, 0.3), {
-        on: "thing",
-        key: BALL,
-      });
+    for (const t of r.things) {
+      if (t.key === kid.carrying) continue;
+      const { half, tall } = KINDS[t.kind];
+      thingPoint(house, t.kind, t, v);
+      offer(gap(v.x, v.y, v.z, half, tall), { on: "thing", key: t.key });
+      const empty = emptyPlace(r, t.key);
+      if (!empty || isLook) continue;
+      thingPoint(house, t.kind, empty, v);
+      offer(gap(v.x, v.y, v.z, half, tall), { on: "gap", key: t.key }, 0.9);
+    }
+    if (r.ball && kid.carrying !== BALL)
+      offer(gap(r.ball.x, floorY(r.ball.f), 0.1, 0.16, 0.3), { on: "ball" });
     offer(gap(r.toy.x, floorY(r.toy.f), 0.3, 0.16, 0.25), { on: "toy" }, 1.1);
     for (const s of house.spots) {
       const bed = topAt(house, s);
@@ -139,7 +220,7 @@ export class Hands {
     offer(
       gap(house.clock.x, floorY(house.clock.f), -1, 0.34, 2.1),
       { on: "clock" },
-      1.1
+      r.isClockLit ? 0.5 : 1.1
     );
     for (const l of house.links) {
       if (l.kind === "secret") {
@@ -151,114 +232,156 @@ export class Hands {
           );
         continue;
       }
-      // On the steps themselves.
-      for (let i = 2; i <= 8; i += 1) {
+      // All the way along it, a good step deep.
+      for (let i = 0; i <= 10; i += 1) {
         linkPoint(l, i / 10, v);
-        offer(gap(v.x, v.y, v.z, 0.1, 0.35), { on: "link", id: l.id }, 1.4);
+        offer(
+          gap(v.x, v.y - 0.1, v.z, 0.22, 0.7),
+          { on: "link", id: l.id },
+          1.1
+        );
       }
     }
+    if (!isLook)
+      for (const a of arrowsOf(r))
+        offer(
+          gap(a.x, a.y - 0.25, a.z, 0.3, 0.5),
+          { on: "link", id: a.link },
+          0.5
+        );
     return best;
   }
 
-  press(id: number, x: number, y: number): void {
-    const r = this.round();
-    if (!r || this.down) return;
-    this.down = {
+  // ---- Fingers
+
+  press(id: number, x: number, y: number, kind = "mouse"): void {
+    if (!this.round()) return;
+    const f: Finger = {
       id,
+      x0: x,
+      y0: y,
       x,
       y,
-      nx: x,
-      ny: y,
       at: performance.now(),
-      hit: this.hit(x, y),
-      is: "maybe",
+      slop: kind === "mouse" ? SLOP.mouse : SLOP.other,
     };
-    if (this.isHidden && this.isNear(r)) {
-      this.down.is = "hold";
-      this.send({ do: "hold", isOn: true });
-    }
-  }
-
-  private isNear(r: Round): boolean {
-    return r.phase === "hunt" && (gapTo(r) < 3 || isUsingKid(r));
+    this.fingers.set(id, f);
+    this.tapper = this.fingers.size === 1 ? f : null;
+    this.vx = 0;
+    this.vy = 0;
+    this.camera.fling(0, 0);
   }
 
   move(id: number, x: number, y: number): void {
-    const d = this.down;
-    const r = this.round();
-    if (!d || !r || d.id !== id) return;
-    d.nx = x;
-    d.ny = y;
-    const far = Math.hypot(x - d.x, y - d.y);
-    if (d.is === "maybe" && far > SLOP) {
-      const { hit } = d;
-      const isBeside =
-        hit.on === "thing" &&
-        !this.isHidden &&
-        this.isBeside(r, hit.key) &&
-        Math.abs(x - d.x) > Math.abs(y - d.y);
-      d.is = isBeside ? "shove" : "stick";
+    const f = this.fingers.get(id);
+    if (!f || !this.round()) return;
+    if (this.tapper === f) {
+      if (Math.hypot(x - f.x0, y - f.y0) <= f.slop) return;
+      this.tapper = null;
+      // From here on it follows the finger exactly.
+      f.x = x;
+      f.y = y;
+      this.lastMove = performance.now();
+      return;
     }
-    // While you hold your breath a finger may wander; a real pull means go.
-    if (d.is === "hold" && far > 70) {
-      this.send({ do: "hold", isOn: false });
-      d.is = "stick";
+    const dx = x - f.x;
+    const dy = y - f.y;
+    const others = [...this.fingers.values()].filter((o) => o !== f);
+    if (others.length === 0) {
+      const now = performance.now();
+      const dt = Math.max(0.004, (now - this.lastMove) / 1000);
+      this.lastMove = now;
+      const k = 1 - Math.exp(-dt * 22);
+      this.vx += (dx / dt - this.vx) * k;
+      this.vy += (dy / dt - this.vy) * k;
+      this.camera.pan(dx, dy);
+    } else {
+      const o = others[0];
+      const was = Math.hypot(f.x - o.x, f.y - o.y);
+      const now = Math.hypot(x - o.x, y - o.y);
+      this.camera.pan(dx / 2, dy / 2);
+      if (was > 20 && now > 20)
+        this.camera.zoom(was / now, (x + o.x) / 2, (y + o.y) / 2);
     }
-    if (d.is === "shove" && d.hit.on === "thing")
-      this.send({ do: "shove", key: d.hit.key, x: this.eye.toHouse(x, y).x });
-    if (d.is === "stick") this.push();
-  }
-
-  /** Near enough to put your shoulder to it. */
-  private isBeside(r: Round, key: number): boolean {
-    const t = key === BALL ? r.ball! : r.things.find((o) => o.key === key)!;
-    return (
-      !r.kid.at.link && t.f === r.kid.at.f && Math.abs(t.x - r.kid.at.x) < 2.6
-    );
-  }
-
-  private push(): void {
-    const s = this.stick;
-    if (!s) return;
-    const k = Math.max(1, Math.hypot(s.dx, s.dy));
-    this.send({ do: "stick", x: s.dx / k, y: -s.dy / k, isRun: s.isRun });
+    f.x = x;
+    f.y = y;
   }
 
   release(id: number): void {
-    const d = this.down;
+    const f = this.fingers.get(id);
+    if (!f) return;
+    this.fingers.delete(id);
     const r = this.round();
-    if (!d || d.id !== id) return;
-    this.down = null;
-    if (d.is === "hold") {
-      this.send({ do: "hold", isOn: false });
-      // A tap on yourself while she is near still lets you out.
-      if (performance.now() - d.at < TAP_MS && d.hit.on === "self")
-        this.send({ do: "self" });
+    if (!r) return;
+    if (this.tapper === f) {
+      this.tapper = null;
+      this.tap(r, this.hit(f.x0, f.y0));
       return;
     }
-    if (d.is === "stick") {
-      this.send({ do: "stick", x: 0, y: 0, isRun: false });
-      return;
-    }
-    if (d.is === "shove" || !r) return;
-    const now = performance.now();
-    if (now - d.at > TAP_MS * 2.5) return;
-    const isTwice =
-      now - this.last.at < 380 &&
-      Math.hypot(d.x - this.last.x, d.y - this.last.y) < 60;
-    this.last = { at: now, x: d.x, y: d.y };
-    const does = r.gran.doing.do;
-    this.tap(r, d.hit, isTwice || does === "gasp" || does === "chase");
+    const isStill = performance.now() - this.lastMove > 90;
+    if (this.fingers.size === 0 && !isStill)
+      this.camera.fling(this.vx, this.vy);
   }
 
-  private tap(r: Round, hit: Hit, isRun: boolean): void {
+  /** Taken away by the device: it was no tap. */
+  lose(id: number): void {
+    const f = this.fingers.get(id);
+    if (this.tapper === f) this.tapper = null;
+    this.fingers.delete(id);
+  }
+
+  /** A wheel turns to come closer; two fingers on a pad slide the picture. */
+  wheel(
+    x: number,
+    y: number,
+    dx: number,
+    dy: number,
+    isPinch: boolean,
+    isLines: boolean
+  ): void {
+    if (!this.round()) return;
+    const isWheel =
+      isLines || (dx === 0 && Math.abs(dy) >= 40 && Number.isInteger(dy));
+    if (isPinch) this.camera.zoom(Math.exp(dy * 0.011), x, y);
+    else if (isWheel) this.camera.zoom(Math.exp(Math.sign(dy) * 0.14), x, y);
+    else this.camera.pan(-dx, -dy);
+  }
+
+  // ---- What a tap does
+
+  private tap(r: Round, hit: Hit): void {
+    if (this.way === "look") {
+      this.onLook(hit);
+      return;
+    }
+    const does = r.gran.doing.do;
+    const isChased = does === "gasp" || does === "chase";
+    // The same place once more: hurry up.
+    const isRun =
+      isChased || Boolean(r.kid.isMoving && this.goal && same(hit, this.goal));
+    if (hit.on === "clock" && r.isClockLit) {
+      this.goal = hit;
+      this.send({ do: "home", isRun: true });
+      return;
+    }
+    // Hidden, only what has a control of its own does anything.
+    if (this.isHidden) return;
+    this.goal = hit;
+    // With your arms full there is one thing to say: put it there.
+    if (r.kid.carrying !== null) {
+      const to = placeOf(r, hit);
+      if (to) this.send({ do: "put", ...to });
+      return;
+    }
     switch (hit.on) {
-      case "self":
-        if (this.isHidden) this.send({ do: "self" });
-        return;
       case "thing":
-        if (hit.key !== BALL) this.send({ do: "become", key: hit.key, isRun });
-        else this.send({ do: "go", ...r.ball!, isRun });
+        this.send({ do: "become", key: hit.key, isRun });
+        return;
+      case "gap":
+        this.send({ do: "fill", key: hit.key, isRun });
+        return;
+      case "ball":
+        this.send({ do: "lift", key: BALL, isRun });
         return;
       case "spot":
         this.send({ do: "hide", spot: hit.id, isRun });
@@ -266,82 +389,99 @@ export class Hands {
       case "link":
         this.send({ do: "go", f: 0, x: 0, isRun, link: hit.id });
         return;
-      case "clock":
-        this.send({ do: "home", isRun });
-        return;
       case "toy":
         this.send({ do: "squeak", isRun });
         return;
-      case "floor":
-        this.mark = {
-          x: hit.x,
-          y: floorY(hit.f),
-          z: Z_WALK,
-          at: performance.now(),
-          isRun,
-        };
-        this.send({ do: "go", f: hit.f, x: hit.x, isRun });
+      case "clock":
+      case "floor": {
+        const { f, x } = hit.on === "clock" ? r.house.clock : hit;
+        this.send({ do: "go", f, x, isRun });
+      }
     }
+  }
+
+  // ---- The controls
+
+  /** Something of hers, into your arms. */
+  lift(key: number): void {
+    this.goal = { on: "thing", key };
+    this.send({ do: "lift", key, isRun: false });
+  }
+  drop(): void {
+    this.send({ do: "drop" });
+  }
+  hopOut(): void {
+    this.send({ do: "self" });
+  }
+  hush(isOn: boolean): void {
+    this.send({ do: "hold", isOn });
+  }
+  shuffle(way: -1 | 0 | 1): void {
+    this.send({ do: "stick", x: way, y: 0, isRun: false });
   }
 
   cancel(): void {
-    // Whatever the finger was about to do, it didn't.
-    this.down = null;
+    // Whatever a finger was about to do, it didn't.
+    this.fingers.clear();
+    this.tapper = null;
     this.keys.clear();
     this.wasKeys = false;
+    this.goal = null;
     if (!this.round()) return;
-    this.send({ do: "hold", isOn: false });
-    this.send({ do: "stick", x: 0, y: 0, isRun: false });
+    this.hush(false);
+    this.shuffle(0);
   }
 
+  // ---- Keys, and a game controller
+
   key(code: string, isDown: boolean): boolean {
-    const known = [
-      "ArrowLeft",
-      "ArrowRight",
-      "ArrowUp",
-      "ArrowDown",
-      "KeyA",
-      "KeyD",
-      "KeyW",
-      "KeyS",
-      "Space",
-      "ShiftLeft",
-      "ShiftRight",
-      "Enter",
-    ];
-    if (!known.includes(code)) return false;
     const r = this.round();
-    if (!r) return true;
+    if (!r) return false;
+    const isArrow = /^Arrow|^Key[WASD]$|^Shift/.test(code);
+    if (!isArrow && !["Space", "Enter", "KeyL", "KeyF", "KeyC"].includes(code))
+      return false;
     if (isDown && this.keys.has(code)) return true;
     if (isDown) this.keys.add(code);
     else this.keys.delete(code);
-    if (code === "Space") this.send({ do: "hold", isOn: isDown });
-    else if (code === "Enter" && isDown) this.act(r);
+    if (code === "Space") this.hush(isDown);
+    else if (isDown && code === "KeyL") this.onKey("way");
+    else if (isDown && code === "KeyF") this.onKey("find");
+    else if (isDown && code === "KeyC") this.arms(r);
+    else if (isDown && code === "Enter") this.act(r);
     return true;
   }
 
-  /** Enter: be the nearest thing, or yourself again. */
-  private act(r: Round): void {
-    if (this.isHidden) {
-      this.send({ do: "self" });
-      return;
-    }
-    const near = r.things
+  private near(r: Round) {
+    return r.things
       .filter((t) => t.f === r.kid.at.f && Math.abs(t.x - r.kid.at.x) < 2)
       .sort(
         (a, b) => Math.abs(a.x - r.kid.at.x) - Math.abs(b.x - r.kid.at.x)
       )[0];
+  }
+
+  /** Enter: be the nearest thing, or yourself again. */
+  private act(r: Round): void {
+    if (this.onKey("ready")) return;
+    if (this.isHidden) {
+      this.hopOut();
+      return;
+    }
+    const near = this.near(r);
     if (near) this.send({ do: "become", key: near.key, isRun: false });
   }
 
-  /** Each frame: keys and a game controller are a stick too. */
-  tick(): void {
-    // A finger that was down before she came near holds the giggle in too.
+  /** C: pick the nearest thing up, or put it down. */
+  private arms(r: Round): void {
+    if (this.isHidden) return;
+    const near = this.near(r);
+    if (r.kid.carrying !== null) this.drop();
+    else if (near) this.lift(near.key);
+  }
+
+  /** Each picture. Keys walk you, or move the picture while you look. */
+  tick(dt: number): void {
     const r = this.round();
-    if (r && this.down?.is === "maybe" && this.isHidden && this.isNear(r)) {
-      this.down.is = "hold";
-      this.send({ do: "hold", isOn: true });
-    }
+    if (!r) return;
     const has = (...codes: string[]) => codes.some((c) => this.keys.has(c));
     let x =
       (has("ArrowRight", "KeyD") ? 1 : 0) - (has("ArrowLeft", "KeyA") ? 1 : 0);
@@ -350,13 +490,40 @@ export class Hands {
     let isRun = has("ShiftLeft", "ShiftRight");
     const pad =
       typeof navigator !== "undefined" ? navigator.getGamepads?.()[0] : null;
-    if (pad && Math.hypot(pad.axes[0] ?? 0, pad.axes[1] ?? 0) > 0.3) {
-      x = pad.axes[0];
-      y = -pad.axes[1];
-      isRun = Math.hypot(x, y) > 0.85;
+    if (pad) {
+      if (Math.hypot(pad.axes[0] ?? 0, pad.axes[1] ?? 0) > 0.3) {
+        x = pad.axes[0];
+        y = -pad.axes[1];
+        isRun = Math.hypot(x, y) > 0.85;
+      }
+      const [px, py] = [pad.axes[2] ?? 0, pad.axes[3] ?? 0];
+      if (Math.hypot(px, py) > 0.25)
+        this.camera.pan(-px * 900 * dt, -py * 900 * dt);
+      this.buttons(pad, r);
     }
     const isOn = x !== 0 || y !== 0;
+    if (this.way === "look") {
+      if (isOn) this.camera.pan(-x * 700 * dt, y * 700 * dt);
+      return;
+    }
     if (isOn || this.wasKeys) this.send({ do: "stick", x, y, isRun });
     this.wasKeys = isOn;
+  }
+
+  /** A: be it, or hop out. B: Shh. X: pick up. Y: look, or hide. */
+  private buttons(pad: Gamepad, r: Round): void {
+    const does: readonly ((isDown: boolean) => void)[] = [
+      (isDown) => isDown && this.act(r),
+      (isDown) => this.hush(isDown),
+      (isDown) => isDown && this.arms(r),
+      (isDown) => void (isDown && this.onKey("way")),
+    ];
+    does.forEach((act, i) => {
+      const isDown = Boolean(pad.buttons[i]?.pressed);
+      if (isDown === this.wasPad.has(i)) return;
+      if (isDown) this.wasPad.add(i);
+      else this.wasPad.delete(i);
+      act(isDown);
+    });
   }
 }

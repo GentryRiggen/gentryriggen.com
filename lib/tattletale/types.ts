@@ -164,13 +164,16 @@ export interface Body extends Place {
 
 export type Leg = { walk: number } | { link: LinkId; isUp: boolean };
 
-export type Gait = "still" | "tiptoe" | "run" | "shuffle" | "shove";
+export type Gait = "still" | "tiptoe" | "run" | "shuffle" | "carry";
 
 export type Errand =
   | { do: "stand" }
   | { do: "become"; key: number }
+  /** Be this, where it stood before you took it away. */
+  | { do: "fill"; key: number }
   | { do: "hide"; spot: SpotId }
-  | { do: "shove"; key: number; x: number }
+  | { do: "lift"; key: number }
+  | { do: "put"; f: number; x: number }
   | { do: "squeak" }
   | { do: "home" };
 
@@ -195,7 +198,8 @@ export interface Kid {
   wetWith: Spill["kind"];
   /** Seconds left of turning into, or out of, something. */
   fold: number;
-  shoving: number | null;
+  /** What you have in your arms: a thing by its key, or the ball. */
+  carrying: number | null;
   /** Moved in this step. */
   isMoving: boolean;
   /** Since the last footfall, in units. */
@@ -364,7 +368,11 @@ export type Command =
   | { do: "go"; f: number; x: number; isRun: boolean; link?: LinkId }
   | { do: "become"; key: number; isRun: boolean }
   | { do: "hide"; spot: SpotId; isRun: boolean }
-  | { do: "shove"; key: number; x: number }
+  | { do: "fill"; key: number; isRun: boolean }
+  | { do: "lift"; key: number; isRun: boolean }
+  /** Put down what you carry: there, or here where you are. */
+  | { do: "put"; f: number; x: number }
+  | { do: "drop" }
   | { do: "self" }
   | { do: "hold"; isOn: boolean }
   | { do: "stick"; x: number; y: number; isRun: boolean }
@@ -391,6 +399,8 @@ export type RoundEvent =
   | { is: "secret"; at: Place; who: "kid" | "gran" }
   | { is: "squeak"; at: Place }
   | { is: "unplug"; key: number }
+  | { is: "lift"; key: number; at: Place }
+  | { is: "put"; key: number; at: Place }
   | { is: "clue"; clue: Clue }
   | { is: "off"; intent: Intent }
   | { is: "poke"; target: Target; at: Place }

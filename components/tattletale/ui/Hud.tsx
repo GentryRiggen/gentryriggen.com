@@ -1,12 +1,26 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { aimOf, readingOf } from "@/lib/tattletale/gran/aim";
+import { emptyPlace } from "@/lib/tattletale/kid";
 import { KINDS } from "@/lib/tattletale/kinds";
+import { linkOf, roomAt } from "@/lib/tattletale/house/space";
+import type { Round } from "@/lib/tattletale/types";
 import { numberWord } from "@/lib/tattletale/voice/script";
 import { SAFE_TOP } from "@/lib/game-kit/safeArea";
+import type { Eye } from "../engine/eye";
 import type { Game } from "../engine/Game";
-import { bodyPoint, thingPoint } from "../engine/layout";
-import { GlassesGlyph, HomeGlyph, KettleGlyph } from "./Glyphs";
+import { arrowsOf } from "../engine/hands";
+import {
+  bodyPoint,
+  floorY,
+  linkPoint,
+  TALL,
+  thingPoint,
+  Z_WALK,
+  type Vec,
+} from "../engine/layout";
+import { GlassesGlyph, HatGlyph, HomeGlyph, KettleGlyph } from "./Glyphs";
 import { DISPLAY, SHADE, TEXT } from "./style";
 
 export type Frames = Set<(g: Game) => void>;
@@ -15,12 +29,74 @@ interface HudProps {
   frames: Frames;
 }
 
-const ROUND = 2 * Math.PI * 26;
+export const at = (o: HTMLElement, x: number, y: number) => {
+  o.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+};
+const show = (o: HTMLElement | SVGElement, k: number) => {
+  const was = o.style.opacity;
+  const is = k.toFixed(2);
+  if (was !== is) o.style.opacity = is;
+};
+
+/** As many as can be on one floor, and as many as you can have emptied. */
+const ARROWS = 5;
+const GAPS = 3;
+
+/** Where your feet will go, from here to there, on the screen. */
+function routeOn(r: Round, eye: Eye, v: Vec): [number, number][] {
+  const { kid, house } = r;
+  const out: [number, number][] = [];
+  const add = () => {
+    const a = eye.toScreen(v.x, v.y + 0.06, v.z);
+    out.push([a.x, a.y]);
+  };
+  bodyPoint(house, kid.at, v);
+  add();
+  let { f } = kid.at;
+  let on = kid.at.link ? kid.at.t : -1;
+  for (const leg of kid.legs) {
+    if ("walk" in leg) {
+      v.x = leg.walk;
+      v.y = floorY(f);
+      v.z = Z_WALK;
+      add();
+    } else {
+      const link = linkOf(house, leg.link);
+      const to = leg.isUp ? 1 : 0;
+      const from = on >= 0 ? on : 1 - to;
+      for (let i = 1; i <= 8; i += 1) {
+        linkPoint(link, from + ((to - from) * i) / 8, v);
+        add();
+      }
+      f = leg.isUp ? link.b.f : link.a.f;
+    }
+    on = -1;
+  }
+  return out;
+}
+
+/** The middle of the top of something, by its key or its name. */
+function topOf(r: Round, target: number | string, v: Vec): boolean {
+  if (typeof target === "string") {
+    const s = r.house.spots.find((o) => o.id === target);
+    if (!s) return false;
+    v.x = s.x;
+    v.y = floorY(s.f) + (s.kind === "bed" ? 1 : 1.7);
+    v.z = -0.9;
+    return true;
+  }
+  const t = r.things.find((o) => o.key === target);
+  const kind = t?.kind ?? r.kid.as;
+  if (!kind) return false;
+  thingPoint(r.house, kind, t ?? r.kid.at, v);
+  v.y += KINDS[kind].tall;
+  return true;
+}
 
 /**
- * What is written on the night while you hide: the count over Gran, a line
- * for the kettle, and a ring round you as the giggle grows. It is moved by
- * hand, so React has nothing to do while you play.
+ * What is written on the night while you play: the count over Gran, a line for
+ * the kettle, the way your feet will go, and what she is up to. It is moved by
+ * hand, so React has nothing to do. What can be pressed is in Controls.tsx.
  */
 export default function Hud({ frames }: HudProps) {
   const count = useRef<HTMLDivElement>(null);
@@ -29,31 +105,26 @@ export default function Hud({ frames }: HudProps) {
   const left = useRef<HTMLDivElement>(null);
   const chime = useRef<HTMLDivElement>(null);
   const you = useRef<HTMLDivElement>(null);
-  const giggle = useRef<SVGCircleElement>(null);
-  const breath = useRef<SVGCircleElement>(null);
-  const here = useRef<SVGPathElement>(null);
-  const stick = useRef<HTMLDivElement>(null);
-  const knob = useRef<HTMLDivElement>(null);
-  const mark = useRef<HTMLDivElement>(null);
-  const edge = useRef<HTMLDivElement>(null);
+  const way = useRef<SVGPathElement>(null);
+  const end = useRef<SVGGElement>(null);
+  const reading = useRef<HTMLDivElement>(null);
+  const aim = useRef<HTMLDivElement>(null);
+  const arrows = useRef<(HTMLDivElement | null)[]>([]);
+  const gaps = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
     const v = { x: 0, y: 0, z: 0 };
     let said = -1;
-    const at = (o: HTMLElement, x: number, y: number) => {
-      o.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
-    };
-    const show = (o: HTMLElement | SVGElement, k: number) => {
-      o.style.opacity = k.toFixed(2);
-    };
     const onFrame = (g: Game) => {
       const { round: r, eye, hands } = g;
       const w = eye.width;
-      const h = eye.height;
       const isPlay = g.mode === "play";
+      const isHide = isPlay && hands.way === "hide";
+      const { kid, gran } = r;
+      const isHid = kid.as !== null || kid.spot !== null;
 
-      // Gran, counting; or where she is, when the picture doesn't reach.
-      bodyPoint(r.house, r.gran.at, v);
+      // Gran, counting.
+      bodyPoint(r.house, gran.at, v);
       const a = eye.toScreen(v.x, v.y + 2.05, v.z);
       const isCount = isPlay && r.phase === "count";
       show(count.current!, isCount ? 1 : 0);
@@ -67,21 +138,34 @@ export default function Hud({ frames }: HudProps) {
         at(
           count.current!,
           Math.max(40, Math.min(w - 40, a.x)),
-          Math.max(70, a.y)
+          Math.max(70, Math.min(eye.height - 120, a.y))
         );
         show(few.current!, r.isSettled ? 1 : 0);
       }
-      const isOff = isPlay && (a.x < -10 || a.x > w + 10);
-      show(edge.current!, isOff ? 1 : 0);
-      if (isOff) {
-        const side = a.x < 0 ? -1 : 1;
-        at(
-          edge.current!,
-          side < 0 ? 42 : w - 42,
-          Math.max(90, Math.min(h - 60, a.y + 40))
-        );
-        (edge.current!.lastElementChild as HTMLElement).style.transform =
-          `translateX(${side * 30}px) rotate(${side < 0 ? 180 : 0}deg)`;
+
+      // What she is reading, and what she is about to lay a hand on.
+      const read = isPlay && r.phase === "hunt" ? readingOf(r) : null;
+      show(reading.current!, read === null ? 0 : 1);
+      if (read !== null) {
+        const room = roomAt(r.house, gran.at);
+        const y = floorY(room.f) + TALL - 0.06;
+        const p = eye.toScreen(room.x0 + 0.15, y, 0.6);
+        const q = eye.toScreen(room.x1 - 0.15, y, 0.6);
+        at(reading.current!, p.x, p.y);
+        reading.current!.style.width = `${Math.max(0, q.x - p.x).toFixed(1)}px`;
+        (reading.current!.children[1] as HTMLElement).style.transform =
+          `scaleX(${read.toFixed(3)})`;
+      }
+      const target = isPlay && r.phase === "hunt" ? aimOf(r) : null;
+      const isAimed = target !== null && topOf(r, target, v);
+      show(aim.current!, isAimed ? 1 : 0);
+      if (isAimed) {
+        const p = eye.toScreen(v.x, v.y, v.z);
+        const isYou =
+          typeof target === "string"
+            ? target === kid.spot
+            : target === r.things.length;
+        at(aim.current!, p.x, p.y - (isYou ? 44 : 12));
       }
 
       // The kettle.
@@ -90,49 +174,78 @@ export default function Hud({ frames }: HudProps) {
       chime.current!.style.left = `${(r.night.chime / r.night.hunt) * 100}%`;
       chime.current!.dataset.lit = String(r.isClockLit);
 
-      // You.
-      const { kid } = r;
-      const isThing = kid.as !== null;
+      // You: the hat is always over you, whatever you are.
       if (kid.as) thingPoint(r.house, kid.as, kid.at, v);
       else bodyPoint(r.house, kid.at, v);
-      const tall = kid.as ? KINDS[kid.as].tall : kid.spot ? 1.35 : 1.25;
+      const thing = r.things.find((t) => t.key === kid.carrying);
+      const tall = kid.as
+        ? KINDS[kid.as].tall
+        : kid.spot
+          ? 1.35
+          : thing && KINDS[thing.kind].size !== "small"
+            ? 1.1 + Math.min(1, KINDS[thing.kind].tall)
+            : 1.25;
       const k = eye.toScreen(v.x, v.y + tall, v.z);
-      const isHid = isThing || kid.spot !== null;
-      const isTickled = isPlay && isHid && (kid.giggle > 0.04 || kid.isHolding);
-      at(you.current!, k.x, k.y - 30);
-      show(you.current!, isPlay && (isHid || r.phase === "count") ? 1 : 0);
-      show(here.current!, isTickled ? 0 : 0.85);
-      giggle.current!.style.strokeDashoffset = String(ROUND * (1 - kid.giggle));
-      giggle.current!.style.stroke = kid.giggle > 0.72 ? "#ff7a5c" : "#ffcf7a";
-      breath.current!.style.strokeDashoffset = String(ROUND * (1 - kid.breath));
       show(
-        breath.current!,
-        isTickled && (kid.isHolding || kid.breath < 0.98) ? 1 : 0
+        you.current!,
+        g.mode === "plan" || (isPlay && (isHid || r.phase === "count")) ? 1 : 0
       );
-      show(
-        giggle.current!.parentElement!.firstElementChild as SVGElement,
-        isTickled ? 0.5 : 0
-      );
-      show(giggle.current!, isTickled ? 1 : 0);
+      at(you.current!, k.x, k.y - 6);
+      you.current!.dataset.hid = String(isHid);
 
-      // Your thumb, and where you said you'd go.
-      const s = isPlay ? hands.stick : null;
-      show(stick.current!, s ? 1 : 0);
-      if (s) {
-        at(stick.current!, s.x, s.y);
-        const far = Math.max(1, Math.hypot(s.dx, s.dy) / 46);
-        at(knob.current!, s.dx / far, s.dy / far);
-        stick.current!.dataset.run = String(s.isRun);
+      // Where you said you'd go.
+      const isGoing = isHide && kid.legs.length > 0;
+      show(way.current!, isGoing ? 1 : 0);
+      show(end.current!, isGoing ? 1 : 0);
+      if (isGoing) {
+        const line = routeOn(r, eye, v);
+        way.current!.setAttribute(
+          "d",
+          `M${line.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}`
+        );
+        way.current!.dataset.run = String(kid.isRunning);
+        const [x, y] = line[line.length - 1];
+        end.current!.setAttribute(
+          "transform",
+          `translate(${x.toFixed(1)} ${y.toFixed(1)})`
+        );
       }
-      const m = hands.mark;
-      const age = m ? (performance.now() - m.at) / 550 : 1;
-      show(mark.current!, isPlay && age < 1 ? 1 - age : 0);
-      if (m && age < 1) {
-        const q = eye.toScreen(m.x, m.y, m.z);
-        at(mark.current!, q.x, q.y);
-        (mark.current!.firstElementChild as HTMLElement).style.transform =
-          `scale(${0.5 + age * 0.8}, ${0.2 + age * 0.3})`;
-      }
+
+      // Ways up and down from here; places you have emptied; places to get
+      // behind.
+      const up = isHide && !isHid ? arrowsOf(r) : [];
+      arrows.current.forEach((o, i) => {
+        if (!o) return;
+        const b = up[i];
+        show(o, b ? 1 : 0);
+        if (!b) return;
+        const p = eye.toScreen(b.x, b.y, b.z);
+        at(o, p.x, p.y);
+        (o.firstElementChild as SVGElement).style.transform = b.isUp
+          ? ""
+          : "rotate(180deg)";
+      });
+      const empty =
+        isHide && !isHid
+          ? r.things.flatMap((t) => {
+              const p = emptyPlace(r, t.key);
+              return p ? [{ kind: t.kind, p }] : [];
+            })
+          : [];
+      gaps.current.forEach((o, i) => {
+        if (!o) return;
+        const b = empty[i];
+        show(o, b ? 1 : 0);
+        if (!b) return;
+        thingPoint(r.house, b.kind, b.p, v);
+        const p = eye.toScreen(v.x, v.y, v.z);
+        at(o, p.x, p.y);
+        const ring = o.firstElementChild as HTMLElement;
+        const wide = Math.max(34, KINDS[b.kind].half * 2 * eye.scale + 10);
+        const high = Math.max(40, KINDS[b.kind].tall * eye.scale);
+        ring.style.width = `${wide.toFixed(0)}px`;
+        ring.style.height = `${high.toFixed(0)}px`;
+      });
     };
     frames.add(onFrame);
     return () => void frames.delete(onFrame);
@@ -140,6 +253,7 @@ export default function Hud({ frames }: HudProps) {
 
   const spot =
     "pointer-events-none absolute top-0 left-0 opacity-0 will-change-transform";
+  const glow = "drop-shadow-[0_0_4px_rgba(8,10,20,.95)]";
   return (
     <div
       className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -167,9 +281,58 @@ export default function Hud({ frames }: HudProps) {
           <KettleGlyph className="size-7 text-[#fbf0d9] drop-shadow-[0_0_3px_rgba(8,10,20,.9)]" />
         </div>
       </div>
-      <div ref={mark} className={spot}>
-        <div className="-mt-5 -ml-5 size-10 rounded-full border-[3px] border-[#ffe3ad]" />
-      </div>
+      <svg aria-hidden="true" className="absolute inset-0 size-full">
+        <path
+          ref={way}
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeDasharray="0.1 13"
+          className={`stroke-[#ffe3ad] stroke-[5] opacity-0 data-[run=true]:stroke-[#ffb64a] data-[run=true]:stroke-[7] ${glow}`}
+        />
+        <g ref={end} className={`opacity-0 ${glow}`}>
+          <ellipse
+            rx="15"
+            ry="6"
+            fill="none"
+            stroke="#ffe3ad"
+            strokeWidth="3"
+          />
+        </g>
+      </svg>
+      {Array.from({ length: GAPS }, (_, i) => (
+        <div
+          key={i}
+          ref={(o) => void (gaps.current[i] = o)}
+          className={`${spot} transition-opacity duration-300`}
+        >
+          <div className="absolute flex -translate-x-1/2 -translate-y-full items-center justify-center rounded-xl border-2 border-dashed border-[#ffe3ad]/90">
+            <HatGlyph className={`size-6 text-[#ffe3ad] ${glow}`} />
+          </div>
+        </div>
+      ))}
+      {Array.from({ length: ARROWS }, (_, i) => (
+        <div
+          key={i}
+          ref={(o) => void (arrows.current[i] = o)}
+          className={`${spot} transition-opacity duration-200`}
+        >
+          <svg
+            viewBox="0 0 32 32"
+            aria-hidden="true"
+            className={`absolute -mt-4 -ml-4 size-8 ${glow}`}
+          >
+            <path
+              d="M7 19l9-9 9 9"
+              fill="none"
+              stroke="#fbf0d9"
+              strokeWidth="4.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
+      ))}
       <div ref={count} className={spot} data-testid="count">
         <div
           className={`absolute -translate-x-1/2 -translate-y-full text-6xl leading-none text-[#fbf0d9] tabular-nums short:text-5xl ${DISPLAY} ${SHADE}`}
@@ -181,65 +344,40 @@ export default function Hud({ frames }: HudProps) {
           skip a few
         </div>
       </div>
-      <div ref={edge} className={`${spot} transition-opacity duration-200`}>
-        <GlassesGlyph className="absolute -mt-5 -ml-5 size-10 text-[#fbf0d9] drop-shadow-[0_0_5px_rgba(8,10,20,1)]" />
+      <div
+        ref={reading}
+        className={`${spot} h-[3px] transition-opacity duration-200`}
+      >
+        <div className="absolute inset-0 rounded-full bg-[#ff9a76]/30" />
+        <div className="absolute inset-0 origin-left rounded-full bg-[#ff9a76]" />
+      </div>
+      <div ref={aim} className={`${spot} transition-opacity duration-150`}>
+        <GlassesGlyph
+          className={`absolute -mt-8 -ml-4 size-8 text-[#ff9a76] ${glow}`}
+        />
         <svg
-          viewBox="0 0 12 20"
+          viewBox="0 0 16 10"
           aria-hidden="true"
-          className="absolute -mt-2.5 -ml-1.5 h-5 w-3 fill-[#fbf0d9] drop-shadow-[0_0_5px_rgba(8,10,20,1)]"
+          className={`absolute -mt-1 -ml-2 h-2.5 w-4 fill-[#ff9a76] ${glow}`}
         >
-          <path d="M2 2l8 8-8 8z" />
+          <path d="M1 1h14l-7 8z" />
         </svg>
       </div>
       <div
         ref={you}
-        className={`${spot} transition-opacity duration-200`}
+        className={`${spot} group transition-opacity duration-200`}
         data-testid="you"
       >
+        <HatGlyph
+          className={`absolute -mt-9 -ml-3.5 size-7 text-[#fbf0d9] group-data-[hid=true]:text-[#ffcf7a] ${glow}`}
+        />
         <svg
-          viewBox="0 0 64 64"
+          viewBox="0 0 16 10"
           aria-hidden="true"
-          className="absolute -mt-7 -ml-7 size-14 overflow-visible drop-shadow-[0_0_4px_rgba(8,10,20,.8)]"
+          className={`absolute -mt-2 -ml-1.5 h-2 w-3 fill-[#fbf0d9] group-data-[hid=true]:fill-[#ffcf7a] ${glow}`}
         >
-          <circle
-            cx="32"
-            cy="32"
-            r="26"
-            fill="none"
-            stroke="#10131f"
-            strokeWidth="7"
-          />
-          <circle
-            ref={giggle}
-            cx="32"
-            cy="32"
-            r="26"
-            fill="none"
-            strokeWidth="6"
-            strokeLinecap="round"
-            strokeDasharray={ROUND}
-            transform="rotate(-90 32 32)"
-          />
-          <circle
-            ref={breath}
-            cx="32"
-            cy="32"
-            r="26"
-            fill="#fbf0d9"
-            fillOpacity=".12"
-            stroke="#a9dcf0"
-            strokeWidth="4"
-            strokeDasharray={ROUND}
-            transform="rotate(-90 32 32) translate(32 32) scale(.68) translate(-32 -32)"
-          />
-          <path ref={here} d="M24 42h16l-8 11z" fill="#fbf0d9" />
+          <path d="M1 1h14l-7 8z" />
         </svg>
-      </div>
-      <div ref={stick} className={`${spot} group`}>
-        <div className="absolute -mt-12 -ml-12 size-24 rounded-full border-2 border-[#fbf0d9]/35 group-data-[run=true]:border-[#ffcf7a]/80" />
-        <div ref={knob} className="absolute">
-          <div className="-mt-5 -ml-5 size-10 rounded-full bg-[#fbf0d9]/45 group-data-[run=true]:bg-[#ffcf7a]/80" />
-        </div>
       </div>
     </div>
   );

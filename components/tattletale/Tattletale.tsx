@@ -20,13 +20,16 @@ import { Ear } from "./audio/ear";
 import { useCaption, useTattleSound } from "./audio/useTattleSound";
 import { setInk } from "./engine/bubble";
 import { Game } from "./engine/Game";
+import type { Hit, Way } from "./engine/hands";
 import { pointers } from "./engine/pointers";
 import { tattleDisplay, tattleText } from "./fonts";
 import { TATTLETALE_MENU } from "./menuLook";
 import { captions, told } from "./options";
 import { readSave, startOver, useSave, writeSave } from "./progress";
+import Controls from "./ui/Controls";
 import Done, { type Result } from "./ui/Done";
 import Hud, { type Frames } from "./ui/Hud";
+import LookAt, { cueFor } from "./ui/LookAt";
 import Notebook from "./ui/Notebook";
 import { newNote, notesOf } from "./ui/notes";
 import Settings from "./ui/Settings";
@@ -71,6 +74,11 @@ export default function Tattletale() {
   const [isBroken, setIsBroken] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
   const [round, setRound] = useState(0);
+  const [way, setWay] = useState<Way>("look");
+  const [isPlanning, setIsPlanning] = useState(false);
+  const [looked, setLooked] = useState<{ hit: Hit; cue: HouseCue } | null>(
+    null
+  );
   const [beats, setBeats] = useState<readonly Beat[]>([]);
   const [beat, setBeat] = useState(0);
   const [isHeld, setIsHeld] = useState(false);
@@ -176,14 +184,40 @@ export default function Tattletale() {
   };
   const onFrame = (g: Game, dt: number) => {
     for (const f of frames) f(g);
-    if (g.mode === "play") {
+    if (g.mode === "plan") sound.play("title");
+    else if (g.mode === "play") {
       sound.play(ear.current!.beat(g.round, dt));
       hints.watch(g.round);
     }
   };
-  const latest = useRef({ onEvents, onHeld, onFrame });
+  const onLook = (hit: Hit) => {
+    const r = game.current?.round;
+    const cue = r ? cueFor(hit, r) : null;
+    setLooked(cue && { hit, cue });
+    if (!cue) return;
+    hints.looked();
+    sound.noise("tap");
+    sound.say(cue, true);
+  };
+  const onWay = (next: Way) => {
+    setWay(next);
+    setLooked(null);
+  };
+  /** She turns to the clock. */
+  const onReady = () => {
+    const g = game.current;
+    if (g?.mode !== "plan") return;
+    sound.hush();
+    sound.noise("tap");
+    setIsPlanning(false);
+    setLooked(null);
+    (document.activeElement as HTMLElement | null)?.blur();
+    g.ready();
+    hints.begin(readSave().rounds);
+  };
+  const latest = useRef({ onEvents, onHeld, onFrame, onLook, onWay, onReady });
   useEffect(() => {
-    latest.current = { onEvents, onHeld, onFrame };
+    latest.current = { onEvents, onHeld, onFrame, onLook, onWay, onReady };
   });
 
   // ---- The canvas, for the whole visit
@@ -200,6 +234,9 @@ export default function Tattletale() {
         onTold: (e, r) => ear.current?.hear(e, r, true),
         onHeld: (b) => latest.current.onHeld(b),
         onFrame: (now, dt) => latest.current.onFrame(now, dt),
+        onLook: (hit) => latest.current.onLook(hit),
+        onWay: (next) => latest.current.onWay(next),
+        onReady: () => latest.current.onReady(),
       });
     } catch {
       // No 3D on this device: say so, rather than a black page.
@@ -212,12 +249,27 @@ export default function Tattletale() {
     const size = new ResizeObserver(() => g.resize());
     size.observe(canvas.current!);
     const down = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || g.mode !== "play") return;
+      if (e.metaKey || e.ctrlKey || e.altKey || !g.isPlaying) return;
       if (e.target instanceof HTMLButtonElement) return;
       if (g.hands.key(e.code, true)) e.preventDefault();
     };
     const release = (e: KeyboardEvent) => void g.hands.key(e.code, false);
     const blur = () => g.hands.cancel();
+    // By hand: React's wheel listeners can't keep the page from zooming.
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const box = canvas.current!.getBoundingClientRect();
+      g.hands.wheel(
+        e.clientX - box.left,
+        e.clientY - box.top,
+        e.deltaX,
+        e.deltaY,
+        e.ctrlKey,
+        e.deltaMode !== 0
+      );
+    };
+    const sheet = canvas.current!;
+    sheet.addEventListener("wheel", wheel, { passive: false });
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", release);
     window.addEventListener("blur", blur);
@@ -230,6 +282,7 @@ export default function Tattletale() {
       off();
       window.clearTimeout(up);
       size.disconnect();
+      sheet.removeEventListener("wheel", wheel);
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", release);
       window.removeEventListener("blur", blur);
@@ -245,7 +298,7 @@ export default function Tattletale() {
     g.isCalm = isCalm;
     if (isPaused) g.hands.cancel();
     // Closing the menu gives its button the keys back: the game wants them.
-    else if (g.mode === "play")
+    else if (g.isPlaying)
       (document.activeElement as HTMLElement | null)?.blur();
   }, [isPaused, isCalm, isReady]);
   useEffect(() => {
@@ -264,9 +317,12 @@ export default function Tattletale() {
     setRound((k) => k + 1);
     (document.activeElement as HTMLElement | null)?.blur();
     ear.current?.open();
-    const { memory, rounds } = readSave();
+    setWay("look");
+    setIsPlanning(true);
+    setLooked(null);
+    const { memory } = readSave();
     game.current?.start(n, Math.floor(Math.random() * 2 ** 31), memory);
-    hints.begin(rounds);
+    hints.plan();
   };
   const toTitle = () => {
     later.drop();
@@ -303,11 +359,11 @@ export default function Tattletale() {
           className={`absolute inset-0 size-full touch-none transition-opacity duration-700 ${isReady ? "opacity-100" : "opacity-0"}`}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
-            game.current?.hands.press(...pointer(e));
+            game.current?.hands.press(...pointer(e), e.pointerType);
           }}
           onPointerMove={(e) => game.current?.hands.move(...pointer(e))}
           onPointerUp={(e) => game.current?.hands.release(e.pointerId)}
-          onPointerCancel={() => game.current?.hands.cancel()}
+          onPointerCancel={(e) => game.current?.hands.lose(e.pointerId)}
           onContextMenu={(e) => e.preventDefault()}
         />
         {!isReady && !isBroken && (
@@ -325,8 +381,27 @@ export default function Tattletale() {
           </p>
         )}
 
-        {screen === "play" && <Hud frames={frames} />}
-        {screen === "play" && !result && (
+        {screen === "play" && (
+          <>
+            <Hud frames={frames} />
+            {looked && (
+              <LookAt
+                key={JSON.stringify(looked.hit)}
+                hit={looked.hit}
+                cue={looked.cue}
+                frames={frames}
+              />
+            )}
+            <Controls
+              frames={frames}
+              game={game}
+              way={way}
+              isPlanning={isPlanning}
+              onReady={onReady}
+            />
+          </>
+        )}
+        {screen === "play" && isPlanning && (
           <div
             key={round}
             className={`pointer-events-none absolute inset-x-0 top-[12%] text-center ${SAFE_SIDES}`}
@@ -343,12 +418,12 @@ export default function Tattletale() {
         )}
         {(screen === "play" || screen === "title") && (
           <div
-            className={`pointer-events-none absolute inset-x-0 flex flex-col items-center gap-1 text-center ${screen === "title" ? "hidden" : "bottom-0 short:top-9 short:bottom-auto"} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+            className={`pointer-events-none absolute inset-x-0 flex flex-col items-center gap-1 text-center ${screen === "title" ? "hidden" : "bottom-0 max-sm:bottom-32 short:top-9 short:bottom-auto"} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
           >
             {hints.hint && (
               <p
                 data-testid="hint"
-                className={`tattle-in text-2xl text-[#ffe3ad] short:text-lg ${DISPLAY} ${SHADE}`}
+                className={`tattle-in max-w-[min(34rem,86vw)] text-2xl leading-tight text-balance text-[#ffe3ad] max-sm:text-xl short:text-lg ${DISPLAY} ${SHADE}`}
               >
                 {SCRIPT[hints.hint][0]}
               </p>
