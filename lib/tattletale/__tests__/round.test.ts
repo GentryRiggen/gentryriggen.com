@@ -106,7 +106,10 @@ test("the real chair can go in the pantry, and you where it stood", () => {
   expect(looksLike(r).some((t) => t.key === chair.key)).toBe(false);
   while (r.kid.at.f !== 0 || r.kid.carrying !== null) {
     expect(r.phase).not.toBe("over");
-    step(r, r.kid.errand.do === "put" ? [] : [{ do: "put", f: 0, x: 2, y: 0.1 }]);
+    step(
+      r,
+      r.kid.errand.do === "put" ? [] : [{ do: "put", f: 0, x: 2, y: 0.1 }]
+    );
   }
   expect(roomAt(r.house, chair).id).toBe("pantry");
   // That it isn't in the pocket every time is the luck of the draw.

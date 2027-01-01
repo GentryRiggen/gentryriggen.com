@@ -227,8 +227,9 @@ export default function Tattletale() {
     setIsPlanning(false);
     setLooked(null);
     (document.activeElement as HTMLElement | null)?.blur();
+    const isPlanned = g.wish !== null;
     g.ready();
-    hints.begin(readSave().rounds);
+    hints.begin(readSave().rounds, isPlanned);
   };
   const latest = useRef({ onEvents, onHeld, onFrame, onLook, onWay, onReady });
   useEffect(() => {
@@ -453,7 +454,7 @@ export default function Tattletale() {
         )}
         {(screen === "play" || screen === "title") && (
           <div
-            className={`pointer-events-none absolute inset-x-0 flex flex-col items-center gap-1 text-center ${screen === "title" ? "hidden" : "top-10 max-[820px]:top-20 short:top-9"} ${SAFE_TOP} ${SAFE_SIDES}`}
+            className={`pointer-events-none absolute inset-x-0 flex flex-col items-center gap-1 text-center ${screen === "title" ? "hidden" : "top-10 max-[820px]:top-20 short:top-12"} ${SAFE_TOP} ${SAFE_SIDES}`}
           >
             {hints.hint && (
               <p

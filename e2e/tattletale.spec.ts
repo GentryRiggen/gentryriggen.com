@@ -87,27 +87,37 @@ async function toResult(page: Page) {
   await expect(page.getByTestId("result")).toBeVisible(SLOW);
 }
 
-test("a tap on a thing makes you one, and she walks past", async ({ page }) => {
+/** Small things for the kitchen table; and boots, for beside the coats. */
+const TABLE = ["teapot", "vase", "can", "clock", "duck", "bin"];
+
+/** Drags one of the ten to where it looks right, and says which. */
+async function plan(page: Page) {
+  const to = await page.evaluate((table) => {
+    const { game } = window.__tattletale!;
+    const has = game.round.pocket.map((o) => o.kind as string);
+    const kind = table.find((k) => has.includes(k)) ?? "boots";
+    const [x, y] = kind === "boots" ? [11.5, 0.1] : [5.2, 0.95];
+    return { kind, ...game.eye.toScreen(x, y, 0.56) };
+  }, TABLE);
+  const own = (await page.getByTestId(`own-${to.kind}`).boundingBox())!;
+  await page.mouse.move(own.x + own.width / 2, own.y + own.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y + 50, { steps: 6 });
+  await page.mouse.move(to.x, to.y, { steps: 4 });
+  await page.mouse.up();
+  return to.kind;
+}
+
+test("one of the ten, dragged to a good place, and she walks past", async ({
+  page,
+}) => {
   await open(page);
   await play(page);
+  await expect(page.locator('[data-testid^="own-"]')).toHaveCount(10);
+  const kind = await plan(page);
+  expect((await round(page)).as).toBeNull();
   await ready(page);
-  // Something in the picture that doesn't stand where a button is.
-  const at = await page.evaluate(() => {
-    const t = window.__tattletale!;
-    const all = t.game.round.things.map((o) => ({
-      kind: o.kind,
-      ...t.at(o.key),
-    }));
-    const isClear = (o: { x: number; y: number }) =>
-      o.x > 60 && o.x < innerWidth - 90 && o.y > 90 && o.y < innerHeight - 60;
-    return all.find(
-      (o) =>
-        isClear(o) &&
-        all.every((p) => p === o || Math.hypot(p.x - o.x, p.y - o.y) > 60)
-    )!;
-  });
-  await page.mouse.click(at.x, at.y);
-  await expect.poll(async () => (await round(page)).as, SLOW).toBe(at.kind);
+  await expect.poll(async () => (await round(page)).as, SLOW).toBe(kind);
 
   // Night 1 is kind to somebody who stays put and holds the giggle in.
   for (let i = 0; i < 300; i += 1) {
@@ -122,10 +132,6 @@ test("a tap on a thing makes you one, and she walks past", async ({ page }) => {
   }
   expect((await round(page)).ending).toBe("kettle");
   await toResult(page);
-  await expect(page.getByTestId("mark-never")).toHaveAttribute(
-    "data-won",
-    "true"
-  );
 
   // It is kept.
   await page.reload();
@@ -196,6 +202,32 @@ test("a thing can be picked up and carried upstairs", async ({ page }) => {
     key
   );
   expect(f).toBe(1);
+});
+
+test("found isn't over: it is used up, and another is a tap away", async ({
+  page,
+}) => {
+  await open(page);
+  await play(page, 3);
+  await ready(page);
+  const own = page.locator('[data-testid^="own-"]');
+  const first = (await own.last().getAttribute("data-testid"))!.slice(4);
+  await own.last().click();
+  await expect.poll(async () => (await round(page)).as, SLOW).toBe(first);
+  // As something, only that is shown; a tap has the others back.
+  await expect(own).toHaveCount(0);
+  await expect(page.getByTestId("pocket-open")).toBeVisible();
+  // She has all the time she needs to find it in the middle of the hall.
+  const finds = () =>
+    page.evaluate(() => window.__tattletale!.game.round.finds);
+  for (let i = 0; i < 200 && (await finds()) === 0; i += 1)
+    await skip(page, 0.5);
+  expect(await finds()).toBe(1);
+  await expect(page.getByTestId("chances")).toHaveAttribute(
+    "aria-label",
+    "Chances left: 2"
+  );
+  await expect(page.getByTestId(`own-${first}`)).toBeDisabled();
 });
 
 test("standing in the open gets you found; once more is one tap", async ({

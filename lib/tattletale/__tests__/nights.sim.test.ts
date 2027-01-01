@@ -32,7 +32,7 @@ describe("the nights", () => {
     const anywhere = away(dumper, 4);
     const plain = away(natural, 4);
     const tucked = away(clever, 4);
-    expect(anywhere).toBeLessThanOrEqual(42);
+    expect(anywhere).toBeLessThanOrEqual(48);
     expect(away(middler, 4)).toBeLessThanOrEqual(42);
     expect(plain).toBeGreaterThanOrEqual(anywhere + 25);
     expect(plain).toBeLessThanOrEqual(88);

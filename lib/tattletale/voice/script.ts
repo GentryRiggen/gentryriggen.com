@@ -199,7 +199,7 @@ const HOUSE = {
   "tell-home": ["And you ran for it."],
   "how-pocket": ["These are yours tonight. Where would one look right?"],
   "how-be": ["Tap one, and be it right here."],
-  "how-drag": ["Or drag one to where you want it."],
+  "how-drag": ["Drag one to where you want it."],
   "how-next": ["That one is no good now. Be another."],
   "how-still": ["Now stay still."],
   "how-look": ["Look round first. Nobody is counting yet."],
@@ -214,7 +214,9 @@ const HOUSE = {
   "night-1": ["Gran knows where everything lives."],
   "night-2": ["Tonight, she has counted some things."],
   "night-3": ["Tonight, she remembers."],
-  "night-4": ["Tonight, Biscuit is awake."],
+  "night-4": [
+    "Tonight, Biscuit is awake. And you have two chances, not three.",
+  ],
   "night-5": ["Tonight, she only pretends to leave."],
   "night-6": ["Tonight, all of it. Quicker."],
 } as const;

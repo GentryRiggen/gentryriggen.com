@@ -180,7 +180,7 @@ export default function Hud({ frames }: HudProps) {
         chances.current!.setAttribute("aria-label", `Chances left: ${last}`);
         [...chances.current!.children].forEach((o, i) => {
           // On some nights she gives you one fewer.
-          (o as HTMLElement).hidden = i >= r.night.finds;
+          o.classList.toggle("hidden", i >= r.night.finds);
           (o as HTMLElement).dataset.gone = String(i < r.finds);
         });
       }
@@ -256,7 +256,7 @@ export default function Hud({ frames }: HudProps) {
             {Array.from({ length: 3 }, (_, i) => (
               <HatGlyph
                 key={i}
-                className="size-5 text-[#ffcf7a] drop-shadow-[0_0_3px_rgba(8,10,20,.9)] transition-opacity duration-500 data-[gone=true]:opacity-25 [&[hidden]]:hidden"
+                className="size-5 text-[#ffcf7a] drop-shadow-[0_0_3px_rgba(8,10,20,.9)] transition-opacity duration-500 data-[gone=true]:opacity-25"
               />
             ))}
           </div>

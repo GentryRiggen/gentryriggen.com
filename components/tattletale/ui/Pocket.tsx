@@ -62,6 +62,7 @@ export default function Pocket({
         const el = all[i] as HTMLElement | undefined;
         if (!el) return;
         el.dataset.used = String(o.isUsed);
+        (el as HTMLButtonElement).disabled = o.isUsed;
         el.dataset.wish = String(
           (g.wish?.kind ?? null) === o.kind || g.hands.chosen === i
         );

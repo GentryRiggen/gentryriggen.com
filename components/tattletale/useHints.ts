@@ -23,20 +23,25 @@ export function useHints(sound: TattleSound) {
   const timer = useRef(0);
   const shown = useRef(new Map<How, number>());
 
-  const put = (how: How | null) => {
+  function put(how: How | null): void {
     window.clearTimeout(timer.current);
     now.current = how;
     setHint(how);
-    if (how) timer.current = window.setTimeout(() => put(null), STAYS);
-  };
-  const offer = (how: How, isLoud = true) => {
+    if (how)
+      timer.current = window.setTimeout(() => {
+        put(null);
+        // What you have, and then what to do with it.
+        if (how === "how-pocket") offer("how-drag");
+      }, STAYS);
+  }
+  function offer(how: How, isLoud = true): void {
     const times = shown.current.get(how) ?? 0;
     if (times >= TRIES || told.get().includes(how) || now.current === how)
       return;
     shown.current.set(how, times + 1);
     put(how);
     if (isLoud) sound.say(how);
-  };
+  }
   const done = (how: How) => {
     if (!told.get().includes(how)) told.set([...told.get(), how]);
     if (now.current === how) put(null);
@@ -65,10 +70,12 @@ export function useHints(sound: TattleSound) {
       done("how-drag");
       offer("how-ready");
     },
-    begin(rounds: number) {
+    begin(rounds: number, isPlanned: boolean) {
       done("how-look");
       done("how-pocket");
       done("how-ready");
+      // They are on their way to be it already.
+      if (isPlanned) return;
       if (!told.get().includes("how-be")) offer("how-be");
       else if (rounds > 1)
         timer.current = window.setTimeout(() => offer("how-walk", false), 900);
