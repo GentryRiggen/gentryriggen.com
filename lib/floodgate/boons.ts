@@ -1,7 +1,7 @@
-/** Hold it!: what the town offers after a flood, and what each of it does. */
+/** What comes with whoever moves in, and what each of it does (flood years). */
 import { N } from "./grid";
 import { underOf } from "./sim";
-import { BOON_IDS, STUFF, type BoonId, type Field, type Hold } from "./types";
+import { BOON_IDS, STUFF, type BoonId, type Field } from "./types";
 
 /** How often each can be had; more would do nothing. */
 const MOST: Record<BoonId, number> = {
@@ -12,24 +12,22 @@ const MOST: Record<BoonId, number> = {
   pumps: 2,
   spade: 1,
 };
-/** Of the first earth: a cartload, and what the big spade opens up. */
-export const CART = 0.45;
-export const OPENS_UP = 0.5;
 /** How hard clay is. Loose earth is 0.12, stone 0.95. */
 const CLAY_HARD = 0.5;
 
-const countOf = (hold: Hold, id: BoonId): number =>
-  hold.boons.filter((b) => b === id).length;
-export const hasBoon = (hold: Hold, id: BoonId): boolean =>
-  hold.boons.includes(id);
+type Boons = readonly BoonId[];
+export const countOf = (boons: Boons, id: BoonId): number =>
+  boons.filter((b) => b === id).length;
+export const hasBoon = (boons: Boons, id: BoonId): boolean =>
+  boons.includes(id);
 
 /** Three different ones, at least one of them not in the offer before. */
 export function offerOf(
-  hold: Hold,
-  before: readonly BoonId[],
+  boons: Boons,
+  before: Boons,
   dice: () => number
 ): BoonId[] {
-  const left = BOON_IDS.filter((id) => countOf(hold, id) < MOST[id]);
+  const left = BOON_IDS.filter((id) => countOf(boons, id) < MOST[id]);
   const roll = new Map(left.map((id) => [id, dice()]));
   // What was turned down last time comes back later, if at all.
   const rank = (id: BoonId) =>
@@ -38,11 +36,11 @@ export function offerOf(
 }
 
 /** Water round a house up to here is nothing to worry about. */
-export const dryUpTo = (hold: Hold): number =>
-  0.35 + 0.2 * countOf(hold, "sandbags");
-/** Seconds of more than that until the town counts as wet. */
-export const wetAfter = (hold: Hold): number =>
-  1 + 2.5 * countOf(hold, "pumps");
+export const dryUpTo = (boons: Boons): number =>
+  0.22 + 0.16 * countOf(boons, "sandbags");
+/** Seconds of more than that until it is in the house. */
+export const wetAfter = (boons: Boons): number =>
+  0.8 + 2 * countOf(boons, "pumps");
 
 /** Clay: what is piled already, and all that will be. */
 export function layClay(field: Field): void {

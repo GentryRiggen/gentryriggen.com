@@ -24,6 +24,6 @@ export const madeUp = (more: Partial<Valley> = {}): Valley => ({
   things: [],
   gate: { x: 0, z: -56, yaw: 0 },
   view: { yaw: 0, pitch: 1, far: 100, x: 0, z: 0 },
-  hold: { town: { x: 0, z: 0, r: 20 }, earth: EARTH, step: 0.5 },
+  town: { x: 0, z: 0, r: 20 },
   ...more,
 });

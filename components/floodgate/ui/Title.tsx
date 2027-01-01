@@ -31,9 +31,15 @@ interface TitleProps {
   /** Something lies over it: out of the way, and deaf to keys. */
   isCovered?: boolean;
   onValley: (id: ValleyId, way: Way) => void;
+  /** The town being looked after stands there, and no old valley: what is
+   * said of it. Null: one of the four, to dig about in. */
+  town: { readonly name: string; readonly line: string } | null;
+  /** On with the town. */
   onPlay: () => void;
+  onDig: () => void;
   onDares: () => void;
-  onHold: () => void;
+  /** Between the town and the four valleys. */
+  onTurn: () => void;
   /** The one invitation to sign in. */
   children?: ReactNode;
 }
@@ -50,22 +56,35 @@ export default function Title({
   valley,
   isCovered = false,
   onValley,
+  town,
   onPlay,
+  onDig,
   onDares,
-  onHold,
+  onTurn,
   children,
 }: TitleProps) {
+  const isTown = town !== null;
   const go = (way: Way) => onValley(valleyBeside(valley, way), way);
   const swipe = useSwipe(go);
   useEffect(() => {
-    if (isReady) fetchDares(valley);
-  }, [isReady, valley]);
+    if (isReady && !isTown) fetchDares(valley);
+  }, [isReady, isTown, valley]);
   useLatestKey((e) => {
-    if (isCovered) return;
+    if (isCovered || isTown) return;
     if (e.key === "ArrowLeft") go(-1);
     else if (e.key === "ArrowRight") go(1);
   });
   const now = progress && standingIn(progress, valley);
+  /** Of this valley's dares, or beside the town of them all. */
+  const drops =
+    progress &&
+    (isTown ? [...VALLEY_IDS] : [valley]).reduce<{ won: number; all: number }>(
+      (sum, id) => {
+        const { drops: won, allDrops } = standingIn(progress, id);
+        return { won: sum.won + won, all: sum.all + allDrops };
+      },
+      { won: 0, all: 0 }
+    );
   return (
     <div
       data-testid="title"
@@ -84,7 +103,7 @@ export default function Title({
       />
       <div
         data-testid="title-swipe"
-        {...swipe}
+        {...(isTown ? {} : swipe)}
         // safe-area-ok: takes the swipe, shows nothing
         className="absolute inset-0 touch-none"
       />
@@ -106,15 +125,19 @@ export default function Title({
               data-testid="title-valley"
               className={`${DISPLAY} text-3xl sm:text-6xl short:text-2xl`}
             >
-              {VALLEYS[valley].name}
+              {town ? town.name : VALLEYS[valley].name}
             </p>
             <p className="min-h-5 text-base leading-tight font-semibold sm:text-lg short:text-sm">
-              {now &&
-                `${sizeOf(now.folk)}. ${now.awake} of ${now.places} awake.`}
+              {town
+                ? town.line
+                : now &&
+                  `${sizeOf(now.folk)}. ${now.awake} of ${now.places} awake.`}
             </p>
-            <span className="short:hidden">
-              <ValleyDots valley={valley} />
-            </span>
+            {!isTown && (
+              <span className="short:hidden">
+                <ValleyDots valley={valley} />
+              </span>
+            )}
           </div>
           <div className="pointer-events-auto relative grid w-full max-w-sm grid-cols-[1fr_auto_1fr] items-stretch sm:max-w-[34rem] sm:grid-cols-[1fr_1.15fr_1fr] sm:p-1.5 short:max-w-md short:grid-cols-[1fr_auto_1fr] short:p-0">
             <span
@@ -122,60 +145,63 @@ export default function Title({
               // safe-area-ok: the glass under the three
               className={`pointer-events-none absolute inset-0 hidden rounded-full sm:block short:hidden ${GLASS}`}
             />
+            {town ? (
+              <Side name="Just dig" testId="just-dig" onClick={onTurn}>
+                Four valleys
+              </Side>
+            ) : (
+              <Side name="My town" testId="my-town" onClick={onTurn}>
+                Keep them dry
+              </Side>
+            )}
+            <button
+              type="button"
+              data-testid="play"
+              onClick={town ? onPlay : onDig}
+              className={`relative min-h-12 cursor-pointer rounded-full px-9 pt-0.5 text-3xl sm:min-h-[4.75rem] sm:px-0 sm:text-5xl short:min-h-11 short:px-9 short:text-2xl ${DISPLAY} ${CREAM} ${PRESS} ${FOCUS} ${isReady ? "" : "opacity-60"}`}
+            >
+              {town ? "Play" : "Dig"}
+            </button>
             <Side
               name="Dares"
               testId="dares"
               onClick={onDares}
-              label={now ? `Dares: ${now.drops} of ${now.allDrops} drops` : ""}
-            >
-              <DropIcon isFull={!!now?.drops} className="size-4" />
-              {now?.drops ?? 0} of {now?.allDrops ?? 18}
-            </Side>
-            <button
-              type="button"
-              data-testid="play"
-              onClick={onPlay}
-              className={`relative min-h-12 cursor-pointer rounded-full px-9 pt-0.5 text-3xl sm:min-h-[4.75rem] sm:px-0 sm:text-5xl short:min-h-11 short:px-9 short:text-2xl ${DISPLAY} ${CREAM} ${PRESS} ${FOCUS} ${isReady ? "" : "opacity-60"}`}
-            >
-              Play
-            </button>
-            <Side
-              name="Hold it!"
-              testId="hold-it"
-              onClick={onHold}
               label={
-                now?.held
-                  ? `Hold it! Best: ${now.held} floods`
-                  : "Hold it! Not tried yet"
+                drops === null
+                  ? ""
+                  : `Dares: ${drops.won} of ${drops.all} drops`
               }
             >
-              {now?.held ? `Best ${now.held}` : "Keep them dry"}
+              <DropIcon isFull={!!drops?.won} className="size-4" />
+              {drops?.won ?? 0} of {drops?.all ?? 18}
             </Side>
           </div>
         </div>
       </div>
-      {([-1, 1] as const).map((way) => (
-        <button
-          key={way}
-          type="button"
-          aria-label={way < 0 ? "Valley before" : "Next valley"}
-          data-testid={way < 0 ? "valley-before" : "valley-next"}
-          onClick={() => go(way)}
-          className={`absolute top-1/2 grid h-20 w-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-[#f4eee0] sm:h-24 sm:w-14 short:h-20 short:w-11 drop-shadow-[0_0_6px_rgba(8,10,12,.8)] ${way < 0 ? "left-[max(0.25rem,env(safe-area-inset-left))]" : "right-[max(0.25rem,env(safe-area-inset-right))]"} ${PRESS} ${FOCUS}`}
-        >
-          <LineIcon
-            is={way < 0 ? "back" : "next"}
-            className="size-7 sm:size-10 short:size-7"
-          />
-        </button>
-      ))}
+      {!isTown &&
+        ([-1, 1] as const).map((way) => (
+          <button
+            key={way}
+            type="button"
+            aria-label={way < 0 ? "Valley before" : "Next valley"}
+            data-testid={way < 0 ? "valley-before" : "valley-next"}
+            onClick={() => go(way)}
+            className={`absolute top-1/2 grid h-20 w-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-[#f4eee0] sm:h-24 sm:w-14 short:h-20 short:w-11 drop-shadow-[0_0_6px_rgba(8,10,12,.8)] ${way < 0 ? "left-[max(0.25rem,env(safe-area-inset-left))]" : "right-[max(0.25rem,env(safe-area-inset-right))]"} ${PRESS} ${FOCUS}`}
+          >
+            <LineIcon
+              is={way < 0 ? "back" : "next"}
+              className="size-7 sm:size-10 short:size-7"
+            />
+          </button>
+        ))}
     </div>
   );
 }
 
 interface SideProps {
   name: string;
-  label: string;
+  /** Where the name alone wouldn't say enough. */
+  label?: string;
   testId: string;
   onClick: () => void;
   children: ReactNode;

@@ -16,12 +16,10 @@ import {
   newSession,
   setGate,
   stepSession,
-  takeBoon,
   undo,
   useTool as applyTool,
 } from "../session";
 import type {
-  BoonId,
   DareId,
   Gate,
   Mode,
@@ -113,15 +111,9 @@ export class Player {
     return undo(this.s);
   }
 
-  /** Hold it! */
+  /** The flood years' flood. */
   letItCome(): this {
     letItCome(this.s);
-    return this;
-  }
-
-  /** Hold it!: the help from the town. */
-  take(id: BoonId): this {
-    takeBoon(this.s, id);
     return this;
   }
 

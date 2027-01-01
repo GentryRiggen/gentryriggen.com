@@ -11,7 +11,7 @@
  */
 module.exports = [
   "lib/floodgate/__tests__/stroke.test.ts",
-  "lib/floodgate/__tests__/hold.play.test.ts",
+  "lib/floodgate/years/__tests__/years.play.test.ts",
   "lib/floodgate/__tests__/valleysA.play.test.ts",
   "lib/floodgate/__tests__/valleysB.play.test.ts",
   "lib/floodgate/__tests__/daresA.play.test.ts",

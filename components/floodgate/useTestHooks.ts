@@ -19,6 +19,8 @@ interface Calls {
   /** Where the pins of now stand, for the pictures of the dares. */
   pins: () => readonly PinSpot[];
   open: (valley: ValleyId, mode: Mode) => void;
+  /** A town's first year, in this valley. */
+  openYears: (seed: number) => void;
   openDare: (id: DareId) => void;
   setGate: (gate: Gate) => void;
 }
@@ -47,6 +49,7 @@ export function useTestHooks(
         engine: () => engine.current,
         open: (valley: ValleyId, mode: Mode) =>
           latest.current.open(valley, mode),
+        openYears: (seed: number) => latest.current.openYears(seed),
         openDare: (id: DareId) => latest.current.openDare(id),
         setGate: (gate: Gate) => latest.current.setGate(gate),
         pins: () => latest.current.pins(),

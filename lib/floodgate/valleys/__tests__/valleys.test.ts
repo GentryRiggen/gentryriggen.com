@@ -27,7 +27,7 @@ const WADES = ["jetty", "signpost"];
 
 describe.each(VALLEY_IDS)("%s", (id) => {
   const valley = VALLEYS[id];
-  const { sources, goals, finds, things, hold, sea } = valley;
+  const { sources, goals, finds, things, town, sea } = valley;
 
   it("has the same solid ground every time", () => {
     for (let j = 0; j < N; j += 11) {
@@ -53,7 +53,7 @@ describe.each(VALLEY_IDS)("%s", (id) => {
       ...finds,
       ...things,
       valley.gate,
-      hold.town,
+      town,
     ]) {
       expect(Math.max(Math.abs(at.x), Math.abs(at.z))).toBeLessThan(HALF - 1);
     }
@@ -102,7 +102,6 @@ describe.each(VALLEY_IDS)("%s", (id) => {
   });
 
   it("has a dry town to keep dry", () => {
-    const { town } = hold;
     const homes = things.filter(
       (t) =>
         t.kind === "house" && Math.hypot(t.x - town.x, t.z - town.z) <= town.r

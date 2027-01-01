@@ -9,7 +9,7 @@ export interface GameCard {
 export const GAME_CARDS: Readonly<Record<string, GameCard>> = {
   floodgate: {
     description:
-      "Dig a valley with your finger, open the gate and lead a real river to the mill. Build dams, blow them up, float a piano, and see how many floods your dam can hold.",
+      "Build walls and ditches with your finger, pull the lever and watch a real river come down on a little town. Somebody got wet? Rewind and try again. Then the town grows, and the next flood is bigger.",
   },
   "tides-out": {
     description:

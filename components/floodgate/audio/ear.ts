@@ -58,7 +58,6 @@ export interface Ear {
   drops(n: Drops): void;
   again(): void;
   putBack(): void;
-  holdOver(isBest: boolean): void;
   allDares(): void;
 }
 
@@ -182,12 +181,21 @@ export function createEar(a: FloodSound, memory: Memory): Ear {
       case "find":
         return a.play("find");
       case "flood":
-        // Hold it!: each one comes as a wave, and a bigger one.
-        return a.play("surge", Math.min(1, 0.3 + 0.12 * e.n));
-      case "held":
-        return a.play("held");
+        // Its surge comes with it: here only the gate going up.
+        return a.play("gate-up", 1);
+      case "home-wet":
+        return a.play("splash", 0.8);
+      case "seen":
+        if (e.drops === 0) return a.play("over");
+        for (const one of FALL.slice(0, e.drops))
+          setTimeout(() => a.play(`drop-${one}`), one * DROP_MS);
+        return a.play(e.drops === 3 ? "best" : "held");
+      case "rewound":
+        return a.play("undo");
       case "offer":
         return a.play("offer");
+      case "years-over":
+        return a.play("awake");
       case "dare-won":
         return a.play("won");
       case "dare-lost":
@@ -279,10 +287,6 @@ export function createEar(a: FloodSound, memory: Memory): Ear {
     putBack() {
       a.play("undo");
       teller.putBack();
-    },
-    holdOver(isBest) {
-      a.play(isBest ? "best" : "over");
-      teller.holdOver(isBest);
     },
     allDares: teller.allDares,
   };

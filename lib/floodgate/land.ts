@@ -16,7 +16,10 @@ import {
 } from "./types";
 
 const KEY = "floodgate:land:v1:";
-const keyOf = (valley: ValleyId) => KEY + valley;
+/** The flood years have their own two: see `years/keep.ts`. */
+export type LandId = ValleyId | "years" | "dawn";
+const LAND_IDS: readonly LandId[] = [...VALLEY_IDS, "dawn", "years"];
+const keyOf = (land: LandId) => KEY + land;
 
 const CELLS = N * N;
 /** Heights are kept to this part of a unit: finer than a finger can tell. */
@@ -155,7 +158,7 @@ function storage(): Storage | null {
   }
 }
 
-function read(store: Storage, valley: ValleyId): Kept | null {
+function read(store: Storage, valley: LandId): Kept | null {
   try {
     const raw = JSON.parse(store.getItem(keyOf(valley)) ?? "null");
     return raw && typeof raw === "object" ? (raw as Kept) : null;
@@ -165,10 +168,10 @@ function read(store: Storage, valley: ValleyId): Kept | null {
 }
 
 /** Forgets the land kept longest, but not `valley`'s. False: none left. */
-function makeRoom(store: Storage, valley: ValleyId): boolean {
-  let oldest: ValleyId | null = null;
+function makeRoom(store: Storage, valley: LandId): boolean {
+  let oldest: LandId | null = null;
   let since = Infinity;
-  for (const id of VALLEY_IDS) {
+  for (const id of LAND_IDS) {
     if (id === valley || store.getItem(keyOf(id)) === null) continue;
     const at = Number(read(store, id)?.at) || 0;
     if (at < since) [oldest, since] = [id, at];
@@ -179,7 +182,7 @@ function makeRoom(store: Storage, valley: ValleyId): boolean {
 }
 
 /** Takes a few milliseconds: on leaving, and now and then, not every frame. */
-export function saveLand(valley: ValleyId, field: Field): void {
+export function saveLand(valley: LandId, field: Field): void {
   const store = storage();
   if (!store) return;
   const kept = keep(field);
@@ -201,7 +204,7 @@ export function saveLand(valley: ValleyId, field: Field): void {
 }
 
 /** Gives what puts the land back on a field just made; null if none is kept. */
-export function loadLand(valley: ValleyId): ((field: Field) => void) | null {
+export function loadLand(valley: LandId): ((field: Field) => void) | null {
   const store = storage();
   const kept = store && read(store, valley);
   if (!kept) return null;
@@ -236,7 +239,7 @@ export function loadLand(valley: ValleyId): ((field: Field) => void) | null {
   };
 }
 
-export function forgetLand(valley: ValleyId): void {
+export function forgetLand(valley: LandId): void {
   try {
     storage()?.removeItem(keyOf(valley));
   } catch {
@@ -244,4 +247,4 @@ export function forgetLand(valley: ValleyId): void {
   }
 }
 
-export const forgetAllLand = (): void => VALLEY_IDS.forEach(forgetLand);
+export const forgetAllLand = (): void => LAND_IDS.forEach(forgetLand);

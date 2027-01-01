@@ -44,6 +44,8 @@ export class Director {
   private left = 0;
   private waiting: { act: Act; wait: number; left: number }[] = [];
   private back: Pose | null = null;
+  /** How it was seen as the last flood was let go. */
+  private before: Pose | null = null;
   private gone = 1;
 
   constructor(private readonly eye: Eye) {}
@@ -71,6 +73,7 @@ export class Director {
     this.clear();
     const { eye } = this;
     eye.work = 1;
+    this.before = null;
     const spot = whereToWork(s, eye.camera.aspect < 0.8);
     if (!spot) return;
     const at = { ...spot, near: spot.near * (eye.isSmall ? 0.8 : 1) };
@@ -118,6 +121,18 @@ export class Director {
         return this.nod(3, at.x, at.z, s);
       }
       case "built":
+        // Somebody moves in: always worth a visit.
+        if (s.years)
+          return {
+            rank: 3,
+            after: 0.2,
+            keeps: 4,
+            shots: () => {
+              const y = levelAt(s.field, e.x, e.z);
+              const [close] = this.closeUp(e.x, y, e.z, 0.3);
+              return [close, { to: () => this.town(s), ease: 1.3, last: 1.2 }];
+            },
+          };
         // The first of a few; the others stand by it.
         return e.isAgain || this.waiting.some((w) => w.act.rank === A_LOOK)
           ? null
@@ -133,7 +148,30 @@ export class Director {
           : null;
       case "burst":
         return e.size > 0.45 ? this.nod(2, e.x, e.z, s) : null;
+      case "flood":
+        return this.flood(s);
+      case "seen":
+        // Whatever it was following, back to the town.
+        return {
+          rank: 2.2,
+          after: 0,
+          keeps: 2,
+          shots: () => [{ to: () => this.town(s), ease: 1.4, last: 1.6 }],
+        };
+      case "rewound":
+        // To where it was seen from before the lever.
+        return {
+          rank: 3,
+          after: 0,
+          keeps: 1,
+          shots: () => [
+            { to: () => this.before ?? this.town(s), ease: 1, last: 1 },
+          ],
+        };
+      case "home-wet":
+        return this.nod(2.5, e.x, e.z, s);
       case "surge":
+        if (s.years) return null;
         return e.size > 0.3 ? this.surge(s, e.size) : null;
       case "awake":
         return {
@@ -253,6 +291,60 @@ export class Director {
     };
   }
 
+  private town(s: Session): Partial<Pose> {
+    const { x, z } = s.valley.town;
+    return this.eye.poseOf(x * 0.6, z + 2, 0.66);
+  }
+
+  /** With the head of it down from the gate, and then the whole town until it
+   * has gone by. */
+  private flood(s: Session): Act {
+    const { eye } = this;
+    const { gate } = s.valley;
+    return {
+      rank: 2,
+      after: 0,
+      keeps: 1,
+      shots: () => {
+        this.before = eye.pose;
+        const front = new Front(s);
+        let look = { x: gate.x, z: gate.z + 14 };
+        const pose = () => {
+          const to = eye.poseOf(look.x, look.z, 0.5);
+          return { ...to, pitch: Math.max(0.4, to.pitch - 0.12) };
+        };
+        let age = 0;
+        return [
+          {
+            to: pose,
+            ease: 0.8,
+            last: 7,
+            live: (dt) => {
+              age += dt;
+              eye.tremble(
+                0.4 * Math.min(1, age * 3) * Math.max(0, 1 - age / 4)
+              );
+              const at = front.look(dt);
+              if (at && at.z > look.z - 4) {
+                const k = 1 - Math.exp(-dt * 2.2);
+                look = {
+                  x: look.x + (at.x - look.x) * k,
+                  z: look.z + (at.z - look.z) * k,
+                };
+              }
+              eye.go(pose(), 0.9);
+            },
+          },
+          {
+            to: () => this.town(s),
+            ease: 2.4,
+            last: 3,
+          },
+        ];
+      },
+    };
+  }
+
   /** Once round, slowly: this is what you made. */
   private slowTurn(): Shot[] {
     const { eye } = this;
@@ -329,11 +421,11 @@ export class Director {
 /** Where a valley is worth looking at as it opens; null: all of it. */
 function whereToWork(s: Session, isUpright: boolean) {
   if (s.dare) return s.dare.dare.look ?? null;
-  const { gate, hold } = s.valley;
-  if (s.mode === "hold") {
-    const { town } = hold;
-    return { x: town.x * 0.35, z: town.z * 0.6 + gate.z * 0.4, near: 0.8 };
-  }
+  const { gate, town } = s.valley;
+  if (s.mode === "years")
+    return isUpright
+      ? { x: town.x * 0.6, z: town.z + 2, near: 0.7 }
+      : { x: town.x * 0.4, z: 8, near: 0.8 };
   const first = s.goals.find((g) => !g.isDone)?.goal ?? s.goals[0]?.goal;
   if (!first) return null;
   // The gate at the top of the picture, the first thirsty place in it.

@@ -433,5 +433,5 @@ export const VOLCANO: Valley = {
   gate: { x: -17.4, z: -36.6, yaw: -1 },
   view: { yaw: 0.15, pitch: 0.86, far: 172, x: 0, z: 2 },
   tank: 0.5,
-  hold: { town: { x: -2, z: 24, r: 11 }, earth: 450, step: 0.55, wear: 1.3 },
+  town: { x: -2, z: 24, r: 11 },
 };

@@ -19,7 +19,7 @@ interface Kept {
   readonly cells: Int32Array;
   /** The values of each of `listsOf`, one for each cell. */
   readonly was: readonly List[];
-  /** Earth it cost, and what it took out of the land (Hold it!). */
+  /** Earth it cost, and what it took out of the land (the flood years). */
   readonly spent: number;
   readonly dugOut: number;
 }
@@ -58,13 +58,16 @@ export class Undos {
   private dugOut = 0;
   private kept: Kept[] = [];
 
-  constructor(private readonly field: Field) {
+  constructor(
+    private readonly field: Field,
+    private readonly most = MOST_UNDOS
+  ) {
     this.lists = listsOf(field);
     this.before = this.lists.map((list) => list.slice());
   }
 
   get count(): number {
-    return Math.min(MOST_UNDOS, this.kept.length + (this.isOpen ? 1 : 0));
+    return Math.min(this.most, this.kept.length + (this.isOpen ? 1 : 0));
   }
 
   /** Nothing before now can be taken back; a finger still down goes on. */
@@ -150,7 +153,7 @@ export class Undos {
       spent: this.spent,
       dugOut: this.dugOut,
     });
-    if (this.kept.length > MOST_UNDOS) this.kept.shift();
+    if (this.kept.length > this.most) this.kept.shift();
     this.isOpen = false;
     this.wipe();
   }

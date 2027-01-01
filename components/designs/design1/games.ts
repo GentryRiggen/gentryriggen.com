@@ -29,7 +29,7 @@ export const GAMES: readonly Game[] = [
     id: "floodgate",
     name: "Floodgate",
     emoji: "🌊",
-    tagline: "dig a valley, let the river loose",
+    tagline: "build, pull the lever, keep a town dry",
     href: "/floodgate",
     version: FLOODGATE_VERSION,
   },

@@ -135,6 +135,47 @@ export class Toys {
     }
   }
 
+  /** Everything as it is now; call what it gives to have it so again. */
+  keep(): () => void {
+    const all = this.bodies.map((b) => {
+      const { thing, ...rest } = b;
+      return { b, thing: { ...thing }, rest: { ...rest } };
+    });
+    return () => {
+      for (const { b, thing, rest } of all) {
+        Object.assign(b.thing, thing);
+        Object.assign(b, rest);
+      }
+      const then = new Set(all.map(({ b }) => b));
+      for (const b of this.bodies.filter((one) => !then.has(one)))
+        this.remove(b);
+      for (const { b } of all) {
+        if (this.bodies.includes(b)) continue;
+        this.bodies.push(b);
+        this.things.push(b.thing);
+      }
+    };
+  }
+
+  /** What the flood took stands again where it stood, but for what is done
+   * with; dropped toys stay. */
+  tidy(old: readonly ThingPut[]): void {
+    const isOld = ({ x, z }: ThingPut) =>
+      old.some((one) => one.x === x && one.z === z);
+    this.puts = this.puts.filter((put) => !isOld(put));
+    for (const b of this.bodies.filter(({ put }) => put && isOld(put)))
+      this.remove(b);
+    for (const b of this.bodies)
+      if (b.put && b.thing.state !== "fixed") this.stand(b, b.put, b.put);
+  }
+
+  /** What was put here is still up. */
+  isUp({ x, z }: { readonly x: number; readonly z: number }): boolean {
+    return this.bodies.some(
+      ({ put, thing }) => put?.x === x && put.z === z && thing.state === "fixed"
+    );
+  }
+
   /** The thing that stands for this one of the `puts`. */
   thingOf(put: ThingPut): Thing | undefined {
     return this.bodies.find((b) => b.put === put)?.thing;

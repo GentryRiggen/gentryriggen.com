@@ -28,7 +28,7 @@ export interface Under {
    * in the grass are none, and a bit of earth in a crag is. */
   readonly solid: Uint8Array;
   /** How hard piled earth is (clay from the town is harder), and how much the
-   * floods of Hold it! wear down what was built: 0 as it says on it. */
+   * floods of the years wear down what was built: 0 as it says on it. */
   heapHard: number;
   fury: number;
   /** The spade came down on a wall, and takes laid stones out again; one that

@@ -69,9 +69,10 @@ export interface Sea {
 export const VALLEY_IDS = ["creek", "canyon", "volcano", "beach"] as const;
 export type ValleyId = (typeof VALLEY_IDS)[number];
 
-export const MODES = ["play", "hold", "dare"] as const;
+export const MODES = ["play", "years", "dare"] as const;
 /**
- * `hold`: build a dam, then see how many floods it holds. `dare`: one small
+ * `years`: the game. A fresh valley, and its town to keep dry for six years
+ * (`years/`). `play`: just digging, in one of the four. `dare`: one small
  * puzzle in the valley, scored in swipes.
  */
 export type Mode = (typeof MODES)[number];
@@ -251,6 +252,8 @@ export interface Ground {
 export interface Valley {
   readonly id: ValleyId;
   readonly name: string;
+  /** How big things, folk and the hand are here; 1 if not said. */
+  readonly scale?: number;
   /** Pure: the same place always gives the same ground. */
   shape(x: number, z: number): Ground;
   readonly look: Look;
@@ -274,21 +277,8 @@ export interface Valley {
     readonly x: number;
     readonly z: number;
   };
-  /** Hold it!: the houses to keep dry are the `house` things here. */
-  readonly hold: {
-    readonly town: {
-      readonly x: number;
-      readonly z: number;
-      readonly r: number;
-    };
-    /** Earth to build with, in cubic units. */
-    readonly earth: number;
-    /** What each flood adds to the river, over gate 1. */
-    readonly step: number;
-    /** How hard its floods are on walls, 1 if not said: more where they come
-     * slowly, or late. */
-    readonly wear?: number;
-  };
+  /** Where its houses stand: a wish to keep them dry is about these. */
+  readonly town: Spot;
 }
 
 /* ---------- dares ---------- */
@@ -382,7 +372,7 @@ export interface DareNow {
   why: string | null;
 }
 
-/* ---------- help from the town (Hold it!) ---------- */
+/* ---------- help from the town (the flood years) ---------- */
 
 /** One is picked of three after every flood held. */
 export const BOON_IDS = [
@@ -536,18 +526,78 @@ export interface FindNow {
   isFound: boolean;
 }
 
-export interface Hold {
-  stage: "build" | "flood" | "over";
-  earthLeft: number;
-  /** The flood that is coming down now, from 1. */
-  flood: number;
-  /** Floods held. */
-  held: number;
-  /** Seconds left of this one. */
+/** How a flood comes: all at once, for a long time, or twice. */
+export const FLOOD_KINDS = ["wave", "long", "two"] as const;
+export type FloodKind = (typeof FLOOD_KINDS)[number];
+
+/** Somebody's house, or a bakery, or a school with a flat over it. */
+export interface Home {
+  readonly thing: ThingId;
+  readonly x: number;
+  readonly z: number;
+  readonly yaw: number;
+  readonly folk: number;
+  /** Water got in during this flood. */
+  isWet: boolean;
+}
+
+/** What else the town would like this year, besides dry feet. */
+export type YearAsk =
+  /** Water in the pond as the flood goes by. */
+  | { readonly kind: "fill"; readonly at: Spot; readonly need: number }
+  /** Something put up in a silly place. */
+  | { readonly kind: "dry"; readonly at: Spot; readonly of: ThingId }
+  /** The bridge is still there after it. */
+  | { readonly kind: "bridge"; readonly at: Spot };
+
+/** A place the town could grow next, and what comes with it. */
+export interface Offer {
+  readonly thing: ThingId;
+  readonly x: number;
+  readonly z: number;
+  readonly yaw: number;
+  readonly folk: number;
+  readonly boon: BoonId;
+  /** 0 up the hill, 1 on the slope, 2 by the river. */
+  readonly risk: 0 | 1 | 2;
+}
+
+/** Drops for one flood; none is a year gone by all the same. */
+export type YearDrops = 0 | Drops;
+
+export interface Years {
+  readonly seed: number;
+  /** From 1. */
+  year: number;
+  /**
+   * build: the gate is shut, nothing moves. flood: watch. seen: it has gone by,
+   * and there is a score. grow: where does the next one build? end: all the
+   * years are over.
+   */
+  stage: "build" | "flood" | "seen" | "grow" | "end";
+  flood: FloodKind;
+  /** Seconds left of it, and how long it is in all. */
   left: number;
-  /** After a flood held: the three to pick from. Building waits for it. */
-  offer: readonly BoonId[] | null;
-  /** What has been picked, in order; one may be there more than once. */
+  lasts: number;
+  /** In cubic units; `cart`: what there was this year to begin with. */
+  earthLeft: number;
+  cart: number;
+  /** Floods let go this year, and how many of them got a home wet. */
+  tries: number;
+  wet: number;
+  readonly homes: Home[];
+  ask: YearAsk;
+  /** 0 to 1: how far it is met in this flood. */
+  part: number;
+  /** The last flood's drops, each with its reason. */
+  got: {
+    readonly isDry: boolean;
+    readonly isAsked: boolean;
+    readonly isSpare: boolean;
+  } | null;
+  /** The years before this one. */
+  readonly past: YearDrops[];
+  offers: readonly Offer[] | null;
   readonly boons: BoonId[];
 }
 
@@ -560,10 +610,11 @@ export interface Session {
   readonly goals: GoalNow[];
   readonly finds: FindNow[];
   readonly things: Thing[];
-  hold: Hold | null;
+  /** Set in `years` mode. */
+  years: Years | null;
   /** Set in `dare` mode. */
   dare: DareNow | null;
-  /** In play and Hold it!; a dare has none. */
+  /** A dare has none; in the flood years it is who lives there, and no more. */
   town: TownNow | null;
   /** 0 to 1: how much river has backed up behind the shut gate. */
   tank: number;
@@ -639,7 +690,25 @@ export type SessionEvent =
   /** FLOOD pulled with something in the tank; `size` 0 to 1. */
   | { readonly kind: "surge"; readonly size: number }
   | { readonly kind: "undone" }
-  | { readonly kind: "offer"; readonly boons: readonly BoonId[] }
+  /** Water got into a home: where, and how many are wet now. */
+  | {
+      readonly kind: "home-wet";
+      readonly x: number;
+      readonly z: number;
+      readonly n: number;
+    }
+  /** A flood has gone by. */
+  | { readonly kind: "seen"; readonly drops: YearDrops }
+  /** As it was before the lever. */
+  | { readonly kind: "rewound" }
+  | { readonly kind: "offer"; readonly offers: readonly Offer[] }
+  /** The next year begins: who came, and where. */
+  | { readonly kind: "year"; readonly year: number }
+  | {
+      readonly kind: "years-over";
+      readonly folk: number;
+      readonly drops: number;
+    }
   | {
       readonly kind: "dare-won";
       readonly swipes: number;
@@ -647,6 +716,4 @@ export type SessionEvent =
     }
   | { readonly kind: "dare-lost"; readonly why: string }
   | { readonly kind: "wave"; readonly size: number }
-  | { readonly kind: "flood"; readonly n: number }
-  | { readonly kind: "held"; readonly n: number }
-  | { readonly kind: "hold-over"; readonly held: number };
+  | { readonly kind: "flood"; readonly n: number };

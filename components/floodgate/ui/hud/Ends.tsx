@@ -30,12 +30,12 @@ interface EndBarProps {
   onNext: () => void;
 }
 
-/** A dare won or spoiled, a town got wet: what came of it, and Again. */
+/** A dare won or spoiled, a dare: what came of it, and Again. */
 export function EndBar({ end, onAgain, onNext }: EndBarProps) {
   const again = (isLoud: boolean) => (
     <Press
       tone={isLoud ? "loud" : "quiet"}
-      testId={end.kind === "hold" ? "hold-again" : "dare-again"}
+      testId="dare-again"
       isFirst={isLoud}
       onClick={onAgain}
     >
@@ -80,47 +80,19 @@ export function EndBar({ end, onAgain, onNext }: EndBarProps) {
         {end.town && <Gain {...end.town} />}
       </Bar>
     );
-  if (end.kind === "lost")
-    return (
-      <Bar
-        testId="dare-lost"
-        actions={
-          <>
-            {again(true)}
-            <Press testId="dare-next" onClick={onNext}>
-              Next
-            </Press>
-          </>
-        }
-      >
-        <span className="max-w-80 whitespace-normal">{end.why}</span>
-      </Bar>
-    );
   return (
     <Bar
-      testId="hold-over"
+      testId="dare-lost"
       actions={
         <>
           {again(true)}
-          <Press testId="hold-valleys" onClick={onNext}>
-            Another valley
+          <Press testId="dare-next" onClick={onNext}>
+            Next
           </Press>
         </>
       }
     >
-      <span>
-        {end.held === 0
-          ? "The town got wet"
-          : end.held === 1
-            ? "Held one flood"
-            : `Held ${end.held} floods`}
-      </span>
-      {end.held > 0 && (
-        <span className="opacity-70">
-          {end.isBest ? "Your best" : `Best ${end.best}`}
-        </span>
-      )}
-      {end.town && <Gain {...end.town} />}
+      <span className="max-w-80 whitespace-normal">{end.why}</span>
     </Bar>
   );
 }
@@ -130,18 +102,11 @@ interface AwakeBarProps {
   /** What the town would still like. */
   wishes: number;
   onNext: () => void;
-  onHold: () => void;
   onStay: () => void;
 }
 
 /** The whole valley is awake: where to now? It goes by itself. */
-export function AwakeBar({
-  name,
-  wishes,
-  onNext,
-  onHold,
-  onStay,
-}: AwakeBarProps) {
+export function AwakeBar({ name, wishes, onNext, onStay }: AwakeBarProps) {
   return (
     <Bar
       testId="awake"
@@ -153,13 +118,6 @@ export function AwakeBar({
             className="!px-4 fg-phone:!px-3"
           >
             Stay
-          </Press>
-          <Press
-            testId="awake-hold"
-            onClick={onHold}
-            className="!px-4 fg-phone:!px-3"
-          >
-            Hold it!
           </Press>
           <Press tone="loud" testId="awake-next" onClick={onNext}>
             Next valley

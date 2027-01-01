@@ -8,7 +8,7 @@ export interface ToolsProps {
   tools?: readonly Tool[];
   /** The open hand: one finger moves the land. */
   isLooking: boolean;
-  /** Hold it!: what is left of the earth, 0 to 1. Null: there is no end to it. */
+  /** The flood years: what is left of the earth, 0 to 1. Null: there is no end to it. */
   earth: number | null;
   isTrayOpen: boolean;
   undos: number;

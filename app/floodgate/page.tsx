@@ -6,7 +6,7 @@ export const { metadata, viewport } = gameMetadata({
   slug: "floodgate",
   title: "Floodgate",
   description:
-    "Dig a valley with your finger, open the gate and lead a real river through it.",
+    "Build walls and ditches with your finger, pull the lever, and keep a little town dry through six floods.",
   themeColor: FLOODGATE_THEME_COLOR,
   statusBar: "black",
   iconVersion: 1,

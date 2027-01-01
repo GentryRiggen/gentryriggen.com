@@ -327,7 +327,7 @@ function engrave(c: HTMLCanvasElement, name: string): void {
 
 /** 0 with everything asleep, 1 with everything awake. */
 function wokenIn(s: Session): number {
-  // Dares and Hold it! have nothing to wake: a fine day, not yet golden.
+  // Dares and the flood years have nothing to wake: a fine day, not yet golden.
   if (s.mode !== "play" || !s.goals.length) return 0.62;
   return s.goals.filter((g) => g.isDone).length / s.goals.length;
 }

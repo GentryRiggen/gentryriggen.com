@@ -1,24 +1,14 @@
 /** One valley being played: the rules, with no picture. */
-import { indexAt, isOnMap } from "./grid";
+import { HALF, indexAt, isOnMap } from "./grid";
 import { stepFinds } from "./finds";
-import { sleepAgain, stepGoals, watchGoal, type GoalWatch } from "./goals";
-import { DareRun } from "./dare";
 import {
-  FALLS,
-  floodFlow,
-  gather,
-  holdAgain,
-  isBusy,
-  newHold,
-  pay,
-  payBlast,
-  pickBoon,
-  refund,
-  RUNS,
-  startFlood,
-  stepHold,
-  type HoldRun,
-} from "./hold";
+  cellsIn,
+  sleepAgain,
+  stepGoals,
+  watchGoal,
+  type GoalWatch,
+} from "./goals";
+import { DareRun } from "./dare";
 import { bankAhead, isNearWater, JOINS, waterAhead, type At } from "./join";
 import {
   blast,
@@ -37,22 +27,28 @@ import {
   type Shaping,
   type Stroke,
 } from "./stroke";
-import { FILLS_IN, Tank } from "./tank";
+import { Tank } from "./tank";
+import { NOTHING_HAD, rankOf } from "./town";
 import { Toys } from "./toys";
 import { Undos } from "./undo";
 import { dareOf } from "./dares";
 import { newTown, thingsOf, TownRun } from "./townRun";
+import { makeLand } from "./years/land";
+import { folkIn, YearsRun, type YearsHad } from "./years/run";
+
+import { dryUp, Snap } from "./years/snap";
 import { STUFF } from "./types";
 import type {
-  BoonId,
   DareId,
   FindId,
   Gate,
+  Gift,
   Mode,
   Session,
   SessionEvent,
   Tool,
   TownHad,
+  TownNow,
   Valley,
   ValleyId,
 } from "./types";
@@ -63,6 +59,8 @@ const DT = 1 / 60;
 const MOST_LAVA = 4;
 /** Less earth than this moved is no swipe. */
 const A_SWIPE = 2;
+/** The whole of a year can be taken back, swipe by swipe. */
+const YEARS_UNDOS = 60;
 /** Goals and finds are looked at this often, in steps. */
 const LOOK_EVERY = 5;
 export const REACH = { dig: 3, pile: 3.2, stone: 2.6, boom: 6 } as const;
@@ -81,7 +79,10 @@ interface Behind {
   water: Water;
   readonly toys: Toys;
   readonly goals: readonly GoalWatch[];
-  readonly run: HoldRun | null;
+  run: YearsRun | null;
+  /** As it was before the lever, and as the year began. */
+  before: { readonly snap: Snap; readonly kept: YearsRun["kept"] } | null;
+  dawn: Snap | null;
   /** In play: it grows, asks for things and mends itself. */
   readonly town: TownRun | null;
   dare: DareRun | null;
@@ -157,7 +158,7 @@ export function newSessionOf(
 ): Session {
   const field = createField(valley.shape, valley.sea);
   const chosen = mode === "dare" && dare ? dareOf(dare) : null;
-  const town = chosen ? null : newTown(valley.id, had.town);
+  const town = mode === "play" ? newTown(valley.id, had.town) : null;
   const things = chosen
     ? [...(chosen.isBare ? [] : valley.things), ...(chosen.things ?? [])]
     : [...valley.things, ...(town ? thingsOf(town.plan, town.had) : [])];
@@ -167,7 +168,6 @@ export function newSessionOf(
     // A dare may be about waking one: all of them sleep as it starts.
     watchGoal(field, goal, !chosen && had.goals.includes(goal.id))
   );
-  const run = mode === "hold" ? newHold(valley, diceOf(seedOf())) : null;
   const s: Session = {
     valley,
     mode,
@@ -181,7 +181,7 @@ export function newSessionOf(
       isFound: had.finds.includes(find.id),
     })),
     things: toys.things,
-    hold: run ? run.hold : null,
+    years: null,
     dare: chosen
       ? {
           dare: chosen,
@@ -192,7 +192,7 @@ export function newSessionOf(
         }
       : null,
     town,
-    tank: chosen?.tank ?? (run ? 1 : 0),
+    tank: chosen?.tank ?? 0,
     surge: 0,
     undos: 0,
     toy: "duck",
@@ -202,13 +202,15 @@ export function newSessionOf(
     water: waterOf(field, valley),
     toys,
     goals,
-    run,
-    town: town && mode === "play" ? new TownRun(s, town, toys, valley) : null,
+    run: null,
+    before: null,
+    dawn: null,
+    town: town ? new TownRun(s, town, toys, valley) : null,
     dare: s.dare
       ? new DareRun(s.dare, { field, toys, goals, finds: s.finds })
       : null,
     tank: new Tank(s, valley.tank),
-    undos: new Undos(field),
+    undos: new Undos(field, mode === "years" ? YEARS_UNDOS : undefined),
     tick: 0,
     flow: 0,
     finger: null,
@@ -234,10 +236,6 @@ export function newSessionOf(
 
 const waterOf = (field: Session["field"], valley: Valley): Water =>
   new Water(field, valley.sources, valley.sea, valley.gate.yaw);
-
-let seeds = 1;
-/** Other help each time, and still the same game in a test run by itself. */
-const seedOf = (): number => (seeds = (Math.imul(seeds, 48271) + 11) | 0);
 
 /** One 1/60 s. */
 export function stepSession(s: Session): SessionEvent[] {
@@ -286,27 +284,21 @@ export function stepSession(s: Session): SessionEvent[] {
   return events;
 }
 
-/** Hold it!: the river as this flood has it, and the tube beside it. */
+/** The flood years: the river as this flood has it, and the tube beside it. */
 function stepFlood(
   s: Session,
   b: Behind,
-  run: HoldRun,
+  run: YearsRun,
   events: SessionEvent[]
 ): number {
-  const { hold } = run;
-  events.push(...stepHold(run, s.field, DT));
-  // What the last flood has been at can't be put back as it was.
-  if (events.some((e) => e.kind === "held" || e.kind === "hold-over")) {
-    b.undos.forget();
-    s.undos = 0;
-  }
-  const isFlood = hold.stage === "flood";
+  const { now } = run;
+  events.push(...run.step(s.field, b.toys, DT));
+  const isFlood = now.stage === "flood";
   s.gate = isFlood ? 2 : 0;
-  s.surge = isFlood ? hold.left / (RUNS + FALLS) : 0;
+  s.surge = isFlood ? now.left / now.lasts : 0;
   if (isFlood) s.tank = s.surge;
-  else if (hold.stage === "build")
-    s.tank = Math.min(1, s.tank + (DT / FILLS_IN) * 10);
-  return floodFlow(run);
+  else if (now.stage === "build") s.tank = Math.min(1, s.tank + DT * 0.6);
+  return run.flow;
 }
 
 /**
@@ -335,7 +327,7 @@ export function useTool(
     b.finger = null;
     return events;
   }
-  if (b.run && isBusy(b.run)) return [];
+  if (b.run?.isBusy) return [];
   if (b.dare && !b.dare.now.dare.tools.includes(tool)) return [];
   if (tool === "toy") {
     if (!isStart) return [];
@@ -428,7 +420,7 @@ function letGo(s: Session, b: Behind, tool: Shaping): SessionEvent[] {
 export function endTool(s: Session, tool: Tool): SessionEvent[] {
   const b = behindOf(s);
   if (tool === "boom" || tool === "toy") return [];
-  if (b.run && isBusy(b.run)) return [];
+  if (b.run?.isBusy) return [];
   const events = b.held ? letGo(s, b, tool) : [];
   const { finger, began, lately, stroke, size } = b;
   if (!finger || !began || b.gone < A_WAY * size) return events;
@@ -499,7 +491,7 @@ function swipe(
   const each = (Math.min(time, 0.1) / steps) * 0.55;
   let moved = 0;
   for (let i = 1; i <= steps; i++) {
-    if (tool !== "dig" && b.run && b.run.hold.earthLeft <= 0) {
+    if (tool !== "dig" && b.run && b.run.now.earthLeft <= 0) {
       events.push(...noEarth(s, b));
       break;
     }
@@ -521,10 +513,10 @@ function swipe(
     let spent = 0;
     let dugOut = 0;
     if (b.run && tool === "dig") {
-      const { got, fromLand } = gather(b.run, earth, isHeap);
+      const { got, fromLand } = b.run.gather(earth, isHeap);
       spent = -got;
       dugOut = fromLand;
-    } else if (b.run) spent = pay(b.run, earth, tool === "stone");
+    } else if (b.run) spent = b.run.pay(earth, tool === "stone");
     b.undos.mark(px, pz, r, spent, dugOut);
   }
   if (moved <= 0) return events;
@@ -565,7 +557,7 @@ export const isRock = (s: Session, x: number, z: number): boolean =>
 function boom(s: Session, b: Behind, x: number, z: number): SessionEvent[] {
   const { size } = b;
   const r = REACH.boom * size;
-  const cost = b.run ? payBlast(b.run, size) : 0;
+  const cost = b.run ? b.run.payBlast(size) : 0;
   if (cost === null) return noEarth(s, b);
   b.undos.start();
   blast(s.field, x, z, r);
@@ -584,9 +576,9 @@ function noEarth(s: Session, b: Behind): SessionEvent[] {
   return [{ kind: "no-earth" }];
 }
 
-/** In Hold it! the gate is the game's, and in some dares it stays as it is. */
+/** In the flood years the gate is the game's, and in some dares it stays as it is. */
 export function setGate(s: Session, gate: Gate): void {
-  if (s.mode === "hold" || s.dare?.dare.isGateFixed) return;
+  if (s.mode === "years" || s.dare?.dare.isGateFixed) return;
   s.gate = gate;
 }
 
@@ -605,9 +597,8 @@ export function putItBack(s: Session): void {
   b.town?.reset();
   b.toys.reset();
   sleepAgain(b.goals);
-  if (b.run) holdAgain(b.run);
   s.gate = dare?.gate ?? 0;
-  s.tank = dare?.tank ?? (b.run ? 1 : 0);
+  s.tank = dare?.tank ?? 0;
   s.surge = s.rush = s.undos = 0;
   b.undos.forget();
   startSwipe(b);
@@ -625,26 +616,153 @@ export function putItBack(s: Session): void {
   b.waiting = [];
 }
 
-/** Hold it!: nothing while the town's help is still to be picked. */
-export function letItCome(s: Session): void {
+// ---- The flood years
+
+/** A game of them, from where `had` left it. Lay its land on it, then `dawn`.
+ * `size`: of the first flood, for trying out a new valley. */
+export function newYears(had: YearsHad, size?: number): Session {
+  const land = makeLand(had.seed);
+  const run = new YearsRun(land, had, size);
+  const valley = {
+    ...land.valley,
+    things: [...land.valley.things, ...run.things()],
+  };
+  const s = newSessionOf(valley, "years", { goals: [], finds: [] });
   const b = behindOf(s);
-  if (!b.run) return;
-  const events = startFlood(b.run, s.field);
-  if (!events.length) return;
-  b.waiting.push(...events);
+  b.run = run;
+  s.years = run.now;
+  s.town = townOf(valley, run);
+  s.tank = 1;
+  return s;
+}
+
+/** Who lives there, for the picture: nothing in it asks or grows by itself. */
+function townOf(valley: Valley, run: YearsRun): TownNow {
+  const none: Gift = { brings: "", things: [] };
+  const nowhere = { x: HALF * 9, z: HALF * 9 };
+  const folk = folkIn(run.now.homes);
+  return {
+    plan: {
+      at: valley.town,
+      road: nowhere,
+      goals: {},
+      finds: [],
+      ranks: [none, none, none, none, none],
+      wishes: [],
+    },
+    had: NOTHING_HAD,
+    folk,
+    rank: rankOf(folk),
+    wish: null,
+  };
+}
+
+/** Only to look at: the river runs by, and no flood comes. */
+export function letItRun(s: Session): void {
+  behindOf(s).run?.idle();
+}
+
+/** The land of this year lies there now: what to go back to. */
+export function dawn(s: Session): void {
+  const b = behindOf(s);
+  b.toys.settle();
+  b.dawn = new Snap(s.field, b.toys);
   b.undos.forget();
   s.undos = 0;
 }
 
-/** Hold it! and dares: from the start. */
-export function goAgain(s: Session): void {
-  if (s.mode !== "play") putItBack(s);
+/** For the save: how the game stands. */
+export const yearsHad = (s: Session): YearsHad | null =>
+  behindOf(s).run?.had ?? null;
+
+/** The lever is pulled. Every swipe can still be taken back after it. */
+export function letItCome(s: Session): void {
+  const b = behindOf(s);
+  if (!b.run || b.run.isBusy) return;
+  b.before = { snap: new Snap(s.field, b.toys), kept: b.run.kept };
+  b.finger = b.held = null;
+  b.waiting.push(...b.run.start(s.field));
 }
 
-/** Hold it!: one of `hold.offer`. */
-export function takeBoon(s: Session, id: BoonId): void {
+/** As it was before the lever, whenever it is asked for. */
+export function rewind(s: Session): boolean {
   const b = behindOf(s);
-  if (b.run) pickBoon(b.run, s.field, id);
+  const { run, before } = b;
+  const stage = s.years?.stage;
+  if (!run || !before || (stage !== "flood" && stage !== "seen")) return false;
+  before.snap.lay(s.field);
+  run.rewind(before.kept);
+  stillAgain(s, b);
+  b.waiting = [{ kind: "rewound" }];
+  return true;
+}
+
+/** The whole year from the start: as the last flood left the land. */
+export function clearYear(s: Session): boolean {
+  const b = behindOf(s);
+  const stage = s.years?.stage;
+  if (!b.run || !b.dawn || stage === "grow" || stage === "end") return false;
+  b.dawn.lay(s.field);
+  b.run.clear();
+  stillAgain(s, b);
+  b.undos.forget();
+  s.undos = 0;
+  b.waiting = [{ kind: "rewound" }];
+  return true;
+}
+
+function stillAgain(s: Session, b: Behind): void {
+  b.water = waterOf(s.field, s.valley);
+  b.flow = 0;
+  b.finger = b.held = null;
+  s.gate = 0;
+  s.tank = 1;
+  s.surge = s.rush = 0;
+  b.before = null;
+}
+
+/** The year is over. False: not yet, somebody has wet feet. */
+export function goOn(s: Session): boolean {
+  const b = behindOf(s);
+  const events = b.run?.goOn() ?? [];
+  b.waiting.push(...events);
+  return events.length > 0;
+}
+
+/** Where the next one builds: one of `years.offers`. */
+export function growAt(s: Session, n: number): boolean {
+  const b = behindOf(s);
+  const old = b.run?.silly() ?? [];
+  const puts = b.run?.pick(n, s.field);
+  if (!b.run || !puts) return false;
+  dryUp(s.field);
+  stillAgain(s, b);
+  b.toys.tidy(old);
+  for (const put of puts) {
+    makeRoom(s, put.x, put.z);
+    b.toys.raise(put, s.t + 0.5);
+  }
+  if (s.town) s.town.folk = folkIn(b.run.now.homes);
+  dawn(s);
+  const [{ kind: thing, x, z }] = puts;
+  b.waiting.push(
+    { kind: "year", year: b.run.now.year },
+    { kind: "built", thing, x, z, isAgain: false }
+  );
+  return true;
+}
+
+/** Whoever builds there levels the ground first. */
+function makeRoom(s: Session, x: number, z: number): void {
+  const { ground, first } = s.field;
+  for (const i of cellsIn({ x, z, r: 2.6 })) {
+    if (Math.abs(ground[i] - first[i]) > 0.05) ground[i] = first[i];
+  }
+}
+
+/** Dares: from the start. */
+export function goAgain(s: Session): void {
+  if (s.dare) putItBack(s);
 }
 
 /**
@@ -663,11 +781,11 @@ export function takeBack(s: Session): boolean {
 /** Takes the last swipe or blast back. False: there is none. */
 export function undo(s: Session): boolean {
   const b = behindOf(s);
-  if (b.run && isBusy(b.run)) return false;
+  if (b.run?.isBusy) return false;
   const undone = b.undos.undo();
   s.undos = b.undos.count;
   if (!undone) return false;
-  if (b.run) refund(b.run, undone.spent, undone.dugOut);
+  b.run?.refund(undone.spent, undone.dugOut);
   b.toys.standAgain(undone.has);
   b.finger = b.held = null;
   b.waiting.push({ kind: "undone" });

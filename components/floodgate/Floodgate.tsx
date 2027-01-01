@@ -15,8 +15,8 @@ import {
   trackDare,
   trackFind,
   trackGoal,
-  trackHold,
   trackOpen,
+  trackYear,
 } from "@/lib/floodgate/analytics";
 import { FLOODGATE_CLOUD } from "@/lib/floodgate/cloudSave";
 import { DARE_IDS, nextDare, valleyOf } from "@/lib/floodgate/dareIds";
@@ -31,7 +31,7 @@ import {
   addFind,
   goalsIn,
   grantWish,
-  holdBest,
+  finishTown,
   openFirst,
   type Progress,
   wakeGoal,
@@ -42,7 +42,6 @@ import { TOWNS } from "@/lib/floodgate/towns";
 import {
   TOOLS,
   VALLEY_IDS,
-  type BoonId,
   type DareId,
   type Gate,
   type Goal,
@@ -52,6 +51,16 @@ import {
   type ValleyId,
 } from "@/lib/floodgate/types";
 import { VALLEYS } from "@/lib/floodgate/valleys";
+import { yearsHad } from "@/lib/floodgate/session";
+import {
+  forgetYears,
+  keepYears,
+  readYears,
+  yearsLand,
+} from "@/lib/floodgate/years/keep";
+import { nameOf } from "@/lib/floodgate/years/land";
+import { newHad, type YearsHad } from "@/lib/floodgate/years/run";
+import { nextSeed } from "@/lib/floodgate/years/seeds";
 import { FLOODGATE_VERSION } from "@/lib/floodgate/version";
 import { ALL_CLIPS } from "@/lib/floodgate/voice/clips";
 import { SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
@@ -72,12 +81,17 @@ import Finds from "./ui/Finds";
 import { AwakeBar, EndBar } from "./ui/hud/Ends";
 import type { Frames, Taps } from "./ui/hud/frames";
 import { DISPLAY } from "./ui/hud/kit";
+import BigTitle from "./ui/hud/BigTitle";
+import { nowIsA } from "./ui/hud/names";
+import { FLOODS } from "./ui/hud/yearWords";
 import NewsLine from "./ui/hud/NewsLine";
 import type { Pin } from "./ui/hud/Pins";
-import { pinsOf, wishPin } from "./ui/hud/pinsOf";
+import Places from "./ui/hud/Places";
+import { pinsOf, wishPin, yearPins } from "./ui/hud/pinsOf";
 import PlayHud from "./ui/hud/PlayHud";
-import RankTitle from "./ui/hud/RankTitle";
 import Words from "./ui/hud/Words";
+import YearsBar from "./ui/hud/YearsBar";
+import YearsSheet from "./ui/YearsSheet";
 import { ALL_PICTURES } from "./ui/pictures";
 import Settings from "./ui/Settings";
 import Title from "./ui/Title";
@@ -91,6 +105,7 @@ import {
   type Screen,
   type View,
 } from "./ui/views";
+import type { Engine } from "./engine/Engine";
 import { useEngine } from "./useEngine";
 import { useHand } from "./useHand";
 import { useLatestKey } from "./useLatestKey";
@@ -111,6 +126,15 @@ function gainOf(was: Progress, now: Progress, id: ValleyId) {
   return { town };
 }
 
+/** So many times as fast, when it is hurried on. */
+const FAST = 3;
+
+/** Under the town's name on the title. */
+const lineOf = ({ year, grown }: YearsHad): string =>
+  year === 1 && grown.length === 0
+    ? "Six years. Six floods."
+    : `Year ${year} of 6. Keep them dry.`;
+
 type Page = "menu" | "dares" | "valley" | "finds";
 
 const OFFLINE = [...ALL_PICTURES, ...ALL_CLIPS];
@@ -129,7 +153,7 @@ export default function Floodgate() {
   /** Which way the handle goes, until it has been pulled here once. */
   const hintFor: Record<Exclude<Screen, "title">, string | null> = {
     play: wasTold.includes("gate") ? null : "Pull it down",
-    hold: wasTold.includes("hold") ? null : "Pull when you're ready",
+    years: wasTold.includes("years") ? null : "Pull when you're ready",
     dare: null,
   };
   const a = useFloodSound();
@@ -138,6 +162,12 @@ export default function Floodgate() {
   const [screen, setScreen] = useState<Screen>("title");
   const [page, setPage] = useState<Page | null>(null);
   const [valley, setValley] = useState<ValleyId>("creek");
+  /** The town of the flood years; the title shows it, or one of the four. */
+  const [town, setTown] = useState<YearsHad | null>(null);
+  const [isTownFace, setIsTownFace] = useState(true);
+  /** Which of the three places is being looked at, and time runs faster. */
+  const [place, setPlace] = useState<number | null>(null);
+  const [isFast, setIsFast] = useState(false);
   /** What the curtain says; null: it is up. */
   const [curtain, setCurtain] = useState<string | null>("");
   const [gate, setGate] = useState<Gate>(0);
@@ -166,7 +196,7 @@ export default function Floodgate() {
     frames,
     taps,
     onReady: () => {
-      lay(readProgress().last, "title");
+      layYears("title");
       setCurtain(null);
     },
     tool: hand.tool,
@@ -180,10 +210,20 @@ export default function Floodgate() {
   });
   const isReady = state === "ready";
 
+  const keepTown = (s: Session, isDawn: boolean) => {
+    const had = yearsHad(s);
+    if (!had) return;
+    isChanged.current = false;
+    keepYears(had, s.field, isDawn);
+    setTown(had);
+  };
   const keepLand = () => {
     const s = engine.current?.session;
     keptAt.current = performance.now();
-    if (screen !== "play" || !isChanged.current || !s) return;
+    if (!isChanged.current || !s) return;
+    // A flood and what it did aren't kept: only what was built before it.
+    if (screen === "years" && s.years?.stage === "build") keepTown(s, false);
+    if (screen !== "play") return;
     isChanged.current = false;
     saveLand(s.valley.id, s.field);
   };
@@ -240,10 +280,27 @@ export default function Floodgate() {
           writeProgress(grantWish(readProgress(), e.wish.id));
           notices.tell({ kind: "granted", wish: e.wish });
           break;
-        case "hold-over":
-          finishHold(id, e.held);
-          // The houses with wet feet, and then all of it again.
-          engine.current?.lookAt(s.valley.hold.town.x, s.valley.hold.town.z);
+        case "seen":
+        case "rewound":
+          setFast(false);
+          break;
+        case "offer":
+          trackYear(s.years!.year);
+          break;
+        case "year":
+          setPlace(null);
+          keepTown(s, true);
+          notices.tell({ kind: "year", year: e.year, flood: s.years!.flood });
+          break;
+        case "years-over":
+          trackYear(6);
+          writeProgress(
+            finishTown(readProgress(), s.years!.seed, {
+              folk: e.folk,
+              drops: e.drops,
+            })
+          );
+          forgetYears();
           break;
         case "dare-won":
           finishDare(e.swipes, e.drops);
@@ -253,22 +310,6 @@ export default function Floodgate() {
           break;
       }
     }
-  };
-
-  const finishHold = (id: ValleyId, held: number) => {
-    const was = readProgress();
-    const p = holdBest(was, id, held);
-    const isBest = p !== was;
-    writeProgress(p);
-    trackHold(id, held);
-    ear.holdOver(isBest);
-    notices.showEnd({
-      kind: "hold",
-      held,
-      best: p.held[id] ?? 0,
-      isBest,
-      ...gainOf(was, p, id),
-    });
   };
 
   const finishDare = (swipes: number, drops: Drops) => {
@@ -304,10 +345,11 @@ export default function Floodgate() {
     if (!e) return;
     const p = readProgress();
     const isLeft = to === "play" || to === "title";
+    if (to === "title") setIsTownFace(false);
     const land = isLeft ? loadLand(id) : null;
     e.open(
       id,
-      to === "title" ? "play" : to,
+      to === "dare" ? "dare" : "play",
       // New land sleeps, whatever was awake on the old.
       {
         goals: land ? goalsIn(p, id) : [],
@@ -323,13 +365,73 @@ export default function Floodgate() {
     lookedAt.current = null;
     setView(viewOf(e.session));
     setPins(to === "title" ? [] : pinsOf(e.session));
-    hand.start(
-      which ? e.session.dare!.dare.tools[0] : to === "hold" ? "pile" : "dig"
-    );
+    hand.start(which ? e.session.dare!.dare.tools[0] : "dig");
     setValley(id);
     setDare(which);
     setGate(to === "title" ? 0 : e.session.gate);
     setScreen(to);
+  };
+
+  /** The town as it was left, or a new one: `from` begins that one again. */
+  const layYears = (to: "title" | "years", from?: number) => {
+    const e = engine.current;
+    if (!e) return;
+    const kept = from === undefined ? readYears() : null;
+    const had =
+      kept ??
+      newHad(
+        from ??
+          town?.seed ??
+          nextSeed(Object.keys(readProgress().towns), null, Math.random)
+      );
+    e.openYears(
+      had,
+      kept ? yearsLand() : { now: null, dawn: null },
+      to === "title"
+    );
+    keptAt.current = performance.now();
+    lookedAt.current = null;
+    isChanged.current = false;
+    if (to === "years" && !kept) keepTown(e.session, true);
+    setTown(had);
+    setIsTownFace(true);
+    setPlace(null);
+    setIsFast(false);
+    setView(viewOf(e.session));
+    setPins([]);
+    hand.start("pile");
+    setDare(null);
+    setGate(0);
+    setScreen(to);
+  };
+  const goYears = (to: "title" | "years", from?: number) => {
+    ear.tap();
+    keepLand();
+    notices.clear();
+    ear.close();
+    const seed = from ?? town?.seed;
+    setCurtain(to === "title" || !seed ? "" : nameOf(seed));
+    window.clearTimeout(curtainTimer.current);
+    curtainTimer.current = window.setTimeout(() => {
+      layYears(to, from);
+      setPage(null);
+      curtainTimer.current = window.setTimeout(() => setCurtain(null), 60);
+      if (to === "title") return;
+      trackOpen("creek", "years");
+      ear.open("creek", "years");
+    }, 220);
+  };
+  const newTown = () => {
+    const last = town?.seed ?? null;
+    forgetYears();
+    goYears(
+      "years",
+      nextSeed(Object.keys(readProgress().towns), last, Math.random)
+    );
+  };
+  const sameTown = () => {
+    forgetYears();
+    goYears("years", town?.seed);
   };
 
   const go = (id: ValleyId, to: Screen, which: DareId | null = null) => {
@@ -354,6 +456,16 @@ export default function Floodgate() {
     ear.tap();
     go(id, to);
   };
+  /** On the title: from the town to the four valleys, and back. */
+  const turnFace = () => {
+    ear.tap();
+    const isTown = isTownFace;
+    setIsTownFace(!isTown);
+    if (isTown) setValley(readProgress().last);
+    engine.current?.swap(isTown ? 1 : -1, () =>
+      isTown ? lay(readProgress().last, "title") : layYears("title")
+    );
+  };
   const openDare = (id: DareId) => {
     ear.tap();
     go(valleyOf(id), "dare", id);
@@ -376,10 +488,12 @@ export default function Floodgate() {
   const pull = (next: Gate) => {
     const e = engine.current;
     if (!e) return;
-    if (screen === "hold") {
+    if (screen === "years") {
       // All the way down, and the flood comes.
-      if (next !== 2 || e.session.hold?.stage !== "build") return;
-      isFirst("hold");
+      if (next !== 2 || e.session.years?.stage !== "build") return;
+      isFirst("years");
+      hand.take(hand.tool === "toy" ? "pile" : hand.tool);
+      keepTown(e.session, false);
       e.letItCome();
       return;
     }
@@ -426,19 +540,40 @@ export default function Floodgate() {
     ear.again();
     notices.clear();
     engine.current?.goAgain();
-    if (screen === "hold") engine.current?.lookAll();
     const s = engine.current?.session;
     if (!s) return;
     setGate(s.gate);
     setView(viewOf(s));
   };
-  const takeHelp = (id: BoonId) => {
-    engine.current?.takeBoon(id);
-    ear.boon(id);
+  // ---- The flood years
+
+  const setFast = (is: boolean) => {
+    setIsFast(is);
+    engine.current?.hurry(is ? FAST : 1);
+  };
+  /** What the engine has done shows at once, and not with the next beat. */
+  const inTown = (work: (e: Engine) => void) => {
+    const e = engine.current;
+    if (!e) return;
+    setFast(false);
+    work(e);
+    setView(viewOf(e.session));
+  };
+  const chooseAt = (n: number) => {
+    const offer = view?.years?.offers?.[n];
+    if (!offer) return;
+    ear.tap();
+    setPlace(n);
+    engine.current?.lookAt(offer.x, offer.z, 0.5);
+  };
+  const buildThere = () => {
+    const offer = place === null ? null : view?.years?.offers?.[place];
+    if (!offer) return;
+    inTown((e) => e.growAt(place!));
+    ear.boon(offer.boon);
   };
   const putBack = () => {
     engine.current?.putItBack();
-    // Hold it! has its own ground; the land made in play is left be.
     if (screen === "play") forgetLand(valley);
     isChanged.current = false;
     notices.clear();
@@ -456,7 +591,8 @@ export default function Floodgate() {
     onVisible: () => setIsHidden(false),
   });
 
-  const back = () => press(valley, "title");
+  const back = () =>
+    screen === "years" ? goYears("title") : press(valley, "title");
   const tools = dare ? DARES[valley].find((d) => d.id === dare)!.tools : TOOLS;
   useLatestKey((e) => {
     if (page === "menu") return;
@@ -476,11 +612,12 @@ export default function Floodgate() {
     else if (key === "h") openHand();
     else if (key === "d") hand.turnDepths();
     else if (key === "g")
-      pull(screen === "hold" ? 2 : (((gate + 1) % 3) as Gate));
+      pull(screen === "years" ? 2 : (((gate + 1) % 3) as Gate));
   });
 
   useTestHooks(engine, {
     open: go,
+    openYears: (seed) => goYears("years", seed),
     openDare: (id) => go(valleyOf(id), "dare", id),
     setGate: pull,
     pins: () =>
@@ -493,8 +630,10 @@ export default function Floodgate() {
   });
 
   const isPlaying = screen !== "title" && view !== null;
-  const town = view?.town ?? null;
-  const wish = screen === "play" ? town?.wish : null;
+  const townView = view?.town ?? null;
+  const wish = screen === "play" ? townView?.wish : null;
+  const years = screen === "years" ? (view?.years ?? null) : null;
+  const name = years && town ? nameOf(town.seed) : VALLEYS[valley].name;
   const { news } = notices;
   const folkAt = (x: number, y: number) => {
     const e = engine.current;
@@ -532,9 +671,19 @@ export default function Floodgate() {
             valley={valley}
             isCovered={page !== null}
             onValley={turnTo}
-            onPlay={() => press(valley, "play")}
-            onDares={() => show("dares")}
-            onHold={() => press(valley, "hold")}
+            town={
+              isTownFace && town
+                ? { name: nameOf(town.seed), line: lineOf(town) }
+                : null
+            }
+            onPlay={() => goYears("years")}
+            onDig={() => press(valley, "play")}
+            onDares={() => {
+              // They are about the four valleys: over to those.
+              if (isTownFace) turnFace();
+              show("dares");
+            }}
+            onTurn={turnFace}
           >
             {/* A valley is awake: worth keeping. Asked here, never over play. */}
             <CloudInvite
@@ -542,9 +691,10 @@ export default function Floodgate() {
               isInline
               isDue={
                 progress !== null &&
-                VALLEY_IDS.some((id) => isAllAwake(progress, id))
+                (Object.keys(progress.towns).length > 0 ||
+                  VALLEY_IDS.some((id) => isAllAwake(progress, id)))
               }
-              message="Sign in to keep your finds on any device."
+              message="Sign in to keep your towns and finds on any device."
             />
           </Title>
         )}
@@ -554,7 +704,7 @@ export default function Floodgate() {
             isCovered={page !== null && page !== "menu"}
             frames={frames}
             taps={taps}
-            valley={valley}
+            name={name}
             view={view}
             gate={gate}
             tool={hand.tool}
@@ -563,7 +713,13 @@ export default function Floodgate() {
             onHand={openHand}
             tools={tools}
             // The town's own first: it may hang over a place.
-            pins={wish ? [wishPin(wish), ...pins] : pins}
+            pins={
+              years
+                ? yearPins(years, place)
+                : wish
+                  ? [wishPin(wish), ...pins]
+                  : pins
+            }
             folkAt={folkAt}
             isTrayOpen={hand.isTrayOpen}
             isDepths={hand.isDepths}
@@ -575,21 +731,31 @@ export default function Floodgate() {
             onTool={hand.take}
             onToy={hand.takeToy}
             onUndo={undo}
-            onLook={look}
+            onLook={(pin) => {
+              const at = /^place-(\d)/.exec(pin.id);
+              if (at) chooseAt(Number(at[1]));
+              else look(pin);
+            }}
             onSheet={() => show("valley")}
-            onHelp={takeHelp}
             news={
-              news && news.kind !== "rank" ? (
+              news && news.kind !== "rank" && news.kind !== "year" ? (
                 <NewsLine key={news.n} item={news} />
               ) : null
             }
             milestone={
               news?.kind === "rank" ? (
-                <RankTitle
+                <BigTitle
                   key={news.n}
-                  name={VALLEYS[valley].name}
-                  rank={news.rank}
-                  brings={news.brings}
+                  testId="rank-title"
+                  title={nowIsA(VALLEYS[valley].name, news.rank)}
+                  under={news.brings}
+                />
+              ) : news?.kind === "year" ? (
+                <BigTitle
+                  key={news.n}
+                  testId="year-title"
+                  title={`Year ${news.year}`}
+                  under={FLOODS[news.flood].name}
                 />
               ) : null
             }
@@ -600,7 +766,31 @@ export default function Floodgate() {
               />
             }
             bar={
-              notices.end ? (
+              years?.offers ? (
+                <Places
+                  offers={years.offers}
+                  chosen={place}
+                  onChoose={chooseAt}
+                  onBuild={buildThere}
+                  isSaid={hasCaptions && words !== ""}
+                />
+              ) : years ? (
+                years.stage !== "build" && (
+                  <YearsBar
+                    name={name}
+                    years={years}
+                    isFast={isFast}
+                    onFast={() => {
+                      ear.tap();
+                      setFast(!isFast);
+                    }}
+                    onRewind={() => inTown((e) => e.rewind())}
+                    onNext={() => inTown((e) => e.goOn())}
+                    onSame={sameTown}
+                    onNew={newTown}
+                  />
+                )
+              ) : notices.end ? (
                 <EndBar
                   end={notices.end}
                   onAgain={again}
@@ -610,12 +800,12 @@ export default function Floodgate() {
                 <AwakeBar
                   name={VALLEYS[valley].name}
                   wishes={
-                    TOWNS[valley].wishes.length - (town?.had.wishes.length ?? 0)
+                    TOWNS[valley].wishes.length -
+                    (townView?.had.wishes.length ?? 0)
                   }
                   onNext={() =>
                     press(valleyAfter(readProgress(), valley), "play")
                   }
-                  onHold={() => press(valley, "hold")}
                   onStay={notices.stay}
                 />
               ) : null
@@ -637,12 +827,26 @@ export default function Floodgate() {
             onClose={() => show(null)}
           />
         )}
-        {page === "valley" && view && (
+        {page === "valley" && years && progress && (
+          <YearsSheet
+            name={name}
+            years={years}
+            towns={progress.towns}
+            onYearOver={() => {
+              setPage(null);
+              inTown((e) => e.clearYear());
+            }}
+            onSame={sameTown}
+            onNew={newTown}
+            onClose={() => show(null)}
+          />
+        )}
+        {page === "valley" && view && !years && (
           <ValleySheet
             valley={valley}
             goals={view.places.goals}
             finds={view.places.finds}
-            town={town}
+            town={townView}
             onOtherWish={() => {
               ear.tap();
               engine.current?.otherWish();
@@ -678,6 +882,7 @@ export default function Floodgate() {
             onStartOver={() => {
               isChanged.current = false;
               forgetAllLand();
+              forgetYears();
               startOver();
               window.location.reload();
             }}

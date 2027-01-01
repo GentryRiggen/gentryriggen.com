@@ -59,7 +59,7 @@ const SAFE_HARD = 23;
 const SAFEST = 16;
 /** How much faster the water must be for each unit it has cut already. */
 const ARMOUR = 10;
-/* The floods of Hold it! wear whatever was built, beside them and under them,
+/* The floods of the years wear whatever was built, beside them and under them,
  * and more the deeper and the faster they run: no wall stands for ever. */
 const EATS_FROM = 0.12;
 const EATS = 2;
@@ -820,7 +820,7 @@ export class Water {
     }
   }
 
-  /** A flood of Hold it! wears what was built beside it, from the wet side in,
+  /** A flood of the years wears what was built beside it, from the wet side in,
    * and what it runs over. Clay and stone only wear slower. */
   private eat(i: number, x: number, z: number, dt: number): void {
     const { ground, water, vx, vz } = this.field;

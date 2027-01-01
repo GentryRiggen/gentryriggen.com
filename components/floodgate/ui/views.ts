@@ -6,14 +6,17 @@ import {
   type DareNow,
   type FindId,
   type Goal,
-  type Hold,
   type Mode,
   type Rank,
   type Session,
+  type ThingId,
   type TownHad,
   type ValleyId,
   type Wish,
+  type Years,
 } from "@/lib/floodgate/types";
+import { canGoOn, folkIn } from "@/lib/floodgate/years/run";
+import { YEARS } from "@/lib/floodgate/years/floods";
 import { VALLEYS } from "@/lib/floodgate/valleys";
 import type { Mood } from "../audio/useFloodSound";
 
@@ -22,7 +25,7 @@ export type Screen = "title" | Mode;
 export function moodOf(screen: Screen, s: Session): Mood {
   if (screen === "title") return "title";
   if (s.gate === 2) return "flood";
-  if (screen === "hold") return "build";
+  if (screen === "years") return "build";
   return s.gate === 1 || s.rush > 0.35 ? "river" : "calm";
 }
 
@@ -43,13 +46,26 @@ export interface PlacesView {
   readonly finds: readonly { readonly id: FindId; readonly isFound: boolean }[];
 }
 
-export interface HoldView {
-  readonly stage: Hold["stage"];
-  /** What is left of the first cartload; over 1 if gathered. */
+/** One home as the signs see it. */
+export interface HomeView {
+  readonly x: number;
+  readonly z: number;
+  readonly thing: ThingId;
+  readonly isWet: boolean;
+  /** It hasn't been through a flood yet. */
+  readonly isNew: boolean;
+}
+
+export interface YearsView extends Pick<
+  Years,
+  "year" | "stage" | "flood" | "ask" | "got" | "offers" | "past"
+> {
+  readonly folk: number;
+  readonly homes: readonly HomeView[];
+  /** What is left of the cart; over 1 if gathered. */
   readonly earth: number;
-  readonly flood: number;
-  readonly held: number;
-  readonly offer: Hold["offer"];
+  readonly canGoOn: boolean;
+  readonly isLast: boolean;
 }
 
 export interface DareView {
@@ -74,14 +90,37 @@ export interface View {
   readonly town: TownView | null;
   readonly places: PlacesView;
   readonly undos: number;
-  readonly hold: HoldView | null;
+  readonly years: YearsView | null;
   readonly dare: DareView | null;
 }
+
+const yearsOf = (y: Years): YearsView => ({
+  year: Math.min(YEARS, y.year),
+  stage: y.stage,
+  flood: y.flood,
+  ask: y.ask,
+  got: y.got,
+  offers: y.offers,
+  past: [...y.past],
+  folk: folkIn(y.homes),
+  homes: y.homes.map(({ x, z, thing, isWet }, i) => ({
+    x,
+    z,
+    thing,
+    isWet,
+    isNew: y.tries === 0 && (y.year === 1 || i === y.homes.length - 1),
+  })),
+  earth: Math.ceil((y.earthLeft / y.cart) * 50) / 50,
+  canGoOn: canGoOn(y),
+  isLast: y.year === YEARS,
+});
 
 const inTwentieths = (part: number) => Math.ceil(part * 20) / 20;
 
 export function viewOf(s: Session): View {
-  const { hold, town } = s;
+  const { years } = s;
+  // The flood years have a line of their own on top.
+  const town = years ? null : s.town;
   return {
     town: town && {
       folk: town.folk,
@@ -98,13 +137,7 @@ export function viewOf(s: Session): View {
       finds: s.finds.map(({ find, isFound }) => ({ id: find.id, isFound })),
     },
     undos: s.undos,
-    hold: hold && {
-      stage: hold.stage,
-      earth: Math.ceil((hold.earthLeft / s.valley.hold.earth) * 50) / 50,
-      flood: hold.flood,
-      held: hold.held,
-      offer: hold.offer,
-    },
+    years: years && yearsOf(years),
     dare: s.dare && {
       ask: s.dare.dare.ask,
       stage: s.dare.stage,
