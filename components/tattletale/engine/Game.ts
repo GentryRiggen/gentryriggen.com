@@ -402,15 +402,14 @@ export class Game {
       if (aspect < 1)
         return {
           x: this.isCalm ? 9.1 : wide.x,
-          y: 4.6,
-          tall: wide.tall * 1.06,
+          ...this.eye.over(wide.tall * 1.06, this.eye.width < 640 ? 238 : 190),
         };
       const sway = this.isCalm ? 0 : Math.sin(this.time * 0.13);
       const isShort = this.eye.height < 512;
       return {
         x: whole.x + sway * 0.25,
-        y: isShort ? 3.9 : 4.55,
-        tall: Math.max(isShort ? 15.4 : 14.3, whole.tall * 1.04),
+        y: isShort ? 3.9 : 4.3,
+        tall: Math.max(isShort ? 15.4 : 15.6, whole.tall * 1.04),
       };
     }
     if (this.mode === "tell" && this.tale?.beat) {

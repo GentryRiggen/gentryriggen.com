@@ -62,6 +62,7 @@ import {
   buildHouse,
   buildKettle,
   buildLongClock,
+  LANTERNS,
   PENDANTS,
   POTS,
 } from "../models/house";
@@ -86,7 +87,7 @@ const BOUNCE: Record<string, string> = {
   landing: "#83647c",
   bedroom: "#c8887a",
   children: "#5876a0",
-  attic: "#8a6442",
+  attic: "#a87a4c",
 };
 
 /** How far a door stands open, and to which side. */
@@ -430,9 +431,20 @@ export class Look {
         0.35,
         0.36 / big
       );
-      color[i * LAMPS].set(p.color).multiplyScalar(1.25 * big * this.weather.flicker);
+      color[i * LAMPS]
+        .set(p.color)
+        .multiplyScalar(1.25 * big * this.weather.flicker);
       let power = 0.55;
       let j = 1;
+      const more = LANTERNS[room.id];
+      if (more) {
+        at[i * LAMPS + j].set(more.x, more.y, more.z, 0.42);
+        color[i * LAMPS + j]
+          .set(more.color)
+          .multiplyScalar(more.much * this.weather.flicker);
+        power += more.much * 0.3;
+        j += 1;
+      }
       for (const t of r.things) {
         if (
           !KINDS[t.kind].isLight ||

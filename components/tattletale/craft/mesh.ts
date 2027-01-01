@@ -6,9 +6,11 @@ import {
   Color,
   CylinderGeometry,
   Euler,
+  ExtrudeGeometry,
   LatheGeometry,
   Matrix4,
   Quaternion,
+  Shape,
   SphereGeometry,
   TorusGeometry,
   Vector2,
@@ -291,6 +293,16 @@ export const ball = (r: number, n = 16): BufferGeometry =>
 
 export const ring = (r: number, t: number, arc = Math.PI * 2): BufferGeometry =>
   new TorusGeometry(r, t, 8, 26, arc);
+
+/** Cut from a flat board: its outline, and how thick it is. */
+export const plate = (
+  outline: readonly (readonly [number, number])[],
+  deep: number
+): BufferGeometry =>
+  new ExtrudeGeometry(new Shape(outline.map(([x, y]) => new Vector2(x, y))), {
+    depth: deep,
+    bevelEnabled: false,
+  });
 
 /** A rod standing on y 0. */
 export const rod = (

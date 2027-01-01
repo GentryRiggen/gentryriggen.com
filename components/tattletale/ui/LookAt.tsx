@@ -13,8 +13,8 @@ import {
   linkPoint,
   thingPoint,
 } from "../engine/layout";
-import type { Frames } from "./Hud";
-import { DISPLAY, SHADE, TEXT } from "./style";
+import { at, type Frames } from "./Hud";
+import { GLOW } from "./style";
 
 /** What to say about it; null: there is nothing to say about a bit of floor. */
 export function cueFor(hit: Hit, r: Round): HouseCue | null {
@@ -95,62 +95,48 @@ function topOf(hit: Hit, r: Round, v: { x: number; y: number; z: number }) {
 
 interface LookAtProps {
   hit: Hit;
-  cue: HouseCue;
   frames: Frames;
 }
 
-/** Its name and what there is to know, written over it. */
-export default function LookAt({ hit, cue, frames }: LookAtProps) {
-  const box = useRef<HTMLDivElement>(null);
+/** A mark over what you tapped. What there is to say of it is in the words. */
+export default function LookAt({ hit, frames }: LookAtProps) {
+  const mark = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const v = { x: 0, y: 0, z: 0 };
     const onFrame: Parameters<Frames["add"]>[0] = (g) => {
-      const o = box.current;
-      if (!o) return;
-      if (hit.on === "pocket") {
-        // It is at the bottom of the screen, and so is its name.
-        const { width: w, height: h } = g.eye;
-        const up = w < 640 ? 196 : h < 500 ? 70 : 92;
-        o.style.transform = `translate3d(${((w - o.offsetWidth) / 2).toFixed(1)}px,${(h - up - o.offsetHeight).toFixed(1)}px,0)`;
-        o.style.visibility = "visible";
-        return;
-      }
+      const o = mark.current;
+      // One of the ten is at the bottom, next to its name already.
+      if (!o || hit.on === "pocket") return;
       topOf(hit, g.round, v);
       const a = g.eye.toScreen(v.x, v.y, v.z);
-      const { width: w, height: h } = g.eye;
-      // Out of the picture: then it isn't said of anything.
-      if (a.x < -20 || a.x > w + 20 || a.y < -40 || a.y > h + 60) {
-        o.style.visibility = "hidden";
-        return;
-      }
-      const half = o.offsetWidth / 2 + 10;
-      const x = Math.max(half, Math.min(w - half, a.x));
-      // Over it, or under the top of the screen if there is no room.
-      const y = Math.max(o.offsetHeight + 12, a.y - 12);
-      o.style.transform = `translate3d(${(x - o.offsetWidth / 2).toFixed(1)}px,${(y - o.offsetHeight).toFixed(1)}px,0)`;
-      o.style.visibility = "visible";
+      const isOut =
+        a.x < 0 || a.x > g.eye.width || a.y < 30 || a.y > g.eye.height;
+      o.style.visibility = isOut ? "hidden" : "visible";
+      at(o, a.x, a.y - 4);
     };
     frames.add(onFrame);
     return () => void frames.delete(onFrame);
   }, [frames, hit]);
-  const line = SCRIPT[cue][0];
-  const cut = line.indexOf(". ") + 1;
   return (
     <div
-      ref={box}
+      ref={mark}
       data-testid="look-at"
-      className="pointer-events-none invisible absolute top-0 left-0 w-max max-w-[min(15rem,70vw)] text-center"
+      className="pointer-events-none invisible absolute top-0 left-0"
     >
-      <p
-        className={`text-3xl leading-none text-balance text-[#ffe3ad] short:text-2xl ${DISPLAY} ${SHADE}`}
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        className={`tattle-mark absolute -top-5 -left-3 size-6 fill-none stroke-[#ffdc98] stroke-[3] [stroke-linecap:round] [stroke-linejoin:round] ${GLOW}`}
       >
-        {line.slice(0, cut - 1)}
-      </p>
-      <p
-        className={`pt-1 text-base leading-snug text-balance text-[#fbf0d9] short:text-sm ${TEXT} ${SHADE}`}
-      >
-        {line.slice(cut + 1)}
-      </p>
+        <path d="M5 9l7 7 7-7" />
+      </svg>
     </div>
   );
+}
+
+/** Its name, and what there is to know. */
+export function wordsOf(cue: HouseCue): { name: string; line: string } {
+  const all = SCRIPT[cue][0];
+  const cut = all.indexOf(". ") + 1;
+  return { name: all.slice(0, cut - 1), line: all.slice(cut + 1) };
 }

@@ -22,7 +22,7 @@ import { detailTexture } from "./detail";
  * is in: walls keep light in, as walls do, and corners are dark.
  */
 
-export const LAMPS = 3;
+export const LAMPS = 4;
 /** Lanterns in the garden: where, and how bright. */
 export const POOLS: readonly (readonly [number, number, number, number])[] = [
   [-1.5, 1.95, 1.9, 1.5],
@@ -238,7 +238,7 @@ void main() {
   }
   bool isNight = isOut || room < 0;
   // Where the saw went: the edge of every floor and wall, in the rooms' light.
-  bool isCut = vWorld.z > ${(FRONT - 0.085).toFixed(3)} && vWorld.z < ${(FRONT + 0.05).toFixed(3)} && vWorld.y > -0.24 && vWorld.y < 8.2 && vWorld.x > -0.3 && vWorld.x < 18.5;
+  bool isCut = vWorld.z > ${(FRONT - 0.085).toFixed(3)} && vWorld.z < ${(FRONT + 0.05).toFixed(3)} && vWorld.y > -0.24 && vWorld.y < 8.2 && vWorld.x > -0.34 && vWorld.x < 18.54;
   vec3 keyColor = uKeyColor;
   if (isCut) {
     vec3 by = room >= 0 ? uBounce[room] : vec3(0.3, 0.2, 0.12);

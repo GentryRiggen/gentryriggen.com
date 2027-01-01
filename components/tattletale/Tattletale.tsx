@@ -8,7 +8,7 @@ import GameMenuButton from "@/components/game-kit/menu/GameMenuButton";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
-import { SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
+import { SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
 import { TATTLETALE_CLOUD } from "@/lib/tattletale/cloudSave";
 import { learn } from "@/lib/tattletale/memory";
@@ -39,15 +39,16 @@ import Controls from "./ui/Controls";
 import Counted, { type CountedKind } from "./ui/Counted";
 import Done, { type Result } from "./ui/Done";
 import Hud, { type Frames } from "./ui/Hud";
-import LookAt, { cueFor } from "./ui/LookAt";
+import LookAt, { cueFor, wordsOf } from "./ui/LookAt";
 import Notebook from "./ui/Notebook";
 import { newNote, notesOf } from "./ui/notes";
 import Notices from "./ui/Notices";
 import Pocket from "./ui/Pocket";
 import Settings from "./ui/Settings";
-import { DISPLAY, SHADE, TEXT } from "./ui/style";
+import { DISPLAY, TEXT } from "./ui/style";
 import Tell, { cueOf } from "./ui/Tell";
 import Title from "./ui/Title";
+import Words, { type Said } from "./ui/Words";
 import { useHints } from "./useHints";
 import { useLater } from "./useLater";
 
@@ -396,6 +397,20 @@ export default function Tattletale() {
     return [e.pointerId, e.clientX - box.left, e.clientY - box.top] as const;
   };
 
+  // The one thing that is written: what you asked about, or a word of help, or
+  // the night as it begins.
+  const said: Said | null = looked
+    ? { id: looked.cue, ...wordsOf(looked.cue) }
+    : hints.hint
+      ? { id: hints.hint, line: SCRIPT[hints.hint][0], isHint: true }
+      : isPlanning
+        ? {
+            id: "night",
+            name: `Night ${night}`,
+            line: SCRIPT[`night-${night}` as HouseCue][0],
+          }
+        : null;
+
   return (
     <GameShell
       className={`bg-[#0b1638] text-[#fbf0d9] ${tattleDisplay.variable} ${tattleText.variable}`}
@@ -438,16 +453,25 @@ export default function Tattletale() {
 
         {screen === "play" && (
           <>
+            {/* The night comes up a little, for what is written on it. */}
+            <div
+              // safe-area-ok: a wash behind the words
+              className={`pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-[linear-gradient(to_top,rgba(7,11,30,.8),rgba(7,11,30,.62)_38%,rgba(7,11,30,.2)_76%,transparent)] max-sm:h-64 short:h-24`}
+            />
+            <div
+              // safe-area-ok: and up there
+              className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-[linear-gradient(to_bottom,rgba(7,11,30,.6),rgba(7,11,30,.3)_50%,transparent)] short:h-24"
+            />
             <Hud frames={frames} />
             {looked && (
               <LookAt
                 key={JSON.stringify(looked.hit)}
                 hit={looked.hit}
-                cue={looked.cue}
                 frames={frames}
               />
             )}
             {(isPlanning || way === "look") && <Counted all={counted} />}
+            <Words said={said} caption={hasCaptions ? caption : null} />
             <Pocket
               key={round}
               frames={frames}
@@ -464,42 +488,6 @@ export default function Tattletale() {
               onReady={onReady}
             />
           </>
-        )}
-        {screen === "play" && isPlanning && (
-          <div
-            key={round}
-            className={`pointer-events-none absolute inset-x-0 top-[12%] text-center ${SAFE_SIDES}`}
-          >
-            <div className="tattle-night">
-              <p className={`text-6xl short:text-4xl ${DISPLAY} ${SHADE}`}>
-                Night {night}
-              </p>
-              <p className={`pt-1 text-xl short:text-lg ${TEXT} ${SHADE}`}>
-                {SCRIPT[`night-${night}` as HouseCue][0]}
-              </p>
-            </div>
-          </div>
-        )}
-        {(screen === "play" || screen === "title") && (
-          <div
-            className={`pointer-events-none absolute inset-x-0 flex flex-col items-center gap-1 text-center ${screen === "title" ? "hidden" : "top-10 max-[820px]:top-20 short:top-12"} ${SAFE_TOP} ${SAFE_SIDES}`}
-          >
-            {hints.hint && (
-              <p
-                data-testid="hint"
-                className={`tattle-in max-w-[min(34rem,86vw)] text-2xl leading-tight text-balance text-[#ffe3ad] max-sm:text-xl short:text-lg ${DISPLAY} ${SHADE}`}
-              >
-                {SCRIPT[hints.hint][0]}
-              </p>
-            )}
-            <p
-              data-testid="caption"
-              aria-live="polite"
-              className={`min-h-6 text-base text-[#fbf0d9]/90 ${TEXT} ${SHADE}`}
-            >
-              {hasCaptions && caption ? caption : ""}
-            </p>
-          </div>
         )}
 
         {screen === "title" && isReady && save && (

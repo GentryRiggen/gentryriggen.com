@@ -22,7 +22,7 @@ import {
   type Vec,
 } from "../engine/layout";
 import { GlassesGlyph, HatGlyph, HomeGlyph, KettleGlyph } from "./Glyphs";
-import { DISPLAY, SHADE, TEXT } from "./style";
+import { DISPLAY, GLOW, SHADE, TEXT } from "./style";
 
 export type Frames = Set<(g: Game) => void>;
 
@@ -240,7 +240,6 @@ export default function Hud({ frames }: HudProps) {
 
   const spot =
     "pointer-events-none absolute top-0 left-0 opacity-0 will-change-transform";
-  const glow = "drop-shadow-[0_0_4px_rgba(8,10,20,.95)]";
   return (
     <div
       className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -251,29 +250,32 @@ export default function Hud({ frames }: HudProps) {
       >
         <div
           ref={time}
-          className="mt-2 flex items-center gap-2.5 opacity-0 transition-opacity duration-500"
+          className="flex h-12 items-center gap-3 opacity-0 transition-opacity duration-500 short:h-8"
         >
           <div ref={chances} role="img" className="flex" data-testid="chances">
             {Array.from({ length: 3 }, (_, i) => (
               <HatGlyph
                 key={i}
-                className="size-5 text-[#ffcf7a] drop-shadow-[0_0_3px_rgba(8,10,20,.9)] transition-opacity duration-500 data-[gone=true]:opacity-25"
+                className={`size-6 text-[#fbf0d9]/50 transition-opacity duration-500 ${GLOW}`}
               />
             ))}
           </div>
-          <div className="relative h-[3px] w-32 rounded-full bg-[#fbf0d9]/30 shadow-[0_0_10px_rgba(8,10,20,.5)] sm:w-56">
+          {/* The evening, as a wire: the clock strikes, and then the kettle. */}
+          <div className="relative h-0.5 w-34 rounded-full bg-[#fbf0d9]/35 shadow-[0_0_10px_rgba(8,10,20,.6)] sm:w-64">
             <div
               ref={left}
-              className="absolute inset-0 origin-left rounded-full bg-[#fbf0d9]"
+              className="absolute inset-0 origin-left rounded-full bg-[#ffcf7a] shadow-[0_0_8px_1px_rgba(255,190,90,.6)]"
             />
             <div
               ref={chime}
-              className="absolute top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 text-[#fbf0d9] drop-shadow-[0_0_3px_rgba(8,10,20,.9)] transition-[color,scale] duration-300 data-[lit=true]:scale-125 data-[lit=true]:text-[#ffc35c]"
+              className={`absolute top-1/2 size-7 -translate-x-1/2 -translate-y-[62%] text-[#fbf0d9] transition-[color,scale] duration-300 data-[lit=true]:scale-125 data-[lit=true]:text-[#ffc35c] ${GLOW}`}
             >
-              <HomeGlyph className="size-full fill-[#1b2036]" />
+              <HomeGlyph className="size-full fill-[#1a2349]" />
             </div>
           </div>
-          <KettleGlyph className="size-7 text-[#fbf0d9] drop-shadow-[0_0_3px_rgba(8,10,20,.9)]" />
+          <KettleGlyph
+            className={`-ml-1 size-7 fill-[#1a2349] text-[#fbf0d9] ${GLOW}`}
+          />
         </div>
       </div>
       <svg aria-hidden="true" className="absolute inset-0 size-full">
@@ -282,16 +284,16 @@ export default function Hud({ frames }: HudProps) {
           fill="none"
           strokeLinecap="round"
           strokeLinejoin="round"
-          strokeDasharray="0.1 13"
-          className={`stroke-[#ffe3ad] stroke-[5] opacity-0 data-[run=true]:stroke-[#ffb64a] data-[run=true]:stroke-[7] ${glow}`}
+          strokeDasharray="0.1 12"
+          className={`stroke-[#ffe3ad] stroke-[4.5] opacity-0 data-[run=true]:stroke-[#ffb64a] data-[run=true]:stroke-[6.5] ${GLOW}`}
         />
-        <g ref={end} className={`opacity-0 ${glow}`}>
+        <g ref={end} className={`opacity-0 ${GLOW}`}>
           <ellipse
             rx="15"
             ry="6"
             fill="none"
             stroke="#ffe3ad"
-            strokeWidth="3"
+            strokeWidth="2.4"
           />
         </g>
       </svg>
@@ -304,13 +306,13 @@ export default function Hud({ frames }: HudProps) {
           <svg
             viewBox="0 0 32 32"
             aria-hidden="true"
-            className={`absolute -mt-4 -ml-4 size-8 ${glow}`}
+            className={`absolute -mt-4 -ml-4 size-8 ${GLOW}`}
           >
             <path
               d="M7 19l9-9 9 9"
               fill="none"
               stroke="#fbf0d9"
-              strokeWidth="4.5"
+              strokeWidth="3.2"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
@@ -337,12 +339,12 @@ export default function Hud({ frames }: HudProps) {
       </div>
       <div ref={aim} className={`${spot} transition-opacity duration-150`}>
         <GlassesGlyph
-          className={`absolute -mt-8 -ml-4 size-8 text-[#ff9a76] ${glow}`}
+          className={`absolute -mt-8 -ml-4 size-8 text-[#ff9a76] ${GLOW}`}
         />
         <svg
           viewBox="0 0 16 10"
           aria-hidden="true"
-          className={`absolute -mt-1 -ml-2 h-2.5 w-4 fill-[#ff9a76] ${glow}`}
+          className={`absolute -mt-1 -ml-2 h-2.5 w-4 fill-[#ff9a76] ${GLOW}`}
         >
           <path d="M1 1h14l-7 8z" />
         </svg>
@@ -352,13 +354,11 @@ export default function Hud({ frames }: HudProps) {
         className={`${spot} group transition-opacity duration-200`}
         data-testid="you"
       >
-        <HatGlyph
-          className={`absolute -mt-9 -ml-3.5 size-7 text-[#fbf0d9] group-data-[hid=true]:text-[#ffcf7a] ${glow}`}
-        />
+        <HatGlyph className={`absolute -mt-9 -ml-3.5 size-7 ${GLOW}`} />
         <svg
           viewBox="0 0 16 10"
           aria-hidden="true"
-          className={`absolute -mt-2 -ml-1.5 h-2 w-3 fill-[#fbf0d9] group-data-[hid=true]:fill-[#ffcf7a] ${glow}`}
+          className={`absolute -mt-1.5 -ml-1.5 h-2 w-3 fill-[#fbf0d9] group-data-[hid=true]:fill-[#ffcf7a] ${GLOW}`}
         >
           <path d="M1 1h14l-7 8z" />
         </svg>

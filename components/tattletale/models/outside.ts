@@ -177,7 +177,6 @@ function cottage(w: number, h: number, seed: number): Craft {
 }
 const PI4 = Math.PI / 4;
 
-
 /** The way up from the gate, and round the side of the house. */
 const PATH: readonly (readonly [number, number])[] = [
   [11.4, 16],
@@ -256,23 +255,23 @@ function garden(c: Craft): void {
 
   const roll = dice(29);
   // Stepping stones, swept clean.
-  for (let i = 3; i < WAY.length - 4; i += 1) {
+  for (let i = 3; i < WAY.length - 4; i += 2) {
     const [x, z] = WAY[i];
     const [nx, nz] = WAY[i + 1];
     c.add(
-      rod(0.25 + roll() * 0.05, 0.23 + roll() * 0.05, 0.05, 9),
-      ["#77809a", "#6b7390", "#838ba0"][i % 3],
+      rod(0.3 + roll() * 0.07, 0.25 + roll() * 0.05, 0.05, 11),
+      ["#a9a6a8", "#9a9a9f", "#b5aea6"][i % 3],
       clay,
       {
-        at: [x, groundAt(x, z) - 0.085, z],
-        turn: [0.28, Math.atan2(nx - x, nz - z) + roll() * 0.3, 0],
+        at: [x, groundAt(x, z) - 0.1, z],
+        turn: [0.22, Math.atan2(nx - x, nz - z) + roll() * 0.3, 0],
         size: [1.12, 1, 0.78],
       }
     );
   }
 
   // The stones the house stands on.
-  for (let x = -0.12; x < 18.3; ) {
+  for (let x = -0.12; x < 18.3;) {
     const w = 0.3 + roll() * 0.34;
     c.add(
       block(w - 0.025, 0.34, 0.2, 0.05),
@@ -328,9 +327,9 @@ function garden(c: Craft): void {
     c.take(lampPost(), { at: [x, groundAt(x, z), z] });
 
   c.take(snowGran(), {
-    at: [2.05, groundAt(2.05, 2.5) - 0.02, 2.5],
-    turn: [0, 0.28, 0],
-    size: 0.47,
+    at: [0.35, groundAt(0.35, 2.55) - 0.03, 2.55],
+    turn: [0, 0.34, 0],
+    size: 0.78,
   });
   c.take(sled(), {
     at: [15.5, groundAt(15.5, 2.75) + 0.01, 2.75],
@@ -596,7 +595,9 @@ function sled(): Craft {
       at: [0, 0.13, z],
     });
   for (const x of [-0.28, 0.24])
-    c.add(block(0.045, 0.12, 0.32, 0.01), "#8a5a34", wood, { at: [x, 0.02, 0] });
+    c.add(block(0.045, 0.12, 0.32, 0.01), "#8a5a34", wood, {
+      at: [x, 0.02, 0],
+    });
   c.add(
     tube(
       [
@@ -699,21 +700,17 @@ function postBox(): Craft {
 
 /** Where a lamp burns out of doors. */
 export const GLOWS: readonly Glow[] = [
-  ...POOLS.slice(0, 2).map(
-    ([x, y, z]): Glow => ({
-      at: [x + 0.45, y - 0.06, z],
-      size: 2.9,
-      power: 0.6,
-      hang: 0.11,
-    })
-  ),
-  ...POOLS.slice(2).map(
-    ([x, , z]): Glow => ({
-      at: [x, groundAt(x, z) + 0.45, z],
-      size: 1.25,
-      power: 0.5,
-    })
-  ),
+  ...POOLS.slice(0, 2).map(([x, y, z]): Glow => ({
+    at: [x + 0.45, y - 0.06, z],
+    size: 2.9,
+    power: 0.6,
+    hang: 0.11,
+  })),
+  ...POOLS.slice(2).map(([x, , z]): Glow => ({
+    at: [x, groundAt(x, z) + 0.45, z],
+    size: 1.25,
+    power: 0.5,
+  })),
   { at: [-13.5, 1.0, -6], size: 3.4, power: 0.3 },
   { at: [-9.8, 0.9, -6], size: 2.8, power: 0.28 },
   { at: [25.2, 0.9, -6], size: 3.2, power: 0.3 },

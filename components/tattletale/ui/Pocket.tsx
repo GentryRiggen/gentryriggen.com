@@ -6,7 +6,7 @@ import { SCRIPT } from "@/lib/tattletale/voice/script";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
 import type { Game } from "../engine/Game";
 import type { Frames } from "./Hud";
-import { FOCUS } from "./style";
+import { FOCUS, GLOW, THREAD } from "./style";
 
 interface PocketProps {
   frames: Frames;
@@ -49,6 +49,8 @@ export default function Pocket({
   const [as, setAs] = useState<Own | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isOver, setIsOver] = useState(false);
+  /** Off the row, and under a finger over the house. */
+  const [up, setIsUp] = useState<Own | null>(null);
 
   useEffect(() => {
     let was: Own | null = null;
@@ -108,6 +110,7 @@ export default function Pocket({
           y: e.clientY,
           isUp: false,
         };
+        setIsUp(null);
       },
       onPointerMove: (e: React.PointerEvent<HTMLButtonElement>) => {
         const h = held.current;
@@ -115,6 +118,7 @@ export default function Pocket({
         if (!h.isUp && Math.hypot(e.clientX - h.x, e.clientY - h.y) < SLOP)
           return;
         h.isUp = true;
+        setIsUp(kind);
         if (isBack(e)) game.current?.letGo(false);
         else
           game.current?.hold(
@@ -130,9 +134,11 @@ export default function Pocket({
         if (h.isUp) game.current?.letGo(!isBack(e));
         e.currentTarget.dataset.pulled = String(h.isUp);
         held.current = null;
+        setIsUp(null);
       },
       onPointerCancel: () => {
         held.current = null;
+        setIsUp(null);
         game.current?.letGo(false);
       },
       onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -150,19 +156,19 @@ export default function Pocket({
   if (isOver) return null;
   const isTucked = as !== null && !isOpen;
   const size =
-    "size-12 max-sm:size-[min(3.25rem,14.5vw)] short:size-11 max-[820px]:size-11 max-sm:max-[820px]:size-[min(3.25rem,14.5vw)]";
+    "h-14 w-13 max-sm:h-15 max-sm:w-[min(3.75rem,15.5vw)] max-[820px]:w-11 max-sm:max-[820px]:w-[min(3.75rem,15.5vw)] short:h-13 short:w-11";
   const picture = (src: string) => (
     // eslint-disable-next-line @next/next/no-img-element -- drawn just now, in the game
     <img
       src={src}
       alt=""
       draggable={false}
-      className="pointer-events-none size-full object-contain drop-shadow-[0_1px_3px_rgba(8,10,20,.9)]"
+      className={`pointer-events-none size-full object-contain object-bottom ${GLOW}`}
     />
   );
   return (
     <div
-      className={`pointer-events-none absolute inset-x-0 bottom-0 flex justify-center max-sm:bottom-16 ${isTucked ? "max-sm:!bottom-0" : ""} ${SAFE_INSETS}`}
+      className={`pointer-events-none absolute inset-x-0 bottom-2 flex justify-center ${isTucked ? "" : "max-sm:bottom-19"} ${SAFE_INSETS}`}
       data-testid="pocket"
     >
       {isTucked ? (
@@ -174,15 +180,16 @@ export default function Pocket({
             setIsOpen(true);
             e.currentTarget.blur();
           }}
-          className={`pointer-events-auto relative size-14 cursor-pointer touch-manipulation p-1 transition-[scale] active:scale-90 ${FOCUS}`}
+          className={`pointer-events-auto relative h-14 w-14 cursor-pointer touch-manipulation pb-1.5 transition-[scale] duration-100 active:scale-90 motion-reduce:transition-none ${FOCUS}`}
         >
           {picture(own.find((o) => o.kind === as)?.picture ?? "")}
-          <span className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-[#ffcf7a]" />
+          <span className={THREAD} />
         </button>
       ) : (
         <div
           ref={row}
-          className="grid grid-cols-11 max-sm:grid-cols-6"
+          // They stand on a shelf, which is only a thread of light.
+          className="relative grid grid-cols-11 before:absolute before:-inset-x-6 before:bottom-1.5 before:h-px before:bg-[linear-gradient(90deg,transparent,rgba(255,220,152,.55)_12%,rgba(255,220,152,.55)_88%,transparent)] max-sm:grid-cols-6 max-sm:before:inset-x-0 max-sm:after:absolute max-sm:after:inset-x-0 max-sm:after:bottom-[calc(50%+0.375rem)] max-sm:after:h-px max-sm:after:bg-[linear-gradient(90deg,transparent,rgba(255,220,152,.55)_12%,rgba(255,220,152,.55)_88%,transparent)]"
           role="group"
           aria-label="What you can be tonight"
         >
@@ -191,22 +198,23 @@ export default function Pocket({
               key={kind}
               type="button"
               data-testid={`own-${kind}`}
+              data-up={up === kind}
               aria-label={nameOf(kind)}
-              className={`group pointer-events-auto relative ${size} cursor-pointer touch-none p-0.5 select-none transition-[scale] duration-100 [-webkit-touch-callout:none] active:scale-110 data-[used=true]:pointer-events-none motion-reduce:transition-none ${FOCUS}`}
+              className={`group pointer-events-auto relative ${size} cursor-pointer touch-none pb-1.5 select-none [-webkit-touch-callout:none] data-[used=true]:pointer-events-none ${FOCUS}`}
               {...pull(kind)}
             >
-              <span className="block size-full group-data-[used=true]:opacity-30">
+              <span className="block size-full origin-bottom px-0.5 transition-[scale,translate,opacity] duration-150 group-hover:-translate-y-0.5 group-active:scale-115 group-data-[up=true]:scale-90 group-data-[up=true]:opacity-25 group-data-[used=true]:scale-90 group-data-[used=true]:opacity-25 group-data-[used=true]:grayscale motion-reduce:transition-none">
                 {picture(src)}
               </span>
               <span
-                className={`absolute inset-x-2.5 bottom-0 h-0.5 rounded-full bg-[#ffcf7a] opacity-0 group-data-[wish=true]:opacity-100 ${kind === as ? "opacity-100" : ""}`}
+                className={`${THREAD} opacity-0 transition-opacity group-data-[wish=true]:opacity-100 ${kind === as ? "opacity-100!" : ""}`}
               />
               <svg
                 viewBox="0 0 24 24"
                 aria-hidden="true"
-                className="absolute inset-1.5 hidden fill-none stroke-[#ff9a76] stroke-[2.5] [stroke-linecap:round] group-data-[used=true]:block"
+                className={`absolute inset-x-0 bottom-3 mx-auto hidden size-6 fill-none stroke-[#ff9a76] stroke-[2.2] [stroke-linecap:round] group-data-[used=true]:block ${GLOW}`}
               >
-                <path d="M5 6l14 12M19 5L5 19" />
+                <path d="M6 6l12 12M18 6L6 18" />
               </svg>
             </button>
           ))}

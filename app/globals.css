@@ -4953,24 +4953,31 @@ button:focus-visible {
   transform: rotate(-0.8deg);
   animation: tattle-page 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
-@keyframes tattle-night {
-  0%,
-  100% {
+/* What is said comes up in two small jumps, as everything here moves. */
+@keyframes tattle-say {
+  from {
     opacity: 0;
-  }
-  12%,
-  78% {
-    opacity: 1;
+    transform: translateY(8px);
   }
 }
-.tattle-night {
-  animation: tattle-night 3.6s ease-in-out forwards;
+.tattle-say {
+  animation: tattle-say 0.25s steps(3, end) backwards;
+}
+@keyframes tattle-mark {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.tattle-mark {
+  animation: tattle-mark 0.9s steps(5, end) 3;
 }
 @media (prefers-reduced-motion: reduce) {
   .tattle-in,
   .tattle-stamp-1,
   .tattle-stamp-2,
   .tattle-stamp-3,
+  .tattle-say,
+  .tattle-mark,
   .tattle-page {
     animation: none;
   }
