@@ -85,6 +85,38 @@ async function swipe(page: Page, down: number) {
   await page.mouse.up();
 }
 
+test("from close by the spade is finer, and the depths can be seen", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await open(page);
+  await play(page);
+  const fine = () =>
+    page.evaluate(() => window.__floodgate!.engine()!.info.fine);
+  expect(await fine()).toBe(1);
+
+  await page.mouse.move(566, 372);
+  for (let i = 0; i < 10; i += 1) await page.mouse.wheel(0, -120);
+  await expect.poll(fine, SLOW).toBeLessThan(0.6);
+
+  const depths = page.getByTestId("depths");
+  await expect(depths).toHaveAttribute("aria-pressed", "false");
+  await depths.click();
+  await expect(depths).toHaveAttribute("aria-pressed", "true");
+  const isOn = () =>
+    page.evaluate(() => window.__floodgate!.engine()!.isDepths);
+  expect(await isOn()).toBe(true);
+  // The tools work there as they do anywhere.
+  const was = await dug(page);
+  for (const down of [0.35, 0.5, 0.65]) await swipe(page, down);
+  await expect.poll(() => dug(page), SLOW).toBeGreaterThan(was);
+  await page.keyboard.press("d");
+  await expect(depths).toHaveAttribute("aria-pressed", "false");
+  expect(await isOn()).toBe(false);
+  expect(errors).toEqual([]);
+});
+
 test("the title: arrows and a swipe change the valley", async ({ page }) => {
   await open(page);
   const valley = main(page);

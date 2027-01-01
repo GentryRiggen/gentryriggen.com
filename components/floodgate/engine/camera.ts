@@ -1,5 +1,6 @@
 import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { HALF } from "@/lib/floodgate/grid";
+import { FINEST } from "@/lib/floodgate/session";
 import type { Valley } from "@/lib/floodgate/types";
 
 /**
@@ -22,6 +23,19 @@ const MOST_TILT = 1.4;
 /** No ray flatter than this: the land would fly off under the finger. */
 const FLATTEST = -0.05;
 const TURN = Math.PI * 2;
+/** Where a valley is worked in from, if it doesn't say; nearer on a phone. */
+const WORK = { big: 0.6, small: 0.48 };
+
+/**
+ * How fine the hand is from so far off: 1 from `full` and further, so nothing
+ * changes until you come in, and the finest at the nearest there is. On the
+ * screen the tool stays about as big as a finger; the land grows under it.
+ */
+export function fineFrom(far: number, full: number): number {
+  const from = Math.max(full, NEAREST * 1.25);
+  const k = Math.log(from / far) / Math.log(from / NEAREST);
+  return FINEST ** MathUtils.clamp(k, 0, 1);
+}
 
 const V = new Vector3();
 const D = new Vector3();
@@ -75,6 +89,8 @@ interface Seen {
 export class Eye {
   readonly camera = new PerspectiveCamera(FOV, 1, 2, 2400);
   isCalm = false;
+  /** The share of the whole block's distance it was last set to work from. */
+  work = WORK.big;
   /** Slides the whole picture sideways, in screens: one valley for another. */
   side = 0;
 
@@ -657,6 +673,13 @@ export class Eye {
   /** How far off it is, 1 for the whole block. */
   get share(): number {
     return this.now.far / this.home.far;
+  }
+  /** How fine the hand is from here: 1, or less the closer it is. */
+  get fine(): number {
+    const most = this.isSmall ? WORK.small : WORK.big;
+    // A little nearer than that is still the same.
+    const full = this.home.far * Math.min(this.work, most) * 0.94;
+    return fineFrom(this.now.far, full);
   }
   /** World units one CSS pixel covers, a unit away from the eye. */
   get pixel(): number {

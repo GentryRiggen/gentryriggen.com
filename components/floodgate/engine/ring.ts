@@ -7,10 +7,12 @@ import {
   Mesh,
   ShaderMaterial,
   Vector2,
+  Vector3,
   type IUniform,
 } from "three";
 
 import { REACH } from "@/lib/floodgate/session";
+import { biteOf } from "@/lib/floodgate/stroke";
 import { heightAt, isTooHard, levelAt, surfaceOf } from "@/lib/floodgate/sim";
 import { KINDS } from "@/lib/floodgate/things";
 import type { Field, Tool, ToyId } from "@/lib/floodgate/types";
@@ -32,8 +34,6 @@ const LINE = {
 } as const satisfies Record<Tool, Color>;
 const RED = new Color(1.9, 0.24, 0.13);
 const PARTS = 96;
-/** How deep a spade goes in level ground: see `stroke.ts`. */
-const BITE = 1.7;
 const DEEPEST = 6.5;
 
 const HEAD = /* glsl */ `${FIELD}
@@ -42,16 +42,21 @@ uniform float uR;
 uniform float uPixel;
 uniform vec2 uPxHalf;
 uniform float uWide;
+/** The land there before the tool touched it: how high, and its slope. */
+uniform vec3 uLie;
 float skin(vec2 p) {
   vec4 h = groundAt(clamp(p, vec2(-HALF), vec2(HALF)));
   return h.x + h.y + h.z;
 }
+/** Over a hole the line stays level with the rim: it never falls in. */
+float rimAt(vec2 p) { return max(skin(p), uLie.x + dot(uLie.yz, p - uAt)); }
 /** Held a little nearer to the eye, so no blade of grass cuts it up. */
-vec3 over(vec2 p) {
-  vec3 w = vec3(p.x, skin(p) + 0.06, p.y);
+vec3 over(vec2 p, float y) {
+  vec3 w = vec3(p.x, y + 0.06, p.y);
   vec3 eye = cameraPosition - w;
   return w + normalize(eye) * min(1.1, length(eye) * 0.02);
 }
+vec3 lineOver(vec2 p) { return over(p, rimAt(p)); }
 /** World units to a pixel there. */
 float grain(vec3 w) { return distance(w, cameraPosition) * uPixel; }
 `;
@@ -62,7 +67,7 @@ attribute vec2 position2;
 varying float vSide;
 varying float vRound;
 vec4 clipAt(float a) {
-  return projectionMatrix * viewMatrix * vec4(over(uAt + vec2(cos(a), sin(a)) * uR), 1.0);
+  return projectionMatrix * viewMatrix * vec4(lineOver(uAt + vec2(cos(a), sin(a)) * uR), 1.0);
 }
 void main() {
   float a = position2.x;
@@ -107,7 +112,7 @@ varying float vD;
 void main() {
   vP = uAt + position2 * uR;
   vD = length(position2);
-  gl_Position = projectionMatrix * viewMatrix * vec4(over(vP), 1.0);
+  gl_Position = projectionMatrix * viewMatrix * vec4(over(vP, skin(vP)), 1.0);
 }`;
 
 /** The floor it will leave, or the top; the further off, the stronger. */
@@ -150,10 +155,10 @@ void main() {
   vec2 on = vec2(cos(uWay), sin(uWay));
   vec2 side = vec2(-on.y, on.x);
   vec2 foot = uAt + on * uR;
-  float px = grain(vec3(foot.x, skin(foot), foot.y));
+  float px = grain(vec3(foot.x, rimAt(foot), foot.y));
   vec2 p = foot + (on * (position3.x + 13.0) + side * position3.y) * px * uWide;
-  vec3 w = over(p);
-  w.y = mix(w.y, over(foot + on * 13.0 * px).y, 0.5);
+  vec3 w = lineOver(p);
+  w.y = mix(w.y, lineOver(foot + on * 13.0 * px).y, 0.5);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
   vDark = position3.z;
 }`;
@@ -199,6 +204,8 @@ void main() {
 interface Aim {
   tool: Tool;
   toy: ToyId;
+  /** How fine the hand is, 1 or less. */
+  size: number;
   x: number;
   z: number;
   /** The land as the finger found it: a stroke never looks at its own hole. */
@@ -280,6 +287,7 @@ export class Ring {
   private readonly ghost: Mesh;
   private readonly gone: { dispose(): void }[] = [];
   private readonly half = new Vector2(1, 1);
+  private readonly lie = new Vector3();
   private hard = 0;
   private r = 3;
   private time = 0;
@@ -291,6 +299,7 @@ export class Ring {
     this.own = {
       uAt: v(this.at),
       uWide: v(1),
+      uLie: v(this.lie),
       uR: v(3),
       uPixel: v(0.001),
       uPxHalf: v(this.half),
@@ -363,7 +372,7 @@ export class Ring {
       return;
     }
     const { own, at, ink } = this;
-    const { tool, x, z } = aim;
+    const { tool, x, z, size } = aim;
     const isNew = this.tool !== tool;
     this.tool = tool;
     this.time += dt;
@@ -371,11 +380,11 @@ export class Ring {
     own.uPixel.value = px;
     this.half.set(w / 2, h / 2);
 
-    const isHard = tool === "dig" && hardShare(f, x, z) > 0.5;
+    const isHard = tool === "dig" && hardShare(f, x, z, size) > 0.5;
     const quick = isNew ? 1 : 1 - Math.exp(-dt * 22);
     this.hard += ((isHard ? 1 : 0) - this.hard) * quick;
     const kind = tool === "toy" ? KINDS[aim.toy] : null;
-    const wide = tool === "toy" ? kind!.r * 1.15 : REACH[tool];
+    const wide = tool === "toy" ? kind!.r * 1.15 : REACH[tool] * size;
     // A finger is fat on a small picture: the line has to show round it.
     const isSmall = Math.min(w, h) < 480;
     own.uWide.value = isSmall ? 1.25 : 1;
@@ -383,6 +392,7 @@ export class Ring {
       wide * (1 - 0.42 * this.hard) * (isSmall && aim.isDown ? 1.12 : 1);
     this.r += (r - this.r) * quick;
     own.uR.value = this.r;
+    this.lay(aim.top ?? f.ground, x, z, isNew ? 1 : 1 - Math.exp(-dt * 30));
     ink.copy(LINE[tool]).lerp(RED, this.hard);
     own.uShow.value = aim.isDown ? 1 : 0.8;
     own.uDash.value = tool === "boom" ? 26 : 0;
@@ -390,13 +400,16 @@ export class Ring {
     own.uKind.value =
       tool === "dig" ? 0 : tool === "boom" ? 2 : tool === "toy" ? 3 : 1;
 
-    const here = surfaceOf(f.ground, x, z, REACH.dig * 0.5);
+    const here = surfaceOf(f.ground, x, z, REACH.dig * size * 0.5);
     own.uLevel.value =
       tool === "dig"
         ? isHard
           ? here
-          : Math.max(here - DEEPEST, Math.min(here - BITE, lowest(f, x, z)))
-        : here + (tool === "stone" ? BITE : 1.9);
+          : Math.max(
+              here - DEEPEST,
+              Math.min(here - biteOf("dig", size), lowest(f, x, z))
+            )
+        : here + biteOf(tool === "stone" ? "stone" : "pile", size);
     this.point(aim, f, isHard, quick);
 
     this.ghost.visible = kind !== null;
@@ -407,6 +420,17 @@ export class Ring {
       ghost.position.set(x, levelAt(f, x, z) + 2.6 + bob, z);
       if (!isCalm) ghost.rotation.y += dt * 0.7;
     }
+  }
+
+  /** How the land lies under the ring. */
+  private lay(land: Float32Array, x: number, z: number, quick: number): void {
+    const { lie, r } = this;
+    const at = (dx: number, dz: number) =>
+      surfaceOf(land, x + dx * r, z + dz * r, 0.7);
+    const [w, e, n, s] = [at(-1, 0), at(1, 0), at(0, -1), at(0, 1)];
+    lie.x += ((w + e + n + s) / 4 - lie.x) * quick;
+    lie.y += ((e - w) / (2 * r) - lie.y) * quick;
+    lie.z += ((s - n) / (2 * r) - lie.z) * quick;
   }
 
   /** The way out: the lowest place round it, if there is one. */
@@ -452,11 +476,12 @@ export class Ring {
 }
 
 /** How much of the bite would meet rock. */
-function hardShare(f: Field, x: number, z: number): number {
+function hardShare(f: Field, x: number, z: number, size: number): number {
+  const r = 1.6 * size;
   let n = isTooHard(f, x, z) ? 2 : 0;
   for (let i = 0; i < 6; i += 1) {
     const a = (i / 6) * Math.PI * 2;
-    if (isTooHard(f, x + Math.cos(a) * 1.6, z + Math.sin(a) * 1.6)) n += 1;
+    if (isTooHard(f, x + Math.cos(a) * r, z + Math.sin(a) * r)) n += 1;
   }
   return n / 8;
 }

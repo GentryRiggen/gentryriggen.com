@@ -52,6 +52,8 @@ const HOW = {
   "first-flood": ["Here it comes. All of it."],
   "first-tank": ["Shut the gate, it fills. Wait longer, get more."],
   "first-rock": ["That's rock. Digging won't do it. Boom will."],
+  "first-close": ["Come in close for a finer cut."],
+  "how-depths": ["Dark is deep. Pale is high."],
   "lava-water": ["Lava meets water. Hello, new rock."],
 } satisfies Record<string, readonly Said[]>;
 

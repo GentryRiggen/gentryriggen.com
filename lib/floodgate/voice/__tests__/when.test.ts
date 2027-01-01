@@ -119,3 +119,29 @@ test("every place has a line for what it wants, and one for when it wakes", () =
       for (const cue of [`wants-${valley.id}-${id}`, `woke-${valley.id}-${id}`])
         expect(LINE_IDS).toContain(cue);
 });
+
+test("coming closer is told once, when a swipe is taken back", () => {
+  const g = game(ALL);
+  const undone = () => {
+    g.hear({ kind: "undone" });
+    g.pass(30);
+  };
+  undone();
+  undone();
+  expect(g.cues().filter((c) => c === "first-close")).toHaveLength(1);
+  // Who has already worked from close by isn't told at all.
+  const knows = game(ALL);
+  knows.hear({ kind: "dug", x: 0, z: 0, size: 0.5 });
+  knows.hear({ kind: "undone" });
+  knows.pass(30);
+  expect(knows.cues()).not.toContain("first-close");
+});
+
+test("the depths are explained the first time", () => {
+  const g = game(ALL);
+  g.teller.depths();
+  g.pass(20);
+  g.teller.depths();
+  g.pass(5);
+  expect(g.cues().filter((c) => c === "how-depths")).toHaveLength(1);
+});

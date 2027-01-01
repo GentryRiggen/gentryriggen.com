@@ -473,7 +473,13 @@ export type SessionEvent =
       readonly z: number;
       readonly size: number;
     }
-  | { readonly kind: "boom"; readonly x: number; readonly z: number }
+  /** `size`: 1 from afar, less for a small charge set from close by. */
+  | {
+      readonly kind: "boom";
+      readonly x: number;
+      readonly z: number;
+      readonly size: number;
+    }
   | { readonly kind: "steam"; readonly x: number; readonly z: number }
   /** Something was lifted off its place, or fell in. */
   | {
@@ -482,7 +488,12 @@ export type SessionEvent =
       readonly x: number;
       readonly z: number;
     }
-  | { readonly kind: "dug" | "piled"; readonly x: number; readonly z: number }
+  | {
+      readonly kind: "dug" | "piled";
+      readonly x: number;
+      readonly z: number;
+      readonly size: number;
+    }
   | { readonly kind: "no-earth" }
   /** A swipe met rock that only a blast breaks. Not told more than now and then. */
   | { readonly kind: "too-hard"; readonly x: number; readonly z: number }

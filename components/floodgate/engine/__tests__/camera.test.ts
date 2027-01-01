@@ -1,7 +1,8 @@
 import { Vector3 } from "three";
 import { HALF, isOnMap } from "@/lib/floodgate/grid";
+import { FINEST } from "@/lib/floodgate/session";
 import { VALLEYS } from "@/lib/floodgate/valleys";
-import { Eye, type Dot, type Spot3 } from "../camera";
+import { Eye, fineFrom, type Dot, type Spot3 } from "../camera";
 
 /** The land stays under the fingers, and limits give and spring back. */
 
@@ -113,4 +114,22 @@ it("a move that is stopped halfway stays as it is", () => {
   for (let i = 0; i < 5; i += 1) eye.update(1 / 60, false);
   expect(eye.pose.pitch).toBeCloseTo(was.pitch, 4);
   expect(eye.pose.far).toBeCloseTo(was.far, 4);
+});
+
+it("gives a finer hand the closer it is, and the usual one from the usual place", () => {
+  expect(fineFrom(300, 180)).toBe(1);
+  expect(fineFrom(180, 180)).toBe(1);
+  let was = 1;
+  for (let far = 170; far > 36; far -= 10) {
+    const now = fineFrom(far, 180);
+    expect(now).toBeLessThan(was);
+    was = now;
+  }
+  expect(fineFrom(1, 180)).toBeCloseTo(FINEST);
+
+  const eye = eyeAt(1);
+  expect(eye.fine).toBe(1);
+  eye.cut(eye.poseOf(0, 0, 0.12));
+  eye.update(1 / 60, false);
+  expect(eye.fine).toBeLessThan(0.7);
 });

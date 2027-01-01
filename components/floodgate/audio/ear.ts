@@ -37,6 +37,8 @@ export interface Ear {
   /** Taken in the hand. */
   tool(tool: Tool): void;
   toy(toy: ToyId): void;
+  /** The depths are shown, or no more. */
+  depths(isOn: boolean): void;
   /** The handle passes a stop under the finger, or springs to it. */
   stop(at: Gate): void;
   /** The gate is moved: the river follows. */
@@ -97,12 +99,13 @@ export function createEar(a: FloodSound, memory: Memory): Ear {
 
   const sounds = (e: SessionEvent, tool: Tool): void => {
     switch (e.kind) {
+      // A finer hand is quieter, and a little higher.
       case "dug":
-        return a.play("dig");
+        return a.play("dig", e.size / 2);
       case "piled":
-        return a.play(tool === "stone" ? "stone" : "pile");
+        return a.play(tool === "stone" ? "stone" : "pile", e.size / 2);
       case "boom":
-        return a.play("boom");
+        return a.play("boom", 0.5 - 2.5 * (1 - e.size));
       case "burst":
         return a.play("burst", e.size);
       case "steam":
@@ -186,6 +189,10 @@ export function createEar(a: FloodSound, memory: Memory): Ear {
     tool(tool) {
       a.play("tap");
       teller.tool(tool);
+    },
+    depths(isOn) {
+      a.play("pin");
+      if (isOn) teller.depths();
     },
     toy: (toy) =>
       a.play(toy === "duck" ? "quack" : toy === "piano" ? "piano" : "tap"),

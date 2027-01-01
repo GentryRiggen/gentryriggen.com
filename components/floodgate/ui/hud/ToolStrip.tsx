@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { TOOLS, TOY_IDS, type Tool, type ToyId } from "@/lib/floodgate/types";
 import {
+  CREAM,
   FADES,
   FOCUS,
   GLASS,
@@ -37,6 +38,9 @@ interface ToolStripProps {
   earth: number | null;
   isTrayOpen: boolean;
   undos: number;
+  /** The land is shown in its depths. */
+  isDepths: boolean;
+  onDepths: () => void;
   onTool: (tool: Tool) => void;
   onToy: (toy: ToyId) => void;
   onUndo: () => void;
@@ -53,6 +57,8 @@ export default function ToolStrip({
   earth,
   isTrayOpen,
   undos,
+  isDepths,
+  onDepths,
   onTool,
   onToy,
   onUndo,
@@ -121,6 +127,17 @@ export default function ToolStrip({
       {earth !== null && <Measure earth={earth} />}
       {isTrayOpen && <Toys toy={toy} onToy={onToy} />}
 
+      <button
+        type="button"
+        aria-label="Depths"
+        aria-pressed={isDepths}
+        aria-keyshortcuts="D"
+        data-testid="depths"
+        onClick={onDepths}
+        className={`pointer-events-auto absolute bottom-full left-1/2 mb-3 grid size-12 -translate-x-1/2 cursor-pointer place-items-center rounded-full ${isDepths ? CREAM : GLASS} ${PRESS} ${FOCUS}`}
+      >
+        <LineIcon is="depths" className="size-7" />
+      </button>
       <button
         type="button"
         aria-label="Take back the last swipe"

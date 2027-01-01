@@ -66,9 +66,11 @@ export class Director {
   arrive(s: Session): void {
     this.clear();
     const { eye } = this;
+    eye.work = 1;
     const spot = whereToWork(s, eye.camera.aspect < 0.8);
     if (!spot) return;
     const at = { ...spot, near: spot.near * (eye.isSmall ? 0.8 : 1) };
+    eye.work = at.near;
     if (this.isCalm) {
       eye.cut(eye.poseOf(at.x, at.z, at.near));
       return;

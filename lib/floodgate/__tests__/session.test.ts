@@ -1,9 +1,12 @@
 import { HALF, indexAt } from "../grid";
 import {
+  FINEST,
   newSessionOf,
   putItBack,
   setGate,
   stepSession,
+  takeBack,
+  undo,
   useTool as strokeWith,
 } from "../session";
 import { heightAt, levelAt } from "../sim";
@@ -237,4 +240,66 @@ test("the same calls give the same game", () => {
     return s.things.map((t) => [t.x, t.y, t.z, t.yaw]);
   };
   expect(play()).toEqual(play());
+});
+
+describe("from close by", () => {
+  /** What one swipe leaves: how wide, how far up or down, how much of it. */
+  const left = (tool: Tool, size: number) => {
+    const s = newSessionOf(madeUp(), "play", HAD);
+    strokeWith(s, tool, 12, 0, 1 / 60, true, size);
+    for (let x = 12.5; x <= 40; x += 0.5)
+      strokeWith(s, tool, x, 0, 1 / 60, false, size);
+    let [wide, most, all] = [0, 0, 0];
+    for (let z = -12; z <= 12; z += 0.5) {
+      const i = indexAt(tool === "boom" ? 12 : 26, z);
+      const by = Math.abs(s.field.ground[i] - s.field.first[i]);
+      if (by > 0.3) wide += 0.5;
+      most = Math.max(most, by);
+      all += by;
+    }
+    return { wide, most, all };
+  };
+
+  test.each(["dig", "pile", "stone", "boom"] as const)(
+    "%s is finer, and still does what it is for",
+    (tool) => {
+      const [far, close] = [left(tool, 1), left(tool, FINEST)];
+      expect(close.wide).toBeLessThan(far.wide * 0.65);
+      expect(close.wide).toBeGreaterThan(0.5);
+      expect(close.all).toBeLessThan(far.all * 0.6);
+      // A fine ditch is as deep, or no water would run in it.
+      if (tool === "dig") expect(close.most).toBeGreaterThan(far.most * 0.8);
+      else expect(close.most).toBeGreaterThan(far.most * 0.25);
+    }
+  );
+
+  test("the hand stays as it came down, and is never finer than the finest", () => {
+    const dug = (first: number, then: number) => {
+      const s = newSessionOf(madeUp(), "play", HAD);
+      strokeWith(s, "dig", 12, 0, 1 / 60, true, first);
+      strokeWith(s, "dig", 30, 0, 1 / 60, false, then);
+      return [...s.field.ground];
+    };
+    expect(dug(0.5, 1)).toEqual(dug(0.5, 0.5));
+    expect(dug(0.01, 1)).toEqual(dug(FINEST, 1));
+  });
+});
+
+test("a swipe that was a second finger coming down takes back only itself", () => {
+  const s = newSessionOf(madeUp(), "play", HAD);
+  const dig = (x: number, isStart: boolean) =>
+    strokeWith(s, "dig", x, 0, 1 / 60, isStart);
+  dig(12, true);
+  dig(20, false);
+  expect(s.undos).toBe(1);
+  const was = [...s.field.ground];
+  // Down on the land, but it has done nothing: the swipe before it stays.
+  strokeWith(s, "dig", HALF + 2, 0, 1 / 60, true);
+  expect(takeBack(s)).toBe(false);
+  expect([...s.field.ground]).toEqual(was);
+  dig(-20, true);
+  dig(-12, false);
+  expect(takeBack(s)).toBe(true);
+  expect([...s.field.ground]).toEqual(was);
+  expect(undo(s)).toBe(true);
 });

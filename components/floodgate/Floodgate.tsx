@@ -153,6 +153,8 @@ export default function Floodgate() {
     },
     tool: hand.tool,
     toy: hand.toy,
+    // The title is a picture.
+    isDepths: hand.isDepths && screen !== "title",
     isCalm,
     isPaused,
     isShow: screen === "title",
@@ -414,6 +416,7 @@ export default function Floodgate() {
     if (at >= 0) {
       if (tools.includes(TOOLS[at])) hand.take(TOOLS[at]);
     } else if (key === "z") undo();
+    else if (key === "d") hand.turnDepths();
     else if (key === "g")
       pull(screen === "hold" ? 2 : (((gate + 1) % 3) as Gate));
   });
@@ -489,6 +492,8 @@ export default function Floodgate() {
             tools={tools}
             pins={pins}
             isTrayOpen={hand.isTrayOpen}
+            isDepths={hand.isDepths}
+            onDepths={hand.turnDepths}
             drops={notices.end?.kind === "won" ? notices.end.drops : 0}
             hint={hintFor[screen]}
             isCalm={isCalm}

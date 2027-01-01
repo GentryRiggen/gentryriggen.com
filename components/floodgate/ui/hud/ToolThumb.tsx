@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { TOOLS, TOY_IDS, type Tool, type ToyId } from "@/lib/floodgate/types";
 import { Disc } from "./Earth";
 import {
+  CREAM,
   DEEP_GLASS,
   FADES,
   GLASS,
@@ -21,6 +22,9 @@ interface ToolThumbProps {
   tools?: readonly Tool[];
   earth: number | null;
   undos: number;
+  /** The land is shown in its depths. */
+  isDepths: boolean;
+  onDepths: () => void;
   onTool: (tool: Tool) => void;
   onToy: (toy: ToyId) => void;
   onUndo: () => void;
@@ -76,6 +80,8 @@ export default function ToolThumb({
   tools = TOOLS,
   earth,
   undos,
+  isDepths,
+  onDepths,
   onTool,
   onToy,
   onUndo,
@@ -246,6 +252,21 @@ export default function ToolThumb({
           </div>
         )}
       </div>
+
+      <button
+        type="button"
+        aria-label="Depths"
+        aria-pressed={isDepths}
+        data-testid="depths"
+        onClick={onDepths}
+        className={`pointer-events-auto grid size-11 place-items-center ${PRESS}`}
+      >
+        <span
+          className={`grid size-8 place-items-center rounded-full ${isDepths ? CREAM : GLASS}`}
+        >
+          <LineIcon is="depths" className="size-5" />
+        </span>
+      </button>
 
       {undos > 0 && (
         <button

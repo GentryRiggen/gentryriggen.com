@@ -80,6 +80,11 @@ export class DareRun {
     if (this.now.stage === "on") this.now.swipes++;
   }
 
+  /** That was none after all. */
+  uncount(): void {
+    if (this.now.stage === "on") this.now.swipes--;
+  }
+
   /** The water says that a dam gave way: ours, or any if we built none. */
   heardBurst(): void {
     if (this.now.stage !== "on") return;

@@ -9,6 +9,7 @@ import {
 } from "three";
 import { FLOOR, HALF, isOnMap, N } from "@/lib/floodgate/grid";
 import {
+  FINEST,
   goAgain,
   letItCome,
   newSession,
@@ -16,6 +17,7 @@ import {
   REACH,
   setGate,
   stepSession,
+  takeBack,
   takeBoon,
   undo,
   useTool as applyTool,
@@ -83,6 +85,10 @@ const SKIP_SEEN = 900;
 const STILL = 0.05;
 /** A swipe this near the edge takes the view along, in CSS pixels. */
 const EDGE = { side: 84, end: 56 };
+/** How fast the depths spread over the land: units a second, and growing. */
+const SPREADS = 34;
+/** Past every corner from anywhere on the block. */
+const ALL_OVER = HALF * 3.2;
 /** Screens a second at the very edge. */
 const DRIFT = 0.6;
 
@@ -241,6 +247,22 @@ export class Engine {
     this.fx.isCalm = is;
     this.u.uLively.value = is ? 0.15 : 1;
   }
+  /** The valley in its heights and depths, for as long as it is on. */
+  get isDepths(): boolean {
+    return this.u.uDepths.value.w > 0.5;
+  }
+  set isDepths(is: boolean) {
+    if (is === this.isDepths) return;
+    const { uDepths } = this.u;
+    // From the middle of the picture outwards; turned round halfway, all at once.
+    const { x, z } = this.eye.pose;
+    uDepths.value.set(x, z, this.calm || this.show ? ALL_OVER : 0, is ? 1 : 0);
+  }
+  private spread(dt: number): void {
+    const at = this.u.uDepths.value;
+    if (at.z >= ALL_OVER) return;
+    at.z = Math.min(ALL_OVER, at.z + (SPREADS + at.z * 2.4) * dt);
+  }
   /** Slow turn round the block, for the title; fingers do nothing. */
   get isShow(): boolean {
     return this.show;
@@ -273,6 +295,7 @@ export class Engine {
     this.grid.fit(s.field.ground);
     this.things.open(s);
     this.life.open(s);
+    this.u.uSpan.value.copy(spanOf(s.field.first));
     const skyline: Vector3[] = [];
     for (let i = 0; i <= 8; i += 1)
       for (let j = 0; j <= 8; j += 1) {
@@ -401,6 +424,8 @@ export class Engine {
     /** On the screen: where it is, and came down. */
     at: Dot;
     from: Dot;
+    /** How fine the hand was as it came down. */
+    size: number;
     /** On the land; null: beside it. */
     land: { x: number; z: number } | null;
     /** The two places before, for a line with no corners in it. */
@@ -436,6 +461,7 @@ export class Engine {
         this.finger = {
           at,
           from: at,
+          size: this.eye.fine,
           land: this.touchOf(at, this.tops),
           was: null,
           hasWorked: false,
@@ -461,7 +487,7 @@ export class Engine {
         const isOnce = this.tool === "boom" || this.tool === "toy";
         this.finger = null;
         if (isDone && isOnce && finger?.land)
-          this.use(finger.land.x, finger.land.z, STEP, true);
+          this.use(finger.land.x, finger.land.z, STEP, true, finger.size);
       },
       tap: () => {
         this.finger = null;
@@ -471,7 +497,7 @@ export class Engine {
         const { finger } = this;
         this.finger = null;
         // Nobody has to hear that it was taken back.
-        if (finger?.hasWorked && undo(this.session)) this.isHushed = true;
+        if (finger?.hasWorked && takeBack(this.session)) this.isHushed = true;
       },
       turn: (dx, dy) => {
         if (!isFree()) return;
@@ -509,10 +535,10 @@ export class Engine {
     const finger = this.finger!;
     finger.at = at;
     const to = this.touchOf(at, this.tops);
-    const { land: from, was } = finger;
+    const { land: from, was, size } = finger;
     if (!to) {
       // Off the block: where it comes back on is a new place.
-      if (from) this.use(HALF * 9, HALF * 9, dt, false);
+      if (from) this.use(HALF * 9, HALF * 9, dt, false, size);
       finger.land = null;
       finger.was = null;
       return;
@@ -530,7 +556,7 @@ export class Engine {
     for (let i = 1; i <= n; i += 1) {
       const k = i / n;
       if (!from || n === 1) {
-        this.use(to.x, to.z, dt, isStart);
+        this.use(to.x, to.z, dt, isStart, size);
         continue;
       }
       // Leaves the last place the way it went through it, and arrives at will.
@@ -538,7 +564,7 @@ export class Engine {
       const h = k * (1 - k) * (1 - k);
       const ax = ((dx + px * lean) / 2 - dx) * h;
       const az = ((dz + pz * lean) / 2 - dz) * h;
-      this.use(from.x + dx * k + ax, from.z + dz * k + az, dt / n, false);
+      this.use(from.x + dx * k + ax, from.z + dz * k + az, dt / n, false, size);
     }
   }
 
@@ -638,8 +664,14 @@ export class Engine {
     return null;
   }
 
-  private use(x: number, z: number, dt: number, isStart: boolean): void {
-    this.tell(applyTool(this.session, this.tool, x, z, dt, isStart));
+  private use(
+    x: number,
+    z: number,
+    dt: number,
+    isStart: boolean,
+    size: number
+  ): void {
+    this.tell(applyTool(this.session, this.tool, x, z, dt, isStart, size));
   }
 
   // ---- What happens
@@ -664,13 +696,13 @@ export class Engine {
       switch (e.kind) {
         case "dug":
         case "piled":
-          this.fx.dig(f, e.x, e.z, e.kind === "piled");
+          this.fx.dig(f, e.x, e.z, e.kind === "piled", e.size);
           break;
         case "boom":
-          this.fx.boom(f, e.x, e.z);
-          this.eye.jolt(0.6);
-          this.still = STILL;
-          this.land.splat(e.x, e.z, REACH.boom, 0.8);
+          this.fx.boom(f, e.x, e.z, e.size);
+          this.eye.jolt(0.6 * e.size);
+          this.still = STILL * e.size;
+          this.land.splat(e.x, e.z, REACH.boom * e.size, 0.8);
           break;
         case "burst":
           this.fx.burstDam(f, e.x, e.z, e.size);
@@ -842,6 +874,7 @@ export class Engine {
     });
 
     eye.update(dt, this.show);
+    this.spread(dt);
     this.showRing(dt);
     const isFar = eye.share > 0.62;
     this.ground.setCoarse(isFar);
@@ -861,31 +894,43 @@ export class Engine {
     this.things.drawShade(r);
     if (this.post) {
       // Where a hand is at work, it is all to be seen.
-      const most = this.finger ? 0.25 : this.calm ? 0.5 : 0.85;
+      const isMap = this.isDepths;
+      const far = (this.eye.fine - FINEST) / (1 - FINEST);
+      const rest = (this.calm ? 0.5 : 0.85) * far;
+      const most = isMap ? 0 : this.finger ? 0.25 * far : rest;
       const soft = this.post.isPlain ? 0 : most;
       this.post.tilt += (soft - this.post.tilt) * (1 - Math.exp(-dt * 6));
-      this.post.air(this.studio.dawn.value, this.studio.haze);
+      // No dust over the depths: they are there to be read.
+      this.clear += ((isMap ? 1 : 0) - this.clear) * (1 - Math.exp(-dt * 6));
+      const { value: dawn } = this.studio.dawn;
+      this.post.air(dawn + (1 - dawn) * this.clear, this.studio.haze);
       this.post.draw(r, this.scene, eye.camera);
     } else r.render(this.scene, eye.camera);
     this.host.onFrame?.(dt);
   }
 
+  private clear = 0;
+
   /** What the tool will do, where it is; gone as soon as the finger is up. */
   private showRing(dt: number): void {
     const { finger, over, size } = this;
+    const fine = finger ? finger.size : this.eye.fine;
+    // Two fingers that come closer see between them how fine the hand gets.
+    const middle = fine < 0.99 ? this.hands.middle : null;
+    const held = this.hands.isOn ? middle : over;
     const at = finger
       ? finger.land
-      : over &&
+      : held &&
         !this.show &&
-        !this.hands.isOn &&
         !this.director.isShowing &&
-        this.pick(over.x, over.y);
+        this.pick(held.x, held.y);
     const aim = at
       ? {
           x: at.x,
           z: at.z,
           tool: this.tool,
           toy: this.nextToy,
+          size: fine,
           top: finger ? this.tops : null,
           isDown: finger !== null,
         }
@@ -910,7 +955,8 @@ export class Engine {
 
   get info() {
     const { calls, triangles } = this.renderer.info.render;
-    return { calls, triangles, ratio: this.ratio, frame: this.quick };
+    const { fine } = this.eye;
+    return { calls, triangles, ratio: this.ratio, frame: this.quick, fine };
   }
   /** One frame, now. */
   render(dt = STEP): void {
@@ -958,4 +1004,18 @@ export class Engine {
       part.dispose();
     this.renderer.dispose();
   }
+}
+
+/**
+ * From the lowest ground to the highest, but for the odd hole and peak, and
+ * the height half of it lies under: the low land, where the digging is, gets
+ * half of the colours however tall the cliffs are.
+ */
+function spanOf(ground: Float32Array): Vector3 {
+  const some = Float32Array.from({ length: 4096 }, (_, i) => ground[i * 16]);
+  some.sort();
+  const low = Math.floor(some[Math.floor(some.length * 0.02)]) - 1;
+  const top = Math.max(low + 4, some[Math.floor(some.length * 0.97)]);
+  const half = some[some.length / 2];
+  return new Vector3(low, Math.min(top - 1, Math.max(low + 2, half)), top);
 }
