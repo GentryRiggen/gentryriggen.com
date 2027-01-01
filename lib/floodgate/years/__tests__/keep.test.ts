@@ -22,6 +22,22 @@ it("comes back as it was kept", () => {
   expect(read(newHad(seed))).toEqual(newHad(seed));
 });
 
+it("keeps what they want, who came of it, and where the bridge is", () => {
+  const had: YearsHad = {
+    ...third,
+    grown: [
+      { plot: 4, want: "wheel" },
+      { plot: -1, want: "bridge" },
+    ],
+    thanks: 6,
+    bridge: { x: 3.5, z: 20, yaw: 1 },
+  };
+  expect(read(had)).toEqual(had);
+  const rest: Partial<YearsHad> = { ...had };
+  delete (rest as { bridge?: unknown }).bridge;
+  expect(read({ ...had, bridge: { x: 900, z: 1, yaw: 0 } })).toEqual(rest);
+});
+
 it("begins the year again when only that can't be read", () => {
   const rest: Partial<YearsHad> = { ...third };
   delete (rest as { now?: unknown }).now;

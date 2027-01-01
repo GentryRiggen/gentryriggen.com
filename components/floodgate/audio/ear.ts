@@ -178,6 +178,8 @@ export function createEar(a: FloodSound, memory: Memory): Ear {
       case "built":
         // A clock tower is a deeper knock than a lamp.
         return a.play("hammer", Math.min(1, KINDS[e.thing].r / 3.4));
+      case "bridge-put":
+        return a.play("hammer", 0.4);
       case "find":
         return a.play("find");
       case "flood":

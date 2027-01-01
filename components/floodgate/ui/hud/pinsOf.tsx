@@ -14,8 +14,9 @@ import type {
 import { FindIcon, GoalIcon, LineIcon, ToyIcon } from "./kit";
 import type { Wet } from "./Mark";
 import { goalName } from "./names";
-import { askIcon, askWords } from "./yearWords";
-import type { YearsView } from "../views";
+import WantIcon from "./WantIcon";
+import { needOf, WANTS, whoOf } from "./yearWords";
+import type { WantView, YearsView } from "../views";
 import { KINDS } from "@/lib/floodgate/things";
 import type { Pin } from "./Pins";
 
@@ -89,28 +90,58 @@ export const wishPin = (wish: Wish): Pin => ({
   },
 });
 
+/** What is wanted of the river. Met, its sign goes. */
+const wantPin = ({ id, x, z }: WantView): Pin => ({
+  id: `want-${id}`,
+  x,
+  z,
+  up: id === "bridge" ? 1.6 : TALL[id],
+  look: id === "bridge" ? "wish" : "wake",
+  of: "water",
+  label: WANTS[id].ask,
+  icon: <WantIcon id={id} />,
+  part: ({ years }) => {
+    const now = years?.wants.find((want) => want.id === id);
+    if (!years || !now) return null;
+    // As it was the last time counts for nothing.
+    if (years.stage === "build") return id === "bridge" ? null : 0;
+    if (now.isMet) return 1;
+    // Nothing fills for a bridge: it only has to stay.
+    return id === "bridge" ? null : Math.min(0.97, now.part);
+  },
+  ...(id === "bridge" && {
+    where: ({ years }: Session) =>
+      years?.wants.find((want) => want.id === id) ?? null,
+  }),
+});
+
 /**
- * The flood years: what has to stay dry and what they ask; or the places to
+ * The flood years: what has to stay dry and who wants water; or the places to
  * choose from, the chosen one in cream.
  */
 export function yearPins(
   years: YearsView,
   chosen: number | null
 ): readonly Pin[] {
-  const { stage, offers, homes, ask } = years;
+  const { stage, offers, homes, wants } = years;
   if (stage === "end") return [];
   if (stage === "grow")
-    return (offers ?? []).map(({ x, z, thing }, n) => ({
-      id: `place-${n}-${chosen === n}`,
-      x,
-      z,
-      up: KINDS[thing].h * 0.3,
-      look: chosen === n ? "this" : "wish",
-      of: "water",
-      label: "Build here",
-      icon: <LineIcon is="house" />,
-      part: () => null,
-    }));
+    return (
+      (offers ?? [])
+        .map((offer, n): Pin => ({
+          id: `place-${n}-${chosen === n}`,
+          x: offer.x,
+          z: offer.z,
+          up: offer.want ? 1 : KINDS[offer.thing ?? "house"].h * 0.3,
+          look: chosen === n ? "this" : "wish",
+          of: "water",
+          label: `${whoOf(offer)}. ${needOf(offer)}`,
+          icon: <WantIcon id={offer.want} />,
+          part: () => null,
+        }))
+        // Where they crowd, the first one shows: the chosen.
+        .sort((a, b) => Number(b.look === "this") - Number(a.look === "this"))
+    );
   const wet = homes.flatMap((home, n): Pin[] =>
     home.isWet || (stage === "build" && home.isNew)
       ? [
@@ -128,27 +159,7 @@ export function yearPins(
         ]
       : []
   );
-  const isFill = ask.kind === "fill";
-  return [
-    ...wet,
-    {
-      id: "ask",
-      x: ask.at.x,
-      z: ask.at.z,
-      up: ask.kind === "dry" ? 2.4 : 1,
-      look: isFill ? "wake" : "wish",
-      of: "water",
-      label: askWords(ask),
-      icon: <LineIcon is={isFill ? "drop" : askIcon(ask)} />,
-      isWater: isFill,
-      // Short of full until it really is; what was lost has no sign.
-      part: (s) => {
-        const now = s.years;
-        if (!now || (now.stage !== "build" && now.part < 0)) return 1;
-        return isFill ? Math.max(0, now.part) : null;
-      },
-    },
-  ];
+  return [...wet, ...wants.map(wantPin)];
 }
 
 /** What a dare is about, on the board and on its picture. */

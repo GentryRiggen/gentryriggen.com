@@ -17,6 +17,7 @@ import {
   isTooHard,
   layLand,
   putBack,
+  settleAt,
   underOf,
   Water,
 } from "./sim";
@@ -34,7 +35,9 @@ import { Undos } from "./undo";
 import { dareOf } from "./dares";
 import { newTown, thingsOf, TownRun } from "./townRun";
 import { makeLand } from "./years/land";
+import { spanNear, type Put } from "./years/bridge";
 import { folkIn, YearsRun, type YearsHad } from "./years/run";
+import { digFor } from "./years/wants";
 
 import { dryUp, Snap } from "./years/snap";
 import { STUFF } from "./types";
@@ -43,6 +46,7 @@ import type {
   FindId,
   Gate,
   Gift,
+  GoalNow,
   Mode,
   Session,
   SessionEvent,
@@ -83,6 +87,8 @@ interface Behind {
   /** As it was before the lever, and as the year began. */
   before: { readonly snap: Snap; readonly kept: YearsRun["kept"] } | null;
   dawn: Snap | null;
+  /** The bridge is in the hand, and came from there. */
+  bridgeFrom: Put | null;
   /** In play: it grows, asks for things and mends itself. */
   readonly town: TownRun | null;
   dare: DareRun | null;
@@ -205,6 +211,7 @@ export function newSessionOf(
     run: null,
     before: null,
     dawn: null,
+    bridgeFrom: null,
     town: town ? new TownRun(s, town, toys, valley) : null,
     dare: s.dare
       ? new DareRun(s.dare, { field, toys, goals, finds: s.finds })
@@ -428,7 +435,10 @@ export function endTool(s: Session, tool: Tool): SessionEvent[] {
   const reach = JOINS * size;
   const way = wayOf(lately[0], finger);
   if (tool === "dig") {
-    const thirsty = b.goals.filter((g) => !g.now.isDone).map((g) => g.now.goal);
+    const all = b.run ? b.run.goals : b.goals.map((g) => g.now);
+    const thirsty = all
+      .filter((g) => b.run !== null || !g.isDone)
+      .map((g) => g.goal);
     const { before } = stroke;
     const to = waterAhead(s.field, before, thirsty, finger, way, r, reach);
     if (to) events.push(...swipe(s, b, tool, to.x, to.z, 0));
@@ -630,6 +640,8 @@ export function newYears(had: YearsHad, size?: number): Session {
   const s = newSessionOf(valley, "years", { goals: [], finds: [] });
   const b = behindOf(s);
   b.run = run;
+  run.digIn(s.field);
+  (s.goals as GoalNow[]).push(...run.goals);
   s.years = run.now;
   s.town = townOf(valley, run);
   s.tank = 1;
@@ -640,7 +652,7 @@ export function newYears(had: YearsHad, size?: number): Session {
 function townOf(valley: Valley, run: YearsRun): TownNow {
   const none: Gift = { brings: "", things: [] };
   const nowhere = { x: HALF * 9, z: HALF * 9 };
-  const folk = folkIn(run.now.homes);
+  const folk = folkIn(run.now);
   return {
     plan: {
       at: valley.town,
@@ -691,6 +703,7 @@ export function rewind(s: Session): boolean {
   const stage = s.years?.stage;
   if (!run || !before || (stage !== "flood" && stage !== "seen")) return false;
   before.snap.lay(s.field);
+  if (b.toys.bridge) run.bridgeIs(b.toys.bridge);
   run.rewind(before.kept);
   stillAgain(s, b);
   b.waiting = [{ kind: "rewound" }];
@@ -703,6 +716,7 @@ export function clearYear(s: Session): boolean {
   const stage = s.years?.stage;
   if (!b.run || !b.dawn || stage === "grow" || stage === "end") return false;
   b.dawn.lay(s.field);
+  if (b.toys.bridge) b.run.bridgeIs(b.toys.bridge);
   b.run.clear();
   stillAgain(s, b);
   b.undos.forget();
@@ -732,19 +746,22 @@ export function goOn(s: Session): boolean {
 /** Where the next one builds: one of `years.offers`. */
 export function growAt(s: Session, n: number): boolean {
   const b = behindOf(s);
-  const old = b.run?.silly() ?? [];
-  const puts = b.run?.pick(n, s.field);
-  if (!b.run || !puts) return false;
+  const come = b.run?.pick(n, s.field);
+  if (!b.run || !come) return false;
+  const { put, goal, want, x, z } = come;
   dryUp(s.field);
   stillAgain(s, b);
-  b.toys.tidy(old);
-  for (const put of puts) {
-    makeRoom(s, put.x, put.z);
-    b.toys.raise(put, s.t + 0.5);
-  }
-  if (s.town) s.town.folk = folkIn(b.run.now.homes);
+  b.toys.tidy();
+  if (goal && want && want !== "bridge") {
+    makeRoom(s, x, z, ROOM.want);
+    digFor(s.field, want, x, z);
+    (s.goals as GoalNow[]).push(goal);
+  } else if (put && !put.isSpan) makeRoom(s, x, z, ROOM.home);
+  if (put) b.toys.raise(put, s.t + 0.5);
+  if (s.town) s.town.folk = folkIn(b.run.now);
   dawn(s);
-  const [{ kind: thing, x, z }] = puts;
+  // What isn't a thing goes up with the noise of a barn.
+  const thing = put?.kind ?? "barn";
   b.waiting.push(
     { kind: "year", year: b.run.now.year },
     { kind: "built", thing, x, z, isAgain: false }
@@ -752,12 +769,53 @@ export function growAt(s: Session, n: number): boolean {
   return true;
 }
 
-/** Whoever builds there levels the ground first. */
-function makeRoom(s: Session, x: number, z: number): void {
+const ROOM = { home: 2.6, want: 3.6 } as const;
+
+/** Whoever builds there levels the ground first: old walls and ditches go. */
+function makeRoom(s: Session, x: number, z: number, r: number): void {
   const { ground, first } = s.field;
-  for (const i of cellsIn({ x, z, r: 2.6 })) {
-    if (Math.abs(ground[i] - first[i]) > 0.05) ground[i] = first[i];
-  }
+  for (const i of cellsIn({ x, z, r }))
+    if (Math.abs(ground[i] - first[i]) > 0.05) settleAt(s.field, i, first[i]);
+}
+
+// ---- The bridge, which is the player's to put
+
+/** Where it is, if it can be taken up now. */
+export function bridgeOf(s: Session): Put | null {
+  const b = behindOf(s);
+  return b.run && !b.run.isBusy ? b.toys.bridge : null;
+}
+
+/** So far from the edge it has both its ends on the land. */
+const BRIDGE_EDGE = HALF - 6;
+
+/** In the hand, over `x`, `z`: it turns across whatever is there. */
+export function carryBridge(s: Session, x: number, z: number): void {
+  const b = behindOf(s);
+  const now = bridgeOf(s);
+  if (!now) return;
+  b.bridgeFrom ??= now;
+  const on = (v: number) => Math.min(BRIDGE_EDGE, Math.max(-BRIDGE_EDGE, v));
+  putBridge(b, spanNear(s.field, on(x), on(z), now.yaw), true);
+}
+
+/** Put down where it is, and it can be taken back like a swipe. */
+export function dropBridge(s: Session): void {
+  const b = behindOf(s);
+  const { bridgeFrom: from } = b;
+  const now = bridgeOf(s);
+  b.bridgeFrom = null;
+  if (!from || !now) return;
+  putBridge(b, now, false);
+  b.undos.add(() => putBridge(b, from, false));
+  s.undos = b.undos.count;
+  const { x, z } = now;
+  b.waiting.push({ kind: "bridge-put", x, z });
+}
+
+function putBridge(b: Behind, to: Put, isHeld: boolean): void {
+  b.toys.moveBridge(to, isHeld);
+  b.run?.bridgeIs(to);
 }
 
 /** Dares: from the start. */

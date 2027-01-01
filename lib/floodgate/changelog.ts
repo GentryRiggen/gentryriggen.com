@@ -14,6 +14,21 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.1.0",
+    date: "2027-01-01",
+    title: "Who wants the river?",
+    highlights: [
+      "You can move the bridge now. Drag it anywhere, as often as you like: it turns itself across the river and steps over to the middle",
+      "Dig as deep and as wide as you want under the bridge. It stands on stone legs and stays up. It only needs some water to run under it",
+      "There's no bridge to look after unless you choose one",
+      "Whoever moves in changes what you have to do. A mill wants running water. A fountain, a castle's moat, a field and some palm trees want the flood brought to them. Draw a ditch from the river, and near enough is right",
+      "A bakery, a school or a big wheel only wants dry feet, but they build right where the last flood ran. So last year's ditches and walls hardly ever do for this year",
+      "Everybody who gets their water makes the town better known: three more people move in for each of them, every year",
+      "The second drop is for all of them now, and the third for half of your earth left over",
+      "A town you've already begun goes on where it was",
+    ],
+  },
+  {
     version: "2.0.0",
     date: "2027-01-01",
     title: "Flood years",

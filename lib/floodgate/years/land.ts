@@ -48,11 +48,13 @@ export interface YearsLand {
   /** Lowest first: the first ones get wet first. */
   readonly plots: readonly Plot[];
   readonly pond: { readonly x: number; readonly z: number; readonly r: number };
-  /** Across the river, and the only one. */
+  /** Where it stands if somebody asks for one, until it is put elsewhere. */
   readonly bridge: ThingPut;
   /** Where the river is at this z. */
   readonly riverX: (z: number) => number;
   readonly floorAt: (z: number) => number;
+  /** Where the old channel is, below its mouth. */
+  readonly oldX: (z: number) => number;
   /** Where the old channel leaves the river, and where it is open again. */
   readonly mouth: readonly [x: number, z: number][];
   readonly narrows: { readonly x: number; readonly z: number };
@@ -388,7 +390,6 @@ export function makeLand(seed: number): YearsLand {
       .map((p) => ({ ...p, size: (p.size ?? 1) * 0.78 }))
       .filter(isOff);
   const things: ThingPut[] = [
-    bridge,
     ...wood([pine], -48, -46, 13, 12),
     ...wood([pine], 48, -46, 13, 12),
     ...wood([pine, "bush"], narrowsX - 17, NARROWS_Z, 7, 6),
@@ -424,6 +425,7 @@ export function makeLand(seed: number): YearsLand {
     bridge,
     riverX,
     floorAt,
+    oldX,
     mouth: [
       [riverX(mouthZ + 1), mouthZ + 1],
       [oldX(mouthZ + 12), mouthZ + 12],

@@ -496,6 +496,8 @@ export const SAILS = (): BufferGeometry => {
   return finish(s, { cell: 0.32, drop: 6 });
 };
 
+/** Its legs go on so far into the ground, which may be dug away. */
+const DOWN = 3.6;
 export function bridge(): BufferGeometry {
   const s = new Sculpt();
   const long = 7.2;
@@ -554,7 +556,7 @@ export function bridge(): BufferGeometry {
     for (const x of [-1.8, 1.8]) {
       bar(
         s,
-        [x, -0.6, side],
+        [x, -DOWN, side],
         [x, top(x) - 0.2, side * 0.8],
         0.24,
         0.24,
@@ -576,6 +578,11 @@ export function bridge(): BufferGeometry {
   for (const x of [-1, 1])
     s.within([x * (long / 2 - 0.12), 0, 0], [0, (x * PI) / 2, 0], () => {
       s.add(slab(wide + 0.3, 1.0, 0.5), GREY_STONE, [0, 0.02, 0.05]);
+      s.add(slab(wide + 0.1, DOWN - 0.3, 0.42), GREY_STONE, [
+        0,
+        -(DOWN + 0.3) / 2,
+        0.05,
+      ]);
       for (const z of [-1, 1])
         s.within([(z * (wide + 0.25)) / 2, -0.4, 0], [0, 0, 0], () => {
           box(
@@ -848,7 +855,39 @@ const DAMP_SAND: Tint = (c, x, y, z) => {
   );
 };
 
-export function sandcastle(): BufferGeometry {
+interface Castle {
+  readonly wall: Tint | number;
+  /** The teeth on top, the slits for windows, and the roof. */
+  readonly teeth: number;
+  readonly slit: number;
+  readonly roof: number;
+  /** Shells pressed into the walls. */
+  readonly hasShells: boolean;
+}
+export const sandcastle = (): BufferGeometry =>
+  castleOf({
+    wall: DAMP_SAND,
+    teeth: 0xe8c587,
+    slit: 0x6b4a2a,
+    roof: 0xdcb676,
+    hasShells: true,
+  });
+/** The real one, in the town. */
+export const castle = (): BufferGeometry =>
+  castleOf({
+    wall: 0x9a9c98,
+    teeth: 0xb9bab2,
+    slit: 0x2e2c2b,
+    roof: 0x54708a,
+    hasShells: false,
+  });
+function castleOf({
+  wall,
+  teeth,
+  slit,
+  roof,
+  hasShells,
+}: Castle): BufferGeometry {
   const s = new Sculpt();
   /** A bucket turned out: ribs, and teeth round the top. */
   const tower = (x: number, z: number, r: number, h: number, seed: number) => {
@@ -863,15 +902,15 @@ export function sandcastle(): BufferGeometry {
           v.x *= k;
           v.z *= k;
         }),
-        DAMP_SAND,
+        wall,
         [0, h / 2, 0]
       );
-      s.add(drum(r * 1.12, r * 1.12, 0.1, 14), DAMP_SAND, [0, h, 0]);
+      s.add(drum(r * 1.12, r * 1.12, 0.1, 14), wall, [0, h, 0]);
       for (let i = 0; i < 7; i += 1) {
         const a = (i / 7) * PI * 2;
         s.add(
           slab(r * 0.42, r * 0.36, r * 0.26),
-          0xe8c587,
+          teeth,
           [Math.sin(a) * r * 0.96, h + 0.05 + r * 0.17, Math.cos(a) * r * 0.96],
           1,
           [0, a, 0]
@@ -881,7 +920,7 @@ export function sandcastle(): BufferGeometry {
       for (let i = 0; i < 3; i += 1)
         s.add(
           slab(0.1, 0.24, 0.06),
-          0x6b4a2a,
+          slit,
           [
             Math.sin(i * 2.1) * r * 1.04,
             h * 0.68,
@@ -898,7 +937,7 @@ export function sandcastle(): BufferGeometry {
       v.x *= k;
       v.z *= k;
     }),
-    DAMP_SAND,
+    wall,
     [0, 0.12, 0]
   );
   const r = 1.12;
@@ -912,9 +951,9 @@ export function sandcastle(): BufferGeometry {
       i
     );
     s.within([0, 0.25, 0], [0, (i * PI) / 2, 0], () => {
-      s.add(slab(1.75, 0.75, 0.3), DAMP_SAND, [0, 0.35, r - 0.05]);
+      s.add(slab(1.75, 0.75, 0.3), wall, [0, 0.35, r - 0.05]);
       for (let k = 0; k < 5; k += 1)
-        s.add(slab(0.19, 0.17, 0.3), 0xe8c587, [(k - 2) * 0.34, 0.8, r - 0.05]);
+        s.add(slab(0.19, 0.17, 0.3), teeth, [(k - 2) * 0.34, 0.8, r - 0.05]);
       if (i === 0) {
         s.add(drum(0.26, 0.26, 0.1, 12), 0x5f4126, [0, 0.36, r + 0.08], 1, [
           PI / 2,
@@ -930,7 +969,7 @@ export function sandcastle(): BufferGeometry {
           1,
           [0.1, 0, 0]
         );
-      } else
+      } else if (hasShells)
         for (const x of [-0.45, 0.05, 0.5])
           s.add(
             ball(6, 4),
@@ -943,7 +982,7 @@ export function sandcastle(): BufferGeometry {
   tower(0, 0, 0.55, 1.95, 5);
   s.add(
     cone(0.46, 0.55, { rows: 3, n: 10, vary: 0.12, thick: 0.03 }),
-    0xdcb676,
+    roof,
     [0, 2.0, 0]
   );
   bar(s, [0, 2.4, 0], [0.03, 3.05, 0], 0.035, 0.035, 0x8a6a42);

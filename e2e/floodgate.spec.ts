@@ -43,12 +43,28 @@ async function toValleys(page: Page) {
   await expect(page.getByTestId("valley-next")).toBeVisible(SLOW);
 }
 
+/** The picture has stopped moving: a swipe before that may miss the land. */
+async function isStill(page: Page) {
+  const at = () =>
+    page.evaluate(() => window.__floodgate!.engine()!.screenOf(0, 20, 0).x);
+  let was = await at();
+  await expect
+    .poll(async () => {
+      const before = was;
+      was = await at();
+      return Math.abs(was - before);
+    }, SLOW)
+    .toBeLessThan(0.5);
+}
+
 /** Into the valley that was dug in last. */
 async function play(page: Page) {
   if (await page.getByTestId("just-dig").isVisible()) await toValleys(page);
   await page.getByTestId("play").click();
   await isOn(page, "play");
   await expect(page.getByTestId("lever")).toBeVisible();
+  await page.waitForTimeout(300);
+  await isStill(page);
 }
 
 /** Pulls the gate's handle all the way down: to Flood. */
@@ -390,10 +406,15 @@ test("flood years: wet, back, dry, and the town grows", async ({ page }) => {
   await sitOut(page, 0);
   await page.getByTestId("next-year").click(SLOW);
 
-  // Three places: one is looked at, and they build there.
-  await expect(page.getByTestId("places")).toBeVisible(SLOW);
+  // Three of them: somebody wants the river, somebody only dry feet.
+  const places = page.getByTestId("places");
+  await expect(places).toBeVisible(SLOW);
+  await expect(places.locator("[data-want]")).toHaveCount(3);
+  await expect(
+    places.locator('[data-want]:not([data-want="dry"])').first()
+  ).toBeVisible();
   const { homes } = await town();
-  await page.getByTestId("place-1").click();
+  await places.locator('[data-want="dry"]').first().click();
   await page.getByTestId("build-here").click();
   const second = { stage: "build", year: 2, tries: 0, past: 1 };
   await expect.poll(town, SLOW).toEqual({ ...second, homes: homes + 1 });

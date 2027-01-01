@@ -225,6 +225,8 @@ export function createTeller(
   };
 
   const goal = (s: Session, { id }: Goal) => {
+    // In the flood years there are several every year: the signs say it.
+    if (s.mode === "years") return;
     wokeAt = s.t;
     const left = s.goals.filter((g) => !g.isDone).length;
     // The last one is told by the whole valley waking.

@@ -20,7 +20,7 @@ function finger(
   canvas.dispatchEvent(e);
 }
 
-function held(tool: Tool, isLooking = false) {
+function held(tool: Tool, isLooking = false, hasBridge = false) {
   const said: string[] = [];
   const say =
     (name: string) =>
@@ -34,6 +34,11 @@ function held(tool: Tool, isLooking = false) {
     isLooking: () => isLooking,
     poke: say("poke"),
     isOn: () => true,
+    take: () => hasBridge,
+    carry: say("carry"),
+    putDown: (hasMoved) => {
+      say(hasMoved ? "put" : "tapped")();
+    },
     touch: () => {
       say("touch")();
       return false;
@@ -74,6 +79,32 @@ describe("the open hand", () => {
     finger(canvas, "pointerdown", 0, 100, 100);
     finger(canvas, "pointerup", 120, 103, 101);
     expect(said).toEqual(["grab", "letGo", "poke"]);
+  });
+});
+
+describe("the bridge under the finger", () => {
+  it.each([["dig"], ["boom"]] as const)("is carried, not %s", (tool) => {
+    const { canvas, hands, said } = held(tool, false, true);
+    finger(canvas, "pointerdown", 0, 100, 100);
+    finger(canvas, "pointermove", 40, 160, 100);
+    hands.flush(50);
+    finger(canvas, "pointerup", 420, 160, 100);
+    expect(said).toEqual(["carry", "put"]);
+  });
+
+  it("is only tapped, and stays; a second finger puts it down", () => {
+    const one = held("dig", true, true);
+    finger(one.canvas, "pointerdown", 0, 100, 100);
+    one.hands.flush(50);
+    finger(one.canvas, "pointerup", 120, 103, 101);
+    expect(one.said).toEqual(["tapped"]);
+
+    const two = held("dig", false, true);
+    finger(two.canvas, "pointerdown", 0, 100, 100, 1);
+    finger(two.canvas, "pointermove", 40, 160, 100, 1);
+    two.hands.flush(50);
+    finger(two.canvas, "pointerdown", 60, 200, 200, 2);
+    expect(two.said).toEqual(["carry", "put", "grab"]);
   });
 });
 

@@ -132,6 +132,8 @@ export const THING_IDS = [
   "canoe",
   "toilet",
   "gnome",
+  // On its rock in the moat (flood years).
+  "castle",
 ] as const;
 export type ThingId = (typeof THING_IDS)[number];
 export const TOY_IDS = [
@@ -168,6 +170,9 @@ export interface ThingPut {
   /** Radians round. */
   readonly yaw?: number;
   readonly size?: number;
+  /** It lies on its two ends, whatever is dug between them, and the player may
+   * put it somewhere else. */
+  readonly isSpan?: true;
 }
 
 export const FIND_IDS = [
@@ -541,25 +546,45 @@ export interface Home {
   isWet: boolean;
 }
 
-/** What else the town would like this year, besides dry feet. */
-export type YearAsk =
-  /** Water in the pond as the flood goes by. */
-  | { readonly kind: "fill"; readonly at: Spot; readonly need: number }
-  /** Something put up in a silly place. */
-  | { readonly kind: "dry"; readonly at: Spot; readonly of: ThingId }
-  /** The bridge is still there after it. */
-  | { readonly kind: "bridge"; readonly at: Spot };
+/**
+ * What somebody in town needs of the river, besides dry feet: water in the
+ * pond, over the wheel, on the field; or a bridge that is still there. Each
+ * town has each of them once at most. Saved, so append only.
+ */
+export const WANT_IDS = [
+  "pond",
+  "wheel",
+  "fountain",
+  "field",
+  "moat",
+  "oasis",
+  "bridge",
+] as const;
+export type WantId = (typeof WANT_IDS)[number];
 
-/** A place the town could grow next, and what comes with it. */
+export interface YearWant {
+  readonly id: WantId;
+  /** The bridge can be put somewhere else. */
+  x: number;
+  z: number;
+  /** 0 to 1: how far it is met in this flood; under 0, it is lost. */
+  part: number;
+  /** In the last flood, or this one so far. */
+  isMet: boolean;
+  /** It came this year. */
+  isNew: boolean;
+}
+
+/** Somebody who would move in, where, and what comes with them. */
 export interface Offer {
-  readonly thing: ThingId;
+  /** What they build, and keep dry; null: it is the river they want. */
+  readonly thing: ThingId | null;
+  readonly want: WantId | null;
   readonly x: number;
   readonly z: number;
   readonly yaw: number;
   readonly folk: number;
   readonly boon: BoonId;
-  /** 0 up the hill, 1 on the slope, 2 by the river. */
-  readonly risk: 0 | 1 | 2;
 }
 
 /** Drops for one flood; none is a year gone by all the same. */
@@ -586,14 +611,17 @@ export interface Years {
   tries: number;
   wet: number;
   readonly homes: Home[];
-  ask: YearAsk;
-  /** 0 to 1: how far it is met in this flood. */
-  part: number;
+  readonly wants: YearWant[];
+  /** Who came because the river did what was wanted. */
+  thanks: number;
   /** The last flood's drops, each with its reason. */
   got: {
     readonly isDry: boolean;
+    /** Every want is met. */
     readonly isAsked: boolean;
     readonly isSpare: boolean;
+    /** So many more move in for the wants that were met. */
+    readonly more: number;
   } | null;
   /** The years before this one. */
   readonly past: YearDrops[];
@@ -684,6 +712,8 @@ export type SessionEvent =
       readonly size: number;
     }
   | { readonly kind: "no-earth" }
+  /** The player has put the bridge somewhere. */
+  | { readonly kind: "bridge-put"; readonly x: number; readonly z: number }
   /** A swipe met rock that only a blast breaks. Not told more than now and then. */
   | { readonly kind: "too-hard"; readonly x: number; readonly z: number }
   | { readonly kind: "tank-full" }
