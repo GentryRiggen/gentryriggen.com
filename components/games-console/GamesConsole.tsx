@@ -64,7 +64,7 @@ export default function GamesConsole({ shelf }: GamesConsoleProps) {
   } | null>(null);
   const spin = useRef(0);
   const page = useRef<HTMLDivElement>(null);
-  const play = useConsoleSounds();
+  const { play, setSoundOn } = useConsoleSounds();
 
   const found = entries.findIndex((e) => e.game.id === picked);
   const index = found === -1 ? 0 : found;
@@ -257,7 +257,11 @@ export default function GamesConsole({ shelf }: GamesConsoleProps) {
         isMoving={tab === "home" && !isStill}
       />
       <div className={`relative flex h-full flex-col ${SAFE_INSETS}`}>
-        <TopBar tab={tab} onTab={(next) => openTab(next)} />
+        <TopBar
+          tab={tab}
+          onTab={(next) => openTab(next)}
+          onSound={setSoundOn}
+        />
         {tab === "home" ? (
           <main className="flex min-h-0 flex-1 flex-col">
             <div

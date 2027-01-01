@@ -22,11 +22,12 @@ export function useResilientAudio(
   options: ResilientAudioOptions = {}
 ): ResilientAudio {
   const [audio] = useState(() => createResilientAudioContext(options));
+  const [isWanted] = useState(() => options.isWanted);
 
   useEffect(() => {
     if (!audio.isSupported()) return;
     const unlock = () => {
-      audio.wake();
+      if (isWanted?.() ?? true) audio.wake();
     };
     for (const type of UNLOCK_EVENTS) {
       window.addEventListener(type, unlock, { passive: true });
@@ -45,7 +46,7 @@ export function useResilientAudio(
       window.removeEventListener("pageshow", onPageShow);
       audio.dispose();
     };
-  }, [audio]);
+  }, [audio, isWanted]);
 
   return audio;
 }
