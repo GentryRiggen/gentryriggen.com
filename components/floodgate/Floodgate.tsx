@@ -126,6 +126,7 @@ function gainOf(was: Progress, now: Progress, id: ValleyId) {
   return { town };
 }
 
+const BRIDGE_SAID = "Drag the bridge across the river";
 /** So many times as fast, when it is hurried on. */
 const FAST = 3;
 
@@ -193,6 +194,7 @@ export default function Floodgate() {
     canvas,
     onEvents: (events, s) => onEvents(events, s),
     onBeat: (s) => onBeat(s),
+    onBridge: () => notices.say(BRIDGE_SAID),
     frames,
     taps,
     onReady: () => {
@@ -254,13 +256,18 @@ export default function Floodgate() {
           isChanged.current = true;
           break;
         case "goal":
+          notices.tell({ kind: "goal", goal: e.goal });
+          // The flood years' own: nothing of the four valleys wakes.
+          if (s.years) break;
           writeProgress(wakeGoal(readProgress(), id, e.goal.id));
           trackGoal(id, s.goals.filter((g) => g.isDone).length);
-          notices.tell({ kind: "goal", goal: e.goal });
           break;
         case "awake":
           trackAwake(id);
           notices.offerNext();
+          break;
+        case "bridge-put":
+          isChanged.current = true;
           break;
         case "find":
           writeProgress(addFind(readProgress(), e.find.id));
@@ -280,8 +287,12 @@ export default function Floodgate() {
           writeProgress(grantWish(readProgress(), e.wish.id));
           notices.tell({ kind: "granted", wish: e.wish });
           break;
-        case "seen":
         case "rewound":
+          // What came true in that flood hasn't any more.
+          notices.clear();
+          setFast(false);
+          break;
+        case "seen":
           setFast(false);
           break;
         case "offer":
@@ -291,6 +302,9 @@ export default function Floodgate() {
           setPlace(null);
           keepTown(s, true);
           notices.tell({ kind: "year", year: e.year, flood: s.years!.flood });
+          // Once, as it comes: nobody would know otherwise that it can move.
+          if (s.years!.wants.some(({ id, isNew }) => isNew && id === "bridge"))
+            notices.say(BRIDGE_SAID);
           break;
         case "years-over":
           trackYear(6);
@@ -521,7 +535,10 @@ export default function Floodgate() {
       notices.say(wish.ask);
       ear.wishTapped(wish);
     } else if (goal) lookAt(goal);
-    else engine.current?.lookAt(pin.x, pin.z);
+    else if (pin.id.startsWith("want-")) {
+      engine.current?.lookAt(pin.x, pin.z);
+      notices.say(pin.label);
+    } else engine.current?.lookAt(pin.x, pin.z);
   };
   /** The open hand; pressed again, all of the valley. */
   const openHand = () => {

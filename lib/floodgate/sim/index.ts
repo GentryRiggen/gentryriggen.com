@@ -2,7 +2,16 @@ import type { Field } from "../types";
 import { sample } from "./state";
 
 export { shapeAhead } from "./bare";
-export { createField, layLand, putBack, underOf, wakeSlide } from "./state";
+export {
+  createField,
+  layLand,
+  layRock,
+  putBack,
+  sample,
+  settleAt,
+  underOf,
+  wakeSlide,
+} from "./state";
 export { blast, brush, isTooHard, shapeTo, surfaceOf } from "./tools";
 export { Water, type WaterEvent } from "./water";
 

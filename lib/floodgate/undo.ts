@@ -22,6 +22,8 @@ interface Kept {
   /** Earth it cost, and what it took out of the land (the flood years). */
   readonly spent: number;
   readonly dugOut: number;
+  /** It was no swipe: this takes it back. */
+  readonly back?: () => void;
 }
 
 export interface Undone {
@@ -89,6 +91,15 @@ export class Undos {
     this.isOpen = true;
   }
 
+  /** Something else was done, and this takes it back. */
+  add(back: () => void): void {
+    this.close();
+    const cells = new Int32Array(0);
+    this.kept.push({ cells, was: [], spent: 0, dugOut: 0, back });
+    if (this.kept.length > this.most) this.kept.shift();
+    this.start();
+  }
+
   /** It changed the ground here; `spent` and `dugOut` add up. */
   mark(x: number, z: number, r: number, spent: number, dugOut: number): void {
     this.spent += spent;
@@ -114,6 +125,7 @@ export class Undos {
     if (!last) return null;
     const { ground, water } = this.field;
     const { cells, was, spent, dugOut } = last;
+    last.back?.();
     for (let k = 0; k < cells.length; k++) {
       const i = cells[k];
       const up = was[0][k] - ground[i];

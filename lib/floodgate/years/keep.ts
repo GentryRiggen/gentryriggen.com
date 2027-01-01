@@ -4,10 +4,12 @@
  * "years", and as the year began, under "dawn"). A finished town goes into the
  * save (`progress.ts`).
  */
+import { HALF } from "../grid";
 import { forgetLand, loadLand, saveLand } from "../land";
-import { BOON_IDS, THING_IDS, type Field } from "../types";
+import { BOON_IDS, THING_IDS, WANT_IDS, type Field } from "../types";
+import type { Put } from "./bridge";
 import { YEARS } from "./floods";
-import { newHad, type YearsHad } from "./run";
+import { newHad, type Newcomer, type YearsHad } from "./run";
 import { SEEDS } from "./seeds";
 
 const KEY = "floodgate:years:v1";
@@ -19,6 +21,11 @@ const isCount = (x: unknown, most: number): x is number =>
 const isSome = (x: unknown, most: number): x is number =>
   typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= most;
 
+const isOn = (x: unknown): x is number =>
+  typeof x === "number" && Math.abs(x) < HALF;
+const isPut = (x: unknown): x is Put =>
+  isObject(x) && isOn(x.x) && isOn(x.z) && isOn(x.yaw);
+
 /** Null for anything that isn't a game of this version's valleys. */
 export function parseHad(text: string | null): YearsHad | null {
   let raw: unknown;
@@ -28,7 +35,7 @@ export function parseHad(text: string | null): YearsHad | null {
     return null;
   }
   if (!isObject(raw)) return null;
-  const { seed, year, past, boons, grown, now } = raw;
+  const { seed, year, past, boons, grown, now, thanks, bridge } = raw;
   if (!SEEDS.some((one) => one.seed === seed)) return null;
   if (!isCount(year, YEARS) || year < 1) return null;
   const gone = year - 1;
@@ -37,10 +44,14 @@ export function parseHad(text: string | null): YearsHad | null {
     return null;
   const drops = (past as unknown[]).filter((n) => isCount(n, 3));
   const helps = BOON_IDS.filter((id) => (boons as unknown[]).includes(id));
-  const places = (grown as unknown[]).flatMap((one) => {
-    if (!isObject(one) || !isCount(one.plot, 40)) return [];
+  const places = (grown as unknown[]).flatMap((one): Newcomer[] => {
+    if (!isObject(one)) return [];
+    if (one.want === "bridge") return [{ plot: -1, want: "bridge" }];
+    if (!isCount(one.plot, 40)) return [];
     const thing = THING_IDS.find((id) => id === one.thing);
-    return thing ? [{ plot: one.plot, thing }] : [];
+    if (thing) return [{ plot: one.plot, thing }];
+    const want = WANT_IDS.find((id) => id === one.want);
+    return want ? [{ plot: one.plot, want }] : [];
   });
   if (drops.length !== gone || places.length !== gone) return null;
   if (gone > 0 && helps.length === 0) return null;
@@ -52,6 +63,9 @@ export function parseHad(text: string | null): YearsHad | null {
       (helps as readonly unknown[]).includes(id)
     ),
     grown: places,
+    // Neither was there before 2.1.
+    ...(isCount(thanks, 999) && { thanks }),
+    ...(isPut(bridge) && { bridge }),
   };
   if (!isObject(now)) return had;
   const { earthLeft, landLeft, tries, wet } = now;

@@ -25,6 +25,7 @@ import { pivotOf } from "@/lib/floodgate/things";
 import type {
   Find,
   Gate,
+  GoalNow,
   Session,
   Thing,
   ThingId,
@@ -262,6 +263,9 @@ interface GoalView {
   alive: Mesh;
   floats: boolean;
   paint: ShaderMaterial;
+  /** How wide it is drawn, and for how many seconds it has stood there. */
+  wide: number;
+  age: number;
 }
 interface FindView {
   mesh: Mesh;
@@ -357,38 +361,7 @@ export class Things {
     this.clear();
     const { valley, field } = s;
     this.settleDust(s, 1);
-    for (const g of s.goals) {
-      const { drawn, x, z, r } = g.goal;
-      const m = models.goal(drawn);
-      const y = heightAt(field, x, z);
-      const isLamp = drawn === "lamp";
-      const paint = this.ownPaint(g.isDone ? 1 : 0);
-      const still = this.add(m.still, paint);
-      const moving = m.moving
-        ? this.add(m.moving, isLamp ? this.lamp : paint)
-        : null;
-      if (moving) moving.position.set(...m.at);
-      if (moving) still.add(moving);
-      const extra = models.alive(drawn);
-      const alive = this.add(extra.g, paint);
-      alive.visible = false;
-      still.add(alive);
-      this.goals.push({
-        still,
-        moving,
-        axis: m.axis,
-        turn: 0,
-        on: g.isDone ? 1 : 0,
-        y,
-        drawn,
-        alive,
-        floats: extra.floats,
-        paint,
-      });
-      still.position.set(x, y, z);
-      // Built to one size; each valley says how wide its own is.
-      still.scale.setScalar(r / m.r);
-    }
+    for (const g of s.goals) this.addGoal(s, g, 99);
     for (const f of s.finds) {
       const { id, x, y, z, r, yaw } = f.find;
       const paint = this.ownPaint(-1);
@@ -412,6 +385,43 @@ export class Things {
     this.lift = g.lift;
     this.lifted = 0;
     this.aim();
+  }
+
+  /** `age`: seconds since it was built. */
+  private addGoal(s: Session, { goal, isDone }: GoalNow, age: number): void {
+    const { drawn, x, z, r } = goal;
+    const m = models.goal(drawn);
+    const y = heightAt(s.field, x, z);
+    const isLamp = drawn === "lamp";
+    const paint = this.ownPaint(isDone ? 1 : 0);
+    const still = this.add(m.still, paint);
+    const moving = m.moving
+      ? this.add(m.moving, isLamp ? this.lamp : paint)
+      : null;
+    if (moving) moving.position.set(...m.at);
+    if (moving) still.add(moving);
+    const extra = models.alive(drawn);
+    const alive = this.add(extra.g, paint);
+    alive.visible = false;
+    still.add(alive);
+    // Built to one size; each valley says how wide its own is.
+    const wide = r / m.r;
+    this.goals.push({
+      still,
+      moving,
+      axis: m.axis,
+      turn: 0,
+      on: isDone ? 1 : 0,
+      y,
+      drawn,
+      alive,
+      floats: extra.floats,
+      paint,
+      wide,
+      age,
+    });
+    still.position.set(x, y, z);
+    still.scale.setScalar(wide);
   }
 
   /** The sun's own view of the block, for the shadows. */
@@ -496,10 +506,18 @@ export class Things {
     this.settleDust(s, 1 - Math.exp(-dt * 0.9));
     this.moveParts(s, dt, isCalm);
 
+    // Somebody has moved in since the last picture.
+    for (let i = this.goals.length; i < s.goals.length; i += 1)
+      this.addGoal(s, s.goals[i], 0);
     const k = 1 - Math.exp(-dt * 2.2);
     s.goals.forEach((g, i) => {
       const v = this.goals[i];
       const { x, z } = g.goal;
+      if (v.age < RISES + 1) {
+        v.age += dt;
+        const { high, wide } = risen(v.age);
+        v.still.scale.set(v.wide * wide, v.wide * high + 0.001, v.wide * wide);
+      }
       const want = g.isDone ? 1 : 0;
       v.on += (want - v.on) * k;
       const y = heightAt(s.field, x, z);
