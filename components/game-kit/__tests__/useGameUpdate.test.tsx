@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useGameUpdate } from "../useGameUpdate";
+import { PLAYED_KEY } from "@/lib/games-console/played";
 import { reloadPage } from "@/lib/update/reloadPage";
 
 jest.mock("@/lib/update/reloadPage", () => ({ reloadPage: jest.fn() }));
@@ -37,6 +38,18 @@ beforeEach(() => {
 });
 
 describe("useGameUpdate", () => {
+  it("notes a listed game as played for the console, and never Dunno", async () => {
+    deploy("1.0.0", "x");
+    localStorage.clear();
+    for (const slug of ["dunno", "dunno/parent", "shipwreck"])
+      renderHook(() =>
+        useGameUpdate(slug, { saveNow: jest.fn(), version: "1.0.0" })
+      );
+    await act(async () => {});
+    const noted = JSON.parse(localStorage.getItem(PLAYED_KEY) ?? "{}");
+    expect(Object.keys(noted)).toEqual(["shipwreck"]);
+  });
+
   it("stays quiet when a deploy changed the build but not this game's version", async () => {
     const fetchMock = deploy("1.4.1", "someone-elses-release");
     mockWorker.isUpdateReady = true;

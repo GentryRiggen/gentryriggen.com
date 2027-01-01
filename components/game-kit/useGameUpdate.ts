@@ -4,6 +4,7 @@ import { useCallback, useEffect } from "react";
 import { useServiceWorkerUpdate } from "@/components/update/useServiceWorkerUpdate";
 import { useStaleChunkRecovery } from "@/components/update/useStaleChunkRecovery";
 import { useUpdateCheck } from "@/components/update/useUpdateCheck";
+import { GAMES } from "@/components/designs/design1/games";
 import { notePlayed } from "@/lib/games-console/played";
 
 interface GameUpdateOptions {
@@ -37,6 +38,8 @@ interface GameUpdateOptions {
  *
  * It also notes on the device that this game was opened, and at which version,
  * for the games console (/games): Continue, and what is new since.
+ * Only for a game on the site's list: Dunno is unlisted, and its parent's page
+ * promises to leave nothing behind.
  *
  * `update` is for the player's tap; nothing reloads on its own mid-play
  * except the stale-chunk case, where the page is already broken.
@@ -53,7 +56,9 @@ export function useGameUpdate(
     enabled: serviceWorker && isServiceWorkerActive(),
   });
   useStaleChunkRecovery(saveNow);
-  useEffect(() => notePlayed(slug, version), [slug, version]);
+  useEffect(() => {
+    if (GAMES.some((game) => game.id === slug)) notePlayed(slug, version);
+  }, [slug, version]);
 
   const { applyUpdate } = worker;
   const update = useCallback(() => {
