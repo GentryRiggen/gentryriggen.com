@@ -470,7 +470,8 @@ export class Stage {
     const isOk = this.walker.goTo(
       this.rayAt(x, y),
       this.play.seen.things,
-      this.peeking > 0.5 ? null : this.gone
+      this.peeking > 0.5 ? null : this.gone,
+      this.play.seen.lit
     );
     this.onMoment({ what: "go", isOk });
   }

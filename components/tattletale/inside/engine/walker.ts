@@ -57,10 +57,13 @@ export class Walker {
   goTo(
     ray: Ray,
     things: readonly Thing[],
-    gone: ReadonlySet<string> | null
+    gone: ReadonlySet<string> | null,
+    lit: readonly number[] | null
   ): boolean {
     let best = Infinity;
     let thing: Thing | null = null;
+    // Seen past the edge of something, which is boxier here than it looks.
+    let past: { thing: Thing; t: number } | null = null;
     for (const s of this.room.solids) {
       if (gone?.has(s.id)) continue;
       const h = into(ray, s);
@@ -81,13 +84,14 @@ export class Walker {
       if (h && h.t < best + 0.05) {
         best = h.t;
         thing = t;
-      }
+      } else if (h && h.t < (past?.t ?? Infinity) && lit?.includes(t.key))
+        past = { thing: t, t: h.t };
     }
     const floor = ray.dy < -0.01 ? -ray.y / ray.dy : Infinity;
     if (floor < best) {
       best = floor;
       thing = null;
-    }
+    } else if (!thing && past) thing = past.thing;
     if (!Number.isFinite(best)) return false;
     const mid = thing
       ? middleOf(this.room, thing)

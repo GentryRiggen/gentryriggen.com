@@ -32,7 +32,7 @@ export function standBy(
   eye: Gaze,
   things: readonly Thing[],
   to: Thing | Spot
-): Spot | null {
+): Spot {
   const thing = "kind" in to ? to : null;
   const mid = "kind" in to ? middleOf(room, to) : to;
   const rest = things.filter((t) => t !== thing);
@@ -69,7 +69,11 @@ export function standBy(
       );
     }
   all.sort((a, b) => a.d - b.d);
-  return (all.find(({ at }) => sees(at)) ?? all[0])?.at ?? null;
+  const best = all.find(({ at }) => sees(at)) ?? all[0];
+  if (best) return best.at;
+  // On the furniture, or the wall: as near to that as anybody gets.
+  const { x, z } = nearestTo(room, mid);
+  return { x, z };
 }
 
 /** How far off the middle of what they see it may be, in radians. */
