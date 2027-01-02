@@ -196,7 +196,8 @@ fix() { # WHAT GCLOUD-ARGS...
 "
   else
     # Something that changed since the list was agreed to is not agreed to.
-    printf '%s' "$PLAN" | grep -Fxq -- "  - $1" || die "this wasn't on the list you agreed to: $1"
+    # No pipe: grep leaves as soon as it has found it, and pipefail calls that a no.
+    grep -Fxq -- "  - $1" <<<"$PLAN" || die "this wasn't on the list you agreed to: $1"
     printf '  %s\n' "$1"
     change "${@:2}"
   fi
