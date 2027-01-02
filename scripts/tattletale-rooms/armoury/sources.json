@@ -1,0 +1,20 @@
+{
+  "models": {
+    "large_castle_door": { "size": 1024 },
+    "wooden_bucket_01": { "size": 512 },
+    "ornate_medieval_mace": { "size": 512 },
+    "wooden_axe_03": { "size": 512 },
+    "wooden_candlestick": { "size": 256 }
+  },
+  "kinds": {
+    "wine_barrel_01": {},
+    "brass_goblets": {},
+    "wooden_lantern_01": {},
+    "jug_01": {}
+  },
+  "surfaces": {
+    "stone": { "from": "medieval_blocks_03", "size": 1024 },
+    "flags": { "from": "monastery_stone_floor", "size": 1024 },
+    "oak": { "from": "dark_wooden_planks", "size": 1024 }
+  }
+}
