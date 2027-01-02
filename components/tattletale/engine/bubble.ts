@@ -255,7 +255,7 @@ export class ThoughtCloud {
       x += c.w + 0.04;
       this.inside.add(c.o);
     }
-    this.wide = Math.max(0.8, (all + 0.34) / 1.05);
+    this.wide = Math.max(0.74, (all + 0.28) / 1.14);
     this.cloud.scale.set(this.wide, 1, 1);
   }
 

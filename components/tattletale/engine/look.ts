@@ -36,6 +36,13 @@ import {
 import { drawPrints } from "../craft/prints";
 import { egg, limb, melt, sculpt } from "../craft/sculpt";
 import {
+  buildGlows,
+  buildHalo,
+  buildSky,
+  buildSmoke,
+  buildSnow,
+} from "../craft/sky";
+import {
   edgeOf,
   LAMPS,
   makeSet,
@@ -56,15 +63,12 @@ import {
   buildHouse,
   buildKettle,
   buildLongClock,
+  LANTERNS,
   PENDANTS,
+  POTS,
 } from "../models/house";
 import { buildCover } from "../models/covers";
-import {
-  buildHalo,
-  buildOutside,
-  buildSky,
-  buildSnow,
-} from "../models/outside";
+import { buildOutside, GLOWS } from "../models/outside";
 import { MODELS, type Model } from "../models/things";
 import { ThoughtCloud } from "./bubble";
 import { Cast, TWOS } from "./cast";
@@ -72,6 +76,7 @@ import type { Eye } from "./eye";
 import type { Mode } from "./Game";
 import { floorY, TALL, thingPoint, youPoint, Z_WALK, Z_WALL } from "./layout";
 import { KidPuppet, waiting } from "../puppets/kid";
+import { Weather } from "./weather";
 
 /** The film set: the house, what is in it, everybody, and the light. */
 
@@ -84,7 +89,7 @@ const BOUNCE: Record<string, string> = {
   landing: "#83647c",
   bedroom: "#c8887a",
   children: "#5876a0",
-  attic: "#8a6442",
+  attic: "#a87a4c",
 };
 
 /** How far a door stands open, and to which side. */
@@ -125,7 +130,8 @@ export class Look {
   private readonly icons = new Map<string, BufferGeometry>();
   private readonly moving = new Group();
   readonly things = new Map<number, Stuffed>();
-  private readonly snow = buildSnow(900);
+  readonly weather = new Weather();
+  private readonly snow = buildSnow(1100, this.weather.uniforms);
   readonly key = new DirectionalLight("#ffffff", 1);
   readonly cast: Cast;
   readonly bits: Bits;
@@ -139,7 +145,7 @@ export class Look {
     mesh: null as Stuffed | null,
   };
   private readonly kettle = { group: new Group(), lid: new Group() };
-  private readonly halo = buildHalo("#ffb64a", 3.4);
+  private readonly halo = buildHalo(new Color("#ffb64a"), 3.4);
   private readonly feet = new Group();
   private readonly footprints: Partial<Record<"mud" | "flour", Stuffed>> = {};
   private readonly spills: { mud: Stuffed; flour: Stuffed };
@@ -160,8 +166,17 @@ export class Look {
 
   constructor(private readonly house: House) {
     this.prints = printTexture(drawPrints());
-    this.set = makeSet(house, this.prints);
-    this.scene.add(buildSky(), this.moving, this.snow.points, this.feet);
+    this.set = makeSet(house, this.prints, this.weather.uniforms);
+    const air = this.weather.uniforms;
+    const { uScale } = this.snow.uniforms;
+    this.scene.add(
+      buildSky(air),
+      buildSmoke(POTS, air, uScale),
+      buildGlows(GLOWS, air, uScale),
+      this.moving,
+      this.snow.points,
+      this.feet
+    );
     const { solid, soft } = buildHouse(house);
     this.scene.add(
       this.piece(solid, "set"),
@@ -427,9 +442,20 @@ export class Look {
         0.35,
         0.36 / big
       );
-      color[i * LAMPS].set(p.color).multiplyScalar(1.25 * big);
+      color[i * LAMPS]
+        .set(p.color)
+        .multiplyScalar(1.25 * big * this.weather.flicker);
       let power = 0.55;
       let j = 1;
+      const more = LANTERNS[room.id];
+      if (more) {
+        at[i * LAMPS + j].set(more.x, more.y, more.z, 0.42);
+        color[i * LAMPS + j]
+          .set(more.color)
+          .multiplyScalar(more.much * this.weather.flicker);
+        power += more.much * 0.3;
+        j += 1;
+      }
       for (const t of r.things) {
         if (
           !KINDS[t.kind].isLight ||
@@ -441,7 +467,10 @@ export class Look {
         )
           continue;
         at[i * LAMPS + j].set(t.x, floorY(t.f) + 1.3, 0.25, 0.55);
-        const shake = fiddled === t.key && this.cast.flicker < 0 ? 0.05 : 1;
+        const shake =
+          fiddled === t.key && this.cast.flicker < 0
+            ? 0.05
+            : this.weather.flicker;
         color[i * LAMPS + j].set("#ffa552").multiplyScalar(0.9 * shake);
         power += 0.35;
         j += 1;
@@ -575,7 +604,7 @@ export class Look {
   /** Each picture: places every time, poses on twos. */
   sync(r: Round, time: number, dt: number, eye: Eye): boolean {
     this.time = time;
-    this.snow.uniforms.uTime.value = time;
+    this.weather.step(time, dt, TWOS);
     this.cast.place(r, 1 - Math.exp(-dt * 22));
     const tick = Math.floor(time * TWOS);
     const isPose = tick !== this.tick;
@@ -588,7 +617,7 @@ export class Look {
     this.carry(r, time);
     this.haunt(r, time);
     const g = this.cast.gran.root.position;
-    const size = Math.max(1, 74 / eye.scale / 0.62);
+    const size = Math.max(0.78, 74 / eye.scale / 0.62);
     this.cloud.group.position.set(
       Math.max(0.9, Math.min(17.4, g.x + this.cast.gran.root.scale.x * 0.16)),
       g.y + 1.66 + 0.5 * size,
@@ -666,17 +695,6 @@ export class Look {
         0.8,
         0.5 + boil
       );
-    if (Math.random() < 0.2)
-      this.bits.send(
-        "steam",
-        [this.tick % 2 ? 3.85 : 4.35, 10.5, -0.5],
-        1,
-        0.25,
-        time,
-        2.4,
-        2.6
-      );
-
     this.mouseSquash *= 0.6;
     this.mouse.position.set(r.toy.x, floorY(r.toy.f), 0.12);
     this.mouse.scale.set(
@@ -719,7 +737,7 @@ export class Look {
     shadow.mapSize.set(1024, 1024);
     shadow.map?.dispose();
     shadow.map = null;
-    this.snow.points.geometry.setDrawRange(0, 260);
+    this.snow.points.geometry.setDrawRange(0, 420);
   }
 
   dispose(): void {

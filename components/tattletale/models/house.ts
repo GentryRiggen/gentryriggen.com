@@ -1,6 +1,5 @@
 import { BufferAttribute } from "three";
-import { linkOf } from "@/lib/tattletale/house/space";
-import type { House, Link } from "@/lib/tattletale/types";
+import type { House } from "@/lib/tattletale/types";
 import { dice } from "../craft/detail";
 import {
   ball,
@@ -22,6 +21,7 @@ import {
   ring,
   rod,
   sheet,
+  plate,
   tube,
   turned,
   wood,
@@ -29,15 +29,9 @@ import {
 } from "../craft/mesh";
 import { printOf, type PrintName } from "../craft/prints";
 import { egg, limb, melt, sculpt } from "../craft/sculpt";
-import {
-  BACK,
-  floorY,
-  FRONT,
-  linkPoint,
-  STOREY,
-  TALL,
-  Z_WALL,
-} from "../engine/layout";
+import { BACK, floorY, FRONT, STOREY, TALL, Z_WALL } from "../engine/layout";
+import { hang } from "./pictures";
+import { buildStairs, holesIn } from "./stairs";
 
 /**
  * Gran's house as a film set: cut open at the front, papered by hand, with a
@@ -57,19 +51,6 @@ const DOOR = 2.02;
 interface Bench {
   solid: Craft;
   soft: Craft;
-}
-
-/** Holes in the floor of a storey, as [x0, x1]. */
-export function holesIn(house: House, f: number): [number, number][] {
-  const out: [number, number][] = [];
-  for (const l of house.links) {
-    const at = (k: number) => l.a.x + (l.b.x - l.a.x) * k;
-    if (l.kind === "secret") continue;
-    if (l.kind === "slide" && l.a.f === f) out.push([at(0) - 0.2, at(0.4)]);
-    else if (l.kind !== "slide" && l.b.f === f)
-      out.push([at(0.3), at(1) + 0.02]);
-  }
-  return out.sort((a, b) => a[0] - b[0]);
 }
 
 /** What is left of a run once the holes are out of it. */
@@ -98,7 +79,7 @@ const FLOOR: Record<string, [PrintName, number, string]> = {
   landing: ["boards", 1.7, "#dcb592"],
   bedroom: ["boards", 1.7, "#f0cfb0"],
   children: ["boards", 1.7, "#f3d8ae"],
-  attic: ["boards", 2.2, "#a98c70"],
+  attic: ["boards", 2.2, "#c9a27c"],
 };
 
 function floors(b: Bench, house: House): void {
@@ -160,8 +141,8 @@ function floors(b: Bench, house: House): void {
       for (const [a, c] of left(r.x0, r.x1, up)) ceil(a, c, BACK, LIP);
     }
     // A brass strip along the front of each floor: the edge of the stage.
-    b.solid.add(block(x1 - x0 + 0.32, 0.03, 0.02, 0.006), "#8a5a34", wood, {
-      at: [(x0 + x1) / 2, y - 0.045, FRONT + 0.004],
+    b.solid.add(block(x1 - x0 + 0.32, 0.026, 0.02, 0.007), "#d8a94e", brass, {
+      at: [(x0 + x1) / 2, y - 0.024, FRONT + 0.008],
     });
   }
 }
@@ -206,7 +187,7 @@ function walls(b: Bench, house: House): void {
     });
     for (const s of [-1, 1])
       b.solid.add(sheet(DEPTH, TALL, pw, ph), "#f0e6e0", stuff, {
-        at: [s < 0 ? r.x0 + 0.062 : r.x1 - 0.062, y, (BACK + FRONT) / 2],
+        at: [s < 0 ? r.x0 + 0.072 : r.x1 - 0.072, y, (BACK + FRONT) / 2],
         turn: [0, (-s * PI) / 2, 0],
         print,
       });
@@ -257,11 +238,25 @@ function walls(b: Bench, house: House): void {
       back(-0.5, -0.02, TALL - 1.7, 1.7);
     } else back(BACK, -0.02, TALL);
     back(-0.02, FRONT, TALL - DOOR, DOOR);
-    back(FRONT - 0.07, FRONT, DOOR);
-    for (const z of [-0.02, FRONT - 0.09])
-      b.solid.add(block(0.2, DOOR, 0.06, 0.012), TRIM, paint, {
-        at: [d.x, y, z],
+    b.solid.add(block(0.2, DOOR, 0.06, 0.012), TRIM, paint, {
+      at: [d.x, y, -0.02],
+    });
+    // The post on your side is turned out: a foot, a flute or two, a block.
+    const near = (w: number, h: number, up: number, out = 0, tint = TRIM) =>
+      b.solid.add(block(w, h, 0.06, 0.01), tint, paint, {
+        at: [d.x, y + up, FRONT - 0.03 + out],
       });
+    near(0.15, DOOR - 0.1, 0);
+    near(0.19, 0.2, 0, 0.012);
+    near(0.19, 0.15, DOOR - 0.12, 0.012);
+    for (const s of [-1, 1])
+      b.solid.add(block(0.016, DOOR - 0.5, 0.012, 0.005), "#b79a70", paint, {
+        at: [d.x + s * 0.03, y + 0.28, FRONT],
+      });
+    b.solid.add(ball(0.045, 12), "#d8a94e", brass, {
+      at: [d.x, y + DOOR - 0.045, FRONT + 0.012],
+      size: [1, 1, 0.35],
+    });
     b.solid.add(block(0.2, 0.07, 1.16, 0.012), TRIM, paint, {
       at: [d.x, y + DOOR - 0.03, 0.52],
     });
@@ -271,23 +266,6 @@ function walls(b: Bench, house: House): void {
     b.solid.add(block(THICK + 0.06, y1 - y0, DEPTH + 0.16, 0.008), SAWN, bare, {
       at: [x + s * 0.1, y0, (BACK + FRONT) / 2 - 0.08],
     });
-    const roll = dice(Math.round(x * 7 + y0 * 3 + 50));
-    for (let j = 0; j * 0.115 < y1 - y0 - 0.05; j += 1)
-      for (let i = 6; i < 9; i += 1) {
-        const v = roll();
-        b.solid.add(
-          block(0.045, 0.1, 0.29, 0.012),
-          v > 0.7 ? "#8d4a38" : v > 0.3 ? "#7a3c30" : "#6a3330",
-          clay,
-          {
-            at: [
-              x + s * (0.195 + v * 0.008),
-              y0 + j * 0.115 + 0.01,
-              BACK + 0.08 + i * 0.305 + (j % 2) * 0.15,
-            ],
-          }
-        );
-      }
   };
   shell(0, -1, 0, STOREY * 2 - 0.22);
   shell(18.2, 1, 0, STOREY * 2 - 0.22);
@@ -299,6 +277,93 @@ function walls(b: Bench, house: House): void {
     b.solid.add(block(0.12, TALL, DEPTH, 0.006), SAWN, bare, {
       at: [x + s * 0.06, floorY(2), (BACK + FRONT) / 2],
     });
+}
+
+/** The layers of a sheet of ply, as the saw leaves them. */
+const PLY = ["#eec791", "#d3a068", "#e9bf86", "#cd995f", "#eec791"];
+
+/**
+ * Where the saw went. Floors and walls are ply, edge on; the outside walls are
+ * brick, with the plaster on the warm side of them.
+ */
+function sawn(b: Bench, house: House): void {
+  const z = FRONT + 0.0035;
+  const layers = (
+    x0: number,
+    x1: number,
+    y0: number,
+    y1: number,
+    isUp: boolean,
+    n = 5
+  ) => {
+    const [w, h] = [(x1 - x0) / (isUp ? n : 1), (y1 - y0) / (isUp ? 1 : n)];
+    for (let i = 0; i < n; i += 1)
+      b.solid.add(sheet(w, h), PLY[i % PLY.length], isUp ? paper : bare, {
+        at: [
+          x0 + w * (isUp ? i + 0.5 : 0.5),
+          y0 + (isUp ? 0 : h * i),
+          z + (i % 2) * 0.0015,
+        ],
+      });
+  };
+  for (const f of [0, 1, 2]) {
+    const rooms = house.rooms.filter((r) => r.f === f);
+    const more = f === 2 ? 1.6 : 0.03;
+    layers(
+      Math.min(...rooms.map((r) => r.x0)) - more,
+      Math.max(...rooms.map((r) => r.x1)) + more,
+      floorY(f) - (STOREY - TALL) + 0.004,
+      floorY(f) - 0.01,
+      false
+    );
+  }
+  for (const d of house.doors)
+    layers(
+      d.x - 0.06,
+      d.x + 0.06,
+      floorY(d.f) + DOOR + 0.04,
+      floorY(d.f) + TALL + 0.004,
+      true,
+      4
+    );
+  for (const [x, s] of [
+    [1.6, -1],
+    [16.6, 1],
+  ])
+    layers(
+      Math.min(x, x + s * 0.12),
+      Math.max(x, x + s * 0.12),
+      floorY(2),
+      floorY(2) + TALL,
+      true,
+      4
+    );
+  // Brick, a header and a stretcher by turns, in a bed of pale mortar.
+  const roll = dice(51);
+  const top = STOREY * 2 - 0.22;
+  for (const [x, s] of [
+    [0, -1],
+    [18.2, 1],
+  ]) {
+    b.solid.add(block(0.24, top, 0.05, 0.004), "#e6d6b8", clay, {
+      at: [x + s * 0.12, 0, FRONT - 0.021],
+    });
+    for (let j = 0; j * 0.124 < top - 0.1; j += 1) {
+      const long = j % 2 ? 0.1 : 0.19;
+      const cuts = j % 2 ? [0.082, 0.19] : [0.132];
+      for (const c of cuts) {
+        const v = roll();
+        b.solid.add(
+          block(long, 0.1, 0.05, 0.016),
+          v > 0.72 ? "#c9664a" : v > 0.3 ? "#b4523c" : "#9c4434",
+          clay,
+          {
+            at: [x + s * c, j * 0.124 + 0.012, FRONT - 0.014 + roll() * 0.006],
+          }
+        );
+      }
+    }
+  }
 }
 
 /** Under this line is the house; over it, the roof. */
@@ -313,6 +378,12 @@ const ROOF: readonly [number, number][] = [
   [17.95, 6.35],
   [18.82, 5.5],
 ];
+
+const CHIMNEY = [14.1, 8.72, -0.5] as const;
+/** Where the smoke comes out. */
+export const POTS: readonly (readonly [number, number, number])[] = [
+  -0.25, 0.25,
+].map((x) => [CHIMNEY[0] + x, CHIMNEY[1] + 1.7, CHIMNEY[2] + 0.1] as const);
 
 function roof(b: Bench): void {
   const roll = dice(5);
@@ -458,303 +529,7 @@ function roof(b: Bench): void {
     felt,
     { at: [0, 1.35, 0] }
   );
-  b.solid.take(c, { at: [4.1, 8.75, -0.5] });
-}
-
-function stair(b: Bench, l: Link, color: string, runner: string | null): void {
-  const v = { x: 0, y: 0, z: 0 };
-  const y0 = floorY(l.a.f);
-  const way = Math.sign(l.b.x - l.a.x);
-  const steps = l.kind === "steps" ? 9 : 12;
-  const at = (i: number) => {
-    const k = 0.1 + (i / steps) * 0.8;
-    linkPoint(l, k, v);
-    return [v.x, y0 + (i / steps) * STOREY] as const;
-  };
-  const wide = l.kind === "steps" ? 0.52 : 0.84;
-  const z = -0.99;
-  for (let i = 1; i <= steps; i += 1) {
-    const [x, y] = at(i);
-    const [px, py] = at(i - 1);
-    b.solid.add(
-      block(Math.abs(x - px) + 0.05, 0.045, wide, 0.014),
-      color,
-      wood,
-      { at: [(x + px) / 2, y - 0.05, z] }
-    );
-    if (l.kind !== "steps")
-      b.solid.add(block(0.03, y - py - 0.02, wide - 0.04, 0.006), TRIM, paint, {
-        at: [px + way * 0.012, py - 0.01, z],
-      });
-    if (runner)
-      b.solid.add(
-        block(Math.abs(x - px) + 0.058, 0.014, wide * 0.56, 0.006),
-        runner,
-        felt,
-        { at: [(x + px) / 2, y - 0.008, z] }
-      );
-  }
-  const [xa, ya] = at(0);
-  const [xb, yb] = at(steps);
-  for (const s of [-1, 1]) {
-    const zz = z + (s * wide) / 2;
-    b.solid.add(
-      tube(
-        [
-          [xa, ya + 0.02, zz],
-          [xb, yb - 0.02, zz],
-        ],
-        l.kind === "steps" ? 0.035 : 0.05,
-        2,
-        8
-      ),
-      color,
-      wood
-    );
-  }
-  if (l.kind === "steps") return;
-  // Spindles and a rail on your side of it.
-  const zz = z + wide / 2 - 0.03;
-  for (let i = 1; i <= steps; i += 1) {
-    const [x, y] = at(i - 0.5);
-    b.solid.add(rod(0.013, 0.013, 0.56, 6), TRIM, paint, { at: [x, y, zz] });
-  }
-  b.solid.add(
-    tube(
-      [
-        [xa - way * 0.02, ya + 0.66, zz],
-        [xb, yb + 0.56, zz],
-      ],
-      0.027,
-      4,
-      8
-    ),
-    color,
-    wood
-  );
-  b.solid.add(
-    curvy(
-      [
-        [0.04, 0],
-        [0.045, 0.3],
-        [0.035, 0.66],
-        [0.055, 0.7],
-        [0.05, 0.78],
-        [0.01, 0.82],
-      ],
-      16,
-      12
-    ),
-    color,
-    wood,
-    { at: [xa - way * 0.08, ya, zz] }
-  );
-}
-
-/** A rail along the hole a stair comes up through. */
-function rails(b: Bench, house: House): void {
-  for (const f of [1, 2])
-    for (const [x0, x1] of holesIn(house, f)) {
-      if (x1 - x0 < 0.5) continue;
-      const y = floorY(f);
-      const isSlide = f === 1 && Math.abs(x0 - 12.05) < 0.05;
-      if (isSlide) continue;
-      const end = x1 - 0.34;
-      for (let x = x0; x <= end; x += 0.13)
-        b.solid.add(rod(0.013, 0.013, 0.66, 6), TRIM, paint, {
-          at: [x, y, LIP + 0.04],
-        });
-      b.solid.add(block(end - x0 + 0.1, 0.045, 0.06, 0.018), "#6e3b24", wood, {
-        at: [(x0 + end) / 2, y + 0.66, LIP + 0.04],
-      });
-      for (const x of [x0 - 0.03, end + 0.02])
-        b.solid.add(
-          curvy(
-            [
-              [0.035, 0],
-              [0.04, 0.3],
-              [0.03, 0.66],
-              [0.05, 0.72],
-              [0.045, 0.8],
-              [0.01, 0.84],
-            ],
-            14,
-            10
-          ),
-          "#6e3b24",
-          wood,
-          { at: [x, y, LIP + 0.04] }
-        );
-    }
-}
-
-function slide(b: Bench, l: Link): void {
-  const v = { x: 0, y: 0, z: 0 };
-  const pts: [number, number, number][] = [];
-  for (let i = 0; i <= 16; i += 1) {
-    linkPoint(l, 0.08 + (i / 16) * 0.84, v);
-    pts.push([v.x, v.y, -0.98]);
-  }
-  for (let i = 1; i < pts.length; i += 1) {
-    const [p, q] = [pts[i - 1], pts[i]];
-    const a = Math.atan2(q[1] - p[1], q[0] - p[0]);
-    b.solid.add(
-      block(Math.hypot(q[0] - p[0], q[1] - p[1]) + 0.03, 0.03, 0.62, 0.006),
-      "#e3a92f",
-      { ...paint, rough: 0.22 },
-      {
-        at: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 0.03, -0.98],
-        turn: [0, 0, a],
-      }
-    );
-  }
-  for (const s of [-1, 1])
-    b.solid.add(
-      tube(
-        pts.map(([x, y]) => [x, y + 0.08, -0.98 + s * 0.33] as const),
-        0.05,
-        26,
-        8
-      ),
-      "#c23b30",
-      { ...paint, rough: 0.25 }
-    );
-  for (const i of [6, 11])
-    for (const s of [-1, 1])
-      b.solid.add(rod(0.025, 0.025, pts[i][1], 7), "#c23b30", paint, {
-        at: [pts[i][0], 0, -0.98 + s * 0.3],
-      });
-}
-
-function frame(
-  b: Bench,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  scene: "hill" | "cat" | "ship" | "oval" | "leaf",
-  gold = "#c39a4a",
-  tilt = 0
-): void {
-  const c = new Craft();
-  if (scene === "oval") {
-    c.add(ring(1, 0.1), gold, brass, { size: [w / 2, h / 2, 0.3] });
-    c.add(ball(1, 20), "#d9ccb0", paper, { size: [w / 2, h / 2, 0.012] });
-    c.add(
-      sculpt(
-        melt(
-          0.03,
-          egg(0, h * 0.09, 0, w * 0.15, h * 0.14, 0.02),
-          egg(0, -h * 0.22, 0, w * 0.26, h * 0.16, 0.02)
-        ),
-        [-w / 2, -h / 2, -0.03, w / 2, h / 2, 0.03],
-        0.02
-      ),
-      "#5c4038",
-      felt,
-      { at: [0, 0, 0.01] }
-    );
-  } else {
-    for (const s of [-1, 1]) {
-      c.add(
-        block(w + 0.05, 0.05, 0.045, 0.014),
-        gold,
-        scene === "ship" ? wood : brass,
-        { at: [0, (s * h) / 2 - 0.025, 0] }
-      );
-      c.add(
-        block(0.05, h, 0.045, 0.014),
-        gold,
-        scene === "ship" ? wood : brass,
-        { at: [(s * w) / 2, -h / 2, 0] }
-      );
-    }
-    const sky = {
-      hill: "#a9c0b8",
-      cat: "#7a3c40",
-      ship: "#6f93a8",
-      leaf: "#e9dcc0",
-    }[scene];
-    c.add(block(w, h, 0.012, 0.002), sky, paper, { at: [0, -h / 2, 0] });
-    if (scene === "hill") {
-      c.add(
-        sculpt(
-          egg(-w * 0.1, -h * 0.5, 0, w * 0.42, h * 0.42, 0.02),
-          [-w / 2, -h / 2, 0, w / 2, h / 2, 0.03],
-          0.02
-        ),
-        "#5d7f56",
-        felt
-      );
-      c.add(
-        sculpt(
-          egg(w * 0.28, -h * 0.5, 0, w * 0.3, h * 0.55, 0.014),
-          [-w / 2, -h / 2, 0, w / 2, h / 2, 0.03],
-          0.02
-        ),
-        "#47694e",
-        felt
-      );
-      c.add(ball(h * 0.11, 10), "#f0d48a", felt, {
-        at: [-w * 0.24, h * 0.24, 0.006],
-        size: [1, 1, 0.2],
-      });
-    } else if (scene === "cat") {
-      c.add(
-        sculpt(
-          melt(
-            0.04,
-            egg(0, -h * 0.25, 0, w * 0.2, h * 0.26, 0.03),
-            egg(0, h * 0.1, 0, w * 0.17, h * 0.14, 0.03),
-            limb(-w * 0.12, h * 0.16, 0, 0.03, -w * 0.13, h * 0.3, 0, 0.008),
-            limb(w * 0.12, h * 0.16, 0, 0.03, w * 0.13, h * 0.3, 0, 0.008)
-          ),
-          [-w / 2, -h / 2, 0, w / 2, h / 2, 0.04],
-          0.016
-        ),
-        "#e0d4c0",
-        felt
-      );
-    } else if (scene === "ship") {
-      c.add(block(w * 0.98, h * 0.3, 0.02, 0.004), "#2f5a70", felt, {
-        at: [0, -h / 2 + 0.01, 0.002],
-      });
-      c.add(
-        sculpt(
-          egg(0, -h * 0.13, 0, w * 0.26, h * 0.11, 0.03),
-          [-w / 2, -h / 2, 0, w / 2, -h * 0.12, 0.04],
-          0.016
-        ),
-        "#8a4a2c",
-        wood
-      );
-      c.add(block(w * 0.28, h * 0.38, 0.016, 0.004), "#f0e6cc", cloth, {
-        at: [0, -h * 0.08, 0.008],
-      });
-    } else {
-      c.add(
-        tube(
-          [
-            [0, -h * 0.35, 0.01],
-            [0.01, 0, 0.012],
-            [0, h * 0.33, 0.01],
-          ],
-          0.006,
-          6,
-          5
-        ),
-        "#4d7048",
-        felt
-      );
-      for (let i = 0; i < 6; i += 1)
-        c.add(ball(0.05, 8), "#5d8a58", felt, {
-          at: [(i % 2 ? 1 : -1) * 0.055, -h * 0.28 + i * h * 0.1, 0.01],
-          size: [1, 0.45, 0.15],
-          turn: [0, 0, (i % 2 ? 1 : -1) * 0.6],
-        });
-    }
-  }
-  b.solid.take(c, { at: [x, y, BACK + 0.04], turn: [0, 0, tilt] });
+  b.solid.take(c, { at: CHIMNEY });
 }
 
 function table(
@@ -1016,7 +791,7 @@ export const PENDANTS: Readonly<
 > = {
   pantry: { x: 2.05, drop: 0.5, color: "#ffbf78", shade: "#4e7a68" },
   kitchen: { x: 5.3, drop: 0.62, color: "#ffc27a", shade: "#c4473a" },
-  hall: { x: 9.85, drop: 0.42, color: "#ffb56a", shade: "#d9a24a" },
+  hall: { x: 10.4, drop: 0.42, color: "#ffb56a", shade: "#d9a24a" },
   living: { x: 15.3, drop: 0.56, color: "#ffb066", shade: "#d98a4a" },
   bathroom: { x: 2.9, drop: 0.42, color: "#ffe2b4", shade: "#e6eee6" },
   landing: { x: 8.4, drop: 0.46, color: "#ffb876", shade: "#a8567a" },
@@ -1143,7 +918,7 @@ function kitchen(b: Bench): void {
       at: [x, 1.3 + r * 0.6, BACK + 0.09],
     });
   }
-  frame(b, 3.72, 1.62, 0.34, 0.46, "leaf", "#8a5a34");
+  hang(b.solid, { x: 3.74, y: 1.64, w: 0.34, h: 0.44, of: "pear", in: "oak" });
   rug(b, 5.2, 0, 1.9, 0.8, "rugBlue", 0.5);
   // The dog's basket.
   const c = new Craft();
@@ -1268,8 +1043,9 @@ function hall(b: Bench): void {
     at: [11.5, 0, 0.5],
   });
   // The cupboard under the stairs has lost its door and got a curtain.
-  b.solid.add(block(0.72, 0.03, 0.03, 0.01), "#cfa14e", brass, {
-    at: [10.9, 1.5, -0.56],
+  b.solid.add(rod(0.011, 0.011, 0.74, 8), "#d8a94e", brass, {
+    at: [11.235, 1.47, -0.475],
+    turn: [0, 0, PI / 2],
   });
   // Front door, bolted for the night.
   const d = new Craft();
@@ -1300,7 +1076,23 @@ function hall(b: Bench): void {
         at: [Math.sin(a) * 0.17, 1.5 + Math.cos(a) * 0.17, 0.115],
       });
   }
-  b.solid.take(d, { at: [9.12, 0, BACK + 0.05], size: [0.86, 0.94, 1] });
+  b.solid.take(d, { at: [8.99, 0, BACK + 0.05], size: [0.72, 0.92, 1] });
+  // The post has been.
+  b.solid.add(block(0.5, 0.02, 0.24, 0.006), "#8d6a4a", felt, {
+    at: [8.95, 0, -1.3],
+  });
+  b.solid.add(block(0.17, 0.008, 0.11, 0.002), "#f6efe0", paper, {
+    at: [8.93, 0.02, -1.25],
+    turn: [0, 0.4, 0],
+  });
+  hang(b.solid, {
+    x: 9.74,
+    y: 1.95,
+    w: 0.36,
+    h: 0.36,
+    of: "button",
+    in: "oak",
+  });
   rug(b, 9.95, 0, 2.1, 0.78, "rugRed", 0.5);
 }
 
@@ -1406,10 +1198,22 @@ function living(b: Bench): void {
   });
   for (const [i, y] of [0.06, 0.48, 0.88, 1.28, 1.68].entries())
     shelf(b, 17.52, 18.08, y, i === 2 ? "toys" : "books", 60 + i);
-  frame(b, 15.2, 1.72, 0.62, 0.46, "hill");
-  frame(b, 15.95, 1.86, 0.34, 0.42, "oval");
-  frame(b, 16.55, 1.66, 0.46, 0.54, "cat", "#c39a4a", 0.05);
-  frame(b, 13.0, 1.02, 0.3, 0.38, "oval");
+  for (const p of [
+    { x: 15.92, y: 1.72, w: 0.56, h: 0.46, of: "ship", in: "gilt" },
+    {
+      x: 16.55,
+      y: 1.8,
+      w: 0.44,
+      h: 0.52,
+      of: "teapot",
+      in: "gilt",
+      isRound: true,
+    },
+    { x: 17.12, y: 1.7, w: 0.4, h: 0.52, of: "lamp", in: "dark", tilt: 0.045 },
+  ] as const)
+    hang(b.solid, p);
+  // Somebody lives behind the skirting.
+  mouseDoor(b, 14.86);
   rug(b, 15.6, 0, 3, 1.05, "rugRed", 0.42);
 }
 
@@ -1495,7 +1299,32 @@ function bathroom(b: Bench): void {
     "#cfa14e",
     brass
   );
-  frame(b, 1.62, y + 1.75, 0.42, 0.34, "ship", "#8a5a34");
+  hang(b.solid, {
+    x: 1.62,
+    y: y + 1.77,
+    w: 0.46,
+    h: 0.38,
+    of: "whale",
+    in: "blue",
+  });
+  // A paper boat, moored to the edge of the bath.
+  b.solid.add(
+    plate(
+      [
+        [-0.11, 0.05],
+        [-0.07, 0],
+        [0.07, 0],
+        [0.11, 0.05],
+        [0.03, 0.045],
+        [0, 0.12],
+        [-0.03, 0.045],
+      ],
+      0.05
+    ),
+    "#f6efe0",
+    paper,
+    { at: [3.72, y + 0.625, Z_WALL + 0.26], turn: [0, -0.3, 0.06] }
+  );
   rug(b, 3.25, 1, 1.0, 0.55, "rugBlue", 0.35);
   // A towel on a rail.
   b.solid.add(
@@ -1515,6 +1344,8 @@ function bathroom(b: Bench): void {
     at: [1.6, y + 0.74, BACK + 0.11],
   });
 }
+
+const SCONCES = [8.17, 12.5] as const;
 
 function landing(b: Bench): void {
   const y = floorY(1);
@@ -1536,11 +1367,30 @@ function landing(b: Bench): void {
     b.solid.add(ball(0.035, 10), "#cfa14e", brass, {
       at: [x, y + 2.06, -1.14],
     });
-  frame(b, 8.5, y + 1.72, 0.42, 0.54, "oval");
-  frame(b, 9.05, y + 1.86, 0.5, 0.36, "ship");
-  frame(b, 9.6, y + 1.68, 0.36, 0.46, "cat");
-  frame(b, 11.7, y + 1.7, 0.4, 0.5, "hill", "#8a5a34");
-  frame(b, 5.95, y + 1.72, 0.3, 0.4, "leaf");
+  for (const p of [
+    {
+      x: 9.1,
+      y: 1.7,
+      w: 0.42,
+      h: 0.54,
+      of: "young",
+      in: "gilt",
+      isRound: true,
+    },
+    { x: 9.68, y: 1.84, w: 0.44, h: 0.38, of: "sausages", in: "dark" },
+    { x: 10.24, y: 1.68, w: 0.36, h: 0.48, of: "duck", in: "gilt" },
+    {
+      x: 11.72,
+      y: 1.68,
+      w: 0.46,
+      h: 0.46,
+      of: "pumpkin",
+      in: "oak",
+      tilt: -0.03,
+    },
+    { x: 5.86, y: 1.72, w: 0.32, h: 0.32, of: "eye", in: "slim" },
+  ] as const)
+    hang(b.solid, { ...p, y: y + p.y });
   // A long runner all the way.
   for (let i = 0; i < 5; i += 1)
     b.solid.add(sheet(0.62, 1.66, 0.62, 1.6), "#ffffff", felt, {
@@ -1549,7 +1399,7 @@ function landing(b: Bench): void {
       print: printOf("runner"),
     });
   // Wall lamps.
-  for (const x of [7.95, 12.55]) {
+  for (const x of SCONCES) {
     b.solid.add(
       tube(
         [
@@ -1649,9 +1499,38 @@ function bedroom(b: Bench): void {
   const y = floorY(1);
   drawers(b, 14.7, 15.45, y, 0.74, "#a8683a", 2);
   bed(b, 15.75, 17.5, 1, 0.62, "#8a4a2c", -1);
-  frame(b, 15.1, y + 1.72, 0.44, 0.56, "oval");
-  frame(b, 16.35, y + 1.78, 0.62, 0.44, "hill");
-  frame(b, 17.15, y + 1.72, 0.34, 0.44, "leaf", "#8a5a34");
+  for (const p of [
+    {
+      x: 15.06,
+      y: 1.74,
+      w: 0.44,
+      h: 0.44,
+      of: "puppy",
+      in: "gilt",
+      isRound: true,
+    },
+    { x: 16.3, y: 1.74, w: 0.58, h: 0.42, of: "moustache", in: "dark" },
+    { x: 17.14, y: 1.72, w: 0.32, h: 0.46, of: "lighthouse", in: "slim" },
+  ] as const)
+    hang(b.solid, { ...p, y: y + p.y });
+  // Her other nightcap, on the bedpost.
+  b.solid.add(
+    sculpt(
+      melt(
+        0.03,
+        limb(0, 0, 0, 0.085, 0.05, 0.14, 0, 0.05),
+        limb(0.05, 0.14, 0, 0.05, 0.17, 0.06, 0.03, 0.02)
+      ),
+      [-0.11, -0.03, -0.11, 0.24, 0.22, 0.11],
+      0.018
+    ),
+    "#d98a80",
+    knit,
+    { at: [15.75, y + 0.78, Z_WALL + 0.3] }
+  );
+  b.solid.add(ball(0.035, 9), "#f6efe0", felt, {
+    at: [15.935, y + 0.83, Z_WALL + 0.335],
+  });
   rug(b, 16, 1, 1.9, 0.85, "rugBlue", 0.45);
   // Slippers, side by side.
   for (const x of [15.02, 15.2])
@@ -1714,7 +1593,20 @@ function children(b: Bench): void {
       "#e9dcc0",
       felt
     );
-  frame(b, 7.6, y + 1.3, 0.5, 0.4, "ship", "#c98f54");
+  for (const p of [
+    { x: 7.42, y: 1.44, w: 0.42, h: 0.42, of: "rocket", in: "red" },
+    {
+      x: 8.16,
+      y: 1.36,
+      w: 0.36,
+      h: 0.44,
+      of: "crayon",
+      in: "pinned",
+      tilt: 0.07,
+    },
+  ] as const)
+    hang(b.solid, { ...p, y: y + p.y });
+  chart(b, 6.42, y);
   // Blocks, left out.
   for (const [x, z, c, a] of [
     [8.35, -0.9, "#c4473a", 0.3],
@@ -1727,6 +1619,163 @@ function children(b: Bench): void {
     });
   rug(b, 4.3, 2, 2.1, 0.95, "rugBlue", 0.42);
 }
+
+/** Who is how tall, and since when. */
+function chart(b: Bench, x: number, y: number): void {
+  b.solid.add(block(0.15, 1.24, 0.016, 0.004), "#f4ead2", paper, {
+    at: [x, y + 0.34, BACK + 0.02],
+  });
+  for (let i = 0; i < 12; i += 1)
+    b.solid.add(
+      block(i % 4 ? 0.045 : 0.085, 0.012, 0.006, 0.002),
+      i % 4 ? "#8a5a34" : "#c4473a",
+      paint,
+      { at: [x - (i % 4 ? 0.05 : 0.03), y + 0.42 + i * 0.1, BACK + 0.03] }
+    );
+  for (const [h, c] of [
+    [0.77, "#3f7f88"],
+    [1.02, "#7a4a86"],
+    [1.43, "#e0a94c"],
+  ] as const)
+    b.solid.add(
+      plate(
+        [
+          [0, 0],
+          [0.1, 0.045],
+          [0.1, -0.045],
+        ],
+        0.01
+      ),
+      c,
+      felt,
+      { at: [x + 0.02, y + h, BACK + 0.03] }
+    );
+}
+
+/** A mouse's front door, and its wreath. */
+function mouseDoor(b: Bench, x: number): void {
+  const z = BACK + 0.06;
+  const arch = (w: number, h: number): [number, number][] => [
+    [-w, 0],
+    ...Array.from({ length: 9 }, (_, i): [number, number] => {
+      const a = PI - (i / 8) * PI;
+      return [Math.cos(a) * w, h - w + Math.sin(a) * w];
+    }),
+    [w, 0],
+  ];
+  b.solid.add(plate(arch(0.085, 0.215), 0.02), "#8a5a34", wood, {
+    at: [x, 0, z],
+  });
+  b.solid.add(plate(arch(0.063, 0.188), 0.012), "#c4473a", paint, {
+    at: [x, 0, z + 0.015],
+  });
+  b.solid.add(ring(0.026, 0.009), "#4d8055", felt, {
+    at: [x, 0.125, z + 0.032],
+  });
+  b.solid.add(ball(0.008, 6), "#e5bd68", brass, {
+    at: [x + 0.04, 0.08, z + 0.03],
+  });
+  b.solid.add(block(0.13, 0.008, 0.07, 0.003), "#c9a468", felt, {
+    at: [x, 0, z + 0.08],
+  });
+}
+
+function kite(b: Bench, x: number, y: number): void {
+  const c = new Craft();
+  const [w, up, low] = [0.3, 0.3, 0.46];
+  for (const [p, q, color] of [
+    [[-w, 0], [0, up], "#c4473a"],
+    [[w, 0], [0, up], "#e9b04a"],
+    [[-w, 0], [0, -low], "#e9b04a"],
+    [[w, 0], [0, -low], "#c4473a"],
+  ] as const)
+    c.add(
+      plate(
+        [[0, 0], p, q].sort(
+          (m, n) =>
+            Math.atan2(m[1] + 0.01, m[0]) - Math.atan2(n[1] + 0.01, n[0])
+        ) as [number, number][],
+        0.008
+      ),
+      color,
+      paper
+    );
+  c.add(block(0.014, up + low, 0.014, 0.004), "#8a5a34", wood, {
+    at: [0, -low, 0.012],
+  });
+  c.add(block(w * 2, 0.014, 0.014, 0.004), "#8a5a34", wood, {
+    at: [0, -0.007, 0.014],
+  });
+  const tail = [
+    [0, -low, 0.01],
+    [0.1, -low - 0.14, 0.02],
+    [-0.02, -low - 0.28, 0.02],
+    [0.12, -low - 0.42, 0.02],
+  ] as const;
+  c.add(tube(tail, 0.006, 16, 5), "#ecdcba", felt);
+  for (const [i, t] of tail.slice(1).entries())
+    for (const s of [-1, 1])
+      c.add(ball(0.04, 7), ["#3f7f88", "#c4473a", "#e9b04a"][i], cloth, {
+        at: [t[0] + s * 0.035, t[1], 0.03],
+        size: [1, 0.6, 0.3],
+        turn: [0, 0, s * 0.3],
+      });
+  b.solid.take(c, { at: [x, y, BACK + 0.09], turn: [0, 0, -0.38] });
+}
+
+/** A paper star with a lamp in it, from some winter or other. */
+function star(b: Bench, x: number, y: number): void {
+  const top = floorY(2) + TALL;
+  b.solid.add(rod(0.006, 0.006, top - y, 5), "#3a2a22", cloth, {
+    at: [x, y, LANTERN.z],
+  });
+  const c = new Craft();
+  c.add(ball(0.11, 10), "#ffcf86", paper, { glow: 1.1 });
+  const point = (x1: number, y1: number, z1: number, long: number) => {
+    const r = Math.hypot(x1, z1);
+    c.add(rod(0.085, 0.002, long, 4).translate(0, 0.06, 0), "#ffc070", paper, {
+      turn: [Math.atan2(r, y1) * (z1 >= 0 ? 1 : -1), 0, 0],
+      glow: 0.75,
+    });
+  };
+  point(0, 1, 0, 0.24);
+  point(0, -1, 0, 0.24);
+  for (let i = 0; i < 6; i += 1) {
+    const a = (i / 6) * PI * 2 + 0.3;
+    c.add(rod(0.08, 0.002, 0.2, 4).translate(0, 0.07, 0), "#ffb866", paper, {
+      turn: [0, a, PI / 2],
+      glow: 0.7,
+    });
+    if (i % 3 === 1) continue;
+    for (const s of [-1, 1])
+      c.add(
+        rod(0.075, 0.002, 0.17, 4).translate(0, 0.07, 0),
+        "#ffc67c",
+        paper,
+        { turn: [0, a + 0.5, PI / 2 + s * 0.85], glow: 0.7 }
+      );
+  }
+  b.solid.take(c, { at: [x, y, LANTERN.z] });
+}
+
+const LANTERN = { x: 15.0, y: floorY(2) + 1.95, z: -0.2 };
+
+/** Lights that are always there, besides the lamp on each ceiling. */
+export const LANTERNS: Readonly<
+  Record<
+    string,
+    { x: number; y: number; z: number; color: string; much: number }
+  >
+> = {
+  attic: { ...LANTERN, color: "#ffb466", much: 1 },
+  landing: {
+    x: SCONCES[1],
+    y: floorY(1) + 1.6,
+    z: -0.9,
+    color: "#ffb070",
+    much: 0.6,
+  },
+};
 
 function attic(b: Bench): void {
   const y = floorY(2);
@@ -1756,6 +1805,8 @@ function attic(b: Bench): void {
   table(b, 12, 13, y, 0.7, "#7a5236", 0.6);
   table(b, 15.6, 16.3, y, 0.6, "#8a5a34", 0.52);
   // Hat boxes, a dress-up rail.
+  kite(b, 14.1, y + 1.45);
+  star(b, LANTERN.x, LANTERN.y);
   const hat = (x: number, h: number, r: number, c: string, up: number) => {
     b.solid.add(rod(r, r, h, 24), c, paper, { at: [x, y + up, -1.12] });
     b.solid.add(rod(r + 0.014, r + 0.014, 0.05, 24), "#ecdcba", paper, {
@@ -1778,6 +1829,24 @@ function attic(b: Bench): void {
     "#cfa14e",
     brass
   );
+  // What is left of the dressing up: a boa, a scarf and a mask.
+  for (let i = 0; i < 15; i += 1) {
+    const t = i / 14;
+    b.solid.add(ball(0.05, 7), i % 2 ? "#b5527e" : "#c9688f", felt, {
+      at: [
+        15.72 + t * 0.34,
+        y + 1.74 - Math.sin(t * PI) * 0.5,
+        -1.08 + (i % 3) * 0.01,
+      ],
+    });
+  }
+  for (let i = 0; i < 9; i += 1)
+    b.solid.add(
+      block(0.12, 0.07, 0.03, 0.01),
+      i % 2 ? "#ecdcba" : "#3f7f88",
+      knit,
+      { at: [16.3, y + 1.68 - i * 0.07, -1.06] }
+    );
   // A string of little lamps.
   const dots = ["#ffb45a", "#ff8a5a", "#ffd98a", "#8fd0c0"];
   for (let i = 0; i <= 18; i += 1) {
@@ -1819,12 +1888,8 @@ export function buildHouse(house: House): Built {
   floors(b, house);
   walls(b, house);
   roof(b);
-  stair(b, linkOf(house, "main"), "#6e3b24", "#8d2f2a");
-  stair(b, linkOf(house, "back"), "#8a5a34", null);
-  stair(b, linkOf(house, "up"), "#6e3b24", "#2c4b66");
-  stair(b, linkOf(house, "loft"), "#7a5236", null);
-  rails(b, house);
-  slide(b, linkOf(house, "slide"));
+  sawn(b, house);
+  b.solid.take(buildStairs(house));
   pendants(b, house);
   pantry(b);
   kitchen(b);
@@ -2018,8 +2083,8 @@ export function buildCurtain(
     return { craft: c, at: [0, 0.04, -1.14] };
   }
   if (kind === "understairs") {
-    c.add(drape(0.68, 1.46, 5, 0.03), "#c98a3a", cloth);
-    return { craft: c, at: [0, 0.03, -0.56] };
+    c.add(drape(0.65, 1.43, 5, 0.022), "#c98a3a", cloth);
+    return { craft: c, at: [-0.035, 0.03, -0.49] };
   }
   if (kind === "bath") {
     c.add(drape(1.24, 1.62, 8, 0.035), "#e8eee6", cloth);

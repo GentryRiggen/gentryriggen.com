@@ -8,7 +8,7 @@ import type { Round } from "@/lib/tattletale/types";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
 import type { Game } from "../engine/Game";
 import type { Way } from "../engine/hands";
-import { bodyPoint, floorY, kidPoint, thingPoint } from "../engine/layout";
+import { bodyPoint, floorY, thingPoint } from "../engine/layout";
 import {
   FastGlyph,
   GlassesGlyph,
@@ -16,11 +16,13 @@ import {
   HatGlyph,
   HopGlyph,
   LookGlyph,
+  PeekGlyph,
   PutGlyph,
+  StepGlyph,
 } from "./Glyphs";
 import { at, type Frames } from "./Hud";
 import KeepQuiet from "./KeepQuiet";
-import { FOCUS, MAIN, SHADE, TEXT } from "./style";
+import { FOCUS, GLOW, KEY, KEY_WORD, MAIN, THREAD } from "./style";
 
 interface ControlsProps {
   frames: Frames;
@@ -31,7 +33,6 @@ interface ControlsProps {
   onReady: () => void;
 }
 
-const GLOW = "drop-shadow-[0_0_4px_rgba(8,10,20,.95)]";
 const PART =
   "touch-none cursor-pointer select-none [-webkit-touch-callout:none] active:scale-90 transition-[scale] duration-100 motion-reduce:transition-none";
 
@@ -56,9 +57,10 @@ function inReach(r: Round): number | null {
 }
 
 /**
- * Everything that isn't a tap on the house or a drag across it. Each thing you
- * can do has a small control beside what it is about, and is not there when it
- * would do nothing.
+ * Everything that isn't a tap on the house or a drag across it. What is about
+ * a thing in the house is beside that; what is about you is along the bottom,
+ * off the picture, always in the same place. Nothing is there when it would do
+ * nothing.
  */
 export default function Controls({
   frames,
@@ -116,20 +118,12 @@ export default function Controls({
         at(put.current!, p.x - 24, Math.min(h - 56, p.y + 2));
       }
 
-      // At your feet: a step either way, and out.
-      if (there(feet.current, isHide && isIn && !r.ending)) {
-        kidPoint(r, v);
-        const p = eye.toScreen(v.x, v.y, v.z);
-        const half = kid.as
-          ? Math.max(26, KINDS[kid.as].half * eye.scale + 4)
-          : 26;
-        at(feet.current!, p.x, Math.min(h - 58, p.y + 2));
+      // A step either way, and out.
+      if (there(feet.current, isHide && isIn && !r.ending))
         // Nobody shuffles about behind a curtain.
         feet.current!.dataset.still = String(!kid.as);
-        feet.current!.style.setProperty("--half", `${half.toFixed(0)}px`);
-      }
 
-      // Count faster.
+      // Count faster: in the corner where there will be a giggle to keep in.
       if (there(fast.current, isPlay && canHurry(r))) {
         const is = String(r.isHurried);
         if (fast.current!.getAttribute("aria-pressed") !== is)
@@ -186,21 +180,8 @@ export default function Controls({
     },
   });
 
-  const over = `absolute top-0 left-0 grid size-12 place-items-center rounded-full text-[#fbf0d9] ${GLOW} ${PART} ${FOCUS}`;
-  const arrow = (d: string) => (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="3.4"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="size-7"
-    >
-      <path d={d} />
-    </svg>
-  );
+  const over = `absolute top-0 left-0 grid size-12 place-items-center rounded-full ${GLOW} ${PART} ${FOCUS}`;
+  const step = `absolute bottom-1 grid h-13 w-12 place-items-center text-[#fbf0d9] group-data-[still=true]:hidden ${GLOW} ${PART} ${FOCUS}`;
   const tip = (
     <svg
       viewBox="0 0 12 20"
@@ -218,7 +199,7 @@ export default function Controls({
         hidden
         data-testid="pick-up"
         aria-label="Pick it up"
-        className={`${over} text-[#ffe3ad]`}
+        className={`${over} text-[#ffdc98]`}
         onClick={(e) => {
           hands()?.lift(Number(e.currentTarget.dataset.key));
           e.currentTarget.blur();
@@ -232,7 +213,7 @@ export default function Controls({
         hidden
         data-testid="put-down"
         aria-label="Put it down here"
-        className={over}
+        className={`${over} text-[#ffdc98]`}
         {...tap(() => hands()?.drop())}
       >
         <PutGlyph className="size-8" />
@@ -241,40 +222,39 @@ export default function Controls({
       <div
         ref={feet}
         hidden
-        className="group absolute top-0 left-0 text-[#fbf0d9]"
+        className={`group absolute inset-x-0 bottom-2 ${SAFE_INSETS}`}
       >
-        <button
-          type="button"
-          data-testid="shuffle-left"
-          aria-label="Shuffle left"
-          className={`absolute right-[calc(var(--half)+2px)] grid size-12 place-items-center group-data-[still=true]:hidden ${GLOW} ${PART} ${FOCUS}`}
-          {...hold((isOn) => hands()?.shuffle(isOn ? -1 : 0))}
-        >
-          {arrow("M15 5l-7 7 7 7")}
-        </button>
-        <button
-          type="button"
-          data-testid="hop-out"
-          aria-label="Hop out"
-          className={`absolute left-0 flex h-12 w-14 -translate-x-1/2 flex-col items-center justify-center ${GLOW} ${PART} ${FOCUS}`}
-          {...tap(() => hands()?.hopOut())}
-        >
-          <HopGlyph className="size-6" />
-          <span
-            className={`text-[0.8125rem] leading-none whitespace-nowrap ${TEXT} ${SHADE}`}
+        {/* On either side of what you are, which Pocket.tsx has in the middle. */}
+        <div className="relative mx-auto h-14 w-0">
+          <button
+            type="button"
+            data-testid="shuffle-left"
+            aria-label="Shuffle left"
+            className={`${step} right-8`}
+            {...hold((isOn) => hands()?.shuffle(isOn ? -1 : 0))}
           >
-            Hop out
-          </span>
-        </button>
-        <button
-          type="button"
-          data-testid="shuffle-right"
-          aria-label="Shuffle right"
-          className={`absolute left-[calc(var(--half)+2px)] grid size-12 place-items-center group-data-[still=true]:hidden ${GLOW} ${PART} ${FOCUS}`}
-          {...hold((isOn) => hands()?.shuffle(isOn ? 1 : 0))}
-        >
-          {arrow("M9 5l7 7-7 7")}
-        </button>
+            <StepGlyph className="size-8" />
+          </button>
+          <button
+            type="button"
+            data-testid="shuffle-right"
+            aria-label="Shuffle right"
+            className={`${step} left-8`}
+            {...hold((isOn) => hands()?.shuffle(isOn ? 1 : 0))}
+          >
+            <StepGlyph className="size-8 -scale-x-100" />
+          </button>
+          <button
+            type="button"
+            data-testid="hop-out"
+            aria-label="Hop out"
+            className={`${KEY} absolute! bottom-0 left-22 group-data-[still=true]:left-9 max-sm:bottom-16 max-sm:-left-7.5! short:left-20`}
+            {...tap(() => hands()?.hopOut())}
+          >
+            <HopGlyph className="size-7" />
+            <span className={KEY_WORD}>Hop out</span>
+          </button>
+        </div>
       </div>
 
       <button
@@ -297,7 +277,7 @@ export default function Controls({
       </button>
 
       <div
-        className={`absolute bottom-0 left-0 flex flex-col items-center gap-1 ${SAFE_INSETS}`}
+        className={`absolute bottom-2 left-1 flex flex-col items-start gap-2 ${SAFE_INSETS}`}
       >
         <button
           ref={find}
@@ -305,25 +285,21 @@ export default function Controls({
           hidden
           data-testid="find-me"
           aria-label="Find me"
-          className={`relative flex min-h-14 w-15 flex-col items-center justify-center text-[#ffe3ad] ${GLOW} ${PART} ${FOCUS} [&[hidden]]:hidden`}
+          className={KEY}
           {...tap(() => game.current?.find())}
         >
           <span className="relative grid place-items-center">
             <HatGlyph className="size-7" />
             {tip}
           </span>
-          <span
-            className={`pt-0.5 text-[0.8125rem] leading-none ${TEXT} ${SHADE}`}
-          >
-            Find me
-          </span>
+          <span className={KEY_WORD}>Find me</span>
         </button>
         {!isPlanning && (
           <div role="group" aria-label="What a tap does" className="flex">
             {(
               [
                 ["look", "Look", LookGlyph],
-                ["hide", "Hide", HatGlyph],
+                ["hide", "Hide", PeekGlyph],
               ] as const
             ).map(([id, word, Glyph]) => (
               <button
@@ -331,50 +307,42 @@ export default function Controls({
                 type="button"
                 data-testid={`way-${id}`}
                 aria-pressed={way === id}
-                className={`relative flex h-14 w-15 flex-col items-center justify-center text-[#fbf0d9] transition-opacity aria-[pressed=false]:opacity-50 aria-pressed:text-[#ffe3ad] ${GLOW} ${PART} ${FOCUS}`}
+                className={`${KEY} aria-[pressed=false]:text-[#fbf0d9]/60 aria-pressed:text-[#ffdc98]`}
                 {...tap(() => game.current?.setWay(id))}
               >
                 <Glyph className="size-7" />
-                <span
-                  className={`pt-0.5 text-[0.8125rem] leading-none ${TEXT} ${SHADE}`}
-                >
-                  {word}
-                </span>
-                {way === id && (
-                  <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[#ffcf7a]" />
-                )}
+                <span className={KEY_WORD}>{word}</span>
+                {way === id && <span className={THREAD} />}
               </button>
             ))}
           </div>
         )}
       </div>
 
-      <div className={`absolute right-0 bottom-0 ${SAFE_INSETS}`}>
+      <div className={`absolute right-2 bottom-2 ${SAFE_INSETS}`}>
         <button
           ref={fast}
           type="button"
           hidden
           data-testid="fast-forward"
           aria-pressed="false"
-          className={`group/fast absolute right-[max(0.75rem,env(safe-area-inset-right))] bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] max-sm:bottom-[calc(env(safe-area-inset-bottom)+11rem)] flex h-12 items-center gap-1.5 px-2 whitespace-nowrap text-[#fbf0d9] aria-pressed:text-[#ffcf7a] ${GLOW} ${PART} ${FOCUS} [&[hidden]]:hidden`}
+          className={`${KEY} w-20! aria-pressed:text-[#ffdc98]`}
           {...tap(() => hands()?.hurry())}
         >
-          <FastGlyph className="size-6" />
-          <span className={`text-sm leading-none ${TEXT} ${SHADE}`}>
-            Fast forward
-          </span>
-          <span className="absolute inset-x-2 bottom-1.5 hidden h-0.5 rounded-full bg-[#ffcf7a] group-aria-pressed/fast:block" />
+          <FastGlyph className="size-7" />
+          <span className={KEY_WORD}>Fast forward</span>
+          <span className={`${THREAD} hidden group-aria-pressed:block`} />
         </button>
       </div>
       <KeepQuiet frames={frames} game={game} />
 
       {isPlanning && (
-        <div className={`absolute right-0 bottom-0 ${SAFE_INSETS}`}>
+        <div className={`absolute right-2 bottom-2 ${SAFE_INSETS}`}>
           <button
             type="button"
             data-testid="ready"
             onClick={onReady}
-            className={`${MAIN} m-2 px-6!`}
+            className={`${MAIN} m-1`}
           >
             Ready!
           </button>

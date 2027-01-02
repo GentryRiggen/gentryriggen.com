@@ -3,6 +3,7 @@
 import CloudInvite from "@/components/account/CloudInvite";
 import UpdatePill from "@/components/update/UpdatePill";
 import { SAFE_SIDES } from "@/lib/game-kit/safeArea";
+import { TEXT } from "./style";
 
 interface NoticesProps {
   /** Null while a round is on: nothing is said. */
@@ -22,7 +23,7 @@ interface NoticesProps {
  */
 const PLACE = {
   title:
-    "top-[calc(env(safe-area-inset-top)+clamp(5rem,13vmin+2rem,9rem))] short:top-[calc(env(safe-area-inset-top)+4.25rem)] short:justify-start",
+    "top-[calc(env(safe-area-inset-top)+clamp(5rem,13vmin+2rem,9rem))] max-sm:top-[calc(env(safe-area-inset-top)+7.5rem)] short:top-[calc(env(safe-area-inset-top)+4.25rem)] short:justify-start",
   done: "top-[calc(env(safe-area-inset-top)+4.25rem)] sm:top-[calc(env(safe-area-inset-top)+0.75rem)] short:justify-start",
 };
 
@@ -37,7 +38,7 @@ export default function Notices({
   // No z-index: the sign-in sheet opens from in here, over everything.
   const place =
     screen && !isCovered
-      ? `pointer-events-none absolute inset-x-0 flex justify-center ${SAFE_SIDES} ${PLACE[screen]}`
+      ? `pointer-events-none absolute inset-x-0 flex justify-center ${TEXT} ${SAFE_SIDES} ${PLACE[screen]}`
       : "hidden";
   return (
     <>

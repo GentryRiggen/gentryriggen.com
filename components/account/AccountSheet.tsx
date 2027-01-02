@@ -8,7 +8,7 @@ import { signOut } from "./accountStore";
 import { type CloudStatus, useCloudStatus } from "./cloudSync";
 import SignInPanel from "./SignInPanel";
 import { useAccount } from "./useAccount";
-import { BODY, CARD, HEADING, LINK_BUTTON, SECONDARY, SMALL } from "./look";
+import { useAccountSkin } from "./skin";
 
 interface AccountSheetProps {
   game: AccountGame;
@@ -34,6 +34,7 @@ const STATUS_WORDS: Record<CloudStatus, string> = {
 export default function AccountSheet({ game, onClose }: AccountSheetProps) {
   const { session } = useAccount();
   const status = useCloudStatus(game);
+  const skin = useAccountSkin();
   const [isLeaving, setIsLeaving] = useState(false);
   const close = useRef<HTMLButtonElement>(null);
 
@@ -55,12 +56,12 @@ export default function AccountSheet({ game, onClose }: AccountSheetProps) {
       aria-modal="true"
       aria-label="Your account"
       data-testid="account-sheet"
-      className={`fixed inset-0 z-[200] flex items-end justify-center overflow-y-auto bg-slate-950/60 sm:items-center ${SAFE_INSETS}`}
+      className={`fixed inset-0 z-[200] flex items-end justify-center overflow-y-auto sm:items-center ${skin.veil} ${SAFE_INSETS}`}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className={`${CARD} m-3 flex flex-col gap-4`}>
+      <div className={`${skin.card} m-3 flex flex-col gap-4`}>
         <div className="flex justify-end">
           <button
             ref={close}
@@ -68,15 +69,15 @@ export default function AccountSheet({ game, onClose }: AccountSheetProps) {
             aria-label="Close"
             data-testid="account-close"
             onClick={onClose}
-            className="grid size-12 place-items-center rounded-full bg-slate-100 text-2xl text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className={`grid size-12 place-items-center rounded-full text-2xl ${skin.close}`}
           >
             ×
           </button>
         </div>
         {session ? (
           <div className="flex flex-col gap-4" data-testid="account-signed-in">
-            <h2 className={HEADING}>You&apos;re signed in</h2>
-            <p className={BODY}>
+            <h2 className={skin.heading}>You&apos;re signed in</h2>
+            <p className={skin.body}>
               Signed in as{" "}
               <strong className="break-all" data-testid="account-email-shown">
                 {session.email}
@@ -84,17 +85,17 @@ export default function AccountSheet({ game, onClose }: AccountSheetProps) {
             </p>
             {isCloudSlug(game) && (
               <p
-                className={BODY}
+                className={skin.body}
                 data-testid="account-status"
                 data-status={status}
               >
                 {STATUS_WORDS[status]}
               </p>
             )}
-            <p className={SMALL}>
+            <p className={skin.small}>
               The same sign-in keeps your progress in every game on this site.
             </p>
-            <Link href="/account" className={LINK_BUTTON}>
+            <Link href="/account" className={skin.link}>
               Your account and all your games
             </Link>
             <button
@@ -106,7 +107,7 @@ export default function AccountSheet({ game, onClose }: AccountSheetProps) {
                 await signOut();
                 setIsLeaving(false);
               }}
-              className={SECONDARY}
+              className={skin.secondary}
             >
               {isLeaving ? "Signing out…" : "Sign out"}
             </button>

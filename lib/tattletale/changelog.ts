@@ -8,6 +8,32 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.7.0",
+    date: "2027-01-01",
+    title: "Don't laugh!",
+    highlights: [
+      "Keeping quiet is a game now. When Gran comes close, breathe with the ring, keep a cup of tea level, catch the giggles before they pop, or hold your nose just before a sneeze",
+      "Get one wrong and only a titter gets out. She stops and wonders, but she hasn't found you yet",
+      "Just hiding: a new way to play, beside Play. No things to be tonight, only good places to hide",
+      "Four new places: a den made of a blanket, behind the puppet theatre, behind the big armchair and behind the flour sacks",
+      "Gran looks behind more things than she used to. No place is safe every time",
+    ],
+  },
+  {
+    version: "0.6.0",
+    date: "2027-01-01",
+    title: "The house, done up",
+    highlights: [
+      "Weather! Every night has its own, from a few quiet flakes to the northern lights and a far-off storm, and the snow gets deeper while Gran looks for you",
+      "A front garden, with a path, a fence, lamps and somebody you may know, made of snow",
+      "Proper stairs, a slide with sides, and a house that is brick and plywood where it was cut open",
+      "New pictures on every wall: Gran's old cases, Biscuit as a puppy, a duck in a top hat. One of them is somebody hiding",
+      "The attic has its lights on. Look for the kite, the paper star and, downstairs, the smallest front door in the house",
+      "When the house tells on you, the lights go out and a torch shows what gave you away",
+      "Buttons and words are all drawn the same way now, and keep to the edge, off the house and off Gran's face",
+    ],
+  },
+  {
     version: "0.5.1",
     date: "2027-01-01",
     title: "Gran counts nicely",

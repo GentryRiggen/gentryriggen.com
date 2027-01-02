@@ -6,9 +6,11 @@ import {
   Color,
   CylinderGeometry,
   Euler,
+  ExtrudeGeometry,
   LatheGeometry,
   Matrix4,
   Quaternion,
+  Shape,
   SphereGeometry,
   TorusGeometry,
   Vector2,
@@ -58,6 +60,11 @@ export interface Put {
   glow?: number;
   /** Which printed paper it is covered in. */
   print?: number;
+  /** Out of doors: how much the wind moves it, for each step up (or down) from
+   * where it stands (or hangs). */
+  bend?: number;
+  /** Out of doors: snow that gets deeper as the round goes on. */
+  pile?: number;
 }
 
 interface Piece {
@@ -66,6 +73,10 @@ interface Piece {
   stuff: Stuff;
   glow: number;
   print: number;
+  bend: number;
+  /** Where it is held. */
+  root: number;
+  pile: number;
 }
 
 const m = new Matrix4();
@@ -98,6 +109,9 @@ export class Craft {
       stuff,
       glow: put.glow ?? 0,
       print: put.print ?? -1,
+      bend: put.bend ?? 0,
+      root: put.at?.[1] ?? 0,
+      pile: put.pile ?? 0,
     });
     return this;
   }
@@ -114,6 +128,10 @@ export class Craft {
     );
     for (const p of other.pieces) {
       p.geometry.applyMatrix4(to);
+      if (put.bend) {
+        p.bend = put.bend;
+        p.root = put.at?.[1] ?? 0;
+      }
       this.pieces.push(p);
     }
     return this;
@@ -165,6 +183,11 @@ export class Craft {
         uvs[o * 3] = u ? u.getX(j) : 0;
         uvs[o * 3 + 1] = u ? u.getY(j) : 0;
         uvs[o * 3 + 2] = p.print;
+        if (p.bend || p.pile) {
+          uvs[o * 3] = p.bend * Math.pow(Math.abs(y - p.root), 1.3);
+          uvs[o * 3 + 1] = p.pile;
+          uvs[o * 3 + 2] = -2;
+        }
       }
       if (g.index)
         for (let j = 0; j < g.index.count; j += 1)
@@ -209,6 +232,8 @@ export function block(
   r = 0.018
 ): BufferGeometry {
   const soft = Math.min(r, w / 2.01, h / 2.01, d / 2.01);
+  // So little that nobody could see it: a plain box, a ninth of the work.
+  if (soft < 0.0065) return new BoxGeometry(w, h, d).translate(0, h / 2, 0);
   const n = soft > 0.024 ? 2 : 1;
   const g = new BoxGeometry(1, 1, 1, n * 2 + 1, n * 2 + 1, n * 2 + 1);
   const p = g.getAttribute("position");
@@ -270,6 +295,16 @@ export const ball = (r: number, n = 16): BufferGeometry =>
 
 export const ring = (r: number, t: number, arc = Math.PI * 2): BufferGeometry =>
   new TorusGeometry(r, t, 8, 26, arc);
+
+/** Cut from a flat board: its outline, and how thick it is. */
+export const plate = (
+  outline: readonly (readonly [number, number])[],
+  deep: number
+): BufferGeometry =>
+  new ExtrudeGeometry(new Shape(outline.map(([x, y]) => new Vector2(x, y))), {
+    depth: deep,
+    bevelEnabled: false,
+  });
 
 /** A rod standing on y 0. */
 export const rod = (

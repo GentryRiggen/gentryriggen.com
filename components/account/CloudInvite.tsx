@@ -6,7 +6,7 @@ import { invitedKey } from "@/lib/account/keys";
 import { SAFE_BOTTOM, SAFE_SIDES } from "@/lib/game-kit/safeArea";
 import AccountSheet from "./AccountSheet";
 import { useAccount } from "./useAccount";
-import { BODY, PRIMARY, SECONDARY } from "./look";
+import { useAccountSkin } from "./skin";
 
 interface CloudInviteProps {
   game: AccountGame;
@@ -51,6 +51,7 @@ export default function CloudInvite({
   isInline = false,
 }: CloudInviteProps) {
   const { session, isReady } = useAccount();
+  const skin = useAccountSkin();
   /** Read once: shown before, on this device, so never again. */
   const [wasShown] = useState(() => wasInvited(game));
   const [isDismissed, setIsDismissed] = useState(false);
@@ -90,15 +91,15 @@ export default function CloudInvite({
         : {})}
       className={
         isInline
-          ? "pointer-events-auto flex w-[min(28rem,calc(100vw-2rem))] flex-col gap-2 rounded-3xl bg-white p-3 text-slate-900 shadow-2xl ring-1 ring-black/10 dark:bg-slate-900 dark:text-slate-50 dark:ring-white/10 [@media(max-height:500px)]:w-[min(40rem,calc(100vw-2rem))] [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:items-center"
-          : "pointer-events-auto flex w-full max-w-md flex-col gap-3 rounded-3xl bg-white p-5 text-slate-900 shadow-2xl ring-1 ring-black/10 dark:bg-slate-900 dark:text-slate-50 dark:ring-white/10"
+          ? `pointer-events-auto flex w-[min(28rem,calc(100vw-2rem))] flex-col gap-2 rounded-3xl p-3 ${skin.invite} [@media(max-height:500px)]:w-[min(40rem,calc(100vw-2rem))] [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:items-center`
+          : `pointer-events-auto flex w-full max-w-md flex-col gap-3 rounded-3xl p-5 ${skin.invite}`
       }
     >
       <p
         className={
           isInline
-            ? "text-base font-semibold leading-snug text-slate-900 dark:text-slate-50 [@media(max-height:500px)]:flex-1"
-            : `${BODY} text-lg font-semibold text-slate-900 dark:text-slate-50`
+            ? `text-base font-semibold leading-snug ${skin.strong} [@media(max-height:500px)]:flex-1`
+            : `${skin.body} text-lg font-semibold ${skin.strong}`
         }
       >
         {message}
@@ -114,7 +115,7 @@ export default function CloudInvite({
           type="button"
           data-testid="cloud-invite-later"
           onClick={() => setIsDismissed(true)}
-          className={SECONDARY}
+          className={skin.secondary}
         >
           Not now
         </button>
@@ -125,7 +126,7 @@ export default function CloudInvite({
             setIsDismissed(true);
             setIsSheetOpen(true);
           }}
-          className={PRIMARY}
+          className={skin.primary}
         >
           Sign in
         </button>

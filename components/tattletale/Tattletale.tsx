@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ownerHere } from "@/components/account/cloudSync";
 import { useCloudSave } from "@/components/account/useAccount";
+import { AccountSkinProvider } from "@/components/account/skin";
 import GameShell from "@/components/game-kit/GameShell";
 import GameMenuButton from "@/components/game-kit/menu/GameMenuButton";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
-import { SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
+import { SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
 import { TATTLETALE_CLOUD } from "@/lib/tattletale/cloudSave";
 import { learn } from "@/lib/tattletale/memory";
@@ -45,15 +46,17 @@ import Controls from "./ui/Controls";
 import Counted, { type CountedKind } from "./ui/Counted";
 import Done, { type Result } from "./ui/Done";
 import Hud, { type Frames } from "./ui/Hud";
-import LookAt, { cueFor } from "./ui/LookAt";
+import LookAt, { cueFor, wordsOf } from "./ui/LookAt";
 import Notebook from "./ui/Notebook";
 import { newNote, notesOf } from "./ui/notes";
 import Notices from "./ui/Notices";
 import Pocket from "./ui/Pocket";
 import Settings from "./ui/Settings";
-import { DISPLAY, SHADE, TEXT } from "./ui/style";
+import { DISPLAY, TEXT } from "./ui/style";
+import { TATTLETALE_ACCOUNT } from "./accountLook";
 import Tell, { cueOf } from "./ui/Tell";
 import Title from "./ui/Title";
+import Words, { type Said } from "./ui/Words";
 import { useHints } from "./useHints";
 import { useLater } from "./useLater";
 
@@ -341,6 +344,10 @@ export default function Tattletale() {
     else if (g.isPlaying)
       (document.activeElement as HTMLElement | null)?.blur();
   }, [isPaused, isCalm, isReady]);
+  // Each night has its own weather, and the title shows the one you choose.
+  useEffect(() => {
+    game.current?.night(night, !isReady);
+  }, [night, isReady]);
   useEffect(() => {
     if (screen === "title") sound.play("title");
   }, [screen, sound]);
@@ -398,186 +405,176 @@ export default function Tattletale() {
     return [e.pointerId, e.clientX - box.left, e.clientY - box.top] as const;
   };
 
+  // The one thing that is written: what you asked about, or a word of help, or
+  // the night as it begins.
+  const said: Said | null = looked
+    ? { id: looked.cue, ...wordsOf(looked.cue) }
+    : hints.hint
+      ? { id: hints.hint, line: SCRIPT[hints.hint][0], isHint: true }
+      : isPlanning
+        ? {
+            id: "night",
+            name: `Night ${night}`,
+            line: SCRIPT[`night-${night}` as HouseCue][0],
+          }
+        : null;
+
   return (
     <GameShell
       className={`bg-[#0b1638] text-[#fbf0d9] ${tattleDisplay.variable} ${tattleText.variable}`}
     >
-      <main
-        ref={shell}
-        data-testid="tattletale"
-        data-screen={screen}
-        data-ready={isReady}
-        className="absolute inset-0"
-      >
-        <h1 className="sr-only">Tattletale</h1>
-        <canvas
-          ref={canvas}
-          aria-label="Gran's house, cut open at the side"
-          className={`absolute inset-0 size-full touch-none transition-opacity duration-700 ${isReady ? "opacity-100" : "opacity-0"}`}
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            game.current?.hands.press(...pointer(e), e.pointerType);
-          }}
-          onPointerMove={(e) => game.current?.hands.move(...pointer(e))}
-          onPointerUp={(e) => game.current?.hands.release(e.pointerId)}
-          onPointerCancel={(e) => game.current?.hands.lose(e.pointerId)}
-          onContextMenu={(e) => e.preventDefault()}
-        />
-        {!isReady && !isBroken && (
-          <p
-            className={`absolute inset-0 grid place-items-center text-5xl ${DISPLAY}`}
-          >
-            Tattletale
-          </p>
-        )}
-        {isBroken && (
-          <p
-            className={`absolute inset-0 grid place-items-center p-8 text-center text-xl ${TEXT}`}
-          >
-            This device can&apos;t draw Gran&apos;s house. Try another browser.
-          </p>
-        )}
-
-        {screen === "play" && (
-          <>
-            <Hud frames={frames} />
-            {looked && (
-              <LookAt
-                key={JSON.stringify(looked.hit)}
-                hit={looked.hit}
-                cue={looked.cue}
-                frames={frames}
-              />
-            )}
-            {(isPlanning || way === "look") && <Counted all={counted} />}
-            <Pocket
-              key={round}
-              frames={frames}
-              game={game}
-              own={own}
-              isPlanning={isPlanning}
-              onName={(kind) => onLook({ on: "pocket", kind })}
-            />
-            <Controls
-              frames={frames}
-              game={game}
-              way={way}
-              isPlanning={isPlanning}
-              onReady={onReady}
-            />
-          </>
-        )}
-        {screen === "play" && isPlanning && (
-          <div
-            key={round}
-            className={`pointer-events-none absolute inset-x-0 top-[12%] text-center ${SAFE_SIDES}`}
-          >
-            <div className="tattle-night">
-              <p className={`text-6xl short:text-4xl ${DISPLAY} ${SHADE}`}>
-                Night {night}
-              </p>
-              <p className={`pt-1 text-xl short:text-lg ${TEXT} ${SHADE}`}>
-                {SCRIPT[`night-${night}` as HouseCue][0]}
-              </p>
-            </div>
-          </div>
-        )}
-        {(screen === "play" || screen === "title") && (
-          <div
-            className={`pointer-events-none absolute inset-x-0 flex flex-col items-center gap-1 text-center ${screen === "title" ? "hidden" : "top-10 max-[820px]:top-20 short:top-12"} ${SAFE_TOP} ${SAFE_SIDES}`}
-          >
-            {hints.hint && (
-              <p
-                data-testid="hint"
-                className={`tattle-in max-w-[min(34rem,86vw)] text-2xl leading-tight text-balance text-[#ffe3ad] max-sm:text-xl short:text-lg ${DISPLAY} ${SHADE}`}
-              >
-                {SCRIPT[hints.hint][0]}
-              </p>
-            )}
-            <p
-              data-testid="caption"
-              aria-live="polite"
-              className={`min-h-6 text-base text-[#fbf0d9]/90 ${TEXT} ${SHADE}`}
-            >
-              {hasCaptions && caption ? caption : ""}
-            </p>
-          </div>
-        )}
-
-        {screen === "title" && isReady && save && (
-          <div className="tattle-in">
-            <Title
-              save={save}
-              night={night}
-              onNight={(n) => {
-                setPicked(n);
-                sound.noise("tap");
-                sound.say(`night-${n}` as HouseCue, true);
-              }}
-              onPlay={(as) => begin(night, as)}
-            />
-          </div>
-        )}
-        {screen === "tell" && (
-          <Tell
-            beats={beats}
-            index={beat}
-            isHeld={isHeld}
-            onNext={onNext}
-            onSkip={done}
-          />
-        )}
-        {screen === "done" && result && (
-          <Done
-            result={result}
-            hasNext={night < NIGHTS.length}
-            onAgain={() => begin(night)}
-            onNext={() => begin(Math.min(NIGHTS.length, night + 1))}
-            onTitle={toTitle}
-            onNotebook={() => setPage("notebook")}
-          />
-        )}
-
-        <Notices
-          screen={
-            (isReady || isBroken) && (screen === "title" || screen === "done")
-              ? screen
-              : null
-          }
-          isCovered={page !== null}
-          isUpdateReady={isUpdateReady}
-          onUpdate={update}
-          isWorthKeeping={save !== null && marksWon(save) > 0}
-        />
-        <div
-          className={`pointer-events-none absolute top-0 right-0 z-10 ${SAFE_TOP} pr-[max(0.75rem,env(safe-area-inset-right))]`}
+      <AccountSkinProvider value={TATTLETALE_ACCOUNT}>
+        <main
+          ref={shell}
+          data-testid="tattletale"
+          data-screen={screen}
+          data-ready={isReady}
+          className="absolute inset-0"
         >
-          <GameMenuButton
-            look={TATTLETALE_MENU}
-            onOpen={() => setPage("menu")}
-          />
-        </div>
-        {page === "notebook" && save && (
-          <Notebook
-            notes={notesOf(save.memory)}
-            picture={(kind: KindId) => game.current?.picture(kind) ?? null}
-            onClose={() => setPage(null)}
-          />
-        )}
-        {page === "menu" && (
-          <Settings
-            isOut={screen !== "title"}
-            onNotebook={() => setPage("notebook")}
-            onTitle={toTitle}
-            onStartOver={() => {
-              startOver();
-              told.set([]);
-              toTitle();
+          <h1 className="sr-only">Tattletale</h1>
+          <canvas
+            ref={canvas}
+            aria-label="Gran's house, cut open at the side"
+            className={`absolute inset-0 size-full touch-none transition-opacity duration-700 ${isReady ? "opacity-100" : "opacity-0"}`}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              game.current?.hands.press(...pointer(e), e.pointerType);
             }}
-            onClose={() => setPage(null)}
+            onPointerMove={(e) => game.current?.hands.move(...pointer(e))}
+            onPointerUp={(e) => game.current?.hands.release(e.pointerId)}
+            onPointerCancel={(e) => game.current?.hands.lose(e.pointerId)}
+            onContextMenu={(e) => e.preventDefault()}
           />
-        )}
-      </main>
+          {!isReady && !isBroken && (
+            <p
+              className={`absolute inset-0 grid place-items-center text-5xl ${DISPLAY}`}
+            >
+              Tattletale
+            </p>
+          )}
+          {isBroken && (
+            <p
+              className={`absolute inset-0 grid place-items-center p-8 text-center text-xl ${TEXT}`}
+            >
+              This device can&apos;t draw Gran&apos;s house. Try another
+              browser.
+            </p>
+          )}
+
+          {screen === "play" && (
+            <>
+              {/* The night comes up a little, for what is written on it. */}
+              <div
+                // safe-area-ok: a wash behind the words
+                className={`pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-[linear-gradient(to_top,rgba(7,11,30,.8),rgba(7,11,30,.62)_38%,rgba(7,11,30,.2)_76%,transparent)] max-sm:h-64 short:h-24`}
+              />
+              <div
+                // safe-area-ok: and up there
+                className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-[linear-gradient(to_bottom,rgba(7,11,30,.6),rgba(7,11,30,.3)_50%,transparent)] short:h-24"
+              />
+              <Hud frames={frames} />
+              {looked && (
+                <LookAt
+                  key={JSON.stringify(looked.hit)}
+                  hit={looked.hit}
+                  frames={frames}
+                />
+              )}
+              {(isPlanning || way === "look") && <Counted all={counted} />}
+              <Words said={said} caption={hasCaptions ? caption : null} />
+              <Pocket
+                key={round}
+                frames={frames}
+                game={game}
+                own={own}
+                isPlanning={isPlanning}
+                onName={(kind) => onLook({ on: "pocket", kind })}
+              />
+              <Controls
+                frames={frames}
+                game={game}
+                way={way}
+                isPlanning={isPlanning}
+                onReady={onReady}
+              />
+            </>
+          )}
+
+          {screen === "title" && isReady && save && (
+            <div className="tattle-in">
+              <Title
+                save={save}
+                night={night}
+                onNight={(n) => {
+                  setPicked(n);
+                  sound.noise("tap");
+                  sound.say(`night-${n}` as HouseCue, true);
+                }}
+                onPlay={(as) => begin(night, as)}
+              />
+            </div>
+          )}
+          {screen === "tell" && (
+            <Tell
+              beats={beats}
+              index={beat}
+              isHeld={isHeld}
+              onNext={onNext}
+              onSkip={done}
+            />
+          )}
+          {screen === "done" && result && (
+            <Done
+              result={result}
+              hasNext={night < NIGHTS.length}
+              onAgain={() => begin(night)}
+              onNext={() => begin(Math.min(NIGHTS.length, night + 1))}
+              onTitle={toTitle}
+              onNotebook={() => setPage("notebook")}
+            />
+          )}
+
+          <Notices
+            screen={
+              (isReady || isBroken) && (screen === "title" || screen === "done")
+                ? screen
+                : null
+            }
+            isCovered={page !== null}
+            isUpdateReady={isUpdateReady}
+            onUpdate={update}
+            isWorthKeeping={save !== null && marksWon(save) > 0}
+          />
+          <div
+            className={`pointer-events-none absolute top-0 right-0 z-10 ${SAFE_TOP} pr-[max(0.75rem,env(safe-area-inset-right))]`}
+          >
+            <GameMenuButton
+              look={TATTLETALE_MENU}
+              onOpen={() => setPage("menu")}
+            />
+          </div>
+          {page === "notebook" && save && (
+            <Notebook
+              notes={notesOf(save.memory)}
+              picture={(kind: KindId) => game.current?.picture(kind) ?? null}
+              onClose={() => setPage(null)}
+            />
+          )}
+          {page === "menu" && (
+            <Settings
+              isOut={screen !== "title"}
+              onNotebook={() => setPage("notebook")}
+              onTitle={toTitle}
+              onStartOver={() => {
+                startOver();
+                told.set([]);
+                toTitle();
+              }}
+              onClose={() => setPage(null)}
+            />
+          )}
+        </main>
+      </AccountSkinProvider>
     </GameShell>
   );
 }

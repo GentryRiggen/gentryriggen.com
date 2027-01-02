@@ -14,8 +14,8 @@ import {
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
 import type { Game } from "../engine/Game";
 import { kidPoint } from "../engine/layout";
-import { ShhGlyph } from "./Glyphs";
 import type { Frames } from "./Hud";
+import { GLOW } from "./style";
 
 interface KeepQuietProps {
   frames: Frames;
@@ -34,7 +34,6 @@ const TIP = 46;
 const MOST = 6;
 /** You are under the thumb if you are as near to the corner as this. */
 const CLEAR = 250;
-const GLOW = "drop-shadow-[0_0_4px_rgba(8,10,20,.95)]";
 
 const spotOf = (b: { x: number; y: number }) => ({
   x: 34 + b.x * (SIZE - 68),
@@ -194,11 +193,11 @@ export default function KeepQuiet({ frames, game }: KeepQuietProps) {
             cx={MID}
             cy={MID}
             r={RIM}
-            fill="#1b2036"
-            fillOpacity=".38"
+            fill="#0d1430"
+            fillOpacity=".55"
             stroke="#fbf0d9"
             strokeOpacity=".3"
-            strokeWidth="2"
+            strokeWidth="1.8"
           />
           <circle
             ref={rim}
@@ -211,8 +210,23 @@ export default function KeepQuiet({ frames, game }: KeepQuietProps) {
             strokeDasharray={ROUND}
             transform={`rotate(-90 ${MID} ${MID})`}
           />
-          <g ref={part("idle")} transform="translate(56 56)">
-            <ShhGlyph className="size-12 text-[#fbf0d9]" />
+          {/* A finger on the lips: she is near, and nothing tickles yet. */}
+          <g
+            ref={part("idle")}
+            transform="translate(32 32) scale(1.5)"
+            fill="none"
+            stroke="#fbf0d9"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          >
+            <path d="M22.5 23v2.4M41.5 23v2.4" strokeWidth="4.2" />
+            <path d="M17.5 16.5c1.9-1.7 4.8-2 7-1M46.5 16.5c-1.9-1.7-4.8-2-7-1" />
+            <path d="M21 36.5h4.5M38.5 36.5H43" />
+            <path
+              d="M29.2 42V30.500a2.8 2.8 0 0 1 5.6 0V42c4.7-.3 7.2 1.9 7.2 5.5 0 3.3-2.4 6-5.5 6h-6.500c-4 0-6-2.7-6-6 0-2.9 1.8-5 5.2-5.500Z"
+              fill="#fbf0d9"
+              strokeWidth="1"
+            />
           </g>
           <g ref={part("breathe")} style={{ display: "none" }}>
             <circle
