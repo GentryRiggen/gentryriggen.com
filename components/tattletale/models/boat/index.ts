@@ -91,7 +91,7 @@ export const BOAT_DRESS: Dress = {
   opens: {},
   cover: buildVeil,
   home: buildHome,
-  halo: [0.02, 1.62, -0.85],
+  halo: [0, 1.72, -0.95],
   kettle: { f: 0, x: 12.34, y: 0.965 },
   live(kit): Live {
     const sea = buildSea(kit);

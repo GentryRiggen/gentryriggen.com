@@ -299,6 +299,6 @@ function chartroom({ solid: c, soft }: Bench): void {
 
 export function buildTop(b: Bench): void {
   wheelhouse(b);
-  pipes(b.solid, 5.98, Y + 1.0);
+  pipes(b.solid, 5.88, Y + 1.0);
   chartroom(b);
 }

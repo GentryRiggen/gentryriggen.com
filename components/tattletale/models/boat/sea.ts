@@ -275,7 +275,7 @@ function rows(): BufferGeometry {
   for (const r of ROWS) {
     const half = r[0] < 0 ? 16 + (34 - r[0]) * 0.62 : 20;
     const n = Math.round(half * (r[0] < -12 ? 4.4 : 7));
-    const deep = r[0] < 0 ? 1.5 : 2.3;
+    const deep = r[0] > -8 ? 2.8 : 1.5;
     const first = pos.length / 3;
     for (let i = 0; i <= n; i += 1)
       DOWN.forEach((t, j) => {

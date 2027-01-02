@@ -272,7 +272,7 @@ function bulkheads(b: Bench, house: House): void {
     const stuff: Stuff = isTile
       ? { ...china, rough: 0.3 }
       : isBoard
-        ? { ...wood, rough: wall === "wheelhouse" ? 0.4 : 0.7 }
+        ? { ...paint, rough: wall === "wheelhouse" ? 0.36 : 0.66 }
         : paper;
     if (r.id === "sundeck") continue;
     b.solid.add(sheet(w, STOREY, size, size), "#ffffff", stuff, {
@@ -299,29 +299,15 @@ function bulkheads(b: Bench, house: House): void {
       for (let i = 0; i < n; i += 1) {
         const x = r.x0 + ((i + 0.5) / n) * w;
         const [pw, ph] = [w / n - 0.13, h - 0.3];
-        b.solid.add(
-          tube(
-            (
-              [
-                [-1, -0.7],
-                [-1, 0.7],
-                [-0.8, 1],
-                [0.8, 1],
-                [1, 0.7],
-                [1, -0.7],
-                [0.8, -1],
-                [-0.8, -1],
-                [-1, -0.7],
-              ] as const
-            ).map(([u, v]) => [(u * pw) / 2, (v * ph) / 2, 0] as const),
-            0.013,
-            24,
-            5
-          ),
-          color,
-          how,
-          { at: [x, y + 0.17 + ph / 2, BACK + 0.04] }
-        );
+        const [my, zz] = [y + 0.17, BACK + 0.042];
+        for (const k of [-1, 1]) {
+          b.solid.add(block(0.024, ph, 0.02, 0.008), color, how, {
+            at: [x + (k * pw) / 2, my, zz],
+          });
+          b.solid.add(block(pw, 0.024, 0.02, 0.008), color, how, {
+            at: [x, my + (k > 0 ? ph - 0.024 : 0), zz],
+          });
+        }
       }
     }
     b.solid.add(block(w, 0.13, 0.05, 0.014), dado?.[1] ?? over, paint, {

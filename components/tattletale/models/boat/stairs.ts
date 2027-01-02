@@ -114,7 +114,7 @@ function stair(c: Craft, l: Link, d: Dress): void {
     const [x, y] = [xa + run * k + 0.02, y0 + STOREY * k];
     const top = y + RAIL;
     const isLast = i === many - 1;
-    c.add(rod(0.019, 0.016, RAIL - 0.02, 7), GILT, brass, { at: [x, y, Z + 0.03] });
+    c.add(rod(0.019, 0.016, RAIL + 0.1, 7), GILT, brass, { at: [x, y - 0.12, Z + 0.04] });
     c.add(ball(0.034, 9), GILT, brass, { at: [x, top, Z + 0.03] });
     way.push([x, top, Z + 0.035]);
     if (!isLast) {
