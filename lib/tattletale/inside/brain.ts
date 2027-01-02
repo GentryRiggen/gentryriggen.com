@@ -155,6 +155,13 @@ function ideaOf({ hunch }: Seen, t: Thing): number {
   return IDEA * Math.pow(hunch.far, -0.3) * clamp(1.5 - far);
 }
 
+/** How much odder the first idea she was given makes it: nearby, and a sure one. */
+function ideaOf({ hunch }: Seen, t: Thing): number {
+  if (!hunch) return 0;
+  const far = gapOf(hunch, t.pose) / hunch.far;
+  return IDEA * Math.pow(hunch.far, -0.3) * clamp(1.5 - far);
+}
+
 /** A tenth of a second of looking at what is in front of her. */
 function look(
   room: Room,

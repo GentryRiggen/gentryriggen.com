@@ -8,6 +8,17 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.16.1",
+    date: "2027-01-02",
+    title: "Gran looks harder",
+    highlights: [
+      "Gran is much better at looking in her living room. She goes to the oddest thing first, and she looks in every corner, by the door too",
+      "Staying where you start, out in the middle of the rug, doesn't fool her any more. Find a good spot!",
+      "Really clever places are as good as ever: near something like you, turned the same way, and not out on your own",
+      "Every round is a bit different, so she may miss you once and spot you the next time",
+    ],
+  },
+  {
     version: "0.16.0",
     date: "2027-01-02",
     title: "Tap in, tap out",
