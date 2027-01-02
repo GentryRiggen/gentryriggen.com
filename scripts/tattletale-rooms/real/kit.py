@@ -433,12 +433,12 @@ def load(asset):
             if not a:
                 dead.append(f)
                 continue
-            x, y, s = a["rect"]
+            x, y, s, t = a["rect"]
             for l in f.loops:
                 u, v = l[uv].uv
                 u = min(1, max(0, u)) if -0.05 < u < 1.05 else u % 1
                 v = min(1, max(0, v)) if -0.05 < v < 1.05 else v % 1
-                l[uv].uv = (x + u * s, 1 - (y + (1 - v) * s))
+                l[uv].uv = (x + u * s, 1 - (y + (1 - v) * t))
             f.material_index = 1 if a["atlas"] == "cutout" else 0
         bmesh.ops.delete(bm, geom=dead, context="FACES")
         bm.to_mesh(me)

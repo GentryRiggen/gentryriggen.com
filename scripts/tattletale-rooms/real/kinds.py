@@ -341,7 +341,9 @@ def scan(asset, scale, rot=0, only=None, mul=None, keep=None, upright=False):
     bpy.ops.import_scene.gltf(filepath=os.path.join(WORK, "dl/m", asset, asset + ".gltf"))
     lot = []
     for o in [o for o in bpy.data.objects if o not in before]:
-        if o.type == "MESH" and not o.data.name.endswith("_glass") and (not only or any(s in o.name for s in only)):
+        if o.type == "MESH" and not o.name.split(".")[0].endswith("_glass") and (not only or any(s in o.name for s in only)):
+            if o.data.shape_keys:  # or moving it changes nothing that is drawn
+                o.shape_key_clear()
             o.data.transform(o.matrix_world)
             o.parent = None
             o.matrix_world = Matrix()
@@ -679,7 +681,12 @@ def wool():
     for a, b in (((-0.015, 0.10, 0.03), (0.07, 0.262, -0.055)), ((0.0, 0.095, -0.01), (-0.072, 0.27, 0.02))):
         out.append(tube("nd", [a, b], 0.0036, N, 10))
         out.append(ell(b, (0.009,) * 3, paint((0.30, 0.03, 0.03), 0.2), seg=20))
-    return out, 3000
+    # Strands this fine can't be thinned out by a machine: what wears their skin is plain balls.
+    low = [ell((x, rad, z), (rad * 1.005,) * 3, N, seg=26) for x, z, rad in ((-0.052, 0.018, 0.082), (0.083, 0.045, 0.060), (0.052, -0.062, 0.066))]
+    low.append(tube("end", loose, 0.0026, N, 5))
+    for a, b in (((-0.015, 0.10, 0.03), (0.07, 0.262, -0.055)), ((0.0, 0.095, -0.01), (-0.072, 0.27, 0.02))):
+        low += [tube("nd", [a, b], 0.0036, N, 7), ell(b, (0.009,) * 3, N, seg=10)]
+    return out, 3000, low
 
 
 def globe():
@@ -1001,10 +1008,151 @@ def cello():
     return out, 5600
 
 
+def inside(x, y, poly):
+    """Whether a place seen from the side is within a drawn outline."""
+    hit = False
+    for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):
+        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
+            hit = not hit
+    return hit
+
+
+@stuff
+def dapple(n):
+    """Grey with paler rings, darker down the legs, and a cream mane."""
+    d = n.ramp(n.cells(17), (0.25, 1.0), (0.62, 0.0))
+    where = n.ramp(n.noise(4, 3), (0.42, 0.0), (0.58, 1.0))
+    coat = n.mix(n.math("MULTIPLY", d, where), (0.33, 0.31, 0.30), (0.60, 0.57, 0.53))
+    c = n.add("ShaderNodeVertexColor")
+    c.layer_name = "deep"
+    k = n.add("ShaderNodeSeparateColor")
+    n.t.links.new(c.outputs[0], k.inputs[0])
+    hair, leg, hoof = k.outputs
+    coat = n.mix(leg, coat, (0.085, 0.075, 0.072))
+    coat = n.mix(hair, coat, n.mix(n.noise((60, 60, 60), 3), (0.44, 0.34, 0.22), (0.72, 0.60, 0.43)))
+    coat = n.mix(hoof, coat, (0.03, 0.024, 0.02))
+    old = n.ramp(n.noise(26, 5), (0.63, 0.0), (0.68, 1.0))
+    coat = n.mix(n.math("MULTIPLY", old, 0.45), coat, (0.30, 0.19, 0.10))
+    return n.done(coat, n.ramp(n.noise(9), (0.3, 0.26), (0.7, 0.44)))
+
+
+SEAT = 0.5  # how high the horse's back is
+
+
 def horse():
-    """A dapple-grey rocking horse on red rockers."""
-    o = scan("horse_statue_01", 2.55, 90)
-    return [o], 5200
+    """An old rocking horse: dapple grey, a red saddle, and red bows to rock on.
+    The horse is a rearing statue, leaned forward until it gallops."""
+    o = scan("horse_statue_01", 1.0)
+    me = o.data
+    # Outlines as the statue is seen from its side: its head is at -x.
+    mane = [(-0.024, 0.199), (-0.019, 0.187), (-0.004, 0.172), (0.0005, 0.150), (0.003, 0.132), (0.045, 0.135), (0.045, 0.235), (-0.05, 0.235), (-0.045, 0.2005), (-0.032, 0.1985)]
+    tail = [(0.0615, 0.097), (0.0640, 0.085), (0.0625, 0.067), (0.0455, 0.0506), (0.040, 0.0398), (0.0195, 0.0298), (0.004, 0.0233), (0.003, 0.0), (0.1, 0.0), (0.1, 0.1)]
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index == 1 or max(v.co.z for v in f.verts) < 0.0195 or (f.calc_center_median().z < 0.024 and f.normal.z > 0.75)], context="FACES")
+    # Only the horse: what is left of the ground goes.
+    lot, seen = [], set()
+    for f in bm.faces:
+        if f in seen:
+            continue
+        g, todo = [], [f]
+        seen.add(f)
+        while todo:
+            q = todo.pop()
+            g.append(q)
+            for e in q.edges:
+                for h in e.link_faces:
+                    if h not in seen:
+                        seen.add(h)
+                        todo.append(h)
+        lot.append(g)
+    lot.sort(key=len)
+    bmesh.ops.delete(bm, geom=[f for g in lot[:-1] for f in g], context="FACES")
+    # Close where hooves and tail met the ground.
+    open_ = {e for e in bm.edges if e.is_boundary}
+    while open_:
+        todo, ring = [open_.pop()], []
+        while todo:
+            e = todo.pop()
+            ring.append(e)
+            for v in e.verts:
+                for h in v.link_edges:
+                    if h in open_:
+                        open_.discard(h)
+                        todo.append(h)
+        c = bm.verts.new(sum((v.co for e in ring for v in e.verts), Vector()) / (2 * len(ring)))
+        for e in ring:
+            a, b = e.link_loops[0].vert, e.link_loops[0].link_loop_next.vert
+            bm.faces.new((b, a, c))
+    lay = bm.verts.layers.float_color.new("deep")
+    for v in bm.verts:
+        x, z = v.co.x, v.co.z
+        hair = inside(x, z, mane) or (inside(x, z, tail) and x > 0.010)
+        fore = max(0, min(1, (-0.040 - x) / 0.022)) if z < 0.155 else 0
+        hind = max(0, min(1, (0.062 - z) / 0.03)) if x < 0.045 else 0
+        foot = (x < -0.07 and 0.118 < z < 0.1285) or (x < -0.060 and z < 0.108) or (z < 0.0265 and x < 0.012) or math.hypot(x + 0.0375, z - 0.1855) < 0.0021
+        v[lay] = (float(hair), 0.0 if hair else max(fore, hind) * 0.75, float(foot and not hair), 1)
+    # Leaned forward, and facing +x.
+    bm.transform(Matrix.Rotation(math.radians(41), 4, "Y") @ Matrix.Scale(3.9, 4) @ Matrix.Rotation(math.radians(180), 4, "Z"))
+    c = np.array([v.co for v in bm.verts])
+    lo, hi = c.min(0), c.max(0)
+    bm.transform(Matrix.Translation((-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, 0.086 - lo[2])))
+    bm.normal_update()
+    bm.to_mesh(me)
+    me.materials.clear()
+    me.materials.append(dapple())
+    for p in me.polygons:
+        p.material_index = 0
+
+    def over(cuts, up, mat, name):
+        """A piece of leather cut to lie on him exactly. Each cut: a point and the way out."""
+        b2 = bm.copy()
+        for at, out_ in cuts:
+            bmesh.ops.bisect_plane(b2, geom=b2.verts[:] + b2.edges[:] + b2.faces[:], plane_co=B(*at), plane_no=B(*out_), clear_outer=True)
+        q = new_object(name, b2, mat, 50)
+        md = q.modifiers.new("s", "SOLIDIFY")
+        md.thickness, md.offset = up, 1
+        apply(q)
+        return q
+
+    red = cloth((0.30, 0.022, 0.022), (0.42, 0.055, 0.04), rough=0.8)
+    tan = paint((0.16, 0.058, 0.020), 0.34, spots=0.3)
+    dark = paint((0.045, 0.018, 0.010), 0.36)
+    gilt = brass()
+    out = [o]
+    U, D_, L_, R_ = (0, 1, 0), (0, -1, 0), (-1, 0, 0), (1, 0, 0)
+    out.append(over([((-0.115, 0, 0), L_), ((0.075, 0, 0), R_), ((0, SEAT - 0.135, 0), D_)], 0.0045, red, "blanket"))
+    out.append(over([((-0.115, 0, 0), L_), ((0.075, 0, 0), R_), ((0, SEAT - 0.135, 0), D_), ((0, SEAT - 0.127, 0), U)], 0.0058, gilt, "hem"))
+    out.append(over([((-0.070, 0, 0), L_), ((0.040, 0, 0), R_), ((0, SEAT - 0.085, 0), D_)], 0.011, tan, "saddle"))
+    out.append(over([((-0.022, 0, 0), L_), ((-0.002, 0, 0), R_), ((0, SEAT - 0.06, 0), U)], 0.0075, dark, "girth"))
+    down = (0.30, -0.95, 0)
+    for (x, y), w in (((0.337, 0.450), 0.006), ((0.316, 0.512), 0.005)):
+        out.append(over([((x + down[0] * w, y + down[1] * w, 0), down), ((x - down[0] * w, y - down[1] * w, 0), (-down[0], -down[1], 0)), ((0.285, 0, 0), L_)], 0.0035, dark, "bridle"))
+    bm.free()
+    R = paint((0.30, 0.020, 0.018), 0.3)
+    for s in (-1, 1):
+        # The bow: part of a big wheel, curling up at each end.
+        def bow(u, v, s=s):
+            a = (u - 0.5) * 1.28
+            r = 0.655
+            x, y = math.sin(a) * r, r - math.cos(a) * r
+            k = v * 2 * math.pi
+            return (x - math.sin(a) * 0.02 * math.cos(k), y + 0.021 + math.cos(a) * 0.02 * math.cos(k), s * 0.115 + 0.0125 * math.copysign(abs(math.sin(k)) ** 0.5, math.sin(k)))
+        out.append(surface("bow", bow, 64, 16, R))
+        for e in (-1, 1):
+            a = e * 0.64
+            out.append(ell((math.sin(a) * 0.655, 0.655 - math.cos(a) * 0.655 + 0.021, s * 0.115), (0.021, 0.021, 0.014), R, seg=20))
+    W = wood(*OAK, rough=0.35)
+    for x in (-0.27, -0.14, 0.05, 0.25):
+        y = 0.655 - math.sqrt(0.655**2 - x * x) + 0.047
+        t = math.degrees(math.asin(x / 0.655))
+        b = box("slat", (-0.03, 0.03), (-0.006, 0.006), (-0.135, 0.135), W, 0.002)
+        out.append(move(b, x, y, 0, rz=t))
+    # A turned post takes his weight.
+    post = [(0.0001, 0.05), (0.030, 0.05), (0.030, 0.062), (0.016, 0.070), (0.013, 0.09), (0.019, 0.115), (0.022, 0.15), (0.016, 0.20), (0.012, 0.235), (0.018, 0.25), (0.018, 0.258), (0.012, 0.266), (0.013, 0.36), (0.0001, 0.36)]
+    out.append(lathe("post", post, R, at=(0.05, 0, 0), seg=24))
+    return out, 5200
 
 
 MAKE = {
@@ -1105,7 +1253,7 @@ def make(kind):
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
     random.seed(1)
-    parts, want = MAKE[kind][0]()
+    parts, want, *own = MAKE[kind][0]()
     for o in parts:
         o.data["fur"] = 1 if o.name.startswith("fur") else 0
         a = o.data.attributes.new("fur", "BOOLEAN", "FACE")
@@ -1116,9 +1264,15 @@ def make(kind):
     lo = min(v.co.z for v in high.data.vertices)
     high.data.transform(Matrix.Translation((0, 0, -lo)))
     n0 = len(high.data.polygons)
-    low = high.copy()
-    low.data = high.data.copy()
-    bpy.context.scene.collection.objects.link(low)
+    if own:
+        low = join(own[0])
+        low.data.transform(Matrix.Translation((0, 0, -lo)))
+        low.modifiers.new("t", "TRIANGULATE")
+        apply(low)
+    else:
+        low = high.copy()
+        low.data = high.data.copy()
+        bpy.context.scene.collection.objects.link(low)
     bm = bmesh.new()
     bm.from_mesh(low.data)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-5)

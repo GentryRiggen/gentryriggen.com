@@ -2,7 +2,6 @@
 
 WORK/out/room.glb      everything that stays put: uv, a second uv for the lightmap,
                        or a colour per vertex that is its light
-WORK/out/things.glb    the loose things, each at its place
 WORK/out/light.rgba    the lightmap (colour without the fire; the fire in alpha)
 WORK/out/probes.bin    light in the air, on a grid, for the loose things
 WORK/out/env.hdr       the room seen from its middle, for reflections
@@ -32,7 +31,9 @@ Q = {
 }
 RANGE = 8.0  # the brightest irradiance the lightmap holds
 FIRE = 8.0
-GRID = dict(lo=(-1.3, 0.12, 0.3), hi=(5.7, 2.5, 4.7), n=(15, 6, 10))
+# Fine enough that a teapot on one shelf isn't lit by the next. What can be a
+# player is lit by this alone, so it has to be right everywhere, the hall too.
+GRID = dict(lo=(-2.9, 0.08, 0.13), hi=(5.9, 2.6, 4.9), n=(36, 12, 24))
 
 
 def pack(x, top):
@@ -42,11 +43,11 @@ def pack(x, top):
     return np.cbrt(np.clip(x, 0, 1)).astype(np.float32)
 
 
-def group(which):
-    """Turns on the fire or everything else."""
+def group(which, only=None):
+    """Turns on the fire or everything else, or of that only the lights called so."""
     for o in bpy.data.objects:
         if o.type == "LIGHT":
-            o.hide_render = o["group"] != which
+            o.hide_render = o["group"] != which or (only is not None and not o.name.startswith(only))
     f = which == "fire"
     for m, v in room.EMIT.items():
         on = (m == "ember") == f
@@ -196,15 +197,17 @@ def bake_image(o, size, samples, say):
     return out
 
 
-def bake_vertices(o, samples, say, tag):
+def bake_vertices(o, samples, say, tag, groups=("room", "fire"), only=None, direct=True, indirect=True):
     n = len(o.data.vertices)
     out = {}
     select([o])
-    for g in ("room", "fire"):
-        group(g)
+    for g in groups:
+        group(g, only)
         c = o.data.color_attributes.new("bk", "FLOAT_COLOR", "POINT")
         o.data.color_attributes.active_color = c
         bake_opts("VERTEX_COLORS", samples)
+        bpy.context.scene.render.bake.use_pass_direct = direct
+        bpy.context.scene.render.bake.use_pass_indirect = indirect
         bpy.ops.object.bake(type="DIFFUSE", use_clear=True)
         a = np.empty(n * 4, np.float32)
         o.data.color_attributes["bk"].data.foreach_get("color", a)
@@ -253,7 +256,10 @@ def probes(samples, say):
         if f.normal.dot(B(*dirs[di])) < 0:
             f.flip()
     me.update()
-    r = bake_vertices(o, samples, say, "probes")
+    # What comes straight from a lamp the game works out for itself, exactly, with
+    # its shadows; the grid has what comes off walls and floor, and the night sky.
+    r = bake_vertices(o, samples, say, "probes", direct=False)
+    r["room"] += bake_vertices(o, samples, say, "sky", groups=("room",), only="sky", indirect=False)["room"]
     bpy.data.objects.remove(o)
     dg = bpy.context.evaluated_depsgraph_get()
     N = len(P)
@@ -376,7 +382,11 @@ def export(objs, name):
     )
 
 
-def run(quality, say):
+def describe(q):
+    json.dump(dict(size=q["size"], range=RANGE, fire=FIRE, grid=GRID, env=dict(at=(3.1, 1.25, 2.55), lo=(0, 0, 0), hi=(6, 2.7, 5)), strings=[[*(round(c, 4) for c in f["a"]), round(f["b"][0], 4), f["n"]] for f in room.FAIRIES], fairy=room.FAIRY, cameras={k: dict(at=c[0], to=c[1], fov=c[2]) for k, c in room.CAMERAS.items()}), open(os.path.join(OUT, "room.json"), "w"), indent=1)
+
+
+def run(quality, say, part=None):
     q = Q[quality]
     s = bpy.context.scene
     from __main__ import cycles
@@ -400,9 +410,10 @@ def run(quality, say):
     for o in room.GLOW:
         o.visible_shadow = o.name.split(".")[0] not in ("fringe", "night", "fairy", "globe")
     say("joined")
-    if s.world:
-        pass
     probes(q["probe"], say)
+    if part == "probes":
+        describe(q)
+        return
     v = bake_vertices(small, q["vtx"], say, "vertices")
     lm = bake_image(big, q["size"], q["lm"], say)
 
@@ -424,6 +435,5 @@ def run(quality, say):
     environment(q["env"], say)
     shine = join(room.GLOW)
     export(take_apart(big, "map") + take_apart(small, "vertex") + take_apart(shine, "glow"), "room.glb")
-    export(room.MOVE, "things.glb")
-    json.dump(dict(size=q["size"], range=RANGE, fire=FIRE, grid=GRID, env=dict(at=(3.1, 1.25, 2.55), lo=(0, 0, 0), hi=(6, 2.7, 5)), sparks=[[round(c, 3) for c in p] for p in room.FAIRIES], cameras={k: dict(at=c[0], to=c[1], fov=c[2]) for k, c in room.CAMERAS.items()}), open(os.path.join(OUT, "room.json"), "w"), indent=1)
+    describe(q)
     say("done")

@@ -1,5 +1,5 @@
 """blender -b -P build.py -- preview [camera] [width] [samples]
-   blender -b -P build.py -- bake [draft|final]"""
+   blender -b -P build.py -- bake [draft|mid|final] [probes]"""
 
 import math
 import os
@@ -86,4 +86,4 @@ if args[0] == "preview":
 else:
     import bake
 
-    bake.run(args[1] if len(args) > 1 else "draft", say)
+    bake.run(args[1] if len(args) > 1 else "draft", say, args[2] if len(args) > 2 else None)

@@ -66,11 +66,11 @@ const DATA = {
   generateMipmap: true,
 };
 const list = [
-  [
-    "atlas_color",
-    { ...SMALL, ...COLOR, qualityLevel: 230 },
-    3456,
-  ] /* the encoder stops at 12 megapixels */,
+  // The encoder stops at 12 megapixels a picture.
+  ["atlas_color", { ...SMALL, ...COLOR, qualityLevel: 230 }],
+  ["kinds_color", { ...SMALL, ...COLOR, qualityLevel: 235 }],
+  ["kinds_normal", { ...FINE, ...DATA, rdoQualityLevel: 3 }, 2048],
+  ["kinds_orm", { ...SMALL, ...DATA }, 2048],
   ["atlas_normal", { ...FINE, ...DATA, rdoQualityLevel: 4 }],
   ["atlas_orm", { ...SMALL, ...DATA }],
   ["cutout_color", { ...SMALL, ...COLOR }],
@@ -115,7 +115,7 @@ if (!only || only === "tex")
     const file = path.join(WORK, "tex", `${name}.png`);
     const png = size
       ? await sharp(file)
-          .resize(size, size, { kernel: "lanczos3" })
+          .resize(size, null, { kernel: "lanczos3" })
           .png()
           .toBuffer()
       : fs.readFileSync(file);
@@ -182,7 +182,8 @@ if (!only || only === "room") {
       "meshopt.encoder": MeshoptEncoder,
       "meshopt.decoder": MeshoptDecoder,
     });
-  for (const n of ["room", "things"]) {
+  fs.rmSync(path.join(DEST, "things.glb"), { force: true });
+  for (const n of ["room", "kinds"]) {
     const doc = await io.read(path.join(WORK, "out", `${n}.glb`));
     await doc.transform(
       F.dedup({ propertyTypes: ["Accessor", "Mesh"] }),

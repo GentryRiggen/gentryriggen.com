@@ -641,10 +641,8 @@ def furniture():
     def rug(u, v):
         a = math.radians(-2.2)
         x, z = (u - 0.5) * 3.55, (v - 0.5) * 2.45
-        y = 0.011 + 0.0035 * math.sin(u * 13 + v * 4) * math.sin(v * 9) ** 2
-        # One corner has been kicked up.
-        k = max(0, 1 - math.hypot((1 - u) * 3.55, (1 - v) * 2.45) / 0.24)
-        y += 0.035 * k * k
+        # Thin: what stands on it stands on the floor, its foot in the pile.
+        y = 0.0042 + 0.0012 * math.sin(u * 13 + v * 4) * math.sin(v * 9) ** 2
         return (2.95 + x * math.cos(a) - z * math.sin(a), y, 2.48 + x * math.sin(a) + z * math.cos(a))
     o = lm(surface("rug", rug, 44, 30, "rug", (1, 1), face=(0, 1, 0)), 1.6)
     uv = o.data.uv_layers[0].data
@@ -672,8 +670,6 @@ def furniture():
     vx(new_object("rugfringe", bm, "linen"))
 
     # Alcove bookcases either side of the chimney.
-    SL = [0.12, 0.47, 0.8, 1.13, 1.48, 1.83]
-    SR = [0.12, 0.47, 0.81, 1.16, 1.52, 1.86]
     bookcase(1.02, 2.14, SL)
     bookcase(4.06, 5.24, SR)
     left(SL)
@@ -681,17 +677,18 @@ def furniture():
 
     vx(prop("vintage_grandfather_clock_01", 0.58, 0, 0.3, 14, 1.0))
     sofa = vx(prop("sofa_03", 2.95, 0, 4.45, 180, 0.94))
+    level_seat(sofa, (2.03, 3.87), (4.04, 4.42), 0.525)
     blanket(sofa)
-    vx(prop("ArmChair_01", 5.2, 0, 2.0, -56))
-    lm(prop("round_wooden_table_02", 4.86, 0, 1.16, 20, 0.82), 1.4)
-    lm(prop("small_wooden_table_01", 2.75, 0.012, 2.72, 4, 1.06), 1.6)
+    seat = vx(prop("ArmChair_01", 5.36, 0, 2.06, -90))
+    level_seat(seat, (5.03, 5.53), (1.83, 2.29), 0.492)
+    vx(prop("Rockingchair_01", 4.95, 0, 3.24, -118, 1.0, keep=0.7))
+    lm(prop("round_wooden_table_02", 4.78, 0, 1.12, 20, 0.82), 1.4)
+    low = lm(prop("small_wooden_table_01", 2.75, 0.004, 2.72, 0, 1.06), 1.6)
+    level_seat(low, (2.24, 3.26), (2.44, 3.0), 0.566)
     lm(prop("GothicCommode_01", 0.34, 0, 4.1, 90, 0.86), 1.2)
     vx(prop("side_table_tall_01", 4.72, 0, 4.62, 0, 0.9, keep=0.4))
-    vx(prop("side_table_tall_01", 5.66, 0, 0.42, 30, 1.0, keep=0.4))
-    vx(prop("wooden_stool_01", 2.06, 0, 1.18, 25, 0.9, keep=0.35))
+    vx(prop("side_table_tall_01", 5.66, 0, 0.42, 0, 1.0, keep=0.4))
     vx(prop("spinning_wheel_01", 0.5, 0, 1.12, 62, 1.0, keep=0.2))
-    vx(prop("wicker_basket_01", 3.99, 0, 0.72, 15, 1.1, keep=0.25))
-    yarn(3.99, 0.72)
     floor_lamp(5.5, 4.6)
 
     # On the walls.
@@ -709,33 +706,28 @@ def furniture():
     M = 1.245
     vx(prop("brass_candleholders", 2.5, M, 0.47, 0, 0.72, only="holder_01", recentre=True, keep=0.5))
     vx(prop("brass_candleholders", 3.74, M, 0.46, 30, 0.72, only="holder_01", recentre=True, keep=0.5))
-    vx(prop("horse_statue_01", 3.42, M, 0.47, 20, 1.0, keep=0.3))
-
-    fairies([(2.42, M + 0.004, 0.43), (2.7, M + 0.004, 0.4), (2.95, M + 0.004, 0.405), (3.25, M + 0.004, 0.4), (3.5, M + 0.004, 0.41), (3.78, M + 0.004, 0.43)], 0.1, 5)
 
     # By the lamp, the round table and the low table.
     T = 0.75 * 0.82
-    oil_lamp(4.9, T, 1.2, 0.95)
+    oil_lamp(4.9, T, 1.0, 0.95)
     vx(prop("standing_picture_frame_01", 4.8, 0.685, 4.7, 200, 1.0))
-    vx(prop("potted_plant_02", 5.66, 0.762, 0.42, 40, 0.78, only=["leaves", "pot"], keep=0.16))
-    stack(2.5, 0.575, 2.62, 3, 8, 20)
-    for k, (px, pz, a) in enumerate(((2.79, 2.86, 24), (2.74, 2.8, -9), (3.02, 2.93, 61))):
-        vx(box("letter", (px - 0.052, px + 0.052), (0.5752 + k * 0.0006, 0.5757 + k * 0.0006), (pz - 0.074, pz + 0.074), "linen", 0, rot=(a, "Z", (px, 0.575, pz))))
-    vx(prop("round_spectacles", 3.1, 0.593, 2.86, 30, 1.0, tilt=(0, 0), keep=0.3))
+    vx(prop("alarm_clock_01", 4.6, 0.685, 4.52, 190, 0.95, keep=0.5))
+    for k, (px, pz, a) in enumerate(((2.84, 2.84, 24), (2.79, 2.78, -9), (3.05, 2.87, 61))):
+        vx(box("letter", (px - 0.052, px + 0.052), (0.5662 + k * 0.0006, 0.5667 + k * 0.0006), (pz - 0.074, pz + 0.074), "linen", 0, rot=(a, "Z", (px, 0.566, pz))))
+    cup = prop("tea_set_01", 3.12, 0.572, 2.6, 20, 1.0, only=["cup_small_01"], recentre=True, keep=0.5)
+    saucer = prop("tea_set_01", 3.12, 0.5665, 2.6, 0, 1.0, only=["saucer_circular_03"], recentre=True, keep=0.5)
+    vx(join([cup, saucer]))
+    vx(prop("round_spectacles", 3.1, 0.584, 2.8, 30, 1.0, tilt=(0, 0), keep=0.3))
 
     # The hall: a small rug to match, and a plant on a stand.
     def mat(u, v):
-        return (-1.42 + (u - 0.5) * 1.15, 0.007 + 0.002 * math.sin(u * 9) * math.sin(v * 14), 2.55 + (v - 0.5) * 1.66)
+        return (-1.42 + (u - 0.5) * 1.15, 0.004 + 0.001 * math.sin(u * 9) * math.sin(v * 14), 2.55 + (v - 0.5) * 1.66)
     lm(surface("rug", mat, 12, 16, "rug", (1, 1), face=(0, 1, 0)), 0.9)
-    vx(prop("side_table_tall_01", -2.62, 0, 4.4, 0, 1.0, keep=0.4))
-    vx(prop("potted_plant_02", -2.62, 0.762, 4.4, 130, 0.78, only=["leaves", "pot"], keep=0.16))
+    hall_bench()
+    hall_table()
     vx(prop("vintage_grandfather_clock_01", -0.5, 0, 0.3, 0, 0.94, keep=0.5))
-    vx(prop("wooden_stool_01", -0.5, 0, 4.5, 60, 0.9, keep=0.35))
-    stack(-0.5, 0.415, 4.5, 3, 31, 40)
     vx(prop("hanging_picture_frame_03", -1.9, 1.62, 0.015, 0, 1.0, keep=0.1))
     vx(prop("lantern_chandelier_01", -1.35, 2.62, 2.45, 20, 0.8, keep=0.5))
-    vx(prop("rubber_boots", -2.72, 0, 1.5, 100, 1.0, only=["boots_l", "boots_r"], keep=0.15))
-    vx(prop("painted_wooden_chair_02", -2.55, 0, 2.5, 90, 0.85))
     vx(prop("fancy_picture_frame_01", -2.975, 1.66, 2.5, 90, 1.5))
     vx(prop("hanging_picture_frame_03", -2.975, 1.6, 3.55, 90, 1.1, keep=0.1))
 
@@ -754,116 +746,216 @@ def blanket(sofa):
         l.uv = (l.uv[0], l.uv[1] + 1 / 8)
 
 
-def yarn(x, z):
-    """Balls of wool in the basket by the fire, and two needles."""
-    for k, (dx, y, dz, r, c) in enumerate(((-0.1, 0.17, 0.02, 0.062, 0), (0.03, 0.19, 0.05, 0.068, 3), (0.12, 0.17, -0.03, 0.058, 2), (-0.02, 0.18, -0.07, 0.06, 5))):
-        bm = bmesh.new()
-        bmesh.ops.create_icosphere(bm, subdivisions=3, radius=r)
-        uv = bm.loops.layers.uv.new("UVMap")
-        turn = [rnd.uniform(0, 6.28) for _ in range(6)]
-        for f in bm.faces:
-            n = f.normal
-            i = max(range(3), key=lambda q: abs(n[q]))
-            p, q = [j for j in range(3) if j != i]
-            t = turn[i * 2 + (n[i] > 0)]
-            for l in f.loops:
-                a, b = l.vert.co[p] / r, l.vert.co[q] / r
-                l[uv].uv = ((c + 0.5 + 0.34 * (a * math.cos(t) - b * math.sin(t))) / 8, (0.5 + 0.34 * (a * math.sin(t) + b * math.cos(t))) / 8)
-        for v in bm.verts:
-            v.co += B(x + dx, y, z + dz)
-        vx(new_object("yarn", bm, "granny", 80))
-    for s in (-1, 1):
-        a = (x + 0.03 + s * 0.02, 0.2, z + 0.05)
-        b = (x + 0.03 + s * 0.13, 0.43, z + 0.02)
-        vx(tube("needle", [a, b], 0.0032, "walnut", 6))
-        vx(ball("needle_end", b, 0.008, "brass", 8))
-
-
-def fairies(path, every=0.085, seed=1):
-    """A string of tiny warm lights along points in space."""
-    r = random.Random(seed)
+def fairies(x0, x1, y, z, n):
+    """A string of tiny warm lights along the underside of an edge, evenly from
+    end to end. Every shelf has one: lights must never say where a good place is."""
+    step = (x1 - x0) / n
     pts = []
-    for a, b in zip(path, path[1:]):
-        n = max(1, round(math.dist(a, b) / (every / 2)))
-        for i in range(n):
-            t = i / n
-            pts.append(tuple(a[k] + (b[k] - a[k]) * t + r.uniform(-1, 1) * (0.011, 0.007, 0.011)[k] * (i > 0) for k in range(3)))
-    pts.append(path[-1])
+    for i in range(n * 2 + 1):
+        x = x0 + step / 2 * i
+        pts.append((x, y + (0.004 if i % 2 == 0 else -0.006), z + 0.003 * math.sin(i * 1.7)))
     vx(tube("fairywire", pts, 0.0011, "iron", 3))
     for p in pts[1::2]:
-        glow(ball("fairy", (p[0], p[1] + 0.006, p[2]), 0.0052, "fairy", 6))
-        FAIRIES.append((p[0], p[1] + 0.008, p[2]))
+        glow(ball("fairy", (p[0], p[1] - 0.007, p[2]), 0.0048, "fairy", 6))
+    FAIRIES.append(dict(a=(pts[1][0], y - 0.014, z), b=(pts[-2][0], y - 0.014, z), n=n))
 
 
+# Each string: from, to, and how many lights.
 FAIRIES = []
+FAIRY = 0.22  # watts, each
+
+
+# How high the boards of the two bookcases are.
+SL = [0.12, 0.53, 0.94, 1.35, 1.74]
+SR = [0.12, 0.46, 0.76, 1.16, 1.58, 1.92]
+# What stands for good on each board, as books from x to x.
+ROWS_L = [(0, 1.05, 1.44), (1, 1.62, 2.1), (2, 1.05, 1.34), (2, 1.88, 2.1), (3, 1.05, 1.48), (4, 1.42, 2.1)]
+ROWS_R = [(0, 4.09, 4.58), (1, 4.09, 5.2), (2, 4.09, 4.44), (3, 4.09, 4.4), (3, 5.07, 5.2), (4, 4.44, 5.2), (5, 4.09, 5.2)]
 
 
 def left(S):
-    z = 0.325
-    row(1.05, 1.62, S[0], z, 0.32, 1)
-    stack(1.9, S[0], 0.19, 4, 2)
-    row(1.05, 2.1, S[1], z, 0.3, 3)
-    row(1.34, 2.1, S[2], z, 0.3, 4)
-    vx(prop("brass_pot_01", 1.2, S[2], 0.19, 0, 0.62, keep=0.35))
-    row(1.05, 1.5, S[3], z, 0.32, 5)
-    y = S[3] + 0.004
-    fairies([(1.56, y, 0.1), (1.75, y, 0.085), (1.95, y, 0.1), (2.08, y, 0.16)], 0.07, 8)
-    vx(prop("carved_wooden_elephant", 1.86, S[3] + 0.0, 0.2, 200, 1.5))
-    row(1.05, 2.1, S[4], z, 0.32, 6)
-    row(1.5, 2.1, S[5], z, 0.3, 7)
-    stack(1.25, S[5], 0.19, 5, 9)
-    vx(prop("brass_vase_02", 1.3, 2.24, 0.2, 30, 0.62, keep=0.5))
-    vx(prop("ceramic_vase_02", 1.82, 2.24, 0.2, 0, 0.9, keep=0.2))
+    for i, (k, a, b) in enumerate(ROWS_L):
+        row(a, b, S[k], 0.318, min(0.32, (S[k + 1] if k < 4 else 2.14) - S[k] - 0.04), 31 + i)
+    vx(prop("carved_wooden_elephant", 1.2, S[4], 0.2, 200, 1.5))
+    vx(prop("brass_pot_01", 1.3, 2.24, 0.2, 30, 0.8, keep=0.35))
+    for y in S[1:] + [2.143]:
+        fairies(1.07, 2.09, y - 0.03, 0.327, 9)
 
 
 def right(S):
-    z = 0.325
-    row(4.09, 4.75, S[0], z, 0.32, 11)
-    stack(5.02, S[0], 0.19, 3, 12)
-    vx(prop("binoculars", 5.0, S[0] + 0.105, 0.2, 160, 1.0, only=["column", "left", "right"], keep=0.15))
-    row(4.09, 5.2, S[1], z, 0.3, 13)
-    row(4.09, 4.5, S[2], z, 0.32, 14)
-    row(4.93, 5.2, S[2], z, 0.32, 15)
-    # The shelf seen close up: left open in the middle for things to stand on.
-    row(4.09, 4.4, S[3], z, 0.32, 21)
-    row(4.98, 5.2, S[3], z, 0.32, 17, lean_end=False)
-    row(4.42, 5.2, S[4], z, 0.3, 18)
-    vx(prop("brass_goblets", 4.24, S[4], 0.2, 0, 0.72, only="goblet_01", recentre=True, keep=0.4))
-    y = S[3] + 0.004
-    fairies([(4.44, y, 0.1), (4.6, y, 0.085), (4.75, y, 0.1), (4.9, y, 0.085), (4.955, y, 0.2)], 0.06, 2)
-    fairies([(4.43, 1.475, 0.07), (4.52, 1.41, 0.075), (4.64, 1.385, 0.08), (4.76, 1.40, 0.075), (4.87, 1.445, 0.07), (4.97, 1.478, 0.07)], 0.075, 12)
-    fairies([(4.1, S[5] - 0.034, 0.335), (4.3, S[5] - 0.06, 0.345), (4.5, S[5] - 0.034, 0.335), (4.75, S[5] - 0.068, 0.345), (5.0, S[5] - 0.034, 0.335), (5.19, S[5] - 0.055, 0.34)], 0.085, 3)
-    row(4.09, 4.8, S[5], z, 0.3, 19)
-    stack(5.02, S[5], 0.19, 4, 20)
+    for i, (k, a, b) in enumerate(ROWS_R):
+        row(a, b, S[k], 0.318, min(0.32, (S[k + 1] if k < 5 else 2.14) - S[k] - 0.04), 11 + i, lean_end=b - a > 0.2)
+    vx(prop("brass_goblets", 4.25, S[4], 0.2, 0, 0.72, only="goblet_01", recentre=True, keep=0.4))
     vx(prop("brass_pot_01", 4.45, 2.24, 0.2, 40, 0.75, keep=0.35))
+    for y in S[1:] + [2.143]:
+        fairies(4.11, 5.19, y - 0.03, 0.327, 9)
+    # And under the edge of the mantelpiece, to match.
+    fairies(2.44, 3.76, MANTEL[1], MANTEL[2], 11)
+    vx(prop("concrete_cat_statue", 3.7, 0.042, 0.66, -25, 0.95, keep=0.35))
+
+
+def level_seat(o, x, z, y):
+    """Presses a seat level where things are put, so that nothing floats or sinks."""
+    me = o.data
+    m = o.matrix_world
+    back = m.inverted()
+    step = lambda v, a, b: max(0, min(1, (v - a) / (b - a)))
+    for v in me.vertices:
+        p = m @ v.co
+        gx, gy, gz = p.x, p.z, -p.y
+        if not -0.1 < gy - y < 0.06 or gx < x[0] - 0.05 or gx > x[1] + 0.05 or gz < z[0] - 0.05 or gz > z[1] + 0.05:
+            continue
+        k = min(step(gx, x[0] - 0.05, x[0]), 1 - step(gx, x[1], x[1] + 0.05), step(gz, z[0] - 0.05, z[0]), 1 - step(gz, z[1], z[1] + 0.05))
+        p.z += (y - gy) * k * k * (3 - 2 * k)
+        v.co = back @ p
+
+
+def turned_leg(x, z, h, r=0.022):
+    return lathe("leg", [(0.0001, 0), (r * 0.6, 0), (r * 0.75, 0.01), (r * 0.6, 0.05), (r * 0.9, h * 0.5), (r * 0.7, h * 0.62), (r, h * 0.65), (r, h * 0.67), (r * 0.7, h * 0.7), (r * 0.9, h * 0.74), (r * 1.15, h * 0.76), (r * 1.15, h)], "walnut", (x, 0, z), 14)
+
+
+def hall_table():
+    """Narrow, for the post and a vase."""
+    x0, x1, z0, z1, y = -2.25, -1.1, 0.045, 0.37, 0.78
+    lm(box("ht_top", (x0, x1), (y - 0.024, y), (z0, z1), "walnut", 0.006), 1.2)
+    lm(box("ht_front", (x0 + 0.05, x1 - 0.05), (y - 0.115, y - 0.024), (z1 - 0.045, z1 - 0.027), "walnut", 0.002), 0.8)
+    for s in (x0 + 0.045, x1 - 0.063):
+        lm(box("ht_side", (s, s + 0.018), (y - 0.115, y - 0.024), (z0 + 0.02, z1 - 0.045), "walnut", 0.002), 0.6)
+    for x in (x0 + 0.05, x1 - 0.05):
+        for z in (z0 + 0.035, z1 - 0.036):
+            vx(turned_leg(x, z, y - 0.024))
+    vx(ball("knob", ((x0 + x1) / 2, y - 0.07, z1 - 0.018), 0.013, "brass", 12))
+
+
+def hall_bench():
+    """To pull your boots on."""
+    x0, x1, z0, z1, y = -2.95, -2.56, 3.34, 4.76, 0.44
+    lm(box("hb_top", (x0, x1), (y - 0.032, y), (z0, z1), "walnut", 0.008), 1.2)
+    for x in (x0 + 0.04, x1 - 0.06):
+        lm(box("hb_rail", (x, x + 0.02), (y - 0.1, y - 0.032), (z0 + 0.06, z1 - 0.06), "walnut", 0.002), 0.6)
+    for x in (x0 + 0.05, x1 - 0.05):
+        for z in (z0 + 0.07, z1 - 0.07):
+            vx(turned_leg(x, z, y - 0.032, 0.026))
+
+
+# ------------------------------------------------- what the rules need to know
+
+QUARTER = math.pi / 2
+MANTEL = (1.245, 1.2, 0.574)  # how high it is; where its string of lights hangs
+
+# Level places to stand: name, what sort, x from and to, z from and to, about how
+# high, and which way things on it face. rules.py feels for the real height.
+LEVELS = [("floor", "floor", (-3, 6), (0, 5), 0.0, None)]
+LEVELS += [(f"left-{i}", "shelf", (1.05, 2.11), (0.055, 0.316), y, 0) for i, y in enumerate(SL)]
+LEVELS += [(f"right-{i}", "shelf", (4.09, 5.21), (0.055, 0.316), y, 0) for i, y in enumerate(SR)]
+LEVELS += [
+    ("mantel", "shelf", (2.42, 3.78), (0.385, 0.555), MANTEL[0], 0),
+    ("round", "table", (4.54, 5.02), (0.88, 1.36), 0.612, None),
+    ("low", "table", (2.3, 3.2), (2.49, 2.95), 0.566, None),
+    ("chest", "table", (0.13, 0.5), (3.62, 4.58), 1.041, QUARTER),
+    ("corner", "table", (5.53, 5.79), (0.29, 0.55), 0.761, -QUARTER / 2),
+    ("sofa", "seat", (2.05, 3.85), (4.06, 4.4), 0.525, math.pi),
+    ("armchair", "seat", (5.04, 5.52), (1.84, 2.28), 0.492, -QUARTER),
+    ("hall", "table", (-2.24, -1.11), (0.05, 0.365), 0.78, 0),
+    ("bench", "seat", (-2.94, -2.57), (3.35, 4.75), 0.44, QUARTER),
+]
+
+# Everything a player can be that lives here: what, on what, x, z, and its turn.
+# None of it is in the room's light: it is all drawn the way a player's is.
+THINGS = [
+    ("books", "left-0", 1.84, 0.185, 0.05),
+    ("teddy", "left-1", 1.32, 0.16, 0.12),
+    ("vase", "left-2", 1.6, 0.18, 0.3),
+    ("clock", "left-3", 1.79, 0.19, -0.04),
+    ("wool", "right-0", 4.92, 0.208, 0.2),
+    ("duck", "right-2", 4.62, 0.185, 0.35),
+    ("books", "right-2", 5.0, 0.185, -0.06),
+    ("teapot", "right-3", 4.59, 0.215, 0.3),
+    ("vase", "right-3", 4.94, 0.19, 1.2),
+    ("clock", "mantel", 3.1, 0.47, 0),
+    ("vase", "mantel", 3.482, 0.497, 2.0),
+    ("books", "round", 4.68, 1.26, 0.5),
+    ("teapot", "low", 2.58, 2.72, 0.5),
+    ("gramophone", "chest", 0.32, 4.26, QUARTER),
+    ("globe", "corner", 5.66, 0.42, -0.6),
+    ("cushion", "sofa", 2.41, 4.243, math.pi - 0.1),
+    ("cushion", "sofa", 3.3, 4.224, math.pi + 0.06),
+    ("teddy", "armchair", 5.36, 2.06, -QUARTER),
+    ("lamp", "floor", 1.56, 4.6, 0),
+    ("plant", "floor", 1.0, 4.58, 0.4),
+    ("plant", "floor", 5.42, 3.828, 2.2),
+    ("chair", "floor", 4.14, 1.26, QUARTER - 0.15),
+    ("cello", "floor", 5.5, 1.12, -1.3),
+    ("stool", "floor", 1.72, 1.13, 0.3),
+    ("horse", "floor", 1.12, 3.5, 2.2),
+    ("bin", "floor", 4.11, 0.62, 0.4),
+    ("can", "floor", 5.02, 4.2, 0.9),
+    ("dummy", "floor", 0.42, 1.66, QUARTER),
+    ("pumpkin", "floor", 2.06, 0.58, 0.8),
+    ("hatstand", "floor", -2.66, 0.36, 0.3),
+    ("umbrellas", "floor", -0.43, 1.73, 0.4),
+    ("boots", "floor", -2.7, 2.94, QUARTER),
+    ("vase", "hall", -1.42, 0.2, 0.7),
+    ("clock", "hall", -1.88, 0.2, 0.05),
+    ("cushion", "bench", -2.82, 4.3, QUARTER),
+    ("chair", "floor", -2.66, 2.3, QUARTER),
+    ("pumpkin", "floor", -2.74, 1.0, 0.2),
+    ("broom", "floor", -0.24, 1.3, -QUARTER),
+    ("plant", "floor", -0.56, 4.56, 1.1),
+]
+
+
+# A seeker's rounds: where they stand, and which ways are worth a look from there
+# (0 is towards +z, a quarter is +x).
+STOPS = [
+    ("door", 0.5, 2.55, (1.1, 2.4, 0.5)),
+    ("books", 1.35, 1.55, (math.pi, 2.4, -2.3)),
+    ("fire", 3.05, 1.6, (math.pi, 2.3, -2.3)),
+    ("window", 4.3, 1.9, (2.4, 1.6, 2.9)),
+    ("rocker", 3.95, 3.3, (0.9, 0.25, 1.6)),
+    ("sofa", 2.75, 3.4, (0, -0.8, 0.9)),
+    ("corner", 1.8, 3.1, (-0.9, -0.3, 0.1)),
+    ("hall", -1.3, 2.5, (math.pi, -2.5, 2.6, -0.8, 0.5)),
+    ("bench", -1.75, 3.8, (-QUARTER, -0.6, 0.9)),
+    ("coats", -1.5, 1.4, (math.pi, -2.3, 2.3)),
+]
+# Where Gran takes a photograph from.
+SPIES = [
+    ("door", 0.35, 2.55),
+    ("rug", 2.9, 1.9),
+    ("corner", 1.9, 3.3),
+    ("window", 4.25, 2.2),
+    ("hall", -0.5, 2.55),
+    ("hall-front", -1.5, 4.4),
+    ("hall-back", -1.5, 1.3),
+]
+DOOR = (-1.9, 2.5, QUARTER)
+START = (2.6, 1.75, 0)
 
 
 def things():
-    """Everything a player can be: loose, each with its own name."""
-    S3 = 1.16
-    mv(prop("tea_set_01", 4.62, S3, 0.215, 62, 1.05, only=["teapot"], recentre=True), "teapot")
-    mv(prop("mantel_clock_01", 3.1, 1.245, 0.475, 0, 1.0, keep=0.3), "clock")
-    mv(prop("antique_ceramic_vase_01", 4.84, S3, 0.2, 0, 0.62, keep=0.4), "vase")
-    mv(prop("carved_wooden_elephant", 4.465, S3, 0.235, 62, 1.15), "elephant")
-    mv(prop("jug_01", 0.33, 1.041, 4.25, 60, 1.0), "jug")
-    cup = prop("tea_set_01", 2.95, 0.581, 2.66, 20, 1.0, only=["cup_small_01"], recentre=True, keep=0.5)
-    saucer = prop("tea_set_01", 2.95, 0.5755, 2.66, 0, 1.0, only=["saucer_circular_03"], recentre=True, keep=0.5)
-    mv(join([cup, saucer]), "teacup")
-    mv(prop("alarm_clock_01", 4.66, 0.685, 4.52, 190, 0.95, keep=0.5), "alarm clock")
-    mv(prop("throw_pillows_01", 2.1, 0.5, 4.36, 180, 0.72, only="pillow02", recentre=True), "cushion")
-    mv(prop("Rockingchair_01", 4.95, 0, 3.2, -118, 1.0, keep=0.7), "rocking chair")
-    mv(prop("potted_plant_04", 4.66, 0.615, 1.3, 0, 0.95), "plant")
-    mv(prop("concrete_cat_statue", 3.72, 0.042, 0.68, -25, 0.95, keep=0.35), "stone cat")
-    table_lamp(0.32, 1.041, 3.86)
+    """Puts them out, for a look in Blender; they are left out of the bake."""
+    import kinds
 
-
-def table_lamp(x, y, z):
-    a = lathe("tl", [(0.0001, 0), (0.07, 0), (0.072, 0.01), (0.05, 0.02), (0.022, 0.035), (0.03, 0.06), (0.052, 0.1), (0.056, 0.13), (0.04, 0.17), (0.018, 0.2), (0.014, 0.23), (0.012, 0.28), (0.0001, 0.285)], "tile", (0, 0, 0), 28)
-    b = lathe("tls", [(0.15, 0.24), (0.148, 0.245), (0.085, 0.41), (0.087, 0.415)], "linen", (0, 0, 0), 48, 0.3, 30, ripple=lambda t, k: 1 + 0.012 * math.cos(t * 24))
-    c = lathe("tlb", [(0.0725, 0.0), (0.0745, 0.006), (0.0725, 0.012)], "brass", (0, 0, 0), 28)
-    o = join([a, b, c])
-    o.location = B(x, y, z)
-    mv(o, "lamp")
+    material("kinds", tex="kinds_color.png", orm="kinds_orm.png", normal="kinds_normal.png")
+    heights = {n: y for n, _, _, _, y, _ in LEVELS}
+    at = kinds.places()
+    shape = {}
+    for kind, on, x, z, turn in THINGS:
+        if kind not in shape:
+            me = kinds.load(kind)
+            for l in me.uv_layers[0].data:
+                u, v = l.uv
+                cx, cy, n = at[kind]
+                l.uv = ((cx + u * n) / kinds.COLS, 1 - (cy + (1 - v) * n) / kinds.ROWS)
+            me.materials.clear()
+            me.materials.append(MATS["kinds"])
+            shape[kind] = me
+        o = bpy.data.objects.new(kind, shape[kind])
+        bpy.context.scene.collection.objects.link(o)
+        o.location = B(x, heights[on], z)
+        o.rotation_euler = (0, 0, turn)
+        mv(o, kind)
 
 
 # -------------------------------------------------------------------- light
@@ -888,12 +980,14 @@ def lights():
         return o
 
     lamp("floor_lamp", "POINT", (5.5, 1.43, 4.6), 62, (1.0, 0.56, 0.25), 0.035)
-    lamp("oil_lamp", "POINT", (4.9, 0.93, 1.2), 9, (1.0, 0.55, 0.24), 0.05)
+    lamp("oil_lamp", "POINT", (4.9, 0.93, 1.0), 9, (1.0, 0.55, 0.24), 0.05)
     lamp("hall", "POINT", (-1.35, 2.15, 2.45), 38, (1.0, 0.6, 0.3), 0.06)
     lamp("sconce1", "POINT", (2.45, 1.965, 0.5), 11, (1.0, 0.56, 0.26), 0.02)
     lamp("sconce2", "POINT", (3.75, 1.965, 0.5), 11, (1.0, 0.56, 0.26), 0.02)
-    for i, p in enumerate(FAIRIES):
-        lamp(f"fairy{i}", "POINT", p, 0.34, (1.0, 0.58, 0.25), 0.008)
+    for f in FAIRIES:
+        for i in range(f["n"]):
+            t = i / (f["n"] - 1)
+            lamp("fairy", "POINT", tuple(a + (b - a) * t for a, b in zip(f["a"], f["b"])), FAIRY, (1.0, 0.58, 0.25), 0.008)
     # The night sky's own soft blue, coming in at the window.
     sky = lamp("sky", "AREA", (6.3, 1.5, 2.57), 26, (0.26, 0.45, 1.0))
     sky.data.shape = "RECTANGLE"

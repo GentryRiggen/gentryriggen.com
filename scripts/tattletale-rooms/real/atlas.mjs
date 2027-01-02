@@ -14,6 +14,7 @@ const { models, surfaces } = JSON.parse(
 );
 const OUT = path.join(WORK, "tex");
 const SIZE = 4096;
+const TALL = 2048;
 const CUT = 1024;
 const GUTTER = 6; // at full size
 
@@ -60,7 +61,7 @@ function unmorton(n) {
   }
   return [x, y];
 }
-function place(list, size) {
+function place(list, size, tall = size) {
   let cursor = 0;
   for (const t of list) {
     const [cx, cy] = unmorton(cursor);
@@ -68,11 +69,12 @@ function place(list, size) {
     t.y = cy * 256;
     cursor += (t.size / 256) ** 2;
   }
-  const full = (size / 256) ** 2;
+  const full = (size * tall) / 256 ** 2;
   console.log(`${list.length} tiles, ${cursor} of ${full} cells`);
   if (cursor > full) throw new Error("The atlas is full");
 }
-place(tiles, SIZE);
+// Placed along a Z curve, so the first half of them fill the top half exactly.
+place(tiles, SIZE, TALL);
 place(cuts, CUT);
 
 async function tint(buf, t, inner) {
@@ -107,7 +109,7 @@ const pad = (img, g) =>
     .png()
     .toBuffer();
 
-async function sheet(kind, list, size, scale, file, base) {
+async function sheet(kind, list, size, scale, file, base, tall = size) {
   const comps = [];
   for (const t of list) {
     const s = t.size * scale,
@@ -148,12 +150,12 @@ async function sheet(kind, list, size, scale, file, base) {
       top: t.y * scale,
     });
     if (kind === "color")
-      t.rect = [(t.x + g) / size, (t.y + g) / size, inner / size];
+      t.rect = [(t.x + g) / size, (t.y + g) / tall, inner / size, inner / tall];
   }
   await sharp({
     create: {
       width: size * scale,
-      height: size * scale,
+      height: tall * scale,
       channels: 3,
       background: base,
     },
@@ -163,9 +165,9 @@ async function sheet(kind, list, size, scale, file, base) {
     .png({ compressionLevel: 3 })
     .toFile(path.join(OUT, file));
 }
-await sheet("color", tiles, SIZE, 1, "atlas_color.png", "#40352c");
-await sheet("normal", tiles, SIZE, 0.5, "atlas_normal.png", "#8080ff");
-await sheet("orm", tiles, SIZE, 0.5, "atlas_orm.png", "#ffb000");
+await sheet("color", tiles, SIZE, 1, "atlas_color.png", "#40352c", TALL);
+await sheet("normal", tiles, SIZE, 0.5, "atlas_normal.png", "#8080ff", TALL);
+await sheet("orm", tiles, SIZE, 0.5, "atlas_orm.png", "#ffb000", TALL);
 await sheet("color", cuts, CUT, 1, "cutout_rgb.png", "#3a4a28");
 {
   // The cutouts' alpha goes in the fourth channel.
