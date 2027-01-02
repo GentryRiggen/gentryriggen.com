@@ -89,9 +89,14 @@ export const BEATS: readonly Beat[] = beatsOf();
 export const beatOf = (stop: string): Beat | undefined =>
   BEATS.find((b) => b.id === stop);
 
-/** Where he walks to: every row, and a look round just inside the door. */
+/**
+ * Where he walks to: every row, a look round just inside the door, and two long
+ * looks back down the hall. Between them there is no corner he never sees.
+ */
 export const STOPS: readonly Stop[] = [
   ...ARMOURY.stops.filter((s) => s.id === "door"),
+  { id: "back-wall", x: 8.5, z: 1, looks: [-1.25] },
+  { id: "back-drums", x: 8, z: 5.4, looks: [-1.95] },
   ...BEATS.map((b) => ({ id: b.id, ...b.from, looks: [b.turn] })),
 ];
 
