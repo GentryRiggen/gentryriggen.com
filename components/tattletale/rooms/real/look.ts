@@ -319,6 +319,7 @@ class RealLook implements Look {
       for (const o of list)
         o.visible = part === "outside" ? this.isOpen : !away.has(part);
     for (const o of this.views) o.visible = !this.isOpen;
+    this.air.open(gone);
   }
 
   /** What throws a shadow now: every thing, and whoever is made of craft. */
@@ -341,6 +342,7 @@ class RealLook implements Look {
     return (
       1 +
       (this.isCalm ? 0.25 : 1) *
+        (this.recipe.flicker ?? 1) *
         (0.1 * Math.sin(t * 7.3 + 2 * Math.sin(t * 2.1)) +
           0.07 * Math.sin(t * 13.7 + Math.sin(t * 5)) +
           0.08 * Math.sin(t * 1.9))

@@ -1,10 +1,13 @@
 import type { Fit, FitAbout } from "../belong";
 import type { Mind } from "../brain";
 import type { Spot } from "../way";
+import type { Rng } from "../../rng";
 import type {
   Ground,
   Input,
+  KindId,
   PlayerId,
+  Pose,
   Room,
   Rules,
   Seen,
@@ -100,8 +103,17 @@ export interface Place {
 
   // A rule of its own. What it keeps is `State.extra`: plain JSON.
 
-  /** As a round is made. */
-  begin?: (s: State) => void;
+  /**
+   * As a round is made. `level` is 0 the first time and a little more each
+   * time you win on this device (3 at most): harder, and nobody says so.
+   */
+  begin?: (s: State, level: number) => void;
+  /** Where the game hides when you seek, if not by `tuckIn` in ../tuck.ts. */
+  tuck?: (
+    s: State,
+    key: number,
+    dice: Rng
+  ) => { be: KindId; stand: Pose } | null;
   /** In every step, after everybody has done what they do. True: it is over. */
   turn?: (
     s: State,

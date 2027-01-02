@@ -93,7 +93,7 @@ export default function HideRound({
   /** Whoever lives here looks for you, and not a friend. */
   const isGran = play.doing !== undefined;
   const who = isGran ? placeOf(seen.room).seeker : null;
-   
+
   const Over = made.current?.Over;
   const isPlacing =
     phase === "hide" &&

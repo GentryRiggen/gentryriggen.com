@@ -110,9 +110,11 @@ export class SoloSeek implements Play {
     const { players, things, hand, room } = this.state;
     const [, it] = players;
     const key = it.role === "hide" ? it.key : -1;
-    const to = tuckIn(placeOf(room).room, things, key, hand, {
-      s: setup.seed + 11,
-    });
+    const dice = { s: setup.seed + 11 };
+    const place = placeOf(room);
+    const to =
+      place.tuck?.(this.state, key, dice) ??
+      tuckIn(place.room, things, key, hand, dice);
     step(this.state, { 1: { be: to?.be } });
     step(this.state, { 1: { stand: to?.stand, isReady: true } });
     this.seen = seenBy(this.state, 0);

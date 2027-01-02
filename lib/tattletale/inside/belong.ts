@@ -17,7 +17,7 @@ export interface Fit {
   /** In line with what it stands beside. */
   line: number;
   all: number;
-  why: Extract<Why, "ground" | "alone" | "turned" | "line" | "none">;
+  why: Extract<Why, "ground" | "alone" | "turned" | "line" | "gap" | "none">;
 }
 
 export interface Stands {

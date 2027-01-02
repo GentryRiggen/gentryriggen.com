@@ -121,6 +121,8 @@ export type Why =
   | "turned"
   /** Not in line with the others. */
   | "line"
+  /** Nearer to one beside it than to the other. */
+  | "gap"
   /** Nothing: that was it. */
   | "none";
 

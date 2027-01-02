@@ -41,7 +41,7 @@ export default function SeekRound({
   const sound = useTattleSound();
   const caption = useCaption();
   const { album, learn } = useAlbum();
-   
+
   const Over = made.current?.Over;
   const [view, setView] = useView("seek");
   const [canPoke, setCanPoke] = useState(false);

@@ -58,7 +58,7 @@ GRID = dict(lo=(0.14, 0.08, 0.14), hi=(9.46, 3.2, 6.26), n=(36, 12, 24))
 ENV = dict(at=(4.8, 1.35, 3.3), lo=(0, 0, 0), hi=(W, H, D))
 FIRES = ("ember",)
 SHEER = ("night", "ember", "wick")
-SKY = 0.25
+SKY = 0.4
 
 
 def materials():
@@ -582,7 +582,7 @@ def cut_faces():
 # -------------------------------------------------------------------- light
 
 EMIT = {"night": 1.6, "ember": 26, "wick": 30}
-WARM = (1.0, 0.46, 0.155)
+WARM = (1.0, 0.6, 0.31)
 TORCH = 58
 MOON = (1, 0.58, -0.16)
 
@@ -602,17 +602,17 @@ def lights():
 
     for i, ((x, y, z), _, d) in enumerate(TORCHES):
         lamp(f"torch{i}", "POINT", (x + d[0] * 0.03, y + 0.14, z + d[2] * 0.03), TORCH, WARM, 0.07, "fire")
-    lamp("wheel", "POINT", (RING[0], RING[1] + 0.1, RING[2]), 42, (1.0, 0.6, 0.3), 0.3)
+    lamp("wheel", "POINT", (RING[0], RING[1] + 0.1, RING[2]), 44, (1.0, 0.75, 0.52), 0.3)
     for z in SLITS:
-        sky = lamp("sky", "AREA", (W + THICK - 0.04, (SLIT[0] + SLIT[1]) / 2, z), 9, (0.26, 0.45, 1.0))
+        sky = lamp("sky", "AREA", (W + THICK - 0.04, (SLIT[0] + SLIT[1]) / 2, z), 26, (0.36, 0.56, 1.0))
         sky.data.shape = "RECTANGLE"
         sky.data.size, sky.data.size_y = 0.2, 1.5
         sky.rotation_euler = B(-1, -0.12, 0).to_track_quat("-Z", "Y").to_euler()
         sky.visible_camera = sky.visible_glossy = False
     s = bpy.data.lights.new("moon", "SUN")
-    s.energy = 10
+    s.energy = 13
     s.angle = math.radians(1.2)
-    s.color = (0.36, 0.55, 1.0)
+    s.color = (0.42, 0.62, 1.0)
     o = bpy.data.objects.new("moon", s)
     o.rotation_euler = B(-MOON[0], -MOON[1], -MOON[2]).to_track_quat("-Z", "Y").to_euler()
     o["group"] = "room"

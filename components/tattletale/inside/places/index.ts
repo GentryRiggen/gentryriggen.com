@@ -15,6 +15,10 @@ const SHOWN: Partial<Record<PlaceId, Shown>> = {
     picture: "/tattletale-houses/v1/inside.webp",
     load: () => import("./gran").then((m) => m.GRAN_LOOK),
   },
+  armoury: {
+    picture: "/tattletale-houses/v1/armoury.webp",
+    load: () => import("./armoury").then((m) => m.ARMOURY_LOOK),
+  },
 };
 
 const shownOf = (place: string): Shown =>

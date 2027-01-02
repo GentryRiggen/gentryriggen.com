@@ -1,10 +1,12 @@
 import type { Room } from "../types";
+import { ARMOURY_PLACE } from "./armoury";
 import { GRAN } from "./gran";
 import type { Place, PlaceId } from "./types";
 
 /** Everywhere there is, in the order of the title: one line each. */
 export const PLACES: Partial<Record<PlaceId, Place>> = {
   gran: GRAN,
+  armoury: ARMOURY_PLACE,
 };
 
 const all = Object.values(PLACES);

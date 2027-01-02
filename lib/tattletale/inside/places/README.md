@@ -20,8 +20,8 @@ Nothing else in the game names one: everything asks `placeOf(room or place id)`.
 - `seeker.sense`: what catches their eye (`usual` is Gran's, `clearly` how well a thing is seen). Moving is
   `thing.isStirring`; out of line is `fit.line`. `seeker.think` wraps the whole `think` if they also act differently
   (never poke, sniff first). It gets `Seen` and nothing else: nobody cheats. `seeker.asYou`: your eyes and legs as them.
-- `fit`: takes the usual `Fit` and gives back yours; `weigh(parts, weights)` adds it up. `why: "line"` has its words.
-- `begin`, `turn`, `caught`, `tell`: a rule of its own. Keep what it needs in `State.extra`. `turn` runs in every step,
+- `fit`: takes the usual `Fit` and gives back yours; `weigh(parts, weights)` adds it up. `why: "line"` and `"gap"` have their words.
+- `begin(s, level)`, `turn`, `caught`, `tell`: a rule of its own. Keep what it needs in `State.extra`. `turn` runs in every step,
   in every phase, after all have moved; true ends the round. A hider's `Input.walk` is along x and z, held until it
   changes, and does nothing unless your `turn` moves them (`settle` in ../place.ts; set `isStirring`). `caught` true:
   found, and still in it. On somebody else's iPad a step is guessed ahead with no `extra`: cope with that.
