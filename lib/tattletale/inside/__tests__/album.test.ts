@@ -1,4 +1,4 @@
-import { joined, keep, newAlbum, parseAlbum } from "../album";
+import { fitted, joined, keep, newAlbum, parseAlbum } from "../album";
 import type { Mark } from "../types";
 
 const mark = (total: number): Mark => ({
@@ -52,4 +52,21 @@ test("two tabs make one album", () => {
   const both = joined(a, b);
   expect(both.best.teapot?.total).toBe(70);
   expect(both.best.vase?.total).toBe(10);
+});
+
+test("her houses' photos are in it too, and an old one isn't counted yet", () => {
+  const a = parseAlbum(
+    JSON.stringify({ best: { "house/teapot": { total: 74, picture: JPG } } })
+  );
+  expect(a.best["house/teapot"]?.name).toBe(4);
+  expect(a.isCounted).toBe(false);
+  expect(newAlbum().isCounted).toBe(true);
+});
+
+test("with more than there is room for, the ones worth least go", () => {
+  const put = (kind: string, total: number, from = newAlbum()) =>
+    keep(from, "real", kind, mark(total), JPG.padEnd(100, "A")).album;
+  const all = put("vase", 90, put("clock", 20, put("teapot", 50)));
+  expect(fitted(all, 300)).toBe(all);
+  expect(Object.keys(fitted(all, 250).best).sort()).toEqual(["teapot", "vase"]);
 });

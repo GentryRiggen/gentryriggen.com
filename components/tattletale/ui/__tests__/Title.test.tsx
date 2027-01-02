@@ -44,11 +44,13 @@ it("has somewhere to go for each of the three, wherever you are", () => {
 it("begins with one tap", () => {
   const onFront = jest.fn();
   const onSide = jest.fn();
+  const onAlbum = jest.fn();
   render(
     <Title
       front={FRONTS[0]}
       onFront={onFront}
       onSide={onSide}
+      onAlbum={onAlbum}
       lit={null}
       news={0}
     />
