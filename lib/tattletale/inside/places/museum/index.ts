@@ -1,6 +1,6 @@
 import type { Place } from "../types";
 import { clearly } from "../usual";
-import { somebody } from "./somebody";
+import { among, prowl } from "./somebody";
 import { HALL } from "./hall";
 import { KINDS } from "./kinds";
 import { puppyOf, think } from "./puppy";
@@ -32,7 +32,8 @@ export const MUSEUM: Place = {
     asYou: { eye: 1.75, walk: 1.5 },
   },
   rules: { count: 2.9, seek: 240, extra: 0, noises: 0, hasHunch: false },
-  hides: { who: somebody, rules: { seek: 90 } },
+  tuck: among,
+  hides: { act: prowl, rules: { seek: 90 } },
   begin,
   turn,
   caught,

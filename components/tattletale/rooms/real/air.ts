@@ -35,6 +35,7 @@ const lightOnly = (
 export class Air {
   readonly scene = new THREE.Scene();
   private readonly dust: THREE.Points;
+  private readonly onWalls: [string, THREE.Mesh][] = [];
   private readonly card = new THREE.PlaneGeometry(1, 1);
 
   constructor({ uTime, uFlicker, uPx }: Uniforms, recipe: Recipe) {
@@ -43,6 +44,7 @@ export class Air {
       const m = new THREE.Mesh(this.card, material);
       m.frustumCulled = false;
       this.scene.add(m);
+      return m;
     };
     if (steam)
       put(
@@ -52,8 +54,8 @@ export class Air {
           uSize: { value: new THREE.Vector2(steam.wide, steam.tall) },
         })
       );
-    for (const [x, y, z, w, h, seed] of recipe.flames)
-      put(
+    for (const [x, y, z, w, h, seed, wall] of recipe.flames) {
+      const m = put(
         lightOnly(flameVertex, flameFragment, {
           uTime,
           uFlicker,
@@ -62,6 +64,8 @@ export class Air {
           uSize: { value: new THREE.Vector2(w, h) },
         })
       );
+      if (wall) this.onWalls.push([wall, m]);
+    }
 
     const at = new Float32Array(beam.motes * 3),
       seed = new Float32Array(beam.motes);
@@ -84,6 +88,11 @@ export class Air {
     );
     this.dust.frustumCulled = false;
     this.scene.add(this.dust);
+  }
+
+  /** A torch goes with its wall. */
+  open(gone: ReadonlySet<string>): void {
+    for (const [wall, m] of this.onWalls) m.visible = !gone.has(wall);
   }
 
   set hasDust(is: boolean) {

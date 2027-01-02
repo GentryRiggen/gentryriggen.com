@@ -453,7 +453,7 @@ export class Rig {
   }
 
   dispose(): void {
-    (this.mesh.userData.caster as THREE.BufferGeometry).dispose();
+    (this.mesh.userData.caster as BufferGeometry).dispose();
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
   }

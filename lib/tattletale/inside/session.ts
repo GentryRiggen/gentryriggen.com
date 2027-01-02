@@ -100,6 +100,8 @@ export interface Setup {
   rules?: Partial<Rules>;
   /** What to be tonight, or it is dealt. */
   hand?: readonly KindId[];
+  /** How good you are at it by now: see `Place.begin`. */
+  level?: number;
 }
 
 export function newState(setup: Setup): State {
@@ -188,7 +190,7 @@ export function newState(setup: Setup): State {
     happened: [],
     n: 0,
   };
-  place.begin?.(s);
+  place.begin?.(s, setup.level ?? 0);
   return s;
 }
 

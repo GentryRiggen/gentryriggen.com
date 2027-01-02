@@ -16,7 +16,8 @@ import { FakeTime } from "./fixtures";
  * text to the last letter, or something in it says who is somebody.
  */
 
-const GAME = insideGame({ hide: 20, count: 2 });
+const gameIn = (where: string) => insideGame({ hide: 20, count: 2 }, where);
+const GAME = gameIn("real");
 const room = roomOf("real");
 
 /** The seeker's end of a wire: it keeps every word. */
@@ -56,6 +57,8 @@ const ordinary = (t: Thing): Thing => ({
 });
 
 interface Setup {
+  /** Gran's living room, unless it says. */
+  where?: string;
   seed: number;
   /** Which of tonight's ten. */
   nth: number;
@@ -66,10 +69,12 @@ interface Setup {
   eyes?: (n: number, hid: Pose) => Partial<Seeker["eye"]> | null;
 }
 
-function round({ seed, nth, isAnybody, acts, eyes }: Setup) {
+function round({ where = "real", seed, nth, isAnybody, acts, eyes }: Setup) {
+  const game = gameIn(where);
+  const room = roomOf(where);
   const time = new FakeTime();
   const maker = new MakerRoom(
-    GAME,
+    game,
     {
       onRoom: () => {},
       onMissing: () => {},
@@ -97,7 +102,7 @@ function round({ seed, nth, isAnybody, acts, eyes }: Setup) {
     looks.does({});
     hides.does(theirs);
     time.advance(1000 / 30);
-    maker.frame(1 / GAME.ticks + 1e-9, () => mine);
+    maker.frame(1 / game.ticks + 1e-9, () => mine);
     mine = {};
   };
   const me = s.players[2] as Hider;
@@ -156,6 +161,27 @@ describe("somebody who reads all that a seeker is sent", () => {
         if (met === 2) break;
       }
       // They were seen, or there was nothing to tell.
+      expect(met).toBe(2);
+    }
+  );
+
+  it.each([0, 3, 6, 9])(
+    "can't tell it in the armory either, where things have their rows: %i",
+    (nth) => {
+      let met = 0;
+      for (const seed of seeds) {
+        const set = { where: "armoury", seed, nth };
+        const is = round({ ...set, isAnybody: true });
+        const isnt = round({ ...set, isAnybody: false });
+        expect(is.words.length).toBeGreaterThan(50);
+        expect(firstOdd(is.words, isnt.words)).toBeNull();
+        met += Number(is.wasLit.has(is.hid.key));
+        // What his own rule lets you know: how sharp he is, whoever is there.
+        const { who } = (is.maker as unknown as { state: InsideState }).state;
+        const seen = gameIn("armoury").seenBy({ who, s: is.s }, 1);
+        expect(seen.extra).toEqual({ sharp: 0 });
+        if (met === 2) break;
+      }
       expect(met).toBe(2);
     }
   );

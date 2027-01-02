@@ -83,7 +83,11 @@ for name, ground, xs, zs, guess, face in room.LEVELS:
             got.append([(lambda h: np.nan if h[0] is None else h[0].z)(t.ray_cast(B(x, guess + 0.03, z), DOWN, 0.06)) for o, t in near])
     # What most of it is, is what things stand on; the rest is only in the way.
     a = np.array(got)
-    a = a[:, np.isfinite(a).sum(0).argmax()]
+    # (It may be made of several slabs of one name.)
+    most = base(near[np.isfinite(a).sum(0).argmax()][0])
+    same = np.array([base(o) == most for o, _ in near])
+    a = np.where(np.isfinite(a), a, -9)[:, same].max(1)
+    a[a == -9] = np.nan
     gaps = int(np.isnan(a).sum())
     a = a[np.isfinite(a)]
     y = float(np.median(a)) if len(a) else guess
@@ -347,8 +351,8 @@ export const REAL_BODIES: Readonly<Record<Indoor, readonly number[][]>> = {{
 file = "lib/tattletale/inside/rooms/real.ts"
 if OWN:
     file = f"lib/tattletale/inside/places/{ROOM}/room.ts"
+    out = "".join(l for l in out.splitlines(True) if not l.startswith("import type { Indoor }"))
     for a, b in (
-        ('import type { Indoor } from "../sizes";\n', ""),
         ('"../types"', '"../../types"'),
         ("Gran's real living room and hall, as the rules know them.", "The room as the rules know it."),
         ("scripts/tattletale-rooms/real/rules.py", f"scripts/tattletale-rooms/real/rules.py (ROOM={ROOM})"),

@@ -61,12 +61,15 @@ test.each(HOUSE_IDS)(
     const r = begun(3, id);
     for (const t of granView(r).things)
       expect(Object.keys(t).sort()).toEqual([
+        "back",
         "f",
+        "fit",
         "isLit",
         "isUp",
         "key",
         "kind",
         "spot",
+        "turn",
         "x",
       ]);
   }

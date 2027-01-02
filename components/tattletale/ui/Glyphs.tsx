@@ -90,6 +90,16 @@ export function GlassesGlyph({ className }: GlyphProps) {
   );
 }
 
+/** A door that stands open, and a look in through it. */
+export function DoorwayGlyph({ className }: GlyphProps) {
+  return (
+    <svg {...line} className={className}>
+      <path d="M8 28V4h16v24M4 28h24M8 4l8 4v23.500L8 28" />
+      <path d="M13 17v2.500" />
+    </svg>
+  );
+}
+
 /** You: the red bobble hat, in its own colours wherever it is. */
 export function HatGlyph({ className }: GlyphProps) {
   return (

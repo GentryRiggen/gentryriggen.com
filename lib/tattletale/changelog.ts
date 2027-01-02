@@ -8,6 +8,30 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.21.0",
+    date: "2027-01-02",
+    title: "Sir Clank's armory",
+    highlights: [
+      "There's a new place to hide: the armory! It's a big stone hall at night, and everything in it stands in neat rows",
+      "Meet Sir Clank. He's a suit of armor with nobody inside, and he checks every row with his sword, like a ruler",
+      "Stand nice and straight in a gap and he'll salute you. Stand a bit crooked and it's tap, tap, there you are!",
+      "Every time you get away he looks a little closer",
+      "Your turn to look? Walk along the rows and find the one that doesn't quite fit",
+      "Ten new things to be, each with its own page in the album",
+    ],
+  },
+  {
+    version: "0.20.0",
+    date: "2027-01-02",
+    title: "Just so",
+    highlights: [
+      "Go into a room, put your finger on yourself and drag. You can stand further back, come forward, or get half behind something",
+      "Turn yourself with the little wheel. Stand in line with the other one and face the same way, and Gran may walk right past!",
+      "Hold the door sign to see the room from the door, just as Gran will",
+      "Gran's things don't all face straight ahead any more. Look how they stand, and do the same",
+    ],
+  },
+  {
     version: "0.19.0",
     date: "2027-01-02",
     title: "Somebody good is hiding",

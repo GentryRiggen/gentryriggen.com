@@ -1,7 +1,9 @@
 import { placeOf } from "@/lib/tattletale/inside/places";
 import type { PlaceId } from "@/lib/tattletale/inside/places/types";
-import { fileOf, GRANS } from "../../rooms/real/file";
-import { BAKE as MUSEUMS } from "./museum/bake";
+import { BAKE } from "../../rooms/real/bake";
+import { fileOf } from "../../rooms/real/file";
+import { BAKE as ARMOURY_BAKE } from "./armoury/bake";
+import { BAKE as MUSEUM_BAKE } from "./museum/bake";
 import type { PlaceLook } from "./types";
 
 interface Shown {
@@ -21,14 +23,27 @@ const SHOWN: Partial<Record<PlaceId, Shown>> = {
   gran: {
     picture: "/tattletale-houses/v1/inside.webp",
     load: () => import("./gran").then((m) => m.GRAN_LOOK),
-    icon: (kind) => fileOf(GRANS, `icons/${kind}.webp`),
+    icon: (kind) =>
+      fileOf(
+        { base: "/tattletale/rooms/real/", bake: BAKE },
+        `icons/${kind}.webp`
+      ),
+  },
+  armoury: {
+    picture: "/tattletale-houses/v1/armoury.webp",
+    load: () => import("./armoury").then((m) => m.ARMOURY_LOOK),
+    icon: (kind) =>
+      fileOf(
+        { base: "/tattletale/rooms/armoury/", bake: ARMOURY_BAKE },
+        `icons/${kind}.webp`
+      ),
   },
   museum: {
     picture: "/tattletale-houses/v1/museum.webp",
     load: () => import("./museum").then((m) => m.MUSEUM_LOOK),
     icon: (kind) =>
       fileOf(
-        { base: "/tattletale/rooms/museum/", bake: MUSEUMS },
+        { base: "/tattletale/rooms/museum/", bake: MUSEUM_BAKE },
         `icons/${kind}.webp`
       ),
   },

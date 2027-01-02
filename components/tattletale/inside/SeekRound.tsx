@@ -79,7 +79,6 @@ export default function SeekRound({
     const t = stage.current?.aimed;
     if (!t) return;
     play.send({ poke: t.key });
-    learn("poke");
   };
   const keys = useKeys(stage, {
     peek: () => undefined,
@@ -104,7 +103,11 @@ export default function SeekRound({
       if (now.phase !== h.phase) {
         h.phase = now.phase;
         if (now.phase === "count") sound.play("count");
-        if (now.phase === "seek") sound.play("hunt");
+        if (now.phase === "seek") {
+          sound.play("hunt");
+          const cue = made.current?.sounds.says.seek;
+          if (cue) sound.say(cue);
+        }
         if (now.phase === "over") {
           sound.play(foundAll(now) ? "won" : "lost");
           const tale = made.current?.tale?.(now);

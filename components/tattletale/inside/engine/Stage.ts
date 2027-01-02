@@ -923,6 +923,9 @@ export class Stage {
       if (eye.z < b.z0) this.gone.add("far");
       if (eye.z > b.z1) this.gone.add("near");
       if (eye.y > b.y1) this.gone.add("ceiling");
+      // What is built on to a wall goes with it, or a finger lands on it.
+      for (const s of this.room.solids)
+        if (s.side && this.gone.has(s.side)) this.gone.add(s.id);
     }
     this.look.open(this.gone);
   }

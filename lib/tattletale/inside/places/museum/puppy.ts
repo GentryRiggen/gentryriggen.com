@@ -7,7 +7,7 @@ import type { Gaze, Input, Seen, Stop, Thing } from "../../types";
 import { canStand, wayTo, type Spot } from "../../way";
 import type { Think } from "../types";
 import { HALL } from "./hall";
-import type { Told } from "./sneak";
+import { HIGHEST, type Told } from "./sneak";
 
 /**
  * What Bones is up to. He is a puppy the size of a bus: he ambles about with
@@ -68,7 +68,6 @@ export interface Puppy {
   was: Spot;
 }
 
-const HIGHEST = 5;
 const mix = (level: number, easy: number, hard: number) =>
   easy + (hard - easy) * Math.min(1, level / HIGHEST);
 

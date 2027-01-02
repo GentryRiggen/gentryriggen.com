@@ -2547,6 +2547,153 @@
     "alike": 0.97,
     "heard": "Tap your room to go in."
   },
+  "clank-come-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-come-1|Here he comes. Stand up straight!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 144.6,
+    "alike": 0.99,
+    "heard": "Here he comes. Stand up straight."
+  },
+  "clank-come-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-come-2|Sir Clank checks his rows.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 139.2,
+    "alike": 0.95,
+    "heard": "Sir Clank checks his rows."
+  },
+  "clank-come-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-come-3|Clank, clank, clank. Here he comes.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 144.6,
+    "alike": 0.98,
+    "heard": "Clank, clank, clank. Here he comes."
+  },
+  "clank-fine-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-fine-1|Nobody could tell. Not even Sir Clank.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 137.1,
+    "alike": 0.98,
+    "heard": "Nobody could tell. Not even Sir Clank."
+  },
+  "clank-fine-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-fine-2|As straight as a soldier!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 139.5,
+    "alike": 0.95,
+    "heard": "as straight as a soldier."
+  },
+  "clank-found-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-found-1|Tap, tap. There you are!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 138.7,
+    "alike": 0.95,
+    "heard": "Tap, tap. There you are."
+  },
+  "clank-found-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-found-2|He found you, and he's very pleased with himself.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 138.7,
+    "alike": 0.98,
+    "heard": "He found you, and he's very pleased with himself."
+  },
+  "clank-heard-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-heard-1|He heard a squeak. It wasn't his knee.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 134.8,
+    "alike": 0.95,
+    "heard": "He heard a squeak. It wasn't his knee."
+  },
+  "clank-hide-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-hide-1|Sir Clank lives here. He likes a nice straight row.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 150.5,
+    "alike": 0.98,
+    "heard": "Sir Clank lives here. He likes a nice straight row."
+  },
+  "clank-hide-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-hide-2|Rows and rows! Sir Clank checks every one.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 135.6,
+    "alike": 0.99,
+    "heard": "Rows and rows, Sir Clank checks everyone."
+  },
+  "clank-hide-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-hide-3|Here, everything stands in line. So can you.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 137.9,
+    "alike": 0.99,
+    "heard": "Here. Everything stands in line. So can you."
+  },
+  "clank-lost-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-lost-1|All his rows look perfect. Off he goes to bed.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 137.1,
+    "alike": 0.99,
+    "heard": "All his rows look perfect. Off he goes to bed."
+  },
+  "clank-lost-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-lost-2|He never found you. Clank, clank, off he goes.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 136.4,
+    "alike": 0.98,
+    "heard": "He never found you. Clank, clank. Off he goes."
+  },
+  "clank-salute-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-salute-1|He salutes! What a perfect row.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 139.5,
+    "alike": 0.97,
+    "heard": "He salutes. What a perfect row."
+  },
+  "clank-salute-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-salute-2|Not one thing out of line. He's so proud.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 136.8,
+    "alike": 0.98,
+    "heard": "Not one thing out of line. He's so proud."
+  },
+  "clank-salute-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-salute-3|A salute, for you! And he doesn't even know.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 137.1,
+    "alike": 0.98,
+    "heard": "A salute for you, and he doesn't even know."
+  },
+  "clank-seek-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-seek-1|Somebody is in one of these rows. Is anything a bit crooked?|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 136.4,
+    "alike": 0.98,
+    "heard": "Somebody is in one of these rows. Is anything a bit crooked?"
+  },
+  "clank-seek-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-seek-2|Walk along the rows. Who doesn't quite fit?|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 142,
+    "alike": 0.98,
+    "heard": "Walk along the rows. Who doesn't quite fit?"
+  },
+  "clank-wrong-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-wrong-1|Only a thing. He coughs, and he says sorry.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 137.1,
+    "alike": 0.98,
+    "heard": "Only a thing. He coughs, and he says sorry."
+  },
+  "clank-wrong-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-wrong-2|That one was just a bit crooked.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 130.4,
+    "alike": 0.97,
+    "heard": "That one was just a bit crooked."
+  },
+  "clank-wrong-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clank-wrong-3|Nobody in that one. He's very embarrassed.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 136.4,
+    "alike": 0.99,
+    "heard": "Nobody in that one. He's very embarrassed."
+  },
   "bones-lost-1": {
     "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|bones-lost-1|Bones lost his bone. Bring it back to him!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
     "take": 5,

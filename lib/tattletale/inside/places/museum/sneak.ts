@@ -1,5 +1,6 @@
 import { between } from "../../../rng";
 import { settle } from "../../place";
+import { MOST_LEVEL } from "../../hiding";
 import { asTurned, othersOf, reachOf, tallOf, type Turned } from "../../solid";
 import type {
   Hider,
@@ -40,6 +41,8 @@ export interface Sneak {
 
 /** That often does he carry you back; a child as Bones finds you at once. */
 export const LIVES = 3;
+/** From there on he is as sharp as he gets. */
+export const HIGHEST = 5;
 /** As fast as that, it is Bones himself. */
 export const HIS_WALK = 3.3;
 /** Metres a second, as fast as you can go, and with the bone. */
@@ -68,9 +71,10 @@ export const sneakOf = (s: { extra?: unknown }): Sneak => s.extra as Sneak;
 const isHider = (p: { role: string }): p is Hider => p.role === "hide";
 const isSeeker = (p: { role: string }): p is Seeker => p.role === "seek";
 
-export function begin(s: State): void {
+/** `of` is 0 to 3: what he makes of it is in puppy.ts. */
+export function begin(s: State, of: number): void {
   s.extra = {
-    level: 0,
+    level: Math.round((of * HIGHEST) / MOST_LEVEL),
     bone: { x: CUSHION.x, z: CUSHION.z, by: null, isHome: false },
     caught: 0,
     carry: null,
@@ -315,6 +319,11 @@ export function turn(
   });
   carried(s, k, dt);
   if (k.bone.isHome) return true;
+  // Nobody has it and it is morning: a little easier for you the next time.
+  if (s.rules.walk >= HIS_WALK && s.since > s.rules.seek - 0.1) {
+    for (const p of s.players) if (isHider(p)) p.isFound = true;
+    return true;
+  }
   if (k.caught < LIVES || (k.carry?.t ?? 9) < KEPT) return false;
   for (const p of s.players) if (isHider(p)) p.isFound = true;
   return true;

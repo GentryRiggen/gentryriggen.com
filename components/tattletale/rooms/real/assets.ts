@@ -119,13 +119,13 @@ export const fetchRoom = (recipe: Recipe): Promise<unknown> =>
         "kinds.glb",
         "env.webp",
         "probes.bin",
-        ...recipe.pictures.map((n) => `${n}.ktx2`),
         ...(recipe.extras ?? []).map((n) => `${n}.glb`),
+        ...recipe.pictures.map((n) => `${n}.ktx2`),
       ].map((name) => fileOf(recipe, name)),
       `${BASIS}basis_transcoder.js`,
       `${BASIS}basis_transcoder.wasm`,
-    ].map((src) =>
-      fetch(src)
+    ].map((url) =>
+      fetch(url)
         .then((r) => r.arrayBuffer())
         .catch(() => undefined)
     )

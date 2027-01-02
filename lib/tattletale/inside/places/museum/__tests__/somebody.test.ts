@@ -15,13 +15,11 @@ function play(seed: number, level: number, you: (t: number) => Input) {
   });
   const me = s.players[1];
   if (me.role !== "hide") throw new Error();
-  const it = MUSEUM.hides!.who({
-    things: s.things,
-    key: me.key,
-    hand: s.hand,
-    dice: { s: seed },
-    seeking: { level, last: null },
-  });
+  const dice = { s: seed };
+  const it = {
+    ...MUSEUM.tuck!(s, me.key, dice, null)!,
+    act: MUSEUM.hides!.act(dice, level),
+  };
   step(s, { 1: { be: it.be } });
   step(s, { 1: { stand: it.stand, isReady: true } });
   const at: Pose[] = [];

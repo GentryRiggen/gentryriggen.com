@@ -203,25 +203,43 @@ export class Shadows {
     return g;
   }
 
+  /** Seven helmets are one thing to draw, for each of the lamps. */
   private put(
     list: readonly THREE.Mesh[],
-    shape = (m: THREE.Mesh) => this.shapeOf(m)
+    shapeOf = (m: THREE.Mesh) => this.shapeOf(m)
   ): void {
-    const { cast } = this;
-    list.forEach((m, i) => {
-      let p = cast.children[i] as THREE.Mesh | undefined;
-      if (!p) {
-        p = new THREE.Mesh();
-        p.matrixAutoUpdate = false;
-        cast.add(p);
+    const { cast, packs } = this;
+    const same = new Map<THREE.BufferGeometry, THREE.Mesh[]>();
+    for (const m of list) {
+      const shape = shapeOf(m);
+      const all = same.get(shape);
+      if (all) all.push(m);
+      else same.set(shape, [m]);
+    }
+    for (const [shape, pack] of packs)
+      if (!same.has(shape)) {
+        cast.remove(pack);
+        pack.dispose();
+        packs.delete(shape);
       }
-      p.geometry = shape(m);
-      p.matrixWorld.copy(m.matrixWorld);
-      p.visible = true;
-    });
-    for (let i = list.length; i < cast.children.length; i += 1)
-      cast.children[i].visible = false;
+    for (const [shape, all] of same) {
+      let pack = packs.get(shape);
+      if (!pack || pack.instanceMatrix.count < all.length) {
+        if (pack) {
+          cast.remove(pack);
+          pack.dispose();
+        }
+        pack = new THREE.InstancedMesh(shape, this.material, all.length + 2);
+        pack.frustumCulled = false;
+        packs.set(shape, pack);
+        cast.add(pack);
+      }
+      pack.count = all.length;
+      all.forEach((m, i) => pack.setMatrixAt(i, m.matrixWorld));
+      pack.instanceMatrix.needsUpdate = true;
+    }
   }
+  private readonly packs = new Map<THREE.BufferGeometry, THREE.InstancedMesh>();
 
   private sheet(
     r: THREE.WebGLRenderer,
@@ -247,6 +265,7 @@ export class Shadows {
   }
 
   dispose(): void {
+    for (const pack of this.packs.values()) pack.dispose();
     for (const t of [this.target, this.still]) {
       t.depthTexture?.dispose();
       t.dispose();

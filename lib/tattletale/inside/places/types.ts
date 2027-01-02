@@ -1,8 +1,8 @@
 import type { Fit, FitAbout } from "../belong";
 import type { Mind } from "../brain";
+import type { Hid } from "../seeking";
 import type { Spot } from "../way";
 import type { Rng } from "../../rng";
-import type { Seeking } from "../seeking";
 import type {
   Ground,
   Input,
@@ -92,22 +92,11 @@ export interface PlaceSeeker {
   asYou?: { eye: number; walk: number };
 }
 
-/** Somebody of the game's own, for you to look for, who has things to do. */
-export interface Hides {
-  be: KindId;
-  /** Where it is as you open your eyes. */
-  stand: Pose;
-  /** What it does then, told no more than a player's own iPad would be. */
-  act: (seen: Seen, dt: number) => Input;
-}
-export interface HidesAbout {
-  things: readonly Thing[];
-  /** Which of them it is. */
-  key: number;
-  hand: readonly KindId[];
-  dice: Rng;
-  seeking: Seeking;
-}
+/**
+ * What the game's own hider does as you look for it, told no more than a
+ * player's own iPad would be.
+ */
+export type Act = (seen: Seen, dt: number) => Input;
 
 export interface Place {
   id: PlaceId;
@@ -121,17 +110,32 @@ export interface Place {
   /** Whatever of the rules is another way here, whoever looks. */
   rules?: Partial<Rules>;
   /**
-   * Who hides from you, where hiding isn't only standing still; `hideAway` in
-   * ../tuck.ts if not said. And whatever of the rules is another way then.
+   * Where hiding isn't only standing still: what whoever you look for does
+   * (`level` as in ../seeking.ts), and whatever of the rules is another way
+   * when it is you who looks.
    */
-  hides?: { who: (about: HidesAbout) => Hides; rules?: Partial<Rules> };
+  hides?: {
+    act: (dice: Rng, level: number) => Act;
+    rules?: Partial<Rules>;
+  };
   /** What makes a good place to stand here, if it isn't what it is at Gran's. */
   fit?: (fit: Fit, about: FitAbout) => Fit;
 
   // A rule of its own. What it keeps is `State.extra`: plain JSON.
 
-  /** As a round is made. */
-  begin?: (s: State) => void;
+  /**
+   * As a round is made. `level` is 0 the first time, a little more when you
+   * win on this device and less when you don't (3 at most; ../hiding.ts).
+   */
+  begin?: (s: State, level: number) => void;
+  /** Where the game hides when you seek, if not by `hideAway` in ../tuck.ts. */
+  tuck?: (
+    s: State,
+    key: number,
+    dice: Rng,
+    /** What it was last time and on what: not the same again. */
+    last: Hid | null
+  ) => { be: KindId; stand: Pose } | null;
   /** In every step, after everybody has done what they do. True: it is over. */
   turn?: (
     s: State,

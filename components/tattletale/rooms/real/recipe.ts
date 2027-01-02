@@ -33,7 +33,10 @@ export interface Recipe {
   /** Lamps whose glow hangs in the air, and how much. */
   haze: readonly (readonly [lamp: number, much: number])[];
   beam: Beam;
-  /** x, y of the foot, z, how wide, how tall, and any number. */
+  /**
+   * x, y of the foot, z, how wide, how tall, any number, and the wall it goes
+   * with when that is taken away.
+   */
   flames: readonly (readonly [
     x: number,
     y: number,
@@ -41,14 +44,17 @@ export interface Recipe {
     wide: number,
     tall: number,
     seed: number,
+    wall?: string,
   ])[];
   /** Warm breath from a cup. */
   steam?: { at: Vec; wide: number; tall: number };
-  /** The colour of the light that flickers. */
+  /** The colour of the light that flickers, and how much, beside Gran's fire. */
   fire: Vec;
+  flicker?: number;
   /**
    * Which parts of the bake go with each wall the rules know: "far", "near",
-   * "west", "east", "ceiling" and any wall's own id.
+   * "west", "east", "ceiling" and any wall's own id. A part whose name begins
+   * with "outside" is only there for whoever looks in from there.
    */
   walls: Readonly<Record<string, readonly string[]>>;
   /** Parts that are flat pictures of outside: gone when a wall is. */

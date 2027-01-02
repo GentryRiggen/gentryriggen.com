@@ -3,18 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { STAND } from "@/lib/tattletale/inside/places/museum/hall";
-import {
-  LIVES,
-  sneakOf,
-  type Told,
-} from "@/lib/tattletale/inside/places/museum/sneak";
+import { LIVES, type Told } from "@/lib/tattletale/inside/places/museum/sneak";
 import { thingOf } from "@/lib/tattletale/inside/session";
 import type { Hider, KindId, Mark, Seen } from "@/lib/tattletale/inside/types";
 import { BONES } from "@/lib/tattletale/voice/bones";
 import { useCaption, useTattleSound } from "../../../audio/useTattleSound";
 import { DISPLAY, KEY_WORD, MAIN, QUIET, SHADE, TEXT } from "../../../ui/style";
 import { earsOf } from "../../ears";
-import { Solo } from "../../engine/play";
 import type { Moment, Stage } from "../../engine/Stage";
 import type { HideRoundProps } from "../../HideRound";
 import Row from "../../ui/Row";
@@ -24,7 +19,6 @@ import { useAlbum } from "../../useAlbum";
 import { useInOut } from "../../useInOut";
 import { useKeys } from "../../useKeys";
 import { bonesOf } from "./bones";
-import { levelAfter, levelNow } from "./level";
 import { BoneSign, PawSign } from "./signs";
 import * as NOISES from "./sounds";
 
@@ -99,8 +93,6 @@ export default function MuseumHide({
   useEffect(() => {
     const s = stage.current!;
     s.setMode("watch");
-    if (play instanceof Solo && play.state.phase === "hide")
-      sneakOf(play.state).level = levelNow();
     const him = bonesOf(s.look);
     if (him)
       him.onStep = (x, z) => {
@@ -247,8 +239,6 @@ export default function MuseumHide({
         if (now.phase === "over") {
           const isWon = say?.isHome === true;
           const isHeld = (say?.caught ?? 0) >= LIVES;
-          // Nobody gets better or worse for running out of night.
-          if (isWon || isHeld) levelAfter(isWon);
           if (isWon && booth.current) {
             // For the album: you as you were, and how well he was fooled.
             const thing = thingOf(now, (now.player as Hider).key);

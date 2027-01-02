@@ -1,5 +1,6 @@
 import { roomAt, roomOf } from "../house/space";
-import { isHid, kidRoom } from "../kid";
+import { knownOf } from "../deal";
+import { isHid, kidRoom, seatNow } from "../kid";
 import { KINDS } from "../kinds";
 import { driftSince, isSliding } from "../swell";
 import type {
@@ -47,23 +48,12 @@ export function looksLike(r: Round): Known[] {
   // What is in your arms stands nowhere.
   const out: Known[] = r.things
     .filter((t) => t.key !== kid.carrying)
-    .map(({ key, kind, f, x, isLit, isUp, spot }) => ({
-      key,
-      kind,
-      f,
-      x,
-      isUp,
-      spot,
-      isLit,
-    }));
+    .map(knownOf);
   if (kid.as && !kid.at.link)
     out.push({
       key: r.things.length,
       kind: kid.as,
-      f: kid.at.f,
-      x: kid.at.x,
-      isUp: kid.isUp,
-      spot: kid.spot,
+      ...seatNow(r),
       isLit: Boolean(KINDS[kid.as].isLight),
     });
   return out;

@@ -10,6 +10,7 @@ import {
   giggler,
   hider,
   homebird,
+  insider,
   middler,
   natural,
   score,
@@ -68,6 +69,20 @@ describe("the nights", () => {
     expect(away(careless, 2)).toBeGreaterThanOrEqual(92);
     // No sure thing, however well it is done.
     expect(score(careful, 6, N).found).toBeGreaterThanOrEqual(8);
+  });
+
+  it("pays a bit more for going in, and putting yourself just so", () => {
+    const gap = { away: 0, found: 0 };
+    for (const n of [4, 5, 6]) {
+      const so = score(careful, n, N);
+      const fine = score(insider, n, N);
+      gap.away += (fine.away - so.away) / 3;
+      gap.found += (so.found - fine.found) / 3;
+    }
+    // The careful one is near the top already: what is left is about halved.
+    expect(gap.away).toBeGreaterThanOrEqual(3);
+    expect(gap.found).toBeGreaterThanOrEqual(4);
+    expect(score(insider, 6, N).found).toBeGreaterThanOrEqual(8);
   });
 
   it("is as good a game for somebody who only hides", () => {

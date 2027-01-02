@@ -123,7 +123,7 @@ export default function Print({
           {/* eslint-disable-next-line @next/next/no-img-element -- taken just now, in the game */}
           <img
             src={photo.picture}
-            alt="The photo Gran took"
+            alt="How it looks from there"
             draggable={false}
             className={`block aspect-4/3 w-full transition-[filter] duration-1100 ease-out motion-reduce:transition-none ${at < 0 ? "brightness-[2.6] contrast-[.3] saturate-[.1] sepia" : ""}`}
           />

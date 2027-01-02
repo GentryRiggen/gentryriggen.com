@@ -41,7 +41,13 @@ export type Says =
   | "found"
   /** At the end: they got you, or they never did. */
   | "won"
-  | "lost";
+  | "lost"
+  /** A round begins: it is your turn to hide, or to look. */
+  | "hide"
+  | "seek"
+  /** A photo that is worth one star, and one that is worth all five. */
+  | "poor"
+  | "fine";
 
 export interface PlaceSounds {
   /** A line of lib/tattletale/voice for each, or nothing is said. */
