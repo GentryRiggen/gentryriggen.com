@@ -96,8 +96,8 @@ export class Eyes {
             float pupil = smoothstep(wide + 0.06, wide, r);
             float glint = smoothstep(0.15, 0.09, length(p - vec2(0.13, 0.17)));
             glint += 0.5 * smoothstep(0.08, 0.04, length(p + vec2(0.14, 0.13)));
-            vec3 c = vec3(0.62, 0.5, 0.3) * (1.0 - 0.45 * smoothstep(0.35, 0.6, r));
-            c = mix(c, vec3(0.03, 0.016, 0.008), pupil) + vec3(0.95, 0.9, 0.78) * glint;
+            vec3 c = vec3(0.4, 0.31, 0.17) * (1.0 - 0.45 * smoothstep(0.35, 0.6, r));
+            c = mix(c, vec3(0.03, 0.016, 0.008), pupil) + vec3(0.7, 0.66, 0.56) * glint;
             float halo = exp(-r * r * 4.0) * (1.0 - smoothstep(0.7, 1.0, r)) * lid;
             // Shut, they are two small smiles.
             float shut = (1.0 - smoothstep(0.03, 0.2, uOpen)) * smoothstep(0.09, 0.03, abs(p.y + 0.16 - p.x * p.x * 0.7)) * smoothstep(0.55, 0.45, abs(p.x));

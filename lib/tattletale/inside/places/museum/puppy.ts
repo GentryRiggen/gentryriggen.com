@@ -167,7 +167,7 @@ function off(p: Puppy, mind: Mind, eye: Gaze, from?: Spot): void {
 /** Somewhere to stand with his nose at that. */
 function beside(eye: Gaze, at: Spot): Spot[] | null {
   const from = toward(at, eye);
-  for (const gap of [CLOSE, 1.28])
+  for (const gap of [CLOSE, 1.28, 1.6, 2])
     for (const by of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) {
       const spot = {
         x: at.x + Math.sin(from + by) * gap,
@@ -390,6 +390,7 @@ export const think: Think = (seen, _glare, mind, dt): Input => {
       if (fled && gapOf(fled, p.at) > 0.5) {
         p.at = { x: fled.x, z: fled.z };
         p.way = beside(eye, p.at) ?? [];
+        p.ran = 1;
         go(p, "trot", 8);
       } else if (p.t > p.long) go(p, "shrug", 0.9);
       return look(toward(eye, p.at), QUICK, downTo(eye, p.at));

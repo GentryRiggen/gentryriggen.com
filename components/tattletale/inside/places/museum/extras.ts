@@ -15,6 +15,7 @@ import {
   CUSHION,
   GLASS,
   HALL,
+  STAND,
 } from "@/lib/tattletale/inside/places/museum/hall";
 import type { Told } from "@/lib/tattletale/inside/places/museum/sneak";
 import { HALF_WIDE } from "@/lib/tattletale/inside/sight";
@@ -383,7 +384,9 @@ export class MuseumExtras implements Extras {
     let k = 1 - Math.exp(-dt * 12);
     if (told.isHome) {
       const m = him.mouth;
-      [x, y, z] = [m.x, m.y, m.z];
+      // In his mouth; and once he lies down, under his chin.
+      const isDown = him.act === "sleep";
+      [x, y, z] = [m.x, isDown ? STAND.y + 0.09 : m.y, m.z];
       turn = him.eye.turn;
       k = 1 - Math.exp(-dt * Math.min(30, 4 + this.t * 8));
     } else if (told.bone) {

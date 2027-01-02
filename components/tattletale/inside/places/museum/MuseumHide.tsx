@@ -226,14 +226,22 @@ export default function MuseumHide({
           levelAfter(isWon);
           sound.play(isWon ? "won" : "lost");
           // Close by: he goes to bed with it, or he won't let go of you.
-          const turn =
-            isWon || !him
-              ? Math.atan2(me.x - MID.x, me.z - MID.z)
-              : him.turn + 0.5;
           const isHeld = (say?.caught ?? 0) >= LIVES;
-          s.close = { turn, tilt: isWon ? 0.5 : 0.2, far: isWon ? 3.9 : 3.2 };
-          s.view = "out";
-          if (isWon || isHeld) s.setView("eyes");
+          if (isWon) {
+            const bed = (y: number) =>
+              s.show({ ...MID, y }, { turn: -0.1, tilt: 0.5, far: 5.4 });
+            bed(0.55);
+            // Down he lies, and there are words under him.
+            window.setTimeout(() => bed(-0.15), 4100);
+          } else if (isHeld && him)
+            s.show(
+              {
+                x: him.x - Math.sin(him.turn) * 0.1,
+                y: 1,
+                z: him.z - Math.cos(him.turn) * 0.1,
+              },
+              { turn: him.turn + 0.8, tilt: 0.3, far: 3.6 }
+            );
           else s.setView("out");
           window.setTimeout(() => setIsOut(true), isWon ? 4600 : 2200);
           if (isWon) sound.noise(NOISES.THUMP, 0, 1, 4.6);

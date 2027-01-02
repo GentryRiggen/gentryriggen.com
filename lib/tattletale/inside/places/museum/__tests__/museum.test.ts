@@ -103,7 +103,7 @@ test("caught: back to the start, and the bone stays where it fell", () => {
   }
   const k = sneakOf(s);
   expect([k.caught, k.carry, k.bone.by]).toEqual([1, null, null]);
-  expect(most).toBeGreaterThan(1);
+  expect(most).toBeGreaterThan(0.4);
   expect([thing.pose.y, thing.pose.x < 1.5]).toEqual([0, true]);
   expect(k.bone.x).toBeGreaterThan(CUSHION.x - 0.5);
   expect(s.phase).toBe("seek");

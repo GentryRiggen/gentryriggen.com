@@ -248,6 +248,7 @@ export class Stage {
     this.figure.root.visible = false;
     this.others();
     this.arrive();
+    this.regard = null;
     // All of it first; where you are is a tap away.
     this.close = { ...CLOSE };
     this.view = "out";
@@ -272,7 +273,7 @@ export class Stage {
 
   /** Most of you is behind the furniture, from there. */
   private isBehind(from: Vector3): boolean {
-    if (this.isSeeker) return false;
+    if (this.isSeeker || this.regard) return false;
     const { pose, kind } = this.hand;
     const { hx, hz } = reachOf(this.room, kind);
     const half = Math.max(hx, hz) * 0.8;
@@ -311,7 +312,18 @@ export class Stage {
     );
   }
 
+  private regard: Vector3 | null = null;
+  /** In the room, but for once it isn't you that it is about. */
+  show(at: { x: number; y: number; z: number }, from: Stage["close"]): void {
+    this.regard = new Vector3(at.x, at.y, at.z);
+    this.ghost.removeFromParent();
+    this.close = { ...from };
+    this.view = "out";
+    this.setView("eyes");
+  }
+
   private middle(): Vector3 {
+    if (this.regard) return v.copy(this.regard);
     if (this.isSeeker) {
       const { x, z } = this.walker.eye;
       return v.set(x, 1, z);
@@ -380,6 +392,8 @@ export class Stage {
     this.orbit.isAhead = by !== null;
     this.takes = by?.takes ?? null;
     if (by) this.close = { ...by.close };
+    // Behind something for most of the time, you are a hint of yourself.
+    this.ghost.material.color.set("#ffe2a6").multiplyScalar(by ? 0.1 : 0.34);
   }
 
   drag(dx: number, dy: number, x0 = 0, y0 = 0): void {

@@ -1,6 +1,6 @@
 import { between } from "../../../rng";
 import { settle } from "../../place";
-import { asTurned, othersOf, reachOf, type Turned } from "../../solid";
+import { asTurned, othersOf, reachOf, tallOf, type Turned } from "../../solid";
 import type {
   Hider,
   Input,
@@ -54,8 +54,12 @@ const GIVE = 0.62;
 export const LIFT = 0.9;
 const TROT = 2.3;
 /** How high his mouth is, with you in it. */
-const MOUTH = 1.15;
+const MOUTH = 1.3;
+/** And how far before his eyes. */
+const HOLD = 0.62;
 const DOWN = 0.7;
+/** So long he has you, the last time, before it is over. */
+const KEPT = 1.5;
 
 export const sneakOf = (s: { extra?: unknown }): Sneak => s.extra as Sneak;
 const isHider = (p: { role: string }): p is Hider => p.role === "hide";
@@ -268,10 +272,12 @@ function carried(s: State, k: Sneak, dt: number): void {
     if (!carry.way.length) carry.t = LIFT;
   }
   eye.tilt = -0.25;
-  const isThere = !carry.way.length;
+  // The last time he keeps you: held high, and his tail goes.
+  const isKept = k.caught >= LIVES;
+  const isThere = !isKept && !carry.way.length;
   const end = isThere ? (carry.t - LIFT) / DOWN : 0;
   const up = soft(carry.t / LIFT) * (1 - soft(end));
-  const mouth = ahead(0.55);
+  const mouth = ahead(HOLD);
   const to = isThere ? home(s, me) : mouth;
   const on = soft(isThere ? end : carry.t / LIFT);
   const from = isThere ? mouth : thing.pose;
@@ -279,7 +285,8 @@ function carried(s: State, k: Sneak, dt: number): void {
     ...thing.pose,
     x: from.x + (to.x - from.x) * on,
     z: from.z + (to.z - from.z) * on,
-    y: MOUTH * up,
+    // By the top of it, as a puppy has a toy.
+    y: Math.max(0, MOUTH - tallOf(HALL, thing.kind)) * up,
   };
   thing.isStirring = false;
   if (isThere && end >= 1) {
@@ -305,7 +312,9 @@ export function turn(
   });
   carried(s, k, dt);
   if (k.bone.isHome) return true;
-  return k.caught >= LIVES && !k.carry;
+  if (k.caught < LIVES || (k.carry?.t ?? 9) < KEPT) return false;
+  for (const p of s.players) if (isHider(p)) p.isFound = true;
+  return true;
 }
 
 /** He has somebody: what they had falls where it is, and they go back. */
@@ -324,7 +333,7 @@ export function caught(s: State, who: PlayerId): boolean {
     ? []
     : (wayTo(HALL, him.eye, { x: START.x + 1.9, z: START.z - 1.2 }) ?? []);
   k.carry = { who, t: 0, way };
-  return !isLast;
+  return true;
 }
 
 /** What a device may know of all that. */

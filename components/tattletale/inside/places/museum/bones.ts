@@ -309,8 +309,9 @@ export class Bones implements SeekerBody {
         const round = soft((this.t - 1.9) / 2.4);
         const a = Math.PI / 2 + round * Math.PI * 2.1;
         const r = mix(LONG * 0.5, LONG * 0.42, round);
-        const x = to.x + Math.sin(a) * r;
-        const z = to.z + Math.cos(a) * r * 0.8;
+        // To lie in the moonlight, and in the middle of it.
+        const x = to.x + Math.sin(a) * r + round * 0.2;
+        const z = to.z + Math.cos(a) * r * 0.8 - round * 0.45;
         const wasX = eye.x;
         const wasZ = eye.z;
         eye.x = mix(from!.x, x, up);
@@ -437,8 +438,8 @@ export class Bones implements SeekerBody {
         wag: 0.5,
         beat: 2.2,
         tailUp: -0.2,
-        nod: 0.3,
-        down: 0.75,
+        nod: 0.42,
+        down: 1.05,
         pitch: 0.1,
         open: 0,
         happy: 0,
@@ -555,14 +556,14 @@ export class Bones implements SeekerBody {
       high: mix(now.high + bob + breath * 0.4, 0.56 + breath, lying) + ground,
       pitch: mix(now.pitch, 0.13, lying) + breath * 0.5,
       roll: (up(a) - up(b)) * 0.05 * Math.min(1, this.speed + 0.3),
-      bend: mix(turn * 0.28, 1.0, lying),
-      neck: mix(turn * 0.55, 1.5, lying),
-      head: mix(this.head, yaw + 2.9, lying),
+      bend: mix(turn * 0.28, -1.0, lying),
+      neck: mix(turn * 0.55, -1.5, lying),
+      head: this.head + wrap(yaw - 2.9 - this.head) * lying,
       nod: now.nod,
-      tilt: mix(now.tilt, 0.15, lying),
+      tilt: mix(now.tilt, -0.15, lying),
       down: now.down,
       jaw: now.jaw + now.chat * 0.07 * Math.max(0, Math.sin(clock * 38)),
-      tail: mix(-turn * 0.5, -3.1, lying),
+      tail: mix(-turn * 0.5, 3.1, lying),
       tailUp: now.tailUp,
       wag: now.wag,
       wagAt: this.wagAt,

@@ -186,7 +186,7 @@ const stop = (id: string, x: number, z: number, ...looks: number[]): Stop => ({
 const STOPS: readonly Stop[] = [
   stop("west", 3.0, 4.0, -QUARTER, 0, Math.PI),
   stop("west-far", 4.7, 2.75, -QUARTER, QUARTER, 0),
-  stop("middle-far", 7, 2.6, -QUARTER, QUARTER, Math.PI),
+  stop("middle-far", 7, 2.6, -QUARTER, QUARTER, 2.62, -2.62),
   stop("east-far", 9.5, 2.8, QUARTER, -QUARTER, 0),
   stop("east", 11.1, 4.5, QUARTER, -QUARTER, 0, Math.PI),
   stop("east-near", 9.5, 6.2, QUARTER, -QUARTER, Math.PI),
