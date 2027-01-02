@@ -24,7 +24,6 @@ interface WordsProps {
  * middle or its floors (eye.ts leaves them room), and always one size.
  */
 export default function Words({ said, caption }: WordsProps) {
-  const isTwice = caption !== null && caption === said?.line;
   return (
     <div
       className={`pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center px-4 text-center short:top-0 short:bottom-auto ${SAFE_INSETS}`}
@@ -57,7 +56,8 @@ export default function Words({ said, caption }: WordsProps) {
           aria-live="polite"
           className={`text-lg leading-snug text-balance text-[#fbf0d9]/85 italic empty:hidden max-sm:text-[0.9375rem] max-sm:leading-tight short:text-sm ${TEXT} ${SHADE}`}
         >
-          {isTwice ? "" : caption}
+          {/* One thing at a time. */}
+          {said ? "" : caption}
         </p>
       </div>
     </div>

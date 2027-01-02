@@ -105,19 +105,3 @@ export function notesOf(m: Memory, id: HouseId): Note[] {
   }
   return out;
 }
-
-/** The one thing she has just learned. */
-export function newNote(was: Memory, now: Memory, house: HouseId): Note | null {
-  const notes = notesOf(now, house);
-  const find = (id: string) => notes.find((n) => n.id === id) ?? null;
-  if (now.knowsSecret && !was.knowsSecret) return find("secret");
-  const fooled = CLUE_KINDS.filter(
-    (k: ClueKind) => now.trust[k] < was.trust[k] - 0.05
-  );
-  for (const k of fooled) if (find(`trust-${k}`)) return find(`trust-${k}`);
-  for (const [kind, n] of Object.entries(now.been) as [KindId, number][])
-    if (n >= 1 && n > (was.been[kind] ?? 0)) return find(kind);
-  for (const [id, n] of Object.entries(now.hid))
-    if (n >= 1 && n > (was.hid[id] ?? 0)) return find(id);
-  return null;
-}

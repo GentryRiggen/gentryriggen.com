@@ -5,6 +5,8 @@ import { X } from "lucide-react";
 import { useFocusTrap } from "@/components/game-kit/useFocusTrap";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
 import type { KindId } from "@/lib/tattletale/types";
+import Flames from "./Flames";
+import { MARKS } from "./Glyphs";
 import type { Note } from "./notes";
 import { DISPLAY, FOCUS, TEXT } from "./style";
 
@@ -100,6 +102,23 @@ export default function Notebook({ notes, picture, onClose }: NotebookProps) {
             })}
           </ul>
         )}
+        <ul
+          aria-label="A flame for each"
+          className="mt-6 flex justify-between gap-3 border-t border-[#465a96]/25 pt-4"
+        >
+          {MARKS.map(({ id, name, Glyph }) => (
+            <li
+              key={id}
+              className={`flex flex-1 flex-col items-center gap-1 text-center text-base leading-tight ${TEXT}`}
+            >
+              <span className="flex items-center gap-1.5">
+                <Glyph className="size-9" />
+                <Flames lit={1} of={1} label="A flame" className="h-7" />
+              </span>
+              {name}
+            </li>
+          ))}
+        </ul>
         <button
           ref={close}
           type="button"

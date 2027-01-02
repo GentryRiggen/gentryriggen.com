@@ -1,15 +1,21 @@
+import { loop, PENCIL } from "../inside/ui/Circled";
+
 /**
  * Pictures of the moments that matter, as they were on the screen: you, with
- * Gran bent over you. One of them is shown with how it went.
+ * Gran bent over you. One of them is how the round is remembered, with her
+ * red pencil round you.
  */
 
-const WIDE = 300;
-const TALL = 200;
+const WIDE = 960;
+const TALL = 640;
 /** This much of the house is in one, top to bottom. */
 const WORLD = 2.3;
 /** No more than this: one more for each time she comes by. */
 const MOST = 6;
-const INK = "#ffcf7a";
+/** One of no moment at all, this often, for when she never comes by. */
+const SPARE = 9;
+/** As far from the moment as a picture of it may be, in seconds. */
+const NEAR = 6;
 
 interface View {
   width: number;
@@ -18,13 +24,20 @@ interface View {
   scale: number;
 }
 
+interface Picture {
+  t: number;
+  sheet: HTMLCanvasElement;
+}
+
 export class Album {
   private asked: number[] = [];
-  private all: { t: number; url: string }[] = [];
+  private all: Picture[] = [];
+  private spare: Picture | null = null;
 
   open(): void {
     this.asked = [];
     this.all = [];
+    this.spare = null;
   }
 
   /** One, please, as soon as it is that late. */
@@ -39,12 +52,18 @@ export class Album {
     you: { x: number; y: number },
     view: View
   ): void {
-    if (!this.asked.some((at) => at <= t)) return;
+    const isAsked = this.asked.some((at) => at <= t);
+    const isSpare =
+      !isAsked &&
+      this.all.length === 0 &&
+      (!this.spare || t - this.spare.t > SPARE);
+    if (!isAsked && !isSpare) return;
     this.asked = this.asked.filter((at) => at > t);
-    const to = document.createElement("canvas");
-    to.width = WIDE;
-    to.height = TALL;
-    const g = to.getContext("2d");
+    const sheet =
+      (isSpare && this.spare?.sheet) || document.createElement("canvas");
+    sheet.width = WIDE;
+    sheet.height = TALL;
+    const g = sheet.getContext("2d");
     if (!g) return;
     const k = from.width / view.width;
     const h = WORLD * view.scale;
@@ -52,26 +71,26 @@ export class Album {
     const x = Math.max(0, Math.min(view.width - w, you.x - w / 2));
     const y = Math.max(0, Math.min(view.height - h, you.y - h * 0.62));
     g.drawImage(from, x * k, y * k, w * k, h * k, 0, 0, WIDE, TALL);
-    // Round you, by hand.
-    g.translate(((you.x - x) / w) * WIDE, ((you.y - y) / h) * TALL);
-    g.strokeStyle = INK;
-    g.lineWidth = 4;
+    g.strokeStyle = PENCIL;
+    g.lineWidth = 7;
     g.lineCap = "round";
-    g.beginPath();
-    for (let a = -0.3; a < 6.5; a += 0.15) {
-      const r = (0.62 + a * 0.008) * (TALL / WORLD);
-      g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-    }
-    g.stroke();
-    this.all.push({ t, url: to.toDataURL("image/jpeg", 0.85) });
+    g.lineJoin = "round";
+    const r = 0.62 * (TALL / WORLD);
+    g.stroke(
+      new Path2D(loop(((you.x - x) / w) * WIDE, ((you.y - y) / h) * TALL, r, r))
+    );
+    if (isSpare) this.spare = { t, sheet };
+    else this.all.push({ t, sheet });
     if (this.all.length > MOST) this.all.shift();
   }
 
-  /** The one taken nearest to then, if there is one. */
+  /** The one taken nearest to then; or else the last one; or none at all. */
   near(t: number): string | null {
     const [best] = [...this.all].sort(
       (a, b) => Math.abs(a.t - t) - Math.abs(b.t - t)
     );
-    return best && Math.abs(best.t - t) < 6 ? best.url : null;
+    const isNear = best && Math.abs(best.t - t) < NEAR;
+    const one = isNear ? best : (this.all[this.all.length - 1] ?? this.spare);
+    return one?.sheet.toDataURL("image/jpeg", 0.85) ?? null;
   }
 }

@@ -161,6 +161,12 @@ test("one of the ten, dragged to a good place, and she walks past", async ({
   expect((await round(page)).ending).toBe("kettle");
   await toResult(page);
 
+  // One photo of it, and a tap on that is the round again.
+  await page.getByTestId("photo").click();
+  await isOn(page, "tell");
+  await toResult(page);
+  await expect(page.getByTestId("next")).toBeVisible();
+
   // It is kept.
   await page.reload();
   await toNights(page);
@@ -522,7 +528,7 @@ test("standing in the open gets you found; once more is one tap", async ({
   await skip(page, 120);
   expect((await round(page)).ending).toBe("caught");
   await toResult(page);
-  await expect(page.getByTestId("result")).toHaveText("Found you");
+  await expect(page.getByTestId("result")).toHaveText("She found you!");
   await page.getByTestId("again").click();
   await isOn(page, "play");
   expect((await round(page)).mode).toBe("plan");

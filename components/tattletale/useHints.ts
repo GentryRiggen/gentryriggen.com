@@ -75,13 +75,11 @@ export function useHints(sound: TattleSound) {
     wished() {
       done("how-pocket");
       done("how-drag");
-      offer("how-ready");
     },
     begin(rounds: number, isPlanned: boolean, as: Sort) {
       sort.current = as;
       done("how-look");
       done(as === "hiding" ? "how-hiding" : "how-pocket");
-      done("how-ready");
       // They are on their way to be it already.
       if (isPlanned) return;
       const first = as === "hiding" ? "how-hide" : "how-be";
@@ -91,10 +89,8 @@ export function useHints(sound: TattleSound) {
     },
     hear(events: readonly RoundEvent[], r: Round) {
       for (const e of events) {
-        if (e.is === "lift") {
-          done("how-carry");
-          offer("how-put");
-        } else if (e.is === "put") done("how-put");
+        if (e.is === "lift") offer("how-put");
+        else if (e.is === "put") done("how-put");
         else if (e.is === "fold" && e.kind) {
           done("how-be");
           if (r.finds > 0) done("how-next");
@@ -103,8 +99,7 @@ export function useHints(sound: TattleSound) {
           done("how-be");
           done("how-hide");
           offer("how-still");
-        } else if (e.is === "fold") done("how-out");
-        else if (e.is === "hunt") {
+        } else if (e.is === "hunt") {
           done("how-still");
           if (!isHid(r)) offer(r.sort === "hiding" ? "how-hide" : "how-be");
         } else if (e.is === "gasp") offer("how-run");
