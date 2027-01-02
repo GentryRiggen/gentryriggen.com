@@ -1,15 +1,15 @@
 import { tuckIn } from "@/lib/tattletale/inside/tuck";
-import { roomOf } from "@/lib/tattletale/inside/rooms";
+import { placeOf } from "@/lib/tattletale/inside/places";
 import { think, newMind, type Mind } from "@/lib/tattletale/inside/brain";
 import {
   glaring,
   newState,
   seenBy,
-  SOLO,
   STEP,
   step,
   type Setup,
 } from "@/lib/tattletale/inside/session";
+import type { Think } from "@/lib/tattletale/inside/places/types";
 import type {
   Input,
   PlayerId,
@@ -19,7 +19,7 @@ import type {
 
 /**
  * A round as this device has it: what it may know, and what you do. Played
- * here against Gran, or (the other agent's half) on somebody else's iPad.
+ * here against the game, or on somebody else's iPad (components/tattletale/net).
  */
 export interface Play {
   readonly seen: Seen;
@@ -37,21 +37,23 @@ const MOST = 0.25;
 /** So long into it, whoever hides can't help but squeak. */
 const SQUEAKS = [22, 42, 60, 75];
 
-/** You are 0 and Gran is 1. */
+/** You are 0 and whoever lives there is 1. */
 export class Solo implements Play {
   readonly state: State;
   seen: Seen;
   private mine: Input = {};
   private readonly mind: Mind;
+  private readonly think: Think;
   private late = 0;
 
   constructor(setup: Omit<Setup, "roles">) {
     this.state = newState({
-      rules: SOLO,
+      how: "solo",
       ...setup,
       roles: ["hide", "seek"],
     });
     this.mind = newMind(setup.seed + 7);
+    this.think = placeOf(setup.room).seeker.think ?? think;
     this.seen = seenBy(this.state, 0);
   }
 
@@ -71,17 +73,18 @@ export class Solo implements Play {
       this.late -= STEP;
       const inputs: Partial<Record<PlayerId, Input>> = { 0: this.mine };
       if (this.state.phase === "seek")
-        inputs[1] = think(
+        inputs[1] = this.think(
           seenBy(this.state, 1),
           glaring(this.state, 1),
           this.mind,
           STEP
         );
       step(this.state, inputs);
-      const { turn, isNoisy } = this.mine;
+      const { turn, walk, isNoisy } = this.mine;
       // Held down until let go of; everything else is done once.
       this.mine = {
         ...(turn !== undefined && { turn }),
+        ...(walk && { walk }),
         ...(isNoisy && { isNoisy: false }),
       };
     }
@@ -99,20 +102,15 @@ export class SoloSeek implements Play {
 
   constructor(setup: Omit<Setup, "roles">) {
     this.state = newState({
-      rules: {
-        ...SOLO,
-        hasHunch: false,
-        eye: 1.1,
-        walk: 1.5,
-        noises: SQUEAKS.length,
-      },
+      how: "seek",
       ...setup,
+      rules: { noises: SQUEAKS.length, ...setup.rules },
       roles: ["seek", "hide"],
     });
     const { players, things, hand, room } = this.state;
     const [, it] = players;
     const key = it.role === "hide" ? it.key : -1;
-    const to = tuckIn(roomOf(room), things, key, hand, {
+    const to = tuckIn(placeOf(room).room, things, key, hand, {
       s: setup.seed + 11,
     });
     step(this.state, { 1: { be: to?.be } });

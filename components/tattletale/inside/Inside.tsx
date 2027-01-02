@@ -5,7 +5,7 @@ import { useState, useSyncExternalStore } from "react";
 import GameShell from "@/components/game-kit/GameShell";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import { TEST_HOOKS_ENABLED } from "@/lib/game-kit/testHooks";
-import type { KindId } from "@/lib/tattletale/types";
+import type { KindId } from "@/lib/tattletale/inside/types";
 import { TATTLETALE_VERSION } from "@/lib/tattletale/version";
 import { tattleDisplay, tattleText } from "../fonts";
 import { type Play, Solo, SoloSeek } from "./engine/play";
@@ -17,9 +17,13 @@ const asked = (name: string): string | undefined =>
     ? (new URLSearchParams(location.search).get(name) ?? undefined)
     : undefined;
 
+/** Where, by the name of the place: `?place=`. */
+const where = (): string =>
+  new URLSearchParams(location.search).get("place") ?? asked("room") ?? "gran";
+
 const newPlay = (isSeek: boolean): Play =>
   new (isSeek ? SoloSeek : Solo)({
-    room: asked("room") ?? "real",
+    room: where(),
     seed: Number(asked("seed") ?? Math.floor(Math.random() * 2 ** 31)),
     hand: asked("things")?.split(",") as KindId[] | undefined,
   });

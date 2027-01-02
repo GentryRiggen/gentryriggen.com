@@ -1,5 +1,5 @@
 import { newMind, think } from "../brain";
-import { roomOf } from "../rooms";
+import { roomOf } from "../places";
 import { glaring, seenBy, STEP, step, thingOf } from "../session";
 import { HALF_WIDE, middleOf, offGaze, shownFrom } from "../sight";
 import { begin, play } from "../testing";
@@ -66,7 +66,7 @@ test("a seeker is told only of what those eyes have seen, as they saw it", () =>
         const t = seen.things.find((o) => o.key === key)!;
         const isInFront = eyes.some(
           (e) =>
-            Math.abs(offGaze(e, middleOf(t)).across) < HALF_WIDE &&
+            Math.abs(offGaze(e, middleOf(room, t)).across) < HALF_WIDE &&
             shownFrom(room, e, t.kind, t.pose) > 0
         );
         expect(isInFront).toBe(true);

@@ -1,16 +1,35 @@
 import { next } from "../../rng";
 import { bodyOf, partsOf, tallOf } from "../solid";
 import { aim, faceFor, isFree, magnet, slide, surfaceOf } from "../place";
-import { ROOMS } from "../rooms";
-import { INDOORS } from "../sizes";
+import { PLACES, roomOf } from "../places";
+import { wayTo } from "../way";
 import type { Pose, Room } from "../types";
 
-const rooms = Object.values(ROOMS);
-const REAL = ROOMS.real;
+const places = Object.values(PLACES);
+const REAL = roomOf("real");
 const crowd = (room: Room, but = -1) =>
-  room.things.flatMap((t, i) => (i === but ? [] : partsOf(t.kind, t.pose)));
+  room.things.flatMap((t, i) =>
+    i === but ? [] : partsOf(room, t.kind, t.pose)
+  );
 
-describe.each(rooms)("$id", (room) => {
+describe.each(places)("$id", ({ id, room, kinds }) => {
+  const names = Object.keys(kinds);
+
+  test("it knows everything that is in it", () => {
+    expect(room.things.filter((t) => !kinds[t.kind])).toEqual([]);
+    expect(names.filter((k) => kinds[k].bodies.length === 0)).toEqual([]);
+    const friends = names.flatMap((k) => kinds[k].habit.with ?? []);
+    expect(friends.filter((k) => !kinds[k])).toEqual([]);
+    expect(roomOf(id)).toBe(room);
+    expect(roomOf(room.id)).toBe(room);
+  });
+
+  test("whoever looks can walk from any stop to any other", () => {
+    for (const a of [room.door, ...room.stops])
+      for (const b of room.stops)
+        expect([a, b, wayTo(room, a, b) !== null]).toEqual([a, b, true]);
+  });
+
   test("everything in it stands where it says, in nothing else", () => {
     const wrong = room.things
       .filter((t, i) => !isFree(room, crowd(room, i), t.kind, t.pose))
@@ -26,7 +45,7 @@ describe.each(rooms)("$id", (room) => {
     let at: Pose = { ...room.start };
     let moved = 0;
     for (let i = 0; i < 4000; i += 1) {
-      const kind = INDOORS[Math.floor(i / 60) % INDOORS.length];
+      const kind = names[Math.floor(i / 60) % names.length];
       if (i % 60 === 0) at = { ...room.start };
       const eye = { x: r(b.x0, b.x1), y: r(0.4, 3), z: r(1, 8) };
       const to = { x: r(b.x0, b.x1), y: r(0, 2.4), z: r(b.z0, b.z1) };
@@ -76,7 +95,7 @@ test("from the front, a shelf is where your finger is, and the floor at its foot
 
 test("too tall for the shelf, it goes where there is room", () => {
   const eye = { x: 1.5, y: 1.4, z: 3.4 };
-  expect(tallOf("cello")).toBeGreaterThan(0.41);
+  expect(tallOf(REAL, "cello")).toBeGreaterThan(0.41);
   const p = aim(REAL, "cello", REAL.start, {
     ...eye,
     dx: -0.1,
@@ -87,7 +106,7 @@ test("too tall for the shelf, it goes where there is room", () => {
 });
 
 test("near a wall it goes up against it, and comes away without a jump", () => {
-  const { hz } = { hz: -bodyOf("clock")[0][4] };
+  const { hz } = { hz: -bodyOf(REAL, "clock")[0][4] };
   let last = 0;
   for (let gap = 0; gap < 0.2; gap += 0.002) {
     const p = magnet(REAL, "clock", {

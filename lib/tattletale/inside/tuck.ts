@@ -3,8 +3,7 @@ import { fitOf } from "./belong";
 import { othersOf, reachOf } from "./solid";
 import { settle } from "./place";
 import { spiesFor } from "./photo";
-import type { KindId } from "../types";
-import type { Pose, Room } from "./types";
+import type { KindId, Pose, Room } from "./types";
 
 interface Stands {
   key: number;
@@ -25,13 +24,15 @@ export function tuckIn(
 ): { be: KindId; stand: Pose } | null {
   let best: { be: KindId; stand: Pose } | null = null;
   let most = 0;
-  const others = othersOf(things, key);
+  const others = othersOf(room, things, key);
   for (const be of shuffled(dice, hand).slice(0, 5))
     for (const t of shuffled(dice, things).slice(0, 9)) {
       if (t.key === key) continue;
       const side = next(dice) < 0.5 ? -1 : 1;
       const gap =
-        reachOf(be).hx + reachOf(t.kind).hx + between(dice, 0.02, 0.3);
+        reachOf(room, be).hx +
+        reachOf(room, t.kind).hx +
+        between(dice, 0.02, 0.3);
       const want = {
         ...t.pose,
         x: t.pose.x + Math.cos(t.pose.turn) * gap * side,

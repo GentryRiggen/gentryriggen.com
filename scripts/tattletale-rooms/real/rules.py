@@ -239,7 +239,7 @@ stops = [f'    {{ id: "{i}", x: {num(x)}, z: {num(z)}, looks: [{", ".join(num(q)
 spies = [f'    {{ id: "{i}", x: {num(x)}, y: 1.45, z: {num(z)} }},' for i, x, z in room.SPIES]
 bodies = json.load(open(os.path.join(WORK, "out", "bodies.json")))
 fat = [f'  {k}: [{", ".join("[" + ", ".join(num(v) for v in s) + "]" for s in b)}],' for k, b in bodies.items()]
-out = f"""import type {{ Indoor }} from "../sizes";
+out = f"""import type {{ Indoor }} from "../places/gran/kinds";
 import type {{ Box, Pose, Room, Surface }} from "../types";
 
 /**

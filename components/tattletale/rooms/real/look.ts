@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Room } from "@/lib/tattletale/inside/types";
-import type { KindId } from "@/lib/tattletale/types";
+import type { KindId } from "@/lib/tattletale/inside/types";
 import {
   SEE_THROUGH,
   type Look,

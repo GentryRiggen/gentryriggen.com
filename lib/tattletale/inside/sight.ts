@@ -1,7 +1,6 @@
-import type { KindId } from "../types";
 import { wrap } from "./place";
 import { bodyOf, isClear, partsOf, type Turned } from "./solid";
-import type { Gaze, Pose, Room, Thing } from "./types";
+import type { Gaze, KindId, Pose, Room, Thing } from "./types";
 
 /** What can be seen from there, and how much of it. */
 
@@ -14,10 +13,10 @@ export const HALF_WIDE = 0.6;
 export const HALF_TALL = 0.5;
 
 /** A few places on it: down the middle, and out to its sides. */
-function dotsOf(kind: KindId, pose: Pose) {
+function dotsOf(room: Room, kind: KindId, pose: Pose) {
   const cos = Math.cos(pose.turn);
   const sin = Math.sin(pose.turn);
-  const body = bodyOf(kind);
+  const body = bodyOf(room, kind);
   const out: { x: number; y: number; z: number }[] = [];
   for (const k of [0, 0.5, 1]) {
     const [y0, y1, x0, x1, z0, z1] =
@@ -52,7 +51,7 @@ export function shownFrom(
   pose: Pose,
   others: readonly Turned[] = []
 ): number {
-  const dots = dotsOf(kind, pose);
+  const dots = dotsOf(room, kind, pose);
   return dots.filter((d) => isClear(room, eye, d, others)).length / dots.length;
 }
 
@@ -71,8 +70,8 @@ export function offGaze(
   };
 }
 
-export const middleOf = (t: { kind: KindId; pose: Pose }) => {
-  const b = bodyOf(t.kind);
+export const middleOf = (room: Room, t: { kind: KindId; pose: Pose }) => {
+  const b = bodyOf(room, t.kind);
   return { ...t.pose, y: t.pose.y + b[b.length - 1][1] / 2 };
 };
 
@@ -84,7 +83,7 @@ export function inSight(
 ): { thing: Thing; shown: number; across: number; up: number; gap: number }[] {
   const out = [];
   const near = things
-    .map((thing) => ({ thing, ...offGaze(eye, middleOf(thing)) }))
+    .map((thing) => ({ thing, ...offGaze(eye, middleOf(room, thing)) }))
     .filter(
       (n) => Math.abs(n.across) < HALF_WIDE && Math.abs(n.up) < HALF_TALL
     );
@@ -95,7 +94,7 @@ export function inSight(
       o.gap > n.gap + 0.5 ||
       (o.gap > 1 && Math.abs(o.across - n.across) > 1 / o.gap)
         ? []
-        : partsOf(o.thing.kind, o.thing.pose)
+        : partsOf(room, o.thing.kind, o.thing.pose)
     );
     const shown = shownFrom(room, eye, n.thing.kind, n.thing.pose, others);
     if (shown > 0.1) out.push({ ...n, shown });

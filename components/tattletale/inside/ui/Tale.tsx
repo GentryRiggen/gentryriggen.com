@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
+import type { PlaceSeeker } from "@/lib/tattletale/inside/places/types";
 import type { Hider } from "@/lib/tattletale/inside/types";
 import { DISPLAY, MAIN, QUIET, SHADE, TEXT } from "../../ui/style";
 import type { Exposure } from "../engine/booth";
@@ -11,8 +12,8 @@ import Stars from "./Stars";
 
 interface TaleProps {
   me: Hider;
-  /** And not a friend. */
-  isGran: boolean;
+  /** Whoever lives here, or null: a friend looked. */
+  who: PlaceSeeker | null;
   photo: Exposure;
   /** What it was worth, if you had it taken. */
   stars: number | null;
@@ -26,7 +27,7 @@ interface TaleProps {
 /** How it went: where you were all along, and how near she came. */
 export default function Tale({
   me,
-  isGran,
+  who,
   photo,
   stars,
   close,
@@ -48,7 +49,7 @@ export default function Tale({
       close,
       me.isFound
         ? "Got you!"
-        : `${isGran ? "She was" : "They were"} this close!`,
+        : `${who ? `${who.they} was` : "They were"} this close!`,
     ]);
   return (
     <div
@@ -60,10 +61,10 @@ export default function Tale({
         className={`text-center text-5xl max-sm:text-4xl short:text-3xl ${DISPLAY} ${SHADE}`}
       >
         {me.isFound
-          ? isGran
-            ? "Gran got you!"
+          ? who
+            ? `${who.name} got you!`
             : "Found you!"
-          : `${isGran ? "She" : "They"} never found you!`}
+          : `${who?.they ?? "They"} never found you!`}
       </h2>
       <div className="flex items-center justify-center gap-7 portrait:flex-col portrait:gap-4">
         {prints.map(([id, p, words], i) => (
@@ -93,7 +94,7 @@ export default function Tale({
           className={`flex items-center gap-3 text-2xl max-sm:text-xl short:text-lg ${TEXT} ${SHADE}`}
         >
           <PeekSign className="size-8 flex-none text-[#ffdc98]" />
-          {isGran ? "Gran" : "They"} looked right at you,{" "}
+          {who?.name ?? "They"} looked right at you,{" "}
           {me.looks === 1 ? "once" : `${me.looks} times`}.
         </p>
       )}
