@@ -93,8 +93,33 @@ const USES: Record<`use-${UseId}`, readonly string[]> = {
 const GRAN = {
   ...CLUES,
   ...USES,
-  hello: ["No peeking. That goes for me, too.", "I'm counting. Off you go."],
-  few: ["Skip a few.", "And so on, and so on."],
+  hello: [
+    "No peeking. That goes for me, too.",
+    "Off you go, dear. I'm not looking.",
+    "Eyes shut. Mind my best china, love.",
+    "Right. I shall count, and you shall vanish.",
+  ],
+  /**
+   * While she counts, and seldom (counting.ts). No numbers: she would seem to
+   * skip some. And she can't see and mustn't help, so no hints.
+   */
+  aside: [
+    "I'm not peeking, dear.",
+    "Now, where are my glasses?",
+    "I can hear you thinking.",
+    "No breaking anything, please.",
+    "I do like this bit.",
+    "I can be patient. I can.",
+    "It's very dark in here.",
+    "Careful, poppet.",
+    "I'm putting my detective face on.",
+    "Too late for the bathroom now.",
+  ],
+  hurry: [
+    "In a hurry, are we?",
+    "Faster? Very well, dear.",
+    "Hold on to your hat.",
+  ],
   ready: ["Ready or not, here I come!", "Here I come, ready or not!"],
   call: ["Coo-ee!", "Yoo-hoo!"],
   lean: ["Now then.", "Let me see."],
@@ -227,7 +252,6 @@ const HOUSE = {
   "night-6": ["Tonight, all of it. Quicker."],
 } as const;
 
-/** Down from forty, a clip each. */
 const ONES = [
   "",
   "one",
@@ -251,7 +275,6 @@ const ONES = [
   "nineteen",
 ];
 const TENS = ["", "", "twenty", "thirty", "forty"];
-export const MOST_COUNTED = 40;
 export const numberWord = (n: number): string =>
   n < 20
     ? ONES[n]

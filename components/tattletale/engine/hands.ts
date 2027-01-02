@@ -470,6 +470,11 @@ export class Hands {
   hopOut(): void {
     this.send({ do: "self" });
   }
+  /** Count faster, please; or as you were. */
+  hurry(): void {
+    const r = this.round();
+    if (r) this.send({ do: "hurry", isOn: !r.isHurried });
+  }
   hush(isOn: boolean): void {
     this.send({ do: "hold", isOn });
   }
@@ -515,7 +520,7 @@ export class Hands {
     if (
       !isArrow &&
       !digit &&
-      !["Space", "Enter", "KeyL", "KeyF", "KeyC", "KeyH"].includes(code)
+      !["Space", "Enter", "KeyL", "KeyF", "KeyC", "KeyH", "KeyR"].includes(code)
     )
       return false;
     if (isDown && this.keys.has(code)) return true;
@@ -531,6 +536,7 @@ export class Hands {
     else if (isDown && code === "KeyC") this.arms(r);
     else if (isDown && code === "KeyH") this.be("me");
     else if (isDown && code === "Enter") this.act(r);
+    else if (isDown && code === "KeyR") this.hurry();
     return true;
   }
 

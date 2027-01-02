@@ -3,12 +3,14 @@
 import { type RefObject, useEffect, useRef } from "react";
 import { BALL, isHid } from "@/lib/tattletale/kid";
 import { KINDS } from "@/lib/tattletale/kinds";
+import { canHurry } from "@/lib/tattletale/round";
 import type { Round } from "@/lib/tattletale/types";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
 import type { Game } from "../engine/Game";
 import type { Way } from "../engine/hands";
 import { bodyPoint, floorY, kidPoint, thingPoint } from "../engine/layout";
 import {
+  FastGlyph,
   GlassesGlyph,
   HandGlyph,
   HatGlyph,
@@ -68,6 +70,7 @@ export default function Controls({
   const hand = useRef<HTMLButtonElement>(null);
   const put = useRef<HTMLButtonElement>(null);
   const feet = useRef<HTMLDivElement>(null);
+  const fast = useRef<HTMLButtonElement>(null);
   const find = useRef<HTMLButtonElement>(null);
   const gran = useRef<HTMLButtonElement>(null);
 
@@ -124,6 +127,13 @@ export default function Controls({
         // Nobody shuffles about behind a curtain.
         feet.current!.dataset.still = String(!kid.as);
         feet.current!.style.setProperty("--half", `${half.toFixed(0)}px`);
+      }
+
+      // Count faster.
+      if (there(fast.current, isPlay && canHurry(r))) {
+        const is = String(r.isHurried);
+        if (fast.current!.getAttribute("aria-pressed") !== is)
+          fast.current!.setAttribute("aria-pressed", is);
       }
 
       // Back to you.
@@ -339,6 +349,23 @@ export default function Controls({
         )}
       </div>
 
+      <div className={`absolute right-0 bottom-0 ${SAFE_INSETS}`}>
+        <button
+          ref={fast}
+          type="button"
+          hidden
+          data-testid="fast-forward"
+          aria-pressed="false"
+          className={`group/fast absolute right-[max(0.75rem,env(safe-area-inset-right))] bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] max-sm:bottom-[calc(env(safe-area-inset-bottom)+11rem)] flex h-12 items-center gap-1.5 px-2 whitespace-nowrap text-[#fbf0d9] aria-pressed:text-[#ffcf7a] ${GLOW} ${PART} ${FOCUS} [&[hidden]]:hidden`}
+          {...tap(() => hands()?.hurry())}
+        >
+          <FastGlyph className="size-6" />
+          <span className={`text-sm leading-none ${TEXT} ${SHADE}`}>
+            Fast forward
+          </span>
+          <span className="absolute inset-x-2 bottom-1.5 hidden h-0.5 rounded-full bg-[#ffcf7a] group-aria-pressed/fast:block" />
+        </button>
+      </div>
       <KeepQuiet frames={frames} game={game} />
 
       {isPlanning && (

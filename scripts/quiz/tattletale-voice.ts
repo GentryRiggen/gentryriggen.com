@@ -9,8 +9,9 @@ import {
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { VOICE_FOLDER } from "@/lib/tattletale/voice/clips";
-import { LINES } from "@/lib/tattletale/voice/lines";
-import type { Speaker } from "@/lib/tattletale/voice/script";
+import { ALOUD } from "@/lib/tattletale/round";
+import { countId, LINES } from "@/lib/tattletale/voice/lines";
+import { numberWord, type Speaker } from "@/lib/tattletale/voice/script";
 import { finished, writeM4a } from "./voice/audio";
 import { fetchModel } from "./voice/fetch";
 import { kokoro, RATE } from "./voice/kokoro";
@@ -45,9 +46,27 @@ const SOUNDS: Record<string, string> = {
   "Yoo-hoo!": "jˈuːhˌuː!",
 };
 
+/** One person, counting: said in one go and cut up, or five little lists. */
+const COUNT = Array.from({ length: ALOUD }, (_, i) => numberWord(ALOUD - i));
+/** Cut where it is quietest, this soon before a number at most. */
+const EARLY = 0.16;
+
 const folder = join(process.cwd(), "public", VOICE_FOLDER);
 const listFile = join(process.cwd(), "lib/tattletale/voice/clips.json");
 const letters = (text: string) => text.toLowerCase().replace(/[^a-z]/g, "");
+
+/** Where between two times there is least to hear, in samples. */
+function quietest(samples: Float32Array, from: number, to: number): number {
+  const half = RATE * 0.008;
+  let best = Math.round(to * RATE);
+  let least = Infinity;
+  for (let at = Math.round(from * RATE); at <= to * RATE; at += 24) {
+    let sum = 0;
+    for (let i = at - half; i < at + half; i += 1) sum += samples[i] ** 2;
+    if (sum < least) [least, best] = [sum, at];
+  }
+  return best;
+}
 
 /** Read at another speed, and not quite evenly. */
 function aged(samples: Float32Array, { pitch, shake }: Cast): Float32Array {
@@ -68,7 +87,40 @@ async function main() {
   const makeOf = async (who: Speaker) => {
     const cast = CAST[who];
     const { reader, say } = await kokoro(cast.voice, cast.lively);
-    return async (words: string) => {
+    const whole = async () => {
+      const words = `${COUNT.join("... ")}.`;
+      const { sounds, starts } = await readingOf(words, reader);
+      const spoken = await say(sounds, (cast.pace * 0.9) / cast.pitch);
+      const done = finished(aged(spoken.samples, cast), RATE);
+      const from = starts.map((i, nth) =>
+        nth === 0
+          ? 0
+          : quietest(
+              done.samples,
+              spoken.starts[i] / cast.pitch - done.from - EARLY,
+              spoken.starts[i] / cast.pitch - done.from
+            )
+      );
+      return COUNT.map((_, i) => {
+        const cut = done.samples.slice(
+          from[i],
+          i + 1 < COUNT.length ? from[i + 1] : undefined
+        );
+        const fade = RATE * 0.02;
+        return cut.map(
+          (each, k) =>
+            each * Math.min(1, k / (RATE * 0.004), (cut.length - k) / fade)
+        );
+      });
+    };
+    let counted: Promise<Float32Array[]> | undefined;
+    return async (words: string, id: string) => {
+      const nth = COUNT.findIndex((_, i) => countId(ALOUD - i) === id);
+      if (nth >= 0)
+        return {
+          key: [...Object.values(cast), COUNT.join(), nth, BITS].join("|"),
+          make: async () => (await (counted ??= whole()))[nth],
+        };
       const sounds = SOUNDS[words] ?? (await readingOf(words, reader)).sounds;
       return {
         key: [...Object.values(cast), sounds, BITS].join("|"),
@@ -85,7 +137,7 @@ async function main() {
   const clips: Record<string, string> = {};
   const fresh: { words: string; file: string }[] = [];
   for (const [id, { who, say }] of Object.entries(LINES)) {
-    const { key, make } = await voices[who](say);
+    const { key, make } = await voices[who](say, id);
     const take = createHash("sha256").update(key).digest("hex").slice(0, 5);
     clips[id] = take;
     const file = join(folder, `${id}-${take}.m4a`);
