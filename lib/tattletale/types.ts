@@ -5,6 +5,7 @@
 
 import type { Quiet, QuietId, Touch } from "./quiet";
 import type { Rng } from "./rng";
+import type { Sea } from "./swell";
 
 export type KindId =
   | "chair"
@@ -183,9 +184,11 @@ export interface Anchor {
   isTop?: boolean;
 }
 
+export type HouseId = "gran" | "boat";
+
 /** A whole house, as data. */
 export interface House {
-  id: string;
+  id: HouseId;
   rooms: readonly Room[];
   links: readonly Link[];
   doors: readonly Door[];
@@ -205,6 +208,7 @@ export interface House {
   basket: Place;
   /** It rolls in the swell, and loose things slide. */
   hasSwell?: boolean;
+  nights: readonly Night[];
 }
 
 export interface Thing extends Seat {
@@ -297,7 +301,8 @@ export type ClueKind =
   | "noise"
   | "stir"
   | "giggle"
-  | "lost";
+  | "lost"
+  | "feet";
 
 /**
  * What is odd about where a thing stands: the floor, for a teapot; in the way
@@ -424,7 +429,7 @@ export interface Gran {
 }
 
 export interface Bubble {
-  clue: ClueKind | "look" | "use" | "aha" | "oops" | "huh" | "doubt";
+  clue: ClueKind | "look" | "use" | "aha" | "oops" | "huh" | "doubt" | "sea";
   thing?: KindId;
   spot?: SpotKind;
   count?: number;
@@ -551,6 +556,13 @@ export type RoundEvent =
   | { is: "wag"; at: Place }
   | { is: "chime"; at: Place }
   | { is: "bluff"; at: Place }
+  /** A long roll: it leans that way, and then loose things slide. */
+  | { is: "heel"; way: 1 | -1; at: Place }
+  | { is: "slid"; way: 1 | -1 }
+  /** She saw something move with the sea, and puts it down to that. */
+  | { is: "sea"; at: Place; isKid: boolean }
+  /** She came down the slide. */
+  | { is: "whee"; at: Place }
   | { is: "close"; at: Place }
   | { is: "call"; at: Place }
   | { is: "peep"; at: Place }
@@ -606,12 +618,19 @@ export interface Night {
   hasSpills: boolean;
   hasDog: boolean;
   isBluffer: boolean;
+  /** Seconds between long rolls, and how far loose things slide in one. */
+  sea?: { every: number; slide: number };
+  /** In a roll curtains swing out, and she sees whose feet are under them. */
+  hasFeet?: boolean;
+  /** She comes down the slide after you. */
+  isSlider?: boolean;
 }
 
 export interface Round {
   sort: Sort;
   house: House;
   night: Night;
+  sea: Sea | null;
   seed: number;
   rng: { s: number };
   /** Steps since she began to count. */

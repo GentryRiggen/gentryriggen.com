@@ -1,4 +1,4 @@
-import type { KindId, RoomId, UseId } from "./types";
+import type { House, KindId, RoomId, UseId } from "./types";
 
 /** Everything in the house that you can be. */
 export interface Kind {
@@ -320,6 +320,10 @@ export const KINDS: Readonly<Record<KindId, Kind>> = {
 };
 
 export const KIND_IDS = Object.keys(KINDS) as KindId[];
+
+/** What there is to be in that house. */
+export const kindsIn = ({ owns }: Pick<House, "owns">): KindId[] =>
+  KIND_IDS.filter((k) => owns[k]);
 
 export const suits = (kind: KindId, room: RoomId): boolean =>
   KINDS[kind].rooms.includes(room);

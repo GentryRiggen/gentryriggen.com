@@ -1,3 +1,4 @@
+import { BOAT_NIGHTS } from "../nights";
 import type { House, Spot } from "../types";
 
 /** Room under a table or a bunk, below the board that runs round it. */
@@ -148,7 +149,7 @@ export const BOAT: House = {
     { f: 0, x0: 3.85, x1: 4.95, y: 0.62, isBed: true },
     { f: 0, x0: 7.5, x1: 8.1, y: 0.8 },
     { f: 0, x0: 10.8, x1: 12.05, y: 0.74 },
-    { f: 0, x0: 12.15, x1: 12.85, y: 0.9 },
+    { f: 0, x0: 12.15, x1: 12.95, y: 0.9 },
     { f: 0, x0: 14.4, x1: 15.1, y: 0.62 },
     { f: 1, x0: 0.3, x1: 1.25, y: 0.74 },
     { f: 1, x0: 11.1, x1: 12.2, y: 0.5 },
@@ -174,7 +175,7 @@ export const BOAT: House = {
     { f: 0, x: 12.35 },
     { f: 0, x: 11.1, isTop: true },
     { f: 0, x: 11.7, isTop: true },
-    { f: 0, x: 12.5, isTop: true },
+    { f: 0, x: 12.72, isTop: true },
     { f: 0, x: 14.45 },
     { f: 0, x: 16.1 },
     { f: 0, x: 16.8 },
@@ -240,4 +241,5 @@ export const BOAT: House = {
   ],
   basket: { f: 1, x: 12.4 },
   hasSwell: true,
+  nights: BOAT_NIGHTS,
 };

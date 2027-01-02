@@ -1,4 +1,4 @@
-import type { ClueKind, Night } from "./types";
+import type { ClueKind, House, Night } from "./types";
 
 const SAW: readonly ClueKind[] = [
   "wrong",
@@ -12,7 +12,7 @@ const SAW: readonly ClueKind[] = [
 ];
 
 /** Six nights, one new trick of Gran's each. */
-export const NIGHTS: readonly Night[] = [
+export const GRANS_NIGHTS: readonly Night[] = [
   {
     n: 1,
     count: 30,
@@ -165,5 +165,48 @@ export const NIGHTS: readonly Night[] = [
   },
 ];
 
-export const nightOf = (n: number): Night =>
-  NIGHTS[Math.max(0, Math.min(NIGHTS.length - 1, Math.round(n) - 1))];
+/** Curtains, and what else swings out in a roll. */
+const SWINGS: readonly ClueKind[] = ["feet"];
+
+/**
+ * Aboard. The sea is new on the first night, and then one new trick each:
+ * she counts; curtains swing and show your feet; Biscuit; she comes down the
+ * slide; and a rough sea with all of it.
+ */
+export const BOAT_NIGHTS: readonly Night[] = [
+  { ...GRANS_NIGHTS[0], sea: { every: 13, slide: 0.45 } },
+  { ...GRANS_NIGHTS[1], sea: { every: 12, slide: 0.55 } },
+  {
+    ...GRANS_NIGHTS[2],
+    clues: [...GRANS_NIGHTS[2].clues, ...SWINGS],
+    sea: { every: 11, slide: 0.6 },
+    hasFeet: true,
+  },
+  {
+    ...GRANS_NIGHTS[3],
+    clues: [...GRANS_NIGHTS[3].clues, ...SWINGS],
+    sea: { every: 11, slide: 0.65 },
+    hasFeet: true,
+  },
+  {
+    ...GRANS_NIGHTS[4],
+    clues: [...GRANS_NIGHTS[4].clues, ...SWINGS],
+    sea: { every: 10.5, slide: 0.7 },
+    hasFeet: true,
+    isSlider: true,
+    isBluffer: false,
+  },
+  {
+    ...GRANS_NIGHTS[5],
+    clues: [...GRANS_NIGHTS[5].clues, ...SWINGS],
+    sea: { every: 8, slide: 0.85 },
+    hasFeet: true,
+    isSlider: true,
+  },
+];
+
+/** Every house has as many. */
+export const NIGHTS: readonly number[] = GRANS_NIGHTS.map(({ n }) => n);
+
+export const nightOf = ({ nights }: Pick<House, "nights">, n: number): Night =>
+  nights[Math.max(0, Math.min(nights.length - 1, Math.round(n) - 1))];

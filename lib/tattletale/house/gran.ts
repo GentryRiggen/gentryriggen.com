@@ -1,3 +1,4 @@
+import { GRANS_NIGHTS } from "../nights";
 import type { House, Spot } from "../types";
 
 /** Room under a table, below the board that runs round it. */
@@ -229,4 +230,5 @@ export const GRANS_HOUSE: House = {
     { f: 2, x: 11.85 },
   ],
   basket: { f: 0, x: 6.7 },
+  nights: GRANS_NIGHTS,
 };
