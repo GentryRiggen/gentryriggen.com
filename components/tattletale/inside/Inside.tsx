@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import GameShell from "@/components/game-kit/GameShell";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
-import { TEST_HOOKS_ENABLED } from "@/lib/game-kit/testHooks";
+import { createTestHooks, TEST_HOOKS_ENABLED } from "@/lib/game-kit/testHooks";
 import {
   hid,
   HIDING_KEY,
@@ -28,7 +28,7 @@ import Round from "./Round";
 
 /** A test, or a look at one thing, says what there is to be. */
 const asked = (name: string): string | undefined =>
-  TEST_HOOKS_ENABLED
+  TEST_HOOKS_ENABLED && typeof location === "object"
     ? (new URLSearchParams(location.search).get(name) ?? undefined)
     : undefined;
 
@@ -110,7 +110,11 @@ function Rounds() {
   );
 }
 
-const never = () => () => undefined;
+/** Who stands in the title's pictures: scripts/tattletale-pictures.mjs. */
+const PICTURE_MODULES = {
+  kid: () => import("../puppets/kid"),
+  craft: () => import("../craft/mesh"),
+};
 
 /** A real room, and a round in it: you hide, or you seek. */
 export default function Inside() {
@@ -120,6 +124,7 @@ export default function Inside() {
     () => true,
     () => false
   );
+  useEffect(() => createTestHooks("__pictures", PICTURE_MODULES), []);
   return (
     <GameShell
       testId="inside"

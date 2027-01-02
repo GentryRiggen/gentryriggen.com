@@ -31,9 +31,11 @@ uniform vec2 uPart;
 uniform vec3 uEye;
 uniform mat4 uBack;
 uniform mat4 uThere;
+/** Which way is nearer: what the fourth channel is measured along. */
+uniform vec4 uWay;
 vec3 way(vec2 u) { vec4 p = uBack * vec4(u * 2.0 - 1.0, 1.0, 1.0); return p.xyz / p.w - uEye; }
 float far(vec2 u) { return texture2D(tScene, clamp(u, 0.0, 0.999) * uPart).a; }
-vec3 put(vec2 u, float z) { vec3 d = way(u); return uEye + d * ((z - uEye.z) / d.z); }
+vec3 put(vec2 u, float z) { vec3 d = way(u); return uEye + d * ((z - uWay.w - dot(uEye, uWay.xyz)) / dot(d, uWay.xyz)); }
 vec3 at(vec2 u) { return put(u, far(u)); }
 vec2 on(vec3 p) { vec4 c = uThere * vec4(p, 1.0); return c.xy / c.w * 0.5 + 0.5; }
 `;
@@ -72,7 +74,7 @@ float seen(vec3 p, vec3 n, vec3 lamp, float wide, float turn, float jump) {
     vec3 s = from + to * (0.025 + t * most);
     vec2 u = on(s);
     if (u.x < 0.0 || u.x > 1.0 || u.y < 0.0 || u.y > 1.0) break;
-    float before = far(u) - s.z;
+    float before = far(u) - dot(s, uWay.xyz) - uWay.w;
     float is = smoothstep(0.02, 0.06, before) * smoothstep(0.85, 0.6, before);
     dark = max(dark, is * (1.0 - t * 0.55));
   }
@@ -96,7 +98,7 @@ void main() {
   float rub2 = fract(rub * 7.13 + uTurn * 1.618 + 0.37);
 
   // Folds and corners.
-  float span = (uEye.z - z) * uTan * 2.0;
+  float span = (dot(uEye, uWay.xyz) + uWay.w - z) * uTan * 2.0;
   float reach = 0.5;
   vec2 wide = vec2(reach * uSize.y / uSize.x, reach) / span;
   float fold = 0.0;
@@ -108,7 +110,7 @@ void main() {
     fold += max(0.0, dot(v, n) - 0.012) / (v2 + 0.012) * pow(max(0.0, 1.0 - v2 / (reach * reach)), 2.0) * reach;
   }
   gl_FragColor.r = clamp(1.0 - fold * 0.34, 0.0, 1.0);
-  if (z < -1.9 || z > ${(FRONT + 0.02).toFixed(2)}) return;
+  if (p.z < -1.9 || p.z > ${(FRONT + 0.02).toFixed(2)}) return;
 
   vec3 here = p + n * 0.06;
   int room = -1;
@@ -192,6 +194,7 @@ export class Lamplight {
       uEye: { value: new Vector3() },
       uBack: { value: new Matrix4() },
       uThere: { value: this.there },
+      uWay: set.uWay,
       uDot: { value: new Vector2() },
     };
     const make = (fragmentShader: string, uniforms: Record<string, IUniform>) =>

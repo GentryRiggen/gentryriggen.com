@@ -138,6 +138,13 @@ uniform sampler2D uMirror;
 uniform float uMirrorOn;
 uniform mat4 uLitAt;
 uniform float uDeep;
+/** Which way is nearer, in this picture and in the last one (engine/eye.ts). */
+uniform vec4 uWay;
+uniform vec4 uWayWas;
+/** From inside a room, what stands before its front isn't there. */
+uniform float uInside;
+/** This is the front part of a room, that is only there from inside. */
+uniform float uFore;
 uniform float uAir;
 /** The lantern Gran has at her waist: where, how bright, and in which room. */
 uniform vec4 uHers;
@@ -175,6 +182,9 @@ float scaleOf(float s) {
   return 1.1;
 }
 
+/** How near that was, in the last picture. */
+float backOf(vec3 p) { return dot(p, uWayWas.xyz) + uWayWas.w; }
+
 /** An arc tangent, near enough for air. */
 float turned(float x) {
   float a = abs(x);
@@ -202,6 +212,7 @@ vec3 around(vec3 r, float rough, vec3 warm) {
 void main() {
   // Every other dot: see-through, with nothing to sort.
   if (uSee > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0) discard;
+  if (uInside > 0.5 && uFore < 0.5 && vWorld.z > ${(FRONT - 0.09).toFixed(3)}) discard;
   vec3 N = normalize(vNormalW);
   #ifdef DOUBLE_SIDED
   if (!gl_FrontFacing) N = -N;
@@ -245,7 +256,7 @@ void main() {
     if (r.z == level && here.x > r.x && here.x < r.y) room = i;
   }
   float y = here.y - level * ${STOREY.toFixed(3)};
-  bool isOut = vWorld.y < -0.02 || (room >= 0 && (vWorld.z > ${(FRONT + 0.02).toFixed(3)} || y > ${(TALL + 0.9).toFixed(3)}));
+  bool isOut = vWorld.y < -0.02 || (room >= 0 && ((uFore < 0.5 && vWorld.z > ${(FRONT + 0.02).toFixed(3)}) || y > ${(TALL + 0.9).toFixed(3)}));
 
   // The dark that was felt out, and the last picture, are a picture old.
   vec4 seen = vec4(1.0);
@@ -255,10 +266,11 @@ void main() {
     // It is half the size: of those round about, the ones as far back as this.
     vec4 sum = vec4(0.0);
     float all = 0.0;
+    float mine = backOf(vWorld);
     for (int i = 0; i < 5; i += 1) {
       vec2 o = i == 0 ? vec2(0.0) : vec2(i < 3 ? 1.3 : -1.3, i == 1 || i == 3 ? 1.3 : -1.3);
       vec2 u = was + o / uLitSize;
-      float w = 1.0 / (0.006 + abs(texture2D(uMirror, u).a - vWorld.z));
+      float w = 1.0 / (0.006 + abs(texture2D(uMirror, u).a - mine));
       sum += texture2D(uLit, u) * w;
       all += w;
       if (uQuick > 0.5) break;
@@ -294,6 +306,7 @@ void main() {
     warm = bounce;
     // Where the line from your eye comes in at the front of the room.
     float past = max(0.0, (${FRONT.toFixed(2)} - vWorld.z) / max(0.05, V.z));
+    past = min(past, distance(cameraPosition, vWorld));
     vec3 here2 = vWorld + V * past;
     for (int j = 0; j < LAMPS; j += 1) {
       int k = room * LAMPS + j;
@@ -342,7 +355,7 @@ void main() {
   }
   bool isNight = isOut || room < 0;
   // Where the saw went: the edge of every floor and wall, in the rooms' light.
-  bool isCut = vWorld.z > ${(FRONT - 0.085).toFixed(3)} && vWorld.z < ${(FRONT + 0.05).toFixed(3)} && vWorld.y > uCut.z && vWorld.y < uCut.w && vWorld.x > uCut.x && vWorld.x < uCut.y;
+  bool isCut = uFore < 0.5 && vWorld.z > ${(FRONT - 0.085).toFixed(3)} && vWorld.z < ${(FRONT + 0.05).toFixed(3)} && vWorld.y > uCut.z && vWorld.y < uCut.w && vWorld.x > uCut.x && vWorld.x < uCut.y;
   vec3 keyColor = uKeyColor;
   if (isCut) {
     vec3 by = room >= 0 ? uBounce[room] : vec3(0.3, 0.2, 0.12);
@@ -400,7 +413,7 @@ void main() {
       t = k2 * k2 * most;
       vec3 p = vWorld + way * t;
       vec4 q = uLitAt * vec4(p, 1.0);
-      float in2 = texture2D(uMirror, q.xy / q.w * 0.5 + 0.5).a - p.z;
+      float in2 = texture2D(uMirror, q.xy / q.w * 0.5 + 0.5).a - backOf(p);
       if (in2 > 0.02 && in2 < 0.5 + t - before) { got = 1.0; break; }
       before = t;
     }
@@ -409,7 +422,7 @@ void main() {
         float half2 = (before + t) * 0.5;
         vec3 p = vWorld + way * half2;
         vec4 q = uLitAt * vec4(p, 1.0);
-        if (texture2D(uMirror, q.xy / q.w * 0.5 + 0.5).a - p.z > 0.02) t = half2; else before = half2;
+        if (texture2D(uMirror, q.xy / q.w * 0.5 + 0.5).a - backOf(p) > 0.02) t = half2; else before = half2;
       }
     } else t = most;
     vec3 sum = vec3(0.0);
@@ -421,7 +434,7 @@ void main() {
       vec4 q = uLitAt * vec4(p, 1.0);
       vec2 u = q.xy / q.w * 0.5 + 0.5;
       vec4 s = texture2D(uMirror, u);
-      float w = smoothstep(0.55, 0.25, abs(s.a - p.z)) * step(abs(u.x - 0.5), 0.5) * step(abs(u.y - 0.5), 0.5);
+      float w = smoothstep(0.55, 0.25, abs(s.a - backOf(p))) * step(abs(u.x - 0.5), 0.5) * step(abs(u.y - 0.5), 0.5);
       sum += min(s.rgb, vec3(3.0)) * w;
       all += w;
     }
@@ -479,7 +492,7 @@ void main() {
   c += uLift * (albedo * 0.5 + 0.06);
   c += uMix * uOutline * (pow(1.0 - nv, 1.6) + 0.07);
   // How far back it is goes along, for whoever wants to know.
-  gl_FragColor = vec4(c, mix(1.0, vWorld.z, uDeep));
+  gl_FragColor = vec4(c, mix(1.0, dot(vWorld, uWay.xyz) + uWay.w, uDeep));
 }`;
 
 export interface LampLight {
@@ -519,6 +532,9 @@ export function makeSet(
       uMirror: { value: null },
       uMirrorOn: { value: 0 },
       uDeep: { value: 0 },
+      uWay: { value: new Vector4(0, 0, 1, 0) },
+      uWayWas: { value: new Vector4(0, 0, 1, 0) },
+      uInside: { value: 0 },
       uAir: { value: 0 },
       uHers: { value: new Vector4(0, 0, 0, 0) },
       uHersRoom: { value: -1 },
@@ -545,6 +561,8 @@ export function makeSet(
 
 export interface Ways {
   isDouble?: boolean;
+  /** See models/fourth.ts. */
+  isFore?: boolean;
   /** 0 to 1: how far out this layer of fluff is. */
   shell?: number;
   fuzz?: number;
@@ -576,6 +594,7 @@ export function stuffOf(set: Set3, ways: Ways = {}): ShaderMaterial {
         uLift: { value: 0 },
         uOutline: { value: 0 },
         uSee: { value: 0 },
+        uFore: { value: ways.isFore ? 1 : 0 },
         /** A lamp of its own: on, or off. */
         uGlowUp: { value: 1 },
         uShell: { value: ways.shell ?? 0 },

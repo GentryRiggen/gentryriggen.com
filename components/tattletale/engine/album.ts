@@ -32,6 +32,11 @@ export class Album {
     this.asked.push(t);
   }
 
+  /** Is there one to take, as late as it is now? */
+  isDue(t: number): boolean {
+    return this.asked.some((at) => at <= t);
+  }
+
   /** Right after the canvas was drawn: later it is empty again. */
   take(
     from: HTMLCanvasElement,
@@ -39,7 +44,7 @@ export class Album {
     you: { x: number; y: number },
     view: View
   ): void {
-    if (!this.asked.some((at) => at <= t)) return;
+    if (!this.isDue(t)) return;
     this.asked = this.asked.filter((at) => at > t);
     const to = document.createElement("canvas");
     to.width = WIDE;
