@@ -1,8 +1,6 @@
 "use client";
 
 import { type RefObject, useLayoutEffect, useRef } from "react";
-import { isUsingKid } from "@/lib/tattletale/gran/act";
-import { gapTo } from "@/lib/tattletale/gran/view";
 import { BALL, isHid } from "@/lib/tattletale/kid";
 import { KINDS } from "@/lib/tattletale/kinds";
 import { canHurry } from "@/lib/tattletale/round";
@@ -23,6 +21,7 @@ import {
   StepGlyph,
 } from "./Glyphs";
 import { at, type Frames } from "./Hud";
+import KeepQuiet from "./KeepQuiet";
 import { FOCUS, GLOW, KEY, KEY_WORD, MAIN, THREAD } from "./style";
 
 interface ControlsProps {
@@ -34,8 +33,6 @@ interface ControlsProps {
   onReady: () => void;
 }
 
-const GIGGLE = 2 * Math.PI * 29;
-const BREATH = 2 * Math.PI * 24.5;
 const PART =
   "touch-none cursor-pointer select-none [-webkit-touch-callout:none] active:scale-90 transition-[scale] duration-100 motion-reduce:transition-none";
 
@@ -75,10 +72,7 @@ export default function Controls({
   const hand = useRef<HTMLButtonElement>(null);
   const put = useRef<HTMLButtonElement>(null);
   const feet = useRef<HTMLDivElement>(null);
-  const shh = useRef<HTMLButtonElement>(null);
   const fast = useRef<HTMLButtonElement>(null);
-  const giggle = useRef<SVGCircleElement>(null);
-  const breath = useRef<SVGCircleElement>(null);
   const find = useRef<HTMLButtonElement>(null);
   const gran = useRef<HTMLButtonElement>(null);
 
@@ -129,27 +123,11 @@ export default function Controls({
         // Nobody shuffles about behind a curtain.
         feet.current!.dataset.still = String(!kid.as);
 
-      // Count faster: in the corner Shh has once there is a giggle to keep in.
+      // Count faster: in the corner where there will be a giggle to keep in.
       if (there(fast.current, isPlay && canHurry(r))) {
         const is = String(r.isHurried);
         if (fast.current!.getAttribute("aria-pressed") !== is)
           fast.current!.setAttribute("aria-pressed", is);
-      }
-
-      // Shh.
-      if (there(shh.current, isPlay && isIn && !r.ending && !canHurry(r))) {
-        const isNear = r.phase === "hunt" && (gapTo(r) < 3.6 || isUsingKid(r));
-        const isOn = isNear || kid.giggle > 0.05 || kid.isHolding;
-        shh.current!.dataset.on = String(isOn);
-        shh.current!.dataset.held = String(kid.isHolding);
-        giggle.current!.style.strokeDashoffset = String(
-          GIGGLE * (1 - kid.giggle)
-        );
-        giggle.current!.style.stroke =
-          kid.giggle > 0.72 ? "#ff7a5c" : "#ffcf7a";
-        breath.current!.style.strokeDashoffset = String(
-          BREATH * (1 - kid.breath)
-        );
       }
 
       // Back to you.
@@ -355,67 +333,8 @@ export default function Controls({
           <span className={KEY_WORD}>Fast forward</span>
           <span className={`${THREAD} hidden group-aria-pressed:block`} />
         </button>
-        <button
-          ref={shh}
-          type="button"
-          hidden
-          data-testid="shh"
-          aria-label="Shh. Hold to keep the giggle in."
-          className={`group relative flex w-20 flex-col items-center gap-1 text-[#fbf0d9] opacity-50 transition-[opacity,scale] duration-200 data-[on=true]:opacity-100 data-[held=true]:scale-95 ${GLOW} touch-none cursor-pointer select-none [-webkit-touch-callout:none] short:w-17 [&[hidden]]:hidden ${FOCUS}`}
-          {...hold((isOn) => hands()?.hush(isOn))}
-        >
-          <svg
-            viewBox="0 0 64 64"
-            aria-hidden="true"
-            fill="none"
-            strokeLinecap="round"
-            className="size-16 short:size-13"
-          >
-            {/* A finger on the lips; round it the giggle, and the breath you
-                hold it in with. */}
-            <circle cx="32" cy="32" r="29" fill="#0d1430" fillOpacity=".55" />
-            <circle
-              cx="32"
-              cy="32"
-              r="29"
-              stroke="#fbf0d9"
-              strokeOpacity=".3"
-              strokeWidth="1.5"
-            />
-            <circle
-              ref={giggle}
-              cx="32"
-              cy="32"
-              r="29"
-              strokeWidth="4"
-              strokeDasharray={GIGGLE}
-              transform="rotate(-90 32 32)"
-            />
-            <circle
-              ref={breath}
-              cx="32"
-              cy="32"
-              r="24.5"
-              stroke="#8ccbe4"
-              strokeWidth="2.4"
-              strokeDasharray={BREATH}
-              transform="rotate(-90 32 32)"
-              className="opacity-0 transition-opacity group-data-[on=true]:opacity-100"
-            />
-            <g stroke="currentColor" strokeWidth="2.6">
-              <path d="M22.5 23v2.4M41.5 23v2.4" strokeWidth="4.6" />
-              <path d="M17.5 16.500c1.9-1.7 4.8-2 7-1M46.5 16.500c-1.9-1.7-4.8-2-7-1" />
-              <path d="M21 36.500h4.500M38.5 36.500H43" />
-              <path
-                d="M29.2 42V30.500a2.8 2.8 0 0 1 5.6 0V42c4.7-.3 7.2 1.9 7.2 5.5 0 3.3-2.4 6-5.5 6h-6.500c-4 0-6-2.7-6-6 0-2.9 1.8-5 5.2-5.500Z"
-                fill="currentColor"
-                strokeWidth="1"
-              />
-            </g>
-          </svg>
-          <span className={KEY_WORD}>Shh</span>
-        </button>
       </div>
+      <KeepQuiet frames={frames} game={game} />
 
       {isPlanning && (
         <div className={`absolute right-2 bottom-2 ${SAFE_INSETS}`}>

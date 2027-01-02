@@ -176,6 +176,13 @@ export class Ear {
         case "call":
           say("call", true);
           break;
+        case "phew":
+          this.play(r, "phew", e.at);
+          break;
+        case "titter":
+          this.play(r, "titter", e.at, 1.9);
+          sound.makeRoom(0.8);
+          break;
         case "peep":
           this.play(r, "titter", e.at, 1.6);
           break;
@@ -242,10 +249,12 @@ export class Ear {
         sound.makeRoom(0.6);
       }
     }
-    if (kid.isHolding !== this.wasHolding) {
-      this.wasHolding = kid.isHolding;
-      if (isHunt && isIn)
-        sound.noise(kid.isHolding ? "breath" : "phew", 0, 0.8);
+    const q = kid.quiet;
+    const isHolding =
+      kid.touch.isDown && (q?.id === "breathe" || q?.id === "sneeze");
+    if (isHolding !== this.wasHolding) {
+      this.wasHolding = isHolding;
+      if (isHolding) sound.noise("breath", 0, 0.8);
     }
     this.mood = this.moodOf(r);
     return this.mood;

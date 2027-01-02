@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { Round, RoundEvent } from "@/lib/tattletale/types";
+import type { Round, RoundEvent, Sort } from "@/lib/tattletale/types";
 import { isHid } from "@/lib/tattletale/kid";
 import type { HouseCue } from "@/lib/tattletale/voice/script";
 import type { TattleSound } from "./audio/tattleSound";
@@ -53,16 +53,18 @@ export function useHints(sound: TattleSound) {
     hint,
     clear: () => put(null),
     /** You are looking round; nobody is counting. */
-    plan() {
+    plan(sort: Sort) {
       shown.current.clear();
       put(null);
       // Once the night's own words have gone.
-      timer.current = window.setTimeout(() => offer("how-pocket"), WAITS);
+      const first = sort === "hiding" ? "how-hiding" : "how-pocket";
+      timer.current = window.setTimeout(() => offer(first), WAITS);
     },
     /** Something was looked at: that is how it is done. */
     looked() {
       if (told.get().includes("how-look")) return;
       done("how-look");
+      if (now.current === "how-hiding") return;
       done("how-pocket");
       timer.current = window.setTimeout(() => offer("how-drag"), WAITS);
     },
@@ -72,13 +74,14 @@ export function useHints(sound: TattleSound) {
       done("how-drag");
       offer("how-ready");
     },
-    begin(rounds: number, isPlanned: boolean) {
+    begin(rounds: number, isPlanned: boolean, sort: Sort) {
       done("how-look");
-      done("how-pocket");
+      done(sort === "hiding" ? "how-hiding" : "how-pocket");
       done("how-ready");
       // They are on their way to be it already.
       if (isPlanned) return;
-      if (!told.get().includes("how-be")) offer("how-be");
+      const first = sort === "hiding" ? "how-hide" : "how-be";
+      if (!told.get().includes(first)) offer(first);
       else if (rounds > 1)
         timer.current = window.setTimeout(() => offer("how-walk", false), 900);
     },
@@ -99,8 +102,10 @@ export function useHints(sound: TattleSound) {
         } else if (e.is === "fold") done("how-out");
         else if (e.is === "hunt") {
           done("how-still");
-          if (!isHid(r)) offer("how-be");
-        } else if (e.is === "gasp") offer("how-run");
+          if (!isHid(r)) offer(r.sort === "hiding" ? "how-hide" : "how-be");
+        } else if (e.is === "hush") offer(`how-${e.id}`);
+        else if (e.is === "phew") done(`how-${e.id}`);
+        else if (e.is === "gasp") offer("how-run");
         else if (e.is === "lost" || e.is === "tag") {
           // Only if it was one of the ten that she found.
           if (r.pocket.some((o) => o.isUsed)) offer("how-next");
@@ -112,15 +117,6 @@ export function useHints(sound: TattleSound) {
           put(null);
         }
       }
-      const { kid } = r;
-      if (r.phase === "hunt" && isHid(r) && kid.isHolding && kid.giggle > 0.25)
-        done("how-hold");
-    },
-    /** Each picture: what can't wait for an event. */
-    watch(r: Round) {
-      const { kid } = r;
-      if (r.phase === "hunt" && isHid(r) && kid.giggle > 0.35 && !kid.isHolding)
-        offer("how-hold");
     },
   };
 }

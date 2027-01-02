@@ -11,6 +11,7 @@ import type {
   Own,
   Round,
   RoundEvent,
+  Sort,
 } from "@/lib/tattletale/types";
 import { Eye, type Shot } from "./eye";
 import { Hands, type Hit, type Way } from "./hands";
@@ -182,7 +183,7 @@ export class Game {
     this.over = 0;
   }
 
-  start(n: number, seed: number, memory: Memory): void {
+  start(n: number, seed: number, memory: Memory, sort: Sort = "things"): void {
     this.mode = "plan";
     this.hands.way = "look";
     this.hands.chosen = null;
@@ -191,7 +192,7 @@ export class Game {
     this.tale = null;
     this.ended = null;
     this.look.cast.isTold = false;
-    this.round = newRound(GRANS_HOUSE, n, seed, memory);
+    this.round = newRound(GRANS_HOUSE, n, seed, memory, sort);
     this.reel = new Reel(GRANS_HOUSE);
     this.queue = [];
     this.over = 0;

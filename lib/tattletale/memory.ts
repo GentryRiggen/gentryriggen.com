@@ -67,7 +67,8 @@ export function learn(r: Round): Memory {
     been,
     hid,
     knowsSecret: memory.knowsSecret,
-    pocket: r.pocket.map((o) => o.kind),
+    // What you had last, and not the night when you had nothing.
+    pocket: r.pocket.length > 0 ? r.pocket.map((o) => o.kind) : memory.pocket,
   };
 }
 
