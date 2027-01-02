@@ -103,6 +103,8 @@ export class Stage {
   private readonly plainSight: Mesh;
   /** The room has come. */
   isIn = false;
+  /** The round whose first picture has been on the screen. */
+  private shown: Play | null = null;
   mode: Mode = "place";
   onMoment: (m: Moment) => void = () => undefined;
   isCalm = false;
@@ -538,6 +540,10 @@ export class Stage {
     if (!this.isIn) return;
     this.isStale = false;
     this.draw();
+    if (this.shown !== this.play) {
+      this.shown = this.play;
+      this.play.drawn?.();
+    }
     const down = this.pace.frame(dt);
     if (down && this.rung < RUNGS.length - 1) {
       this.rung = Math.min(RUNGS.length - 1, this.rung + down);

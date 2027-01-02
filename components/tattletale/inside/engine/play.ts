@@ -27,6 +27,10 @@ export interface Play {
   send(input: Input): void;
   /** Time has gone by. True if there is anything new. */
   tick(dt: number): boolean;
+  /** The room is on the screen, once a round: nobody waits for it now. */
+  drawn?(): void;
+  /** What she is up to, if it is Gran who seeks. */
+  readonly doing?: string;
 }
 
 const MOST = 0.25;

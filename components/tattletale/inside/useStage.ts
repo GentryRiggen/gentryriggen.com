@@ -1,6 +1,12 @@
 "use client";
 
-import { type RefObject, useEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import type { KindId } from "@/lib/tattletale/types";
 import { watchFingers } from "./engine/fingers";
@@ -10,38 +16,47 @@ import { type Play } from "./engine/play";
 import { type Moment, Stage } from "./engine/Stage";
 import { lookOf } from "./looks";
 
+/** What a round's screen hears from the picture. */
+export interface Listener {
+  moment: (m: Moment) => void;
+  frame: (stage: Stage, dt: number) => void;
+}
+
 export interface Staged {
   stage: RefObject<Stage | null>;
   booth: RefObject<Booth | null>;
+  /** This round is the one that is drawn. */
   isReady: boolean;
   isBroken: boolean;
   own: readonly { kind: KindId; picture: string }[];
+  /** Whoever says so last is told; a screen that goes needn't say. */
+  listen: (to: Listener) => void;
 }
 
-/** The picture behind everything, for as long as that round lasts. */
+/**
+ * The picture behind everything. The room stays from one round to the next,
+ * whichever side you are on: a real one takes seconds to load.
+ */
 export function useStage(
   canvas: RefObject<HTMLCanvasElement | null>,
-  play: Play,
-  onMoment: (m: Moment) => void,
-  onFrame?: (stage: Stage, dt: number) => void
+  play: Play
 ): Staged {
   const stage = useRef<Stage | null>(null);
   const booth = useRef<Booth | null>(null);
   const isCalm = usePrefersReducedMotion();
-  const frame = useRef(onFrame);
-  const moment = useRef(onMoment);
+  const heard = useRef<Listener | null>(null);
   const first = useRef(play);
-  const [isReady, setIsReady] = useState(false);
+  const [isIn, setIsIn] = useState(false);
+  const [on, setOn] = useState<Play | null>(null);
   const [isBroken, setIsBroken] = useState(false);
   const [own, setOwn] = useState<Staged["own"]>([]);
+  const listen = useCallback((to: Listener) => {
+    heard.current = to;
+  }, []);
 
   useEffect(() => {
-    frame.current = onFrame;
-    moment.current = onMoment;
-  });
-  useEffect(() => {
     if (stage.current) stage.current.isCalm = isCalm;
-  }, [isCalm, isReady]);
+  }, [isCalm, isIn]);
 
   useEffect(() => {
     const el = canvas.current!;
@@ -56,7 +71,7 @@ export function useStage(
     stage.current = s;
     const b = new Booth(s);
     booth.current = b;
-    s.onMoment = (m) => moment.current(m);
+    s.onMoment = (m) => heard.current?.moment(m);
     const size = () => s.resize(el.clientWidth, el.clientHeight);
     size();
     const watch = new ResizeObserver(size);
@@ -76,7 +91,7 @@ export function useStage(
       last = now;
       if (document.visibilityState === "hidden") return;
       s.frame(dt);
-      frame.current?.(s, dt);
+      heard.current?.frame(s, dt);
     };
     id = requestAnimationFrame(tick);
     let isGone = false;
@@ -84,7 +99,7 @@ export function useStage(
       if (isGone) return;
       s.isIn = true;
       s.stale();
-      setIsReady(true);
+      setIsIn(true);
     };
     if (s.look.ready) s.look.ready.then(come, () => setIsBroken(true));
     else come();
@@ -103,10 +118,11 @@ export function useStage(
   // Another round is the same room: only the things in it are new.
   useEffect(() => {
     const s = stage.current;
-    if (!s || !isReady) return;
+    if (!s || !isIn) return;
     if (s.play !== play) s.begin(play);
     setOwn(portraits(s.gl, s.look, play.seen.hand));
-  }, [play, isReady]);
+    setOn(play);
+  }, [play, isIn]);
 
-  return { stage, booth, isReady, isBroken, own };
+  return { stage, booth, isReady: on === play, isBroken, own, listen };
 }

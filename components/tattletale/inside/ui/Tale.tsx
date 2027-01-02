@@ -4,14 +4,18 @@ import { useEffect, useState } from "react";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import type { Hider } from "@/lib/tattletale/inside/types";
 import { DISPLAY, MAIN, QUIET, SHADE, TEXT } from "../../ui/style";
-import type { Exposure, Photo } from "../engine/booth";
+import type { Exposure } from "../engine/booth";
 import Circled from "./Circled";
 import { PeekSign } from "./signs";
 import Stars from "./Stars";
 
 interface TaleProps {
   me: Hider;
-  photo: Photo;
+  /** And not a friend. */
+  isGran: boolean;
+  photo: Exposure;
+  /** What it was worth, if you had it taken. */
+  stars: number | null;
   /** What she saw when she was nearest, or null: she never was. */
   close: Exposure | null;
   onAgain: () => void;
@@ -21,7 +25,9 @@ interface TaleProps {
 /** How it went: where you were all along, and how near she came. */
 export default function Tale({
   me,
+  isGran,
   photo,
+  stars,
   close,
   onAgain,
   onAlbum,
@@ -38,7 +44,9 @@ export default function Tale({
     prints.push([
       "close",
       close,
-      me.isFound ? "Got you!" : "She was this close!",
+      me.isFound
+        ? "Got you!"
+        : `${isGran ? "She was" : "They were"} this close!`,
     ]);
   return (
     <div
@@ -49,7 +57,11 @@ export default function Tale({
       <h2
         className={`text-center text-5xl max-sm:text-4xl short:text-3xl ${DISPLAY} ${SHADE}`}
       >
-        {me.isFound ? "Gran got you!" : "She never found you!"}
+        {me.isFound
+          ? isGran
+            ? "Gran got you!"
+            : "Found you!"
+          : `${isGran ? "She" : "They"} never found you!`}
       </h2>
       <div className="flex items-center justify-center gap-7 portrait:flex-col portrait:gap-4">
         {prints.map(([id, p, words], i) => (
@@ -66,11 +78,8 @@ export default function Tale({
               className={`flex items-center justify-between gap-2 px-1 pt-2 text-xl leading-tight max-sm:text-lg short:text-base ${TEXT}`}
             >
               {words}
-              {i === 0 && (
-                <Stars
-                  lit={photo.mark.name}
-                  className="h-6 flex-none short:h-5"
-                />
+              {i === 0 && stars && (
+                <Stars lit={stars} className="h-6 flex-none short:h-5" />
               )}
             </figcaption>
           </figure>
@@ -82,9 +91,8 @@ export default function Tale({
           className={`flex items-center gap-3 text-2xl max-sm:text-xl short:text-lg ${TEXT} ${SHADE}`}
         >
           <PeekSign className="size-8 flex-none text-[#ffdc98]" />
-          {me.looks === 1
-            ? "Gran looked right at you, once."
-            : `Gran looked right at you, ${me.looks} times.`}
+          {isGran ? "Gran" : "They"} looked right at you,{" "}
+          {me.looks === 1 ? "once" : `${me.looks} times`}.
         </p>
       )}
       <div className="flex items-center gap-6">

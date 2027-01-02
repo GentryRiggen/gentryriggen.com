@@ -1,19 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import GameShell from "@/components/game-kit/GameShell";
-import { createTestHooks, TEST_HOOKS_ENABLED } from "@/lib/game-kit/testHooks";
-import { thingOf } from "@/lib/tattletale/inside/session";
+import { thingOf, TOGETHER } from "@/lib/tattletale/inside/session";
 import type { Hider, Seen } from "@/lib/tattletale/inside/types";
 import type { KindId } from "@/lib/tattletale/types";
 import { useCaption, useTattleSound } from "../audio/useTattleSound";
-import { tattleDisplay, tattleText } from "../fonts";
+import { SHADE, TEXT } from "../ui/style";
 import type { Exposure, Photo } from "./engine/booth";
-import { Solo } from "./engine/play";
+import type { Play } from "./engine/play";
 import type { Moment, Stage, View } from "./engine/Stage";
 import AlbumBook from "./ui/AlbumBook";
 import Hint from "./ui/Hint";
 import Hunt from "./ui/Hunt";
+import Left from "./ui/Left";
 import Placing from "./ui/Placing";
 import Print, { type Beat } from "./ui/Print";
 import Row from "./ui/Row";
@@ -21,23 +20,14 @@ import Tale from "./ui/Tale";
 import { useAlbum } from "./useAlbum";
 import { useHeard } from "./useHeard";
 import { useKeys } from "./useKeys";
-import { useStage } from "./useStage";
+import type { Staged } from "./useStage";
 import { useView } from "./useView";
 
-/** A test, or a look at one thing, says what there is to be. */
-const handAsked = (): KindId[] | undefined =>
-  TEST_HOOKS_ENABLED && typeof location === "object"
-    ? (new URLSearchParams(location.search)
-        .get("things")
-        ?.split(",") as KindId[])
-    : undefined;
-
-const newPlay = () =>
-  new Solo({
-    room: "plain",
-    seed: Math.floor(Math.random() * 2 ** 31),
-    hand: handAsked(),
-  });
+interface HideRoundProps {
+  play: Play;
+  staged: Staged;
+  onAgain: () => void;
+}
 
 interface Taken {
   photo: Photo;
@@ -52,60 +42,50 @@ const kindNow = (seen: Seen) => thingOf(seen, (seen.player as Hider).key).kind;
 /** What the screen shows of a round changes this often, and no oftener. */
 const LATE = 0.25;
 
-/** Rounds inside: you, a room, Gran's camera, and then Gran. */
-export default function HideRound() {
-  const [play, setPlay] = useState(newPlay);
+/** A round for whoever hides: a place, Gran's camera, and then Gran. */
+export default function HideRound({ play, staged, onAgain }: HideRoundProps) {
+  const { stage, booth, own, listen } = staged;
   const [seen, setSeen] = useState<Seen>(play.seen);
-  const canvas = useRef<HTMLCanvasElement>(null);
   const sound = useTattleSound();
   const caption = useCaption();
   const { album, offer, learn } = useAlbum();
   const [view, setView] = useView("hide");
   const [as, setAs] = useState<KindId>(() => kindNow(play.seen));
-  const moment = useRef<(m: Moment) => void>(() => undefined);
-  const frame = useRef<(s: Stage, dt: number) => void>(() => undefined);
   const late = useRef(0);
   const facing = useRef<number | null>(null);
   const [isPeeking, setIsPeeking] = useState(false);
   const [isRowOpen, setIsRowOpen] = useState(true);
   const [isAlbumOpen, setIsAlbumOpen] = useState(false);
+  const [isSet, setIsSet] = useState(false);
   const [flash, setFlash] = useState<Flash>("off");
   const [taken, setTaken] = useState<Taken | null>(null);
   /** This round's photos, the newest first. */
   const [photos, setPhotos] = useState<Taken[]>([]);
+  const [last, setLast] = useState<Exposure | null>(null);
   const [close, setClose] = useState<Exposure | null>(null);
-  const { stage, booth, isReady, isBroken, own } = useStage(
-    canvas,
-    play,
-    (m) => moment.current(m),
-    (s, dt) => frame.current(s, dt)
-  );
   const hear = useHeard(sound);
 
-  useEffect(() => {
-    let slid = 0;
-    moment.current = (m: Moment) => {
-      if (m.what === "land") sound.noise("put", 0, 0.35 + m.hard * 0.5);
-      if (m.what === "look" && seen.phase === "hide") learn("look");
-      if (m.what === "click") sound.noise("tap", 0, 0.25);
-      if (m.what === "slide" && performance.now() - slid > 130) {
-        slid = performance.now();
-        setIsRowOpen(false);
-        sound.noise("shuffle", 0, Math.min(0.5, 0.1 + m.speed * 0.25));
-        learn("drag");
-      }
-    };
-    if (!isReady) return;
-    return createTestHooks("__inside", {
-      play,
-      stage: stage.current,
-      booth: booth.current,
-    });
-  }, [booth, isReady, learn, play, seen.phase, sound, stage]);
+  const slid = useRef(0);
+  const moment = (m: Moment) => {
+    if (m.what === "land") sound.noise("put", 0, 0.35 + m.hard * 0.5);
+    if (m.what === "look" && phase === "hide") learn("look");
+    if (m.what === "click") sound.noise("tap", 0, 0.25);
+    if (m.what === "slide" && performance.now() - slid.current > 130) {
+      slid.current = performance.now();
+      setIsRowOpen(false);
+      sound.noise("shuffle", 0, Math.min(0.5, 0.1 + m.speed * 0.25));
+      learn("drag");
+    }
+  };
 
   const { phase } = seen;
+  const isGran = play.doing !== undefined;
   const isPlacing =
-    phase === "hide" && taken === null && flash !== "on" && !isAlbumOpen;
+    phase === "hide" &&
+    !isSet &&
+    taken === null &&
+    flash !== "on" &&
+    !isAlbumOpen;
   const isHunt = phase === "count" || phase === "seek";
 
   const be = (kind: KindId) => {
@@ -160,7 +140,14 @@ export default function HideRound() {
   };
   const ready = () => {
     play.send({ isReady: true });
+    setIsSet(true);
+    watch();
+  };
+  /** Nothing more to do but be one: by choice, or the time is up. */
+  const watch = () => {
     facing.current = null;
+    setIsPeeking(false);
+    setIsAlbumOpen(false);
     setTaken(null);
     setFlash("off");
     stage.current?.setMode("watch");
@@ -183,16 +170,6 @@ export default function HideRound() {
   const noise = () => {
     if (phase === "seek") play.send({ isNoisy: true });
   };
-  const next = () => {
-    const fresh = newPlay();
-    setPlay(fresh);
-    setSeen(fresh.seen);
-    setAs(kindNow(fresh.seen));
-    setPhotos([]);
-    setClose(null);
-    setIsRowOpen(true);
-    stage.current?.setView("out");
-  };
   const keys = useKeys(stage, {
     peek: () => (isHunt ? look(view === "out" ? "eyes" : "out") : peek()),
     click: () => (isHunt ? noise() : taken && !taken.isOld ? ready() : click()),
@@ -203,7 +180,7 @@ export default function HideRound() {
     },
   });
   useEffect(() => {
-    frame.current = (s, dt) => {
+    const frame = (s: Stage, dt: number) => {
       if (!isAlbumOpen) keys(s, dt);
       s.isStaring = play.doing === "stare";
       hear(s, play, dt);
@@ -211,32 +188,29 @@ export default function HideRound() {
       const now = play.seen;
       if (now.phase !== phase) {
         setSeen(now);
-        if (now.phase === "over") {
-          const { close: c } = now.player as Hider;
-          s.setMode("still");
-          if (c && booth.current) setClose(booth.current.from(c.eye));
+        const me = now.player as Hider;
+        if (phase === "hide" && now.phase !== "over") {
+          if (!isSet) watch();
+          // No photo of that: one that nobody has to look at.
+          if (!me.mark && booth.current)
+            play.send({ mark: booth.current.read().mark });
         }
-      } else if (isHunt && late.current > LATE) {
+        if (now.phase === "over" && booth.current) {
+          s.setMode("still");
+          setLast(photos[0]?.photo ?? booth.current.of(thingOf(now, me.key)));
+          if (me.close) setClose(booth.current.from(me.close.eye));
+        }
+      } else if ((isHunt || now.left !== null) && late.current > LATE) {
         late.current = 0;
         setSeen(now);
       }
     };
+    listen({ moment, frame });
   });
 
   return (
-    <GameShell
-      testId="inside"
-      className={`bg-[#0c0f19] text-[#fbf0d9] ${tattleDisplay.variable} ${tattleText.variable}`}
-    >
-      <canvas
-        ref={canvas}
-        data-ready={isReady}
-        data-phase={phase}
-        data-testid="inside-canvas"
-        className="absolute inset-0 size-full touch-none outline-none"
-      />
-      {isBroken && <p>This device can&apos;t draw the room.</p>}
-      {isPlacing && isReady && (
+    <div data-phase={phase} className="contents">
+      {isPlacing && (
         <Hint
           of={["drag", "look", "click"]}
           known={album.known}
@@ -294,15 +268,28 @@ export default function HideRound() {
           onTurn={turn}
           onGrip={grip}
           onNoise={noise}
+          isGran={isGran}
           caption={caption}
         />
       )}
-      {phase === "over" && photos[0] && !isAlbumOpen && (
+      {phase === "hide" && seen.left !== null && (
+        <Left seen={seen} most={TOGETHER.hide!} />
+      )}
+      {phase === "hide" && isSet && !isGran && (
+        <p
+          className={`pointer-events-none absolute inset-x-0 bottom-24 text-center text-2xl ${TEXT} ${SHADE}`}
+        >
+          Wait for the others.
+        </p>
+      )}
+      {phase === "over" && last && !isAlbumOpen && (
         <Tale
           me={seen.player as Hider}
-          photo={photos[0].photo}
+          isGran={isGran}
+          photo={last}
+          stars={photos[0]?.photo.mark.name ?? null}
           close={close}
-          onAgain={next}
+          onAgain={onAgain}
           onAlbum={() => setIsAlbumOpen(true)}
         />
       )}
@@ -314,6 +301,6 @@ export default function HideRound() {
         data-testid="flash"
         className={`pointer-events-none absolute inset-0 bg-[#fffaf0] motion-reduce:bg-[#0c0f19] ${flash === "on" ? "opacity-100" : "opacity-0"} ${flash === "fading" ? "transition-opacity duration-500 ease-out" : ""}`}
       />
-    </GameShell>
+    </div>
   );
 }

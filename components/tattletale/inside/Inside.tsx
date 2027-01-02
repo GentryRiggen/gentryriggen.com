@@ -1,32 +1,49 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { SoloSeek } from "./engine/play";
-import HideRound from "./HideRound";
-import SeekRound from "./SeekRound";
+import GameShell from "@/components/game-kit/GameShell";
+import { TEST_HOOKS_ENABLED } from "@/lib/game-kit/testHooks";
+import type { KindId } from "@/lib/tattletale/types";
+import { tattleDisplay, tattleText } from "../fonts";
+import { type Play, Solo, SoloSeek } from "./engine/play";
+import Round from "./Round";
 
-const newSeek = () =>
-  new SoloSeek({ room: "plain", seed: Math.floor(Math.random() * 2 ** 31) });
+/** A test, or a look at one thing, says what there is to be. */
+const asked = (name: string): string | undefined =>
+  TEST_HOOKS_ENABLED
+    ? (new URLSearchParams(location.search).get(name) ?? undefined)
+    : undefined;
 
-function Seeking() {
-  const [round, setRound] = useState(() => ({ n: 0, play: newSeek() }));
-  return (
-    <SeekRound
-      key={round.n}
-      play={round.play}
-      onAgain={() => setRound({ n: round.n + 1, play: newSeek() })}
-    />
-  );
+const newPlay = (isSeek: boolean): Play =>
+  new (isSeek ? SoloSeek : Solo)({
+    room: asked("room") ?? "plain",
+    seed: Number(asked("seed") ?? Math.floor(Math.random() * 2 ** 31)),
+    hand: asked("things")?.split(",") as KindId[] | undefined,
+  });
+
+function Rounds({ isSeek }: { isSeek: boolean }) {
+  const [play, setPlay] = useState(() => newPlay(isSeek));
+  return <Round play={play} onAgain={() => setPlay(newPlay(isSeek))} />;
 }
 
 const never = () => () => undefined;
 
 /** You hide and Gran seeks; with `?seek` on the address it is your turn. */
 export default function Inside() {
-  const isSeek = useSyncExternalStore(
+  const side = useSyncExternalStore(
     never,
-    () => new URLSearchParams(location.search).has("seek"),
-    () => false
+    () =>
+      new URLSearchParams(location.search).has("seek")
+        ? ("seek" as const)
+        : ("hide" as const),
+    () => null
   );
-  return isSeek ? <Seeking /> : <HideRound />;
+  return (
+    <GameShell
+      testId="inside"
+      className={`bg-[#0c0f19] text-[#fbf0d9] ${tattleDisplay.variable} ${tattleText.variable}`}
+    >
+      {side && <Rounds isSeek={side === "seek"} />}
+    </GameShell>
+  );
 }

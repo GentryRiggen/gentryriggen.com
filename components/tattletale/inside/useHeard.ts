@@ -3,7 +3,7 @@
 import { useCallback, useRef } from "react";
 import type { Happened } from "@/lib/tattletale/inside/types";
 import type { TattleSound } from "../audio/tattleSound";
-import type { Solo } from "./engine/play";
+import type { Play } from "./engine/play";
 import type { Stage } from "./engine/Stage";
 
 const STRIDE = 0.33;
@@ -20,7 +20,7 @@ const standsAt = (sound: TattleSound, pan: number, gain: number) => {
  */
 export function useHeard(
   sound: TattleSound
-): (stage: Stage, play: Solo, dt: number) => void {
+): (stage: Stage, play: Play, dt: number) => void {
   const was = useRef({
     phase: "hide",
     n: 0,
@@ -36,7 +36,10 @@ export function useHeard(
   return useCallback(
     (stage, play, dt) => {
       const o = was.current;
-      const { seen } = play;
+      const { seen, doing } = play;
+      // Gran talks to herself. A friend who seeks can do their own talking.
+      const say: TattleSound["say"] = (...line) =>
+        doing === undefined ? undefined : sound.say(...line);
       const eye = seen.seekers[0]?.eye;
       const me = stage.hand.pose;
       if (!eye) return;
@@ -55,7 +58,7 @@ export function useHeard(
         }
         if (seen.phase === "count") sound.play("count");
         if (seen.phase === "seek") {
-          sound.say("ready", true);
+          say("ready", true);
           sound.play("hunt");
           o.call = 9;
           o.x = eye.x;
@@ -66,7 +69,7 @@ export function useHeard(
           standsAt(sound, 0, 0.95);
           sound.play(isFound ? "lost" : "won");
           if (!isFound) sound.noise("kettle", 0, 0.7);
-          sound.say(isFound ? "caught" : "kettle", true);
+          say(isFound ? "caught" : "kettle", true);
         }
       }
       if (seen.phase === "count") {
@@ -74,7 +77,8 @@ export function useHeard(
         const n = Math.floor(o.tick) + 1;
         if (n !== o.told && n <= 4) {
           o.told = n;
-          sound.count(n);
+          if (doing === undefined) sound.noise("tap", 0, 0.5);
+          else sound.count(n);
         }
         sound.heat(0.2, Math.min(1, o.tick / 4));
         return;
@@ -90,33 +94,32 @@ export function useHeard(
         o.gone = 0;
         sound.noise("slipper", pan, 0.25 + near * 0.75);
       }
-      const { doing } = play;
-      if (doing !== o.doing) {
+      if (doing !== undefined && doing !== o.doing) {
         if (doing === "stare") {
           sound.noise("hm", pan, 0.5);
-          if (!sound.isSpeaking) sound.say("lean");
+          if (!sound.isSpeaking) say("lean");
         }
-        o.doing = doing;
+        o.doing = doing ?? "";
       }
       for (const h of seen.happened as Happened[]) {
         if (h.n <= o.n) continue;
         o.n = h.n;
         if (h.what === "noise") {
           sound.noise("squeak", 0, 1);
-          sound.say("clue-noise", true);
+          say("clue-noise", true);
         }
         if (h.what === "poke") sound.noise("poke", pan, 0.9, 0.15);
-        if (h.what === "wrong") sound.say("oops", true);
+        if (h.what === "wrong") say("oops", true);
         if (h.what === "found") {
           sound.noise("gasp", pan, 0.9);
           sound.noise("caught", 0, 0.8);
-          sound.say("gasp", true);
+          say("gasp", true);
         }
       }
       o.call -= dt;
       if (o.call <= 0 && !sound.isSpeaking && doing === "walk") {
         o.call = CALLS;
-        sound.say("call");
+        say("call");
       }
     },
     [sound]
