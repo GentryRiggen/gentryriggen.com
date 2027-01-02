@@ -158,6 +158,65 @@ test("one of the ten, dragged to a good place, and she walks past", async ({
   expect(save.houses.gran.reached).toBe(2);
 });
 
+test("a keep-quiet game is shown first: whole twice, then until you play", async ({
+  page,
+}) => {
+  // Shown once already: all of it is slow to draw here.
+  await page.addInitScript(() =>
+    localStorage.setItem("tattletale:ui:lessons", "breathe:1:0")
+  );
+  await open(page);
+  await play(page);
+  await ready(page);
+  /** Behind something, with her beside you, and it tickles. */
+  const tickle = () =>
+    page.evaluate(() => {
+      const { round: r } = window.__tattletale!.game;
+      const spot = r.house.spots.find((s) => s.f === 1)!;
+      Object.assign(r.kid.at, { f: 1, x: spot.x, link: null });
+      Object.assign(r.kid, { spot: spot.id, legs: [] });
+      Object.assign(r.gran.at, { f: 1, x: spot.x - 2, link: null });
+      r.phase = "hunt";
+      r.kid.quiet = {
+        id: "breathe",
+        t: 0,
+        secs: 5.2,
+        hard: 0,
+        strain: 0,
+        turns: [0.55, 1.8, 2.8, 4.1],
+      };
+    });
+  const waits = () => page.evaluate(() => window.__tattletale!.game.waits);
+  const tick = () => page.evaluate(() => window.__tattletale!.game.round.tick);
+  const dial = page.getByTestId("quiet");
+
+  await tickle();
+  await expect.poll(waits, SLOW).toBe("watch");
+  const was = await tick();
+  // Playing does nothing yet, and nobody moves.
+  await dial.dispatchEvent("pointerdown", { pointerId: 1 });
+  expect(await waits()).toBe("watch");
+  expect(await tick()).toBe(was);
+  await expect.poll(waits, SLOW).toBeNull();
+  await page.evaluate(
+    () => void (window.__tattletale!.game.round.kid.quiet = null)
+  );
+  await tickle();
+  await expect.poll(waits, SLOW).toBe("press");
+  const box = (await dial.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect.poll(waits, SLOW).toBeNull();
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => window.__tattletale!.game.round.kid.touch.isDown),
+      SLOW
+    )
+    .toBe(true);
+  await page.mouse.up();
+});
+
 test("the boat is another house: its own nights, kept apart, and a sea", async ({
   page,
 }) => {

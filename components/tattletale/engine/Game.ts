@@ -14,6 +14,7 @@ import type {
   RoundEvent,
   Sort,
 } from "@/lib/tattletale/types";
+import type { Waits } from "../lessons";
 import { Eye, HOUSE, type Shot } from "./eye";
 import { Hands, type Hit, type Way } from "./hands";
 import { floorY, kidPoint, Z_WALK, type Vec } from "./layout";
@@ -115,6 +116,11 @@ export class Game {
   private isMoving = false;
   time = 0;
   isPaused = false;
+  /**
+   * Time stands still while you are shown how to keep quiet: all of it, or
+   * until you play. Nothing is stepped, so the replay knows nothing of it.
+   */
+  waits: Waits | null = null;
   /** Less swinging about of the camera. */
   isCalm = false;
   /** Where to look, for tests and for pictures. */
@@ -150,7 +156,7 @@ export class Game {
       },
       () => (this.isPlaying ? this.round : null),
       // Nothing is done before she counts.
-      (c) => void (this.mode === "play" && this.queue.push(c)),
+      (c) => this.send(c),
       (hit) => this.host.onLook(hit),
       (does) => {
         if (does === "find") this.find();
@@ -168,6 +174,26 @@ export class Game {
     this.resize();
     this.eye.cut(this.aim());
     this.raf = requestAnimationFrame(this.frame);
+  }
+
+  private send(c: Command): void {
+    if (this.mode !== "play" || this.waits === "watch") return;
+    if (this.waits === "press") {
+      // Only playing it is playing it.
+      const isPlay =
+        c.do === "catch" ||
+        (c.do === "hold" && c.isOn) ||
+        (c.do === "lean" && c.to !== 0);
+      if (!isPlay) return;
+      this.waits = null;
+    }
+    this.queue.push(c);
+  }
+
+  /** Hold everything, and nobody's finger is down. */
+  wait(how: Waits): void {
+    this.queue = [{ do: "hold", isOn: false }];
+    this.waits = how;
   }
 
   // ---- What is on
@@ -213,6 +239,7 @@ export class Game {
 
   title(): void {
     this.mode = "show";
+    this.waits = null;
     this.tale = null;
     this.ended = null;
     this.look.cast.isTold = false;
@@ -233,6 +260,7 @@ export class Game {
     this.round = newRound(this.house, n, seed, memory, sort);
     this.reel = new Reel(this.house);
     this.queue = [];
+    this.waits = null;
     this.over = 0;
     this.look.open(this.round);
     this.pace.open();
@@ -585,6 +613,7 @@ export class Game {
       this.closeness +=
         ((isTense ? 1 : 0) - this.closeness) * (1 - Math.exp(-dt * 1.3));
     }
+    if (this.waits) return;
     this.over += dt * this.speed * TICKS;
     while (this.over >= 1) {
       this.over -= 1;
@@ -648,6 +677,7 @@ export class Game {
 
   /** For tests: that many seconds, now. */
   skip(seconds: number): void {
+    this.waits = null;
     for (let i = 0; i < seconds * TICKS && this.mode === "play"; i += 1)
       this.step();
   }
