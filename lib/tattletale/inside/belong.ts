@@ -33,6 +33,9 @@ const fade = (v: number, a: number, b: number) => clamp((b - v) / (b - a));
 const habitOf = (kind: KindId) =>
   HABITS[kind as Indoor] ?? { on: ["floor"] as Ground[] };
 
+/** One thing by itself on a shelf or a table: nobody minds that. */
+const ALONE = 0.6;
+
 /** How far it is from the nearest wall or side of something, on the floor. */
 function offWall(room: Room, kind: KindId, at: Pose): number {
   const { hx, hz } = reachOf(kind);
@@ -85,7 +88,7 @@ export function fitOf(room: Room, things: readonly Stands[], me: Stands): Fit {
     }
     company = Math.max(company, much);
     // On a shelf, as far back as its neighbour.
-    if (s.face !== undefined && much > best) {
+    if (s.face !== undefined && t.pose.on === pose.on && much > best) {
       best = much;
       const dx = t.pose.x - pose.x;
       const dz = t.pose.z - pose.z;
@@ -103,7 +106,7 @@ export function fitOf(room: Room, things: readonly Stands[], me: Stands): Fit {
       company * fade(off, 0.35, 1),
       0.75 * fade(off, 0.06, 0.5)
     );
-  else company = Math.max(company, 0.35);
+  else company = Math.max(company, ALONE);
 
   const face = faceFor(room, kind, pose);
   const wrong = face === null ? null : Math.abs(wrap(face - pose.turn));

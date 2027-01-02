@@ -13,26 +13,13 @@ import {
   type BufferGeometry,
   type Material,
 } from "three";
-import { tallOf, reachOf } from "@/lib/tattletale/inside/solid";
-import { SIZE, type Indoor } from "@/lib/tattletale/inside/sizes";
+import { reachOf } from "@/lib/tattletale/inside/solid";
 import type { Pose, Thing } from "@/lib/tattletale/inside/types";
 import type { KindId } from "@/lib/tattletale/types";
-import { MODELS } from "../../models/things";
 import type { Look } from "./look";
 import { MINE } from "./over";
 
 /** The things in the room, and you among them: each a mesh that stands. */
-
-const shapes = new Map<KindId, BufferGeometry>();
-export function shapeOf(kind: KindId): BufferGeometry {
-  let g = shapes.get(kind);
-  if (!g) {
-    g = MODELS[kind]().craft.done();
-    shapes.set(kind, g);
-  }
-  return g;
-}
-export const sizeOf = (kind: KindId): number => SIZE[kind as Indoor] ?? 0.7;
 
 /** Soft and dark, for under everything. */
 function blotTexture(): CanvasTexture {
@@ -63,7 +50,6 @@ export class Standing {
   readonly blot: Mesh;
   kind: KindId;
   private stood = "";
-  private isMade = false;
 
   constructor(
     private readonly look: Look,
@@ -73,8 +59,6 @@ export class Standing {
   ) {
     this.kind = kind;
     this.mesh = new Mesh<BufferGeometry, Material | Material[]>();
-    this.mesh.castShadow = true;
-    this.mesh.receiveShadow = true;
     this.blot = new Mesh(flat, blot);
     this.blot.rotation.x = -Math.PI / 2;
     this.blot.position.y = 0.0015;
@@ -85,19 +69,11 @@ export class Standing {
 
   private shape(): void {
     const { mesh, look, kind } = this;
-    const own = look.thing?.(kind);
-    if (own) {
-      away(mesh.material);
-      mesh.geometry = own.geometry;
-      mesh.material = own.material;
-      mesh.scale.copy(own.scale);
-    } else {
-      // The same stuff, whatever it is now.
-      if (!this.isMade) mesh.material = look.stuff();
-      mesh.geometry = shapeOf(kind);
-      mesh.scale.setScalar(sizeOf(kind));
-    }
-    this.isMade = true;
+    const own = look.thing(kind);
+    away(mesh.material);
+    mesh.geometry = own.geometry;
+    mesh.material = own.material;
+    mesh.scale.copy(own.scale);
     const { hx, hz } = reachOf(this.kind);
     const low = Math.min(hx, hz);
     this.blot.scale.set((hx + low * 0.35) * 2.1, (hz + low * 0.35) * 2.1, 1);
@@ -114,14 +90,13 @@ export class Standing {
   put(at: Pose): boolean {
     this.root.position.set(at.x, at.y, at.z);
     this.root.rotation.y = at.turn;
-    return this.light(at);
+    return this.isNew(at);
   }
 
-  light(at: Pose): boolean {
+  private isNew(at: Pose): boolean {
     const now = `${at.x.toFixed(3)} ${at.y} ${at.z.toFixed(3)} ${at.turn.toFixed(3)}`;
     if (now === this.stood) return false;
     this.stood = now;
-    this.look.stand?.(this.mesh.material, at, tallOf(this.kind));
     return true;
   }
 
@@ -249,7 +224,6 @@ export function plainSightOf(ghost: Mesh): Mesh {
   );
   m.renderOrder = 8;
   m.layers.set(MINE);
-  m.visible = false;
   ghost.add(m);
   return m;
 }

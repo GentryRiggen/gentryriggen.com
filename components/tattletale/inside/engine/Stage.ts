@@ -1,8 +1,6 @@
 import {
-  ACESFilmicToneMapping,
   Color,
   Mesh,
-  PCFShadowMap,
   PerspectiveCamera,
   Scene,
   Vector3,
@@ -17,6 +15,7 @@ import { spiesFor } from "@/lib/tattletale/inside/photo";
 import { goneFor, wrap } from "@/lib/tattletale/inside/place";
 import { roomOf } from "@/lib/tattletale/inside/rooms";
 import {
+  isClear,
   partsOf,
   reachOf,
   tallOf,
@@ -38,7 +37,7 @@ import { Figure } from "./figure";
 import { Glimpse } from "./glimpse";
 import { Pin } from "./pin";
 import { Walker } from "./walker";
-import { shoot, type Look, type LookMaker, type Shown } from "./look";
+import { type Look, type LookMaker, type Shown } from "./look";
 import { Orbit } from "./orbit";
 import type { Play } from "./play";
 import { MINE, Over } from "./over";
@@ -67,6 +66,15 @@ export type Moment =
 /** As far as you may be from the middle before the picture comes after you. */
 const ROAM = { x: 0.5, y: 0.42 };
 const RUNGS = [2, 1.6, 1.25, 1];
+
+/** Where on you it is asked whether you can be seen: across, and up. */
+const LOOKS = [
+  [0, 0.5],
+  [-1, 0.5],
+  [1, 0.5],
+  [0, 0.12],
+  [0, 0.9],
+] as const;
 
 /** As wide as a thing sees, up and down, in degrees. */
 const THING_FOV = 64;
@@ -98,7 +106,6 @@ export class Stage {
   /** Only what these eyes see is lit: for a seeker who looks from outside. */
   private readonly dark = new Dark();
   readonly ghost: Mesh<BufferGeometry, MeshBasicMaterial>;
-  /** For a room that is drawn its own way. */
   private readonly over = new Over();
   private readonly plainSight: Mesh;
   /** The room has come. */
@@ -145,16 +152,19 @@ export class Stage {
       powerPreference: "high-performance",
       ...maker.gl,
     });
-    this.gl.toneMapping = ACESFilmicToneMapping;
-    this.gl.toneMappingExposure = 1;
-    this.gl.shadowMap.enabled = true;
-    this.gl.shadowMap.type = PCFShadowMap;
-    this.gl.shadowMap.autoUpdate = false;
     this.gl.setClearColor(new Color("#0c0f19"));
     this.room = roomOf(play.seen.room);
     this.look = maker.make(this.room, this.gl);
     this.things = new Things(this.look);
     this.orbit = new Orbit(this.room);
+    this.bulky = {
+      ...this.room,
+      solids: this.room.solids.filter(
+        (s) =>
+          !s.isWall && s.y1 > 0.2 && Math.min(s.x1 - s.x0, s.z1 - s.z0) > 0.04
+      ),
+    };
+    this.orbit.isBehind = (from) => this.isBehind(from);
     this.figure = new Figure(
       this.look,
       play.seen.seekers[0]?.eye.y ?? 1.45,
@@ -209,7 +219,6 @@ export class Stage {
     this.others();
     this.arrive();
     this.orbit.go({ turn: -0.12, tilt: 0.42, far: 3.4 }, true);
-    this.moved();
     this.isStale = true;
   }
 
@@ -221,16 +230,34 @@ export class Stage {
     this.plainSight.geometry = ghost.geometry;
   }
 
-  private moved(): void {
-    this.gl.shadowMap.needsUpdate = true;
-    this.look.moved?.();
-  }
-
   private others(): void {
     this.hand.others = this.play.seen.things.flatMap((t) =>
       t.key === this.key ? [] : partsOf(t.kind, t.pose)
     );
   }
+
+  /** Most of you is behind the furniture, from there. */
+  private isBehind(from: Vector3): boolean {
+    if (this.isSeeker) return false;
+    const { pose, kind } = this.hand;
+    const { hx, hz } = reachOf(kind);
+    const half = Math.max(hx, hz) * 0.8;
+    const tall = tallOf(kind);
+    const { focus, turn } = this.orbit;
+    const [ax, az] = [Math.cos(turn) * half, -Math.sin(turn) * half];
+    let hid = 0;
+    for (const [side, up] of LOOKS) {
+      const to = {
+        x: focus.x + ax * side,
+        y: pose.y + tall * up,
+        z: focus.z + az * side,
+      };
+      if (!isClear(this.bulky, from, to, this.hand.others)) hid += 1;
+    }
+    return hid >= LOOKS.length - 1;
+  }
+  /** The room, as far as it can be in the way of a camera. */
+  private readonly bulky: Room;
 
   /** At once, with no moving there. */
   private arrive(): void {
@@ -265,7 +292,7 @@ export class Stage {
     );
     this.gl.setSize(w, h, false);
     const dots = this.gl.getPixelRatio();
-    this.look.resize?.(Math.floor(w * dots), Math.floor(h * dots));
+    this.look.resize(Math.floor(w * dots), Math.floor(h * dots));
     this.orbit.resize(w, h);
     this.peek.aspect = w / h;
     this.peek.updateProjectionMatrix();
@@ -367,8 +394,6 @@ export class Stage {
     this.seen.squash = 0;
     this.me.root.position.copy(this.seen.at);
     this.me.root.rotation.y = this.seen.turn;
-    this.me.light(this.hand.pose);
-    this.moved();
     this.arrived();
   }
 
@@ -505,7 +530,6 @@ export class Stage {
     const { seen } = this.play;
     if (isNews && this.things.sync(seen.things, this.key)) {
       this.others();
-      this.moved();
       this.isStale = true;
     }
     if (isNews && this.mode === "watch") this.follows(seen);
@@ -535,7 +559,7 @@ export class Stage {
       this.isGlimpse = true;
       this.isStale = true;
     }
-    if (this.look.update?.(dt, this.isCalm)) this.isStale = true;
+    if (this.look.update(dt, this.isCalm)) this.isStale = true;
     if (!isOnTheWay && !isTurning && !isPeeking && !this.isStale) return;
     if (!this.isIn) return;
     this.isStale = false;
@@ -622,21 +646,8 @@ export class Stage {
     // Nobody sees the inside of their own head.
     me.mesh.visible = !(isHunt && this.peeking > 0.6 && !this.isSeeker);
     if (this.isSeeker && !isOut) figure.root.visible = false;
-    const depth = look.draw ? (look.depth ?? null) : null;
-    this.plainSight.visible = look.draw !== undefined;
-    if (look.draw) {
-      shoot(look, gl, scene, camera, null, this.how());
-      if (depth) this.mine(depth, isDark);
-    } else {
-      camera.layers.enable(MINE);
-      gl.render(scene, camera);
-      camera.layers.disable(MINE);
-      if (isDark) {
-        figure.root.visible = false;
-        ghost.visible = false;
-        this.dark.cover(gl, scene, camera);
-      }
-    }
+    look.draw(gl, scene, camera, null, this.how());
+    if (look.depth) this.mine(look.depth, isDark);
     figure.root.visible = isIn;
     me.mesh.visible = true;
     if (isHunt) this.glimpse.draw(gl, this.w, this.h);
@@ -748,7 +759,6 @@ export class Stage {
       seen.squash < 0.004 &&
       seen.lean.lengthSq() < 1e-5;
     if (isStill) {
-      if (me.light(pose)) this.moved();
       return false;
     }
     seen.at.set(seen.at.x + dx * k, seen.at.y + dy * k, seen.at.z + dz * k);
@@ -791,14 +801,6 @@ export class Stage {
         (1 -
           (this.isCalm ? 0 : Math.sin(seen.squash * 9) * seen.squash * 0.09));
     }
-    me.light({
-      ...pose,
-      x: seen.at.x,
-      y: seen.at.y,
-      z: seen.at.z,
-      turn: seen.turn,
-    });
-    this.moved();
     return true;
   }
 
@@ -812,11 +814,11 @@ export class Stage {
       const over = Math.max(Math.abs(p.x) - ROAM.x, Math.abs(p.y) - ROAM.y, 0);
       if (over > 0) {
         orbit.focus.lerp(to, 1 - Math.exp(-dt * Math.min(5, over * 9)));
-        orbit.update(dt);
+        orbit.update(dt, true);
         this.point();
         return true;
       }
-      return orbit.update(dt);
+      return orbit.update(dt, true);
     }
     if (gap > 0.0008) orbit.focus.lerp(to, 1 - Math.exp(-dt * 5.5));
     return orbit.update(dt) || gap > 0.0008;

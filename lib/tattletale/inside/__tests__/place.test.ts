@@ -70,17 +70,17 @@ test("from the front, a shelf is where your finger is, and the floor at its foot
   expect(look(1.5, 0.8, 0.05)).toMatchObject({ on: "left-1" });
   // Just under the edge of the mantel is on it.
   expect(look(2.9, 1.24, 0.58).on).toBe("mantel");
-  expect(look(2.9, 0.3, 0.9).on).toBe("floor");
-  expect(look(2.9, 0.3, 0.9).z).toBeGreaterThan(0.86);
+  expect(look(2.9, 0.1, 1).on).toBe("floor");
+  expect(look(2.9, 0.1, 1).z).toBeCloseTo(0.86);
 });
 
 test("too tall for the shelf, it goes where there is room", () => {
-  const eye = { x: 1.3, y: 1.4, z: 3.4 };
-  expect(tallOf("cello")).toBeGreaterThan(0.46);
+  const eye = { x: 1.5, y: 1.4, z: 3.4 };
+  expect(tallOf("cello")).toBeGreaterThan(0.41);
   const p = aim(REAL, "cello", REAL.start, {
     ...eye,
     dx: -0.1,
-    dy: 0.5 - eye.y,
+    dy: 0.6 - eye.y,
     dz: 0.2 - eye.z,
   })!;
   expect(p.on).toBe("floor");

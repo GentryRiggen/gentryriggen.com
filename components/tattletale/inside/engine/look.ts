@@ -10,7 +10,7 @@ import type {
   WebGLRendererParameters,
   WebGLRenderTarget,
 } from "three";
-import type { Pose, Room } from "@/lib/tattletale/inside/types";
+import type { Room } from "@/lib/tattletale/inside/types";
 import type { KindId } from "@/lib/tattletale/types";
 
 /**
@@ -22,7 +22,7 @@ export interface Look {
   /** The room, and its lights. Nothing in it moves. */
   readonly group: Object3D;
   /** Once all of it has come. Nothing is drawn or photographed before. */
-  readonly ready?: Promise<void>;
+  readonly ready: Promise<void>;
   /**
    * What the things made in code are made of (`craft/mesh`), Gran too, so
    * that they sit in this room's light.
@@ -34,17 +34,12 @@ export interface Look {
    * one stuff, groups and a list of materials. The shape is shared between
    * all of a kind, and the materials belong to this one mesh.
    */
-  thing?(kind: KindId): Mesh<BufferGeometry, Material | Material[]>;
+  thing(kind: KindId): Mesh<BufferGeometry, Material | Material[]>;
   /**
    * The address of a small picture of a thing, for the row along the bottom:
-   * square, with nothing behind it. Without it one is taken of `thing`.
+   * square, with nothing behind it.
    */
-  picture?(kind: KindId): string;
-  /**
-   * A thing has been put there: how much of the room's light gets to it, if
-   * that is worked out ahead. Called with the thing's own material.
-   */
-  stand?(material: Material | Material[], at: Pose, tall: number): void;
+  picture(kind: KindId): string;
   /**
    * Take away the walls with these names: "far", "near", "west", "east" and
    * "ceiling" for the outside ones, and the `id` of any solid that `isWall`.
@@ -52,11 +47,10 @@ export interface Look {
    */
   open(gone: ReadonlySet<string>): void;
   /**
-   * Draws the picture, if it has its own way to: `to` the screen (null) or to
-   * somewhere else, as it would be on the screen (sRGB, lit and toned the
-   * same). Without it: gl.render(scene, camera).
+   * Draws the picture: `to` the screen (null) or to somewhere else, as it
+   * would be on the screen (sRGB, lit and toned the same).
    */
-  draw?(
+  draw(
     gl: WebGLRenderer,
     scene: Scene,
     camera: PerspectiveCamera,
@@ -64,13 +58,11 @@ export interface Look {
     how: Shown
   ): void;
   /** How far off everything was in the last picture on the screen. */
-  readonly depth?: DepthTexture | null;
-  /** Something has moved: the shadows are old. */
-  moved?(): void;
+  readonly depth: DepthTexture | null;
   /** So many dots, across and up. */
-  resize?(w: number, h: number): void;
+  resize(w: number, h: number): void;
   /** Time goes by: for a fire, or steam. True if it should be drawn for it. */
-  update?(dt: number, isCalm: boolean): boolean;
+  update(dt: number, isCalm: boolean): boolean;
   dispose(): void;
 }
 
@@ -95,23 +87,3 @@ export interface LookMaker {
 
 /** A mesh that is not there for the photo's count of who is whose. */
 export const SEE_THROUGH = "isSeeThrough";
-
-export type { BufferGeometry };
-
-/** A picture of it all, however this room is drawn. */
-export function shoot(
-  look: Look,
-  gl: WebGLRenderer,
-  scene: Scene,
-  camera: PerspectiveCamera,
-  to: WebGLRenderTarget | null,
-  how: Shown
-): void {
-  if (look.draw) {
-    look.draw(gl, scene, camera, to, how);
-    return;
-  }
-  gl.setRenderTarget(to);
-  if (to) gl.clear();
-  gl.render(scene, camera);
-}

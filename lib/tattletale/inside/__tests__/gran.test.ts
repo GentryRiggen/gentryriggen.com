@@ -21,10 +21,10 @@ function told(s: State) {
 
 test("she never cheats: what she hasn't seen changes nothing she does", () => {
   for (const seed of [3, 4, 5]) {
-    const a = begin("plant", seed);
+    const a = begin("clever", seed);
     // Another world: you are somewhere else, as something else, and nobody
     // but you could know. Her first idea is the same.
-    const b = begin("plant", seed, (s) => {
+    const b = begin("clever", seed, (s) => {
       const t = thingOf(s, (s.players[0] as Hider).key);
       t.kind = "broom";
       t.pose = { x: 0.3, y: 0, z: 0.9, turn: 1.57, on: "floor" };

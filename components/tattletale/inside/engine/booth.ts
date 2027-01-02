@@ -24,8 +24,8 @@ import { middleOf, offGaze } from "@/lib/tattletale/inside/sight";
 import { reachOf, tallOf } from "@/lib/tattletale/inside/solid";
 import type { Gaze, Mark, Spy, Thing } from "@/lib/tattletale/inside/types";
 import { aim, fovFor } from "./dark";
-import { SEE_THROUGH, shoot, type Shown } from "./look";
-import { asScreen } from "./portraits";
+import { SEE_THROUGH, type Shown } from "./look";
+import { asScreen } from "./screen";
 import type { Stage } from "./Stage";
 
 /**
@@ -103,7 +103,7 @@ export class Booth {
       gl.setRenderTarget(target);
       gl.clear();
       gl.render(scene, camera);
-    } else shoot(look, gl, scene, camera, target, { as, focus: this.far });
+    } else look.draw(gl, scene, camera, target, { as, focus: this.far });
     gl.setRenderTarget(target);
     const { width: w, height: h } = target;
     const out = new Uint8Array(w * h * 4);
@@ -142,13 +142,9 @@ export class Booth {
         else if (o instanceof Mesh) paint(o, 0);
         else if (o instanceof Points) hide(o);
       });
-    const { shadowMap } = this.gl;
-    const hasShadow = shadowMap.enabled;
-    shadowMap.enabled = false;
     try {
       return draw();
     } finally {
-      shadowMap.enabled = hasShadow;
       for (const [m, material] of was) m.material = material;
       for (const o of away) o.visible = true;
     }
@@ -223,13 +219,11 @@ export class Booth {
     figure.root.visible = false;
     stage.hidePin();
     stage.look.open(new Set());
-    const shadows = gl.shadowMap.needsUpdate;
     gl.getClearColor(clear);
     gl.setClearColor(0, 1);
     draw();
     gl.setRenderTarget(null);
     gl.setClearColor(clear, 1);
-    gl.shadowMap.needsUpdate = shadows && gl.shadowMap.needsUpdate;
     ghost.visible = wasThere;
     figure.root.visible = wasIn;
     stage.stale();

@@ -11,7 +11,6 @@ import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMoti
 import type { KindId } from "@/lib/tattletale/types";
 import { watchFingers } from "./engine/fingers";
 import { Booth } from "./engine/booth";
-import { portraits } from "./engine/portraits";
 import { type Play } from "./engine/play";
 import { type Moment, Stage } from "./engine/Stage";
 import { lookOf } from "./looks";
@@ -102,8 +101,8 @@ export function useStage(
         s.stale();
         setIsIn(true);
       };
-      if (s.look.ready) s.look.ready.then(come, () => setIsBroken(true));
-      else come();
+      void s.look.ready.then(come, () => setIsBroken(true));
+
       close = () => {
         cancelAnimationFrame(id);
         stop();
@@ -130,7 +129,9 @@ export function useStage(
     const s = stage.current;
     if (!s || !isIn) return;
     if (s.play !== play) s.begin(play);
-    setOwn(portraits(s.gl, s.look, play.seen.hand));
+    setOwn(
+      play.seen.hand.map((kind) => ({ kind, picture: s.look.picture(kind) }))
+    );
     setOn(play);
   }, [play, isIn]);
 

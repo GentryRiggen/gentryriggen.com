@@ -16,7 +16,7 @@ const asked = (name: string): string | undefined =>
 
 const newPlay = (isSeek: boolean): Play =>
   new (isSeek ? SoloSeek : Solo)({
-    room: asked("room") ?? "plain",
+    room: asked("room") ?? "real",
     seed: Number(asked("seed") ?? Math.floor(Math.random() * 2 ** 31)),
     hand: asked("things")?.split(",") as KindId[] | undefined,
   });

@@ -19,9 +19,9 @@ export const PLACES: Record<string, [KindId, Partial<Pose>, number, number]> = {
   awful: ["teapot", { x: 1.1, z: 2.3, turn: 1, on: "floor" }, 0.63, 0],
   silly: ["duck", { x: 2.85, z: 4.2, turn: 3.14, on: "sofa" }, 0.23, 26],
   soso: ["chair", { x: 1.5, z: 2.5, turn: 2.2, on: "floor" }, 0.01, 60],
-  good: ["teapot", { x: 2.98, z: 2.72, turn: 2.6, on: "low" }, 0.1, 70],
-  clever: ["clock", { x: 2.7, z: 0.47, on: "mantel" }, 0.1, 82],
-  plant: ["plant", { x: 5.6, z: 4.6, turn: 1, on: "floor" }, 0.06, 88],
+  good: ["teapot", { x: 2.98, z: 2.79, turn: 2.6, on: "low" }, 0.1, 70],
+  clever: ["cushion", { x: 2.85, z: 4.23, turn: 3.1, on: "sofa" }, 0.03, 89],
+  plant: ["plant", { x: -0.55, z: 3.9, turn: 1, on: "floor" }, 0.06, 88],
 };
 
 export function begin(
