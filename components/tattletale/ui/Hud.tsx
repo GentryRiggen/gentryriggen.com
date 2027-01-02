@@ -275,7 +275,7 @@ export default function Hud({ frames }: HudProps) {
             ))}
           </div>
           {/* The evening, as a wire: the clock strikes, and then the kettle. */}
-          <div className="relative h-0.5 w-34 rounded-full bg-[#fbf0d9]/35 shadow-[0_0_10px_rgba(8,10,20,.6)] sm:w-64">
+          <div className="relative h-0.5 w-34 max-sm:w-30 rounded-full bg-[#fbf0d9]/35 shadow-[0_0_10px_rgba(8,10,20,.6)] sm:w-64">
             <div
               ref={left}
               className="absolute inset-0 origin-left rounded-full bg-[#ffcf7a] shadow-[0_0_8px_1px_rgba(255,190,90,.6)]"

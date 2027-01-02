@@ -8,6 +8,27 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.12.0",
+    date: "2027-01-01",
+    title: "Pick a picture",
+    highlights: [
+      "Gran's house and Gran's boat are pictures on the title now. Tap the one you want to play in",
+      "Leave is always at the top left, in a round and after it. In the middle of a round it asks first, so a slip of the thumb ends nothing",
+      "Leaving takes you back to the same house and the same night",
+      "Leave this game is the first thing in the menu, too",
+    ],
+  },
+  {
+    version: "0.11.0",
+    date: "2027-01-01",
+    title: "Watch this",
+    highlights: [
+      "The keep-quiet games show you how first: the house stops, and a hand plays the game for you, nice and big, before it is your turn",
+      "You see the whole thing the first two times. After that, just start playing and it gets out of your way",
+      "While you are still learning, one word tells you what your finger should do: hold, let go, slide, tap, wait, now!",
+    ],
+  },
+  {
     version: "0.10.1",
     date: "2027-01-01",
     title: "No sure things",

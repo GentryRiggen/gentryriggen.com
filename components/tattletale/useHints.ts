@@ -107,9 +107,7 @@ export function useHints(sound: TattleSound) {
         else if (e.is === "hunt") {
           done("how-still");
           if (!isHid(r)) offer(r.sort === "hiding" ? "how-hide" : "how-be");
-        } else if (e.is === "hush") offer(`how-${e.id}`);
-        else if (e.is === "phew") done(`how-${e.id}`);
-        else if (e.is === "gasp") offer("how-run");
+        } else if (e.is === "gasp") offer("how-run");
         else if (e.is === "lost" || e.is === "tag") {
           // Only if it was one of the ten that she found.
           if (r.pocket.some((o) => o.isUsed)) offer("how-next");

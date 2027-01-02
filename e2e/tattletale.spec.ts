@@ -158,6 +158,65 @@ test("one of the ten, dragged to a good place, and she walks past", async ({
   expect(save.houses.gran.reached).toBe(2);
 });
 
+test("a keep-quiet game is shown first: whole twice, then until you play", async ({
+  page,
+}) => {
+  // Shown once already: all of it is slow to draw here.
+  await page.addInitScript(() =>
+    localStorage.setItem("tattletale:ui:lessons", "breathe:1:0")
+  );
+  await open(page);
+  await play(page);
+  await ready(page);
+  /** Behind something, with her beside you, and it tickles. */
+  const tickle = () =>
+    page.evaluate(() => {
+      const { round: r } = window.__tattletale!.game;
+      const spot = r.house.spots.find((s) => s.f === 1)!;
+      Object.assign(r.kid.at, { f: 1, x: spot.x, link: null });
+      Object.assign(r.kid, { spot: spot.id, legs: [] });
+      Object.assign(r.gran.at, { f: 1, x: spot.x - 2, link: null });
+      r.phase = "hunt";
+      r.kid.quiet = {
+        id: "breathe",
+        t: 0,
+        secs: 5.2,
+        hard: 0,
+        strain: 0,
+        turns: [0.55, 1.8, 2.8, 4.1],
+      };
+    });
+  const waits = () => page.evaluate(() => window.__tattletale!.game.waits);
+  const tick = () => page.evaluate(() => window.__tattletale!.game.round.tick);
+  const dial = page.getByTestId("quiet");
+
+  await tickle();
+  await expect.poll(waits, SLOW).toBe("watch");
+  const was = await tick();
+  // Playing does nothing yet, and nobody moves.
+  await dial.dispatchEvent("pointerdown", { pointerId: 1 });
+  expect(await waits()).toBe("watch");
+  expect(await tick()).toBe(was);
+  await expect.poll(waits, SLOW).toBeNull();
+  await page.evaluate(
+    () => void (window.__tattletale!.game.round.kid.quiet = null)
+  );
+  await tickle();
+  await expect.poll(waits, SLOW).toBe("press");
+  const box = (await dial.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect.poll(waits, SLOW).toBeNull();
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => window.__tattletale!.game.round.kid.touch.isDown),
+      SLOW
+    )
+    .toBe(true);
+  await page.mouse.up();
+});
+
 test("the boat is another house: its own nights, kept apart, and a sea", async ({
   page,
 }) => {
@@ -192,6 +251,46 @@ test("the boat is another house: its own nights, kept apart, and a sea", async (
   expect(
     await page.evaluate(() => window.__tattletale!.game.round.house.id)
   ).toBe("gran");
+});
+
+test("a way out of a round: asked once, then back where you chose", async ({
+  page,
+}) => {
+  await open(page);
+  await expect(page.getByTestId("leave")).toHaveCount(0);
+  await page.getByTestId("house-boat").click();
+  await play(page, 4);
+  // Before she counts there is nothing to lose: one tap.
+  await page.getByTestId("leave").click();
+  await isOn(page, "title");
+
+  await page.getByTestId("play").click();
+  await ready(page);
+  const tick = () => page.evaluate(() => window.__tattletale!.game.round.tick);
+  await page.getByTestId("leave").click();
+  await expect(page.getByTestId("ask-leave")).toBeVisible();
+  const was = await tick();
+  await page.waitForTimeout(600);
+  expect(await tick()).toBe(was);
+  // A slip of the thumb: on it goes.
+  await page.getByTestId("leave-no").click();
+  await expect(page.getByTestId("ask-leave")).toHaveCount(0);
+  await expect.poll(tick, SLOW).toBeGreaterThan(was);
+  await page.getByTestId("leave").click();
+  await page.getByTestId("leave-yes").click();
+  await isOn(page, "title");
+  for (const id of ["house-boat", "night-4"])
+    await expect(page.getByTestId(id)).toHaveAttribute("aria-pressed", "true");
+
+  // And it is the first thing in the menu.
+  await page.getByTestId("play").click();
+  await ready(page);
+  await page.getByTestId("game-menu-open").click();
+  await page.getByTestId("menu-leave").click();
+  await isOn(page, "title");
+  await page.getByTestId("game-menu-open").click();
+  await expect(page.getByTestId("menu-notebook")).toBeVisible();
+  await expect(page.getByTestId("menu-leave")).toHaveCount(0);
 });
 
 test("looking moves the picture and never you, and nobody counts", async ({
@@ -492,10 +591,18 @@ for (const [name, size] of [
 ] as const)
   test(`everything fits on ${name}`, { tag: "@smoke" }, async ({ page }) => {
     await open(page, size);
-    for (const id of ["night-1", "night-6", "play"])
+    for (const id of [
+      "house-gran",
+      "house-boat",
+      "night-1",
+      "night-6",
+      "play",
+      "play-hiding",
+    ])
       await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
     await play(page);
     await expect(page.getByTestId("hud")).toBeVisible();
+    await expect(page.getByTestId("leave")).toBeInViewport({ ratio: 1 });
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth
