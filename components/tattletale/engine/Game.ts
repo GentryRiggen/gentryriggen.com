@@ -5,12 +5,14 @@ import { newRound, step, TICKS } from "@/lib/tattletale/round";
 import { KINDS } from "@/lib/tattletale/kinds";
 import { seatOfYou } from "@/lib/tattletale/seat";
 import { tell, type Beat } from "@/lib/tattletale/story";
+import { roomAt } from "@/lib/tattletale/house/space";
 import { heelOf } from "@/lib/tattletale/swell";
 import type {
   Command,
   House,
   Memory,
   Own,
+  Room,
   Round,
   RoundEvent,
   Sort,
@@ -21,6 +23,7 @@ import { Eye, HOUSE, type Shot } from "./eye";
 import { Hands, type Hit, type Way } from "./hands";
 import { floorY, kidPoint, STOREY, Z_WALK, type Vec } from "./layout";
 import { Look } from "./look";
+import { type Guest, Nook } from "./nook";
 import { Pace } from "./pace";
 import { pictureOf } from "./picture";
 import { Post } from "./post";
@@ -42,6 +45,8 @@ export interface Host {
   /** Looking, or hiding, from now on. */
   onWay(way: Way): void;
   onReady(): void;
+  /** The picture goes into the room you are in, or out of it. */
+  onInto(isIn: boolean): void;
 }
 
 /** The edges of the screen that the title has something on, in CSS pixels. */
@@ -92,6 +97,13 @@ const GOING = 1.3;
 /** She looked right at you, and walks on: a moment to enjoy that. */
 const TREAT = 1.5;
 const SLOW = 0.35;
+
+/** In a room the lens is as soft as with this much in the picture. */
+const ROOM_LENS = 13;
+/** Pinched until no more than this is in the picture, you go in. */
+const NEAR = 2.7;
+/** From the whole house into a room, or back out, in seconds. */
+const SWOOP = 0.9;
 
 /** What she does with her nose right up to something. */
 const CLOSE_BY: ReadonlySet<string> = new Set(["eye", "lean", "poke", "oops"]);
@@ -153,6 +165,10 @@ export class Game {
   isCalm = false;
   /** How much of the screen the title has written on, in CSS pixels. */
   private kept: Kept | null = null;
+  /** In the room you are in, instead of before the whole house. */
+  isIn = false;
+  private into = 0;
+  private readonly nook: Nook;
   /** Where to look, for tests and for pictures. */
   watch: Shot | null = null;
   /** For tests: how fast time goes. */
@@ -166,6 +182,7 @@ export class Game {
     this.look = new Look(house);
     this.eye.view = this.look.view ?? HOUSE;
     this.reel = new Reel(house);
+    this.nook = new Nook(house.rooms[0]);
     this.gl = new WebGLRenderer({
       canvas,
       antialias: false,
@@ -182,7 +199,9 @@ export class Game {
         zoom: (k, px, py) => this.zoom(k, px, py),
         fling: (x, y) => {
           this.coast = this.isCalm ? { x: 0, y: 0 } : { x, y };
+          if (this.isIn) this.nook.settle();
         },
+        enter: (px, py, hit) => this.enter(px, py, hit),
       },
       () => (this.isPlaying ? this.round : null),
       // Nothing is done before she counts.
@@ -276,6 +295,7 @@ export class Game {
   }
 
   title(): void {
+    this.cutOut();
     this.mode = "show";
     this.waits = null;
     this.tale = null;
@@ -287,6 +307,7 @@ export class Game {
   }
 
   start(n: number, seed: number, memory: Memory, sort: Sort = "things"): void {
+    this.cutOut();
     this.mode = "plan";
     this.hands.way = "look";
     this.hands.chosen = null;
@@ -378,7 +399,7 @@ export class Game {
     if (this.hands.way === way) return;
     this.hands.way = way;
     this.host.onWay(way);
-    if (this.isMoved) return;
+    if (this.isMoved || this.isIn) return;
     if (way === "hide") this.free = null;
     else {
       const { x, y } = this.eye.shot;
@@ -387,8 +408,89 @@ export class Game {
     }
   }
 
+  // ---- In, and out again
+
+  /** A tap on the room you are in, or on yourself, and the picture goes in. */
+  private enter(px: number, py: number, hit: Hit): void {
+    const r = this.round;
+    if (this.isIn || !this.isPlaying || r.ending || r.kid.at.link) return;
+    const does = r.gran.doing.do;
+    // With her at your heels a tap is where to run, and nothing else.
+    if (does === "gasp" || does === "chase") return;
+    if (hit.on === "clock" && r.isClockLit) return;
+    // Stairs lead away from here; and while you look, things have names.
+    if (hit.on === "link") return;
+    if (this.hands.way === "look" && hit.on !== "floor" && hit.on !== "self")
+      return;
+    const room = roomAt(r.house, r.kid.at);
+    const at = this.eye.toHouse(px, py);
+    if (
+      hit.on !== "self" &&
+      (at.f !== room.f || at.x < room.x0 || at.x > room.x1)
+    )
+      return;
+    this.goIn();
+  }
+
+  goIn(): void {
+    const r = this.round;
+    if (this.isIn || !this.isPlaying || r.kid.at.link) return;
+    this.isIn = true;
+    this.coast = { x: 0, y: 0 };
+    const room = roomAt(r.house, r.kid.at);
+    this.nook.open(room, this.you(), this.guest(room), this.eye.aspect);
+    this.host.onInto(true);
+  }
+
+  goOut(): void {
+    if (!this.isIn) return;
+    this.isIn = false;
+    this.coast = { x: 0, y: 0 };
+    this.find();
+    this.host.onInto(false);
+  }
+
+  /** At once: what comes next is filmed from the front. */
+  private cutOut(): void {
+    this.isIn = false;
+    this.into = 0;
+    this.eye.enter(null, null, 0);
+  }
+
+  /** Gran, if she is in there with you. */
+  private guest(room: Room): Guest {
+    const { house, gran } = this.round;
+    const { at } = gran;
+    if (at.link || roomAt(house, at) !== room) return null;
+    return { x: at.x, y: floorY(at.f), z: Z_WALK };
+  }
+
+  /** Each picture: where the camera is in there, or on its way. */
+  private swoop(dt: number): void {
+    const r = this.round;
+    const { nook, eye } = this;
+    const { at } = r.kid;
+    const isHere = !at.link && roomAt(r.house, at) === nook.room;
+    // Off to another room: you see where you are going.
+    if (this.isIn && !isHere) this.goOut();
+    const way = (this.isIn ? dt : -dt) / SWOOP;
+    this.into = this.isCalm
+      ? Number(this.isIn)
+      : Math.max(0, Math.min(1, this.into + way));
+    if (this.into <= 0) {
+      eye.enter(null, null, 0);
+      return;
+    }
+    if (isHere) nook.step(this.you(), this.guest(nook.room), dt, this.isCalm);
+    eye.enter(nook.pose(eye.aspect), nook.room, this.into);
+  }
+
   /** Back to you. */
   find(): void {
+    if (this.isIn) {
+      this.nook.middle();
+      return;
+    }
     this.isMoved = false;
     this.coast = { x: 0, y: 0 };
     const v = this.you();
@@ -398,12 +500,27 @@ export class Game {
 
   /** To somewhere in the house, as near as it is now. */
   lookTo(x: number, y: number): void {
+    if (this.isIn) {
+      const room = roomAt(this.round.house, this.round.gran.at);
+      if (room === this.nook.room) {
+        this.nook.face(x);
+        return;
+      }
+      this.goOut();
+    }
     this.isMoved = true;
     this.coast = { x: 0, y: 0 };
     this.free = this.eye.free({ x, y, tall: this.eye.shot.tall });
   }
 
   private pan(dx: number, dy: number): void {
+    if (this.isIn) {
+      const most = Math.min(this.eye.width, this.eye.height * 1.4);
+      this.nook.turn(dx / most, dy / this.eye.height);
+      return;
+    }
+    // On its way out, a finger still coming off the glass changes nothing.
+    if (this.into > 0) return;
     const k = this.eye.scale;
     const { x, y, tall } = this.free ?? this.eye.shot;
     this.free = this.eye.free({ x: x - dx / k, y: y + dy / k, tall });
@@ -413,6 +530,11 @@ export class Game {
   }
 
   private zoom(k: number, px: number, py: number): void {
+    if (this.isIn) {
+      if (this.nook.pinch(k)) this.goOut();
+      return;
+    }
+    if (this.into > 0) return;
     const { x, y, tall } = this.eye.shot;
     const to = this.eye.free({ x, y, tall: tall * k });
     // What is under the fingers stays there.
@@ -426,6 +548,13 @@ export class Game {
     });
     this.isMoved = true;
     this.eye.cut(this.free);
+    // Nearer and nearer to the room you are in: then in.
+    if (k < 1 && to.tall < NEAR) {
+      const { kid, house } = this.round;
+      const room = roomAt(house, kid.at);
+      const at = this.eye.toHouse(px, py);
+      if (at.f === room.f && at.x > room.x0 && at.x < room.x1) this.goIn();
+    }
   }
 
   private you(): Vec {
@@ -438,6 +567,7 @@ export class Game {
   tell(): boolean {
     const tale = new Tale(this.reel, tell(this.round), this.round);
     if (!tale.next()) return false;
+    this.cutOut();
     this.ended = this.round;
     this.tale = tale;
     this.mode = "tell";
@@ -454,6 +584,7 @@ export class Game {
 
   /** As it ended, with nobody's hands on it. */
   rest(): void {
+    this.cutOut();
     this.tale = null;
     this.mode = "rest";
     this.look.cast.isTold = false;
@@ -640,6 +771,7 @@ export class Game {
         : 0.085 * Math.min(1, r.tick / TICKS / (r.night.count + r.night.hunt))
     );
     this.haunt(dt);
+    this.swoop(dt);
     const isPose = this.look.sync(r, this.time, dt, this.eye);
     const swift =
       this.mode === "show" && this.eye.aspect < 1
@@ -654,6 +786,7 @@ export class Game {
     const lean = this.isCalm ? 0 : heelOf(r) * LEAN;
     this.eye.lean += (lean - this.eye.lean) * (1 - Math.exp(-dt * 5));
     this.eye.go(this.watch ?? this.aim(), dt, swift);
+    this.look.seenFrom(this.eye);
     if (r.sea) this.look.level(this.eye);
     this.hasPose ||= isPose;
     // It is a film: with nothing moving under a finger, each picture of it is
@@ -662,6 +795,13 @@ export class Game {
       this.moved = ms;
     this.isMoving = ms - this.moved < SETTLE;
     if (isDue || this.isMoving || ms - this.drawn > HOLD) {
+      // Pictures for afterwards are all from the front, wherever you are.
+      const isPhoto =
+        this.into > 0 &&
+        this.mode === "play" &&
+        r.kid.as !== null &&
+        this.album.isDue(r.tick / TICKS);
+      if (isPhoto) this.snap(r);
       this.draw(this.hasPose, (ms - this.drawn) / 1000);
       if (this.mode === "play" && r.kid.as) {
         const v = this.you();
@@ -673,6 +813,22 @@ export class Game {
     }
     this.host.onFrame(this, dt);
   };
+
+  /** One picture from before the house, and the camera back where it was. */
+  private snap(r: Round): void {
+    const { eye, look } = this;
+    const v = this.you();
+    eye.enter(null, null, 0);
+    eye.cut(eye.near(v.x, v.y));
+    look.seenFrom(eye);
+    this.draw(false, 0);
+    const tall = r.kid.as ? KINDS[r.kid.as].tall : 1;
+    const p = eye.toScreen(v.x, v.y + tall / 2, v.z);
+    this.album.take(this.canvas, r.tick / TICKS, p, eye);
+    eye.enter(this.nook.pose(eye.aspect), this.nook.room, this.into);
+    eye.cut(this.aim());
+    look.seenFrom(eye);
+  }
 
   private go(dt: number): void {
     this.time += dt;
@@ -728,6 +884,7 @@ export class Game {
   private draw(isPose: boolean, dt: number): void {
     if (isPose) this.gl.shadowMap.needsUpdate = true;
     const { post, tale } = this;
+    if (post) post.tall = this.eye.isInside ? ROOM_LENS : null;
     if (!post) {
       this.gl.render(this.look.scene, this.eye.camera);
       return;

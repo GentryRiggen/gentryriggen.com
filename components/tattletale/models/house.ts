@@ -31,6 +31,7 @@ import { printOf, type PrintName } from "../craft/prints";
 import { egg, limb, melt, sculpt } from "../craft/sculpt";
 import { BACK, floorY, FRONT, STOREY, TALL, Z_WALL } from "../engine/layout";
 import { hang } from "./pictures";
+import { type Band, foreRoom, type Paper, sideWall } from "./fourth";
 import { buildStairs, holesIn } from "./stairs";
 
 /**
@@ -51,6 +52,7 @@ const DOOR = 2.02;
 interface Bench {
   solid: Craft;
   soft: Craft;
+  fores: Craft[];
 }
 
 /** What is left of a run once the holes are out of it. */
@@ -185,14 +187,66 @@ function walls(b: Bench, house: House): void {
       at: [mid, y, BACK],
       print,
     });
-    for (const s of [-1, 1])
-      b.solid.add(sheet(DEPTH, TALL, pw, ph), "#f0e6e0", stuff, {
-        at: [s < 0 ? r.x0 + 0.072 : r.x1 - 0.072, y, (BACK + FRONT) / 2],
-        turn: [0, (-s * PI) / 2, 0],
-        print,
-      });
-    if (r.id === "attic") continue;
+    const own: Paper = { print, size: [pw, ph], stuff };
     const panel = PANELS[r.id];
+    const [tile, per, tint] = FLOOR[r.id];
+    const fore = new Craft();
+    b.fores.push(fore);
+    const isAttic = r.id === "attic";
+    const bands: Band[] = isAttic
+      ? []
+      : [
+          ...(panel
+            ? [
+                { y0: 0, y1: 0.92, out: 0.02, color: panel, stuff: paint },
+                { y0: 0.9, y1: 0.97, out: 0.06, color: panel, stuff: paint },
+              ]
+            : []),
+          {
+            y0: 0,
+            y1: 0.15,
+            out: 0.05,
+            color: panel ?? TRIM,
+            stuff: paint,
+          },
+          {
+            y0: TALL - 0.075,
+            y1: TALL,
+            out: 0.06,
+            color: TRIM,
+            stuff: paint,
+          },
+          {
+            y0: TALL - 0.28,
+            y1: TALL - 0.245,
+            out: 0.03,
+            color: TRIM,
+            stuff: paint,
+          },
+        ];
+    for (const s of [-1, 1] as const) {
+      const isSlide = r.id === (s < 0 ? "living" : "hall");
+      sideWall(b.solid, house, r, s, own, bands, isSlide);
+    }
+    foreRoom(fore, house, r, {
+      paper: own,
+      bands,
+      trim: { color: TRIM, stuff: paint },
+      floor: {
+        print: printOf(tile),
+        per,
+        tint,
+        stuff:
+          tile === "boards"
+            ? { ...bare, rough: 0.5 }
+            : { ...china, rough: 0.3 },
+      },
+      over: {
+        color: r.f === 2 ? "#8a6a4c" : "#d6c7a8",
+        stuff: r.f === 2 ? bare : paper,
+      },
+    });
+    if (isAttic) continue;
     if (panel) {
       b.solid.add(block(w, 0.92, 0.035, 0.004), panel, paint, {
         at: [mid, y, BACK + 0.018],
@@ -1881,10 +1935,16 @@ function attic(b: Bench): void {
 export interface Built {
   solid: Craft;
   soft: Craft;
+  /** The front part of each room: see fourth.ts. */
+  fores: readonly Craft[];
 }
 
 export function buildHouse(house: House): Built {
-  const b: Bench = { solid: new Craft(), soft: new Craft() };
+  const b: Bench = {
+    solid: new Craft(),
+    soft: new Craft(),
+    fores: [],
+  };
   floors(b, house);
   walls(b, house);
   roof(b);

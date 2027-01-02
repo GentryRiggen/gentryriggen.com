@@ -25,10 +25,11 @@ import {
   wood,
   type Stuff,
 } from "../../craft/mesh";
-import { BACK, floorY, FRONT, STOREY, TALL } from "../../engine/layout";
+import { BACK, END, floorY, FRONT, STOREY, TALL } from "../../engine/layout";
 import { bowAt, sheer, sternAt } from "./lines";
 import { ownPicture } from "./pictures";
 import { boatPrint, type BoatPrint } from "./prints";
+import { foreRoom, type Paper, sideWall } from "../fourth";
 import { holesIn } from "../stairs";
 
 /**
@@ -40,6 +41,7 @@ import { holesIn } from "../stairs";
 export interface Bench {
   solid: Craft;
   soft: Craft;
+  fores: Craft[];
 }
 
 const PI = Math.PI;
@@ -266,7 +268,19 @@ function bulkheads(b: Bench, house: House): void {
     const y = floorY(r.f);
     const w = r.x1 - r.x0;
     const mid = (r.x0 + r.x1) / 2;
-    const { wall, size, dado, over } = ROOMS[r.id];
+    const { wall, size, dado, over, deck, per, tint, shine } = ROOMS[r.id];
+    const trim = { color: VARNISH, stuff: oiled };
+    const fore = new Craft();
+    b.fores.push(fore);
+    const floor = {
+      print: boatPrint(deck),
+      per,
+      tint,
+      stuff:
+        deck === "deck"
+          ? { ...bare, rough: shine }
+          : { ...china, rough: shine },
+    };
     const isTile = r.id === "washroom";
     const isBoard =
       wall === "stores" || wall === "wheelhouse" || wall === "bunks";
@@ -275,17 +289,74 @@ function bulkheads(b: Bench, house: House): void {
       : isBoard
         ? { ...paint, rough: wall === "wheelhouse" ? 0.36 : 0.66 }
         : paper;
-    if (r.id === "sundeck") continue;
+    if (r.id === "sundeck") {
+      // Out of doors: the cabin on one side, the rail on the other, and the
+      // awning let down in front, as on a cold evening.
+      foreRoom(fore, house, r, {
+        paper: null,
+        bands: [],
+        floor,
+        over: { color: "#f6ead2", stuff: cloth },
+        trim,
+      });
+      const [z0, z1] = [FRONT - 0.1, END];
+      const [deep, z] = [z1 - z0, (z0 + z1) / 2];
+      const rail = 1.3;
+      fore.add(block(0.06, TALL + 0.02, deep, 0.006), "#f6ead2", paint, {
+        at: [r.x0 + 0.03, y, z],
+      });
+      fore.add(block(0.2, DOOR + 0.02, 0.2, 0.012), trim.color, trim.stuff, {
+        at: [r.x0, y, z0],
+      });
+      fore.add(block(0.06, rail, deep, 0.006), "#f6ead2", paint, {
+        at: [r.x1 - 0.03, y, z],
+      });
+      fore.add(block(0.24, 0.07, deep, 0.03), VARNISH, oiled, {
+        at: [r.x1 + 0.06, y + rail, z],
+      });
+      const all = END - BACK;
+      fore.add(sheet(all, TALL - rail + 0.1, 1.84, 1.84), "#ffffff", cloth, {
+        at: [r.x1 - 0.01, y + rail, (BACK + END) / 2],
+        turn: [0, -PI / 2, 0],
+        print: boatPrint("stripes"),
+      });
+      fore.add(sheet(w, TALL + 0.1, 1.84, 1.84), "#ffffff", cloth, {
+        at: [mid, y, END],
+        turn: [0, PI, 0],
+        print: boatPrint("stripes"),
+      });
+      continue;
+    }
     b.solid.add(sheet(w, STOREY, size, size), "#ffffff", stuff, {
       at: [mid, y, BACK],
       print: boatPrint(wall),
     });
-    for (const s of [-1, 1])
-      b.solid.add(sheet(DEPTH, TALL, size, size), "#f0e6e0", stuff, {
-        at: [s < 0 ? r.x0 + 0.07 : r.x1 - 0.07, y, MID],
-        turn: [0, (-s * PI) / 2, 0],
-        print: boatPrint(wall),
-      });
+    const own: Paper = { print: boatPrint(wall), size: [size, size], stuff };
+    const bands = [
+      ...(dado
+        ? [
+            { y0: 0, y1: dado[0], out: 0.02, color: dado[1], stuff: gloss },
+            {
+              y0: dado[0],
+              y1: dado[0] + 0.055,
+              out: 0.07,
+              color: dado[1],
+              stuff: gloss,
+            },
+          ]
+        : []),
+      { y0: 0, y1: 0.13, out: 0.05, color: dado?.[1] ?? over, stuff: paint },
+      { y0: TALL - 0.065, y1: TALL, out: 0.05, color: over, stuff: paint },
+    ];
+    for (const s of [-1, 1] as const)
+      sideWall(b.solid, house, r, s, own, bands);
+    foreRoom(fore, house, r, {
+      trim,
+      paper: own,
+      bands,
+      floor,
+      over: { color: over, stuff: paint },
+    });
     if (dado) {
       const [h, color] = dado;
       const how = color[1] === "e" ? gloss : { ...paint, rough: 0.46 };

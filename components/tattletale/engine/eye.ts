@@ -1,10 +1,20 @@
-import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from "three";
-import { STOREY, Z_WALK } from "./layout";
+import {
+  PerspectiveCamera,
+  Plane,
+  Raycaster,
+  Vector2,
+  Vector3,
+  Vector4,
+} from "three";
+import type { Room } from "@/lib/tattletale/types";
+import { BACK, floorY, FRONT, STOREY, TALL, type Vec, Z_WALK } from "./layout";
+import type { Pose } from "./nook";
 
 /** The camera: the whole house where it fits, and after you where it doesn't. */
 
 export const HOUSE = { x0: -0.35, x1: 18.55, y0: -0.75, y1: 10.1 };
 const FOV = 19;
+const RAD = Math.PI / 180;
 /** The clock and the hats, in CSS pixels. */
 const TOP = 45;
 
@@ -34,6 +44,15 @@ export class Eye {
   private readonly ray = new Raycaster();
   private readonly flat = new Plane(new Vector3(0, 0, 1), -Z_WALK);
   private readonly v = new Vector3();
+  /** Where it is in the room you are in, and how far on its way there. */
+  private pose: Pose | null = null;
+  private room: Room | null = null;
+  private into = 0;
+  private readonly put = { from: new Vector3(), to: new Vector3() };
+  private readonly wasAt = new Vector3();
+  private readonly wasTo = new Vector3();
+  /** Which way is nearer, and how near "at you" is: see craft/stuff.ts. */
+  readonly way = new Vector4(0, 0, 1, 0);
 
   resize(w: number, h: number, bar = 0): void {
     this.w = w;
@@ -41,6 +60,30 @@ export class Eye {
     this.bar = bar;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+  }
+
+  /** On the way into a room, or there; 0 is the whole house again. */
+  enter(pose: Pose | null, room: Room | null, into: number): void {
+    this.pose = pose;
+    this.room = room;
+    this.into = pose ? into : 0;
+  }
+  /** 0 to 1: how far in. */
+  get depth(): number {
+    return this.into;
+  }
+  /** More in than out: what is asked of the picture is asked of the room. */
+  get isInside(): boolean {
+    return this.into > 0.5;
+  }
+  /** The one it is in. */
+  get inRoom(): Room | null {
+    return this.isInside ? this.room : null;
+  }
+  /** How it is turned, for what has to face it. */
+  get turn(): number {
+    const { from, to } = this.put;
+    return this.into > 0 ? Math.atan2(from.x - to.x, from.z - to.z) : 0;
   }
 
   get width(): number {
@@ -203,15 +246,71 @@ export class Eye {
     Object.assign(was, this.now);
     const jolt = this.shake;
     this.shake *= 0.86;
+    const { camera } = this;
+    const { from, to } = this.put;
     // A little above, looking a little down, as at a doll's house on a table.
-    this.camera.position.set(
+    from.set(
       x + Math.sin(jolt * 90) * jolt * 0.1,
       y + d * 0.06,
       d + 1.15 - d * 0.004
     );
-    this.camera.up.set(-Math.sin(this.lean), Math.cos(this.lean), 0);
-    this.camera.lookAt(x, y, 0.2);
-    this.camera.updateMatrixWorld();
+    to.set(x, y, 0.2);
+    let lean = this.lean;
+    let fov = FOV;
+    if (this.pose) {
+      fov = this.swoop(this.pose);
+      lean *= 1 - this.into * 0.5;
+      this.isMoving =
+        this.shake > 0.01 ||
+        (from.distanceTo(this.wasAt) + to.distanceTo(this.wasTo)) * this.scale >
+          0.5;
+    } else this.way.set(0, 0, 1, 0);
+    this.wasAt.copy(from);
+    this.wasTo.copy(to);
+    const near = this.pose ? Math.min(5, from.distanceTo(to) * 0.012) : 5;
+    if (camera.fov !== fov || camera.near !== near) {
+      camera.fov = fov;
+      camera.near = near;
+      camera.updateProjectionMatrix();
+    }
+    camera.position.copy(from);
+    camera.up.set(-Math.sin(lean), Math.cos(lean), 0);
+    camera.lookAt(to);
+    camera.updateMatrixWorld();
+  }
+
+  /**
+   * From the whole house to the room, in one go: everything grows at the same
+   * pace all the way, so it never rushes at you, and you stay where you are in
+   * the picture.
+   */
+  private swoop(pose: Pose): number {
+    const { into, v } = this;
+    const { from, to } = this.put;
+    const k = into * into * into * (into * (into * 6 - 15) + 10);
+    const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+    const out = v.subVectors(from, to).clone();
+    const far = out.length();
+    out.divideScalar(far);
+    const there = new Vector3().subVectors(
+      pose.from as Vector3,
+      pose.to as Vector3
+    );
+    const near = there.length();
+    there.divideScalar(near);
+    const a = 2 * far * Math.tan((FOV * RAD) / 2);
+    const b = 2 * near * Math.tan(pose.fov / 2);
+    const tall = Math.exp(mix(Math.log(a), Math.log(b), k));
+    const t = Math.abs(a - b) > 0.01 ? (a - tall) / (a - b) : k;
+    const fov = mix(FOV * RAD, pose.fov, k);
+    to.lerp(pose.to as Vector3, t);
+    // It turns as it arrives: before that, you are only going nearer.
+    out.lerp(there, k * k).normalize();
+    from.copy(to).addScaledVector(out, tall / 2 / Math.tan(fov / 2));
+    // And nearer is less and less towards the front of the house.
+    const n = v.set(0, 0, 1).lerp(out, k).normalize();
+    this.way.set(n.x, n.y, n.z, -n.dot(to) * k);
+    return fov / RAD;
   }
 
   get shot(): Readonly<Shot> {
@@ -220,11 +319,29 @@ export class Eye {
 
   /** A point in the picture, in CSS pixels. */
   toScreen(x: number, y: number, z: number): { x: number; y: number } {
-    this.v.set(x, y, z).project(this.camera);
+    const { v } = this;
+    v.set(x, y, z);
+    if (this.pose) {
+      // Behind you it is still to one side: a long way off on that side.
+      v.applyMatrix4(this.camera.matrixWorldInverse);
+      const deep = Math.max(0.12, -v.z);
+      const k = this.h / 2 / Math.tan((this.camera.fov * RAD) / 2) / deep;
+      const far = -v.z < 0.12 ? 4 : 1;
+      const on = (c: number, all: number) =>
+        Math.max(-3 * all, Math.min(4 * all, all / 2 + c * k * far));
+      return { x: on(v.x, this.w), y: on(-v.y, this.h) };
+    }
+    v.project(this.camera);
     return {
-      x: ((this.v.x + 1) / 2) * this.w,
-      y: ((1 - this.v.y) / 2) * this.h,
+      x: ((v.x + 1) / 2) * this.w,
+      y: ((1 - v.y) / 2) * this.h,
     };
+  }
+
+  /** Is it before the camera at all? */
+  isBefore(x: number, y: number, z: number): boolean {
+    this.v.set(x, y, z).applyMatrix4(this.camera.matrixWorldInverse);
+    return this.v.z < -0.2;
   }
 
   /** What floor and x a tap is at. */
@@ -233,13 +350,66 @@ export class Eye {
       new Vector2((px / this.w) * 2 - 1, 1 - (py / this.h) * 2),
       this.camera
     );
+    const room = this.inRoom;
+    if (room) return this.inHere(room);
     this.ray.ray.intersectPlane(this.flat, this.v);
     const f = Math.max(0, Math.min(2, Math.floor((this.v.y + 0.12) / STOREY)));
     return { f, x: this.v.x, y: this.v.y };
   }
 
-  /** CSS pixels to a unit, about where people walk. */
+  /** In a room: on its floor, or up one of its walls, or through a doorway. */
+  private inHere(room: Room): { f: number; x: number; y: number; z: number } {
+    const { origin: o, direction: d } = this.ray.ray;
+    const low = floorY(room.f);
+    let t = Infinity;
+    const offer = (at: number) => {
+      if (at > 0 && at < t) t = at;
+    };
+    if (d.y < 0) offer((low - o.y) / d.y);
+    if (d.z < 0) offer((BACK + 0.1 - o.z) / d.z);
+    else offer((FRONT - 0.1 - o.z) / d.z);
+    offer(((d.x < 0 ? room.x0 : room.x1) - o.x) / d.x);
+    if (d.y > 0) offer((low + TALL - o.y) / d.y);
+    const x = o.x + d.x * t;
+    const y = o.y + d.y * t;
+    const z = o.z + d.z * t;
+    // At a side wall, where people go through: on the other side of it.
+    const isAt = x < room.x0 + 0.05 || x > room.x1 - 0.05;
+    const isThrough = isAt && z > 0 && y < low + 2;
+    return {
+      f: room.f,
+      x: isThrough ? x + Math.sign(d.x) * 0.9 : x,
+      y,
+      z,
+    };
+  }
+
+  /** CSS pixels to a unit: about where people walk, or where you are. */
   get scale(): number {
-    return this.h / this.now.tall;
+    if (!this.pose) return this.h / this.now.tall;
+    const { from, to } = this.put;
+    return (
+      this.h / (2 * from.distanceTo(to) * Math.tan((this.camera.fov * RAD) / 2))
+    );
+  }
+
+  /** The same, just there. */
+  scaleAt({ x, y, z }: Vec): number {
+    if (!this.pose) return this.scale;
+    this.v.set(x, y, z).applyMatrix4(this.camera.matrixWorldInverse);
+    return (
+      this.h /
+      (2 * Math.max(0.3, -this.v.z) * Math.tan((this.camera.fov * RAD) / 2))
+    );
+  }
+
+  /** How far to one side something is heard, -1 to 1. */
+  side(x: number, y: number, z: number): number {
+    if (!this.isInside) {
+      const { shot, aspect } = this;
+      return (x - shot.x) / Math.max(3, shot.tall * aspect * 0.5);
+    }
+    this.v.set(x, y, z).applyMatrix4(this.camera.matrixWorldInverse);
+    return this.v.x / Math.max(1, this.v.length());
   }
 }

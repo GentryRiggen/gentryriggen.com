@@ -163,6 +163,14 @@ export default function Hud({ frames }: HudProps) {
         const y = floorY(room.f) + TALL - 0.06;
         const p = eye.toScreen(room.x0 + 0.15, y, 0.6);
         const q = eye.toScreen(room.x1 - 0.15, y, 0.6);
+        // In the room with her there is no ceiling to draw it along: over her.
+        if (eye.isInside) {
+          const over = eye.toScreen(gran.at.x, floorY(room.f) + 2.02, Z_WALK);
+          p.x = over.x - 54;
+          q.x = over.x + 54;
+          p.y = q.y = Math.max(54, over.y);
+          if (room !== eye.inRoom) show(reading.current!, 0);
+        }
         at(reading.current!, p.x, p.y);
         reading.current!.style.width = `${Math.max(0, q.x - p.x).toFixed(1)}px`;
         (reading.current!.children[1] as HTMLElement).style.transform =
@@ -171,7 +179,9 @@ export default function Hud({ frames }: HudProps) {
         const { cloud } = g.look;
         const c = cloud.group.position;
         const isOver =
-          cloud.group.visible && Math.abs(c.y - y) < 0.44 * cloud.size;
+          !eye.isInside &&
+          cloud.group.visible &&
+          Math.abs(c.y - y) < 0.44 * cloud.size;
         const [from, to] = [-cloud.half, cloud.half].map((d) =>
           Math.max(
             0,

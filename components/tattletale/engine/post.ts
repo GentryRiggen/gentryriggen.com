@@ -175,6 +175,8 @@ export class Post {
   private readonly lastM: ShaderMaterial;
   /** 0 to 1: how much the edges go out of focus. */
   tilt = 1;
+  /** How much of the world is in the picture, if the camera can't say. */
+  tall: number | null = null;
   private plain = false;
   private light: Lamplight | null = null;
   /** 0 to 1: how far the felt-out dark has come up. */
@@ -392,6 +394,7 @@ export class Post {
     u.tGlow.value = isSoft ? this.soften(r) : null;
     // Nearer, the lens is stronger, as it is with a real one.
     const tall =
+      this.tall ??
       2 * (camera.position.z - 1) * Math.tan((camera.fov * Math.PI) / 360);
     u.uLens.value = isSoft
       ? this.tilt * Math.max(0.5, Math.min(1.5, 11 / tall))
@@ -405,6 +408,7 @@ export class Post {
     );
     this.pass(r, this.lastM, null);
     this.feel(r, camera, isMoving);
+    (this.set.uWayWas.value as Vector4).copy(this.set.uWay.value as Vector4);
   }
 
   /** The soft picture, and from it the glow. */

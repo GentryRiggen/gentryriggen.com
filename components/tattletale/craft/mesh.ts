@@ -164,7 +164,8 @@ export class Craft {
 
   /**
    * One mesh of it all. `wobble`: nothing made by hand is quite straight.
-   * `isSet`: only ever seen from the front, so the backs are left off.
+   * `isSet`: mostly seen from the front, so the backs come last and aren't
+   * drawn; `userData.fronts` is where they begin (see Look.go in).
    */
   done(wobble = 0.006, isSet = false): BufferGeometry {
     let n = 0;
@@ -228,25 +229,31 @@ export class Craft {
     out.setAttribute("color", new BufferAttribute(col, 3));
     out.setAttribute("stuff", new BufferAttribute(stu, 4));
     out.setAttribute("print", new BufferAttribute(uvs, 3));
-    out.setIndex(new BufferAttribute(isSet ? fronts(index, nor) : index, 1));
+    if (isSet) out.userData.fronts = sortBacks(index, nor);
+    out.setIndex(new BufferAttribute(index, 1));
+    if (isSet) out.setDrawRange(0, out.userData.fronts);
     out.computeBoundingSphere();
     return out;
   }
 }
 
-/** The triangles that don't face away from you. */
-function fronts(index: Uint32Array, nor: Float32Array): Uint32Array {
-  const out = new Uint32Array(index.length);
+/** Triangles that face away from the front go last. How many come before. */
+function sortBacks(index: Uint32Array, nor: Float32Array): number {
+  const backs: number[] = [];
   let n = 0;
   for (let i = 0; i < index.length; i += 3) {
     const [a, b, c] = [index[i], index[i + 1], index[i + 2]];
-    if (nor[a * 3 + 2] + nor[b * 3 + 2] + nor[c * 3 + 2] < -0.9) continue;
-    out[n] = a;
-    out[n + 1] = b;
-    out[n + 2] = c;
+    if (nor[a * 3 + 2] + nor[b * 3 + 2] + nor[c * 3 + 2] < -0.9) {
+      backs.push(a, b, c);
+      continue;
+    }
+    index[n] = a;
+    index[n + 1] = b;
+    index[n + 2] = c;
     n += 3;
   }
-  return out.slice(0, n);
+  index.set(backs, n);
+  return n;
 }
 
 /** A box with its edges sanded, standing on y 0. */

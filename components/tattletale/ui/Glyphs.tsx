@@ -50,6 +50,16 @@ export function HomeGlyph({ className }: GlyphProps) {
   );
 }
 
+/** All of it, cut open: three floors, and a room on every side. */
+export function WholeGlyph({ className }: GlyphProps) {
+  return (
+    <svg {...line} className={className}>
+      <path d="M4 13.5L16 4l12 9.5M6.500 12v16h19V12" />
+      <path d="M6.500 20h19M6.500 13.200h19M14 13.200V20M19 20v8" />
+    </svg>
+  );
+}
+
 /** Two arrows, as on anything that plays. */
 export function FastGlyph({ className }: GlyphProps) {
   return (
