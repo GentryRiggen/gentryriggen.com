@@ -23,7 +23,7 @@ import { Eye, HOUSE, type Shot } from "./eye";
 import { Hands, type Hit, type Way } from "./hands";
 import { floorY, kidPoint, STOREY, Z_WALK, type Vec } from "./layout";
 import { Look } from "./look";
-import { type Guest, Nook } from "./nook";
+import { type Guest, Nook, peekAt } from "./nook";
 import { Pace } from "./pace";
 import { pictureOf } from "./picture";
 import { Post } from "./post";
@@ -413,7 +413,16 @@ export class Game {
   /** A tap on the room you are in, or on yourself, and the picture goes in. */
   private enter(px: number, py: number, hit: Hit): void {
     const r = this.round;
-    if (this.isIn || !this.isPlaying || r.ending || r.kid.at.link) return;
+    if (this.isIn) {
+      // Through the doorway, and you aren't going there yourself: out.
+      const { room } = this.nook;
+      const isStill = this.hands.way === "look" || isHid(r);
+      if (!isStill || hit.on !== "floor") return;
+      const { x } = this.eye.toHouse(px, py);
+      if (x < room.x0 - 0.1 || x > room.x1 + 0.1) this.goOut();
+      return;
+    }
+    if (!this.isPlaying || r.ending || r.kid.at.link) return;
     const does = r.gran.doing.do;
     // With her at your heels a tap is where to run, and nothing else.
     if (does === "gasp" || does === "chase") return;
@@ -443,8 +452,35 @@ export class Game {
     this.host.onInto(true);
   }
 
+  /** You are something in here, and she isn't: there is a look from the door. */
+  get canPeek(): boolean {
+    const r = this.round;
+    return (
+      this.isIn &&
+      this.mode === "play" &&
+      isHid(r) &&
+      !r.ending &&
+      this.guest(this.nook.room) === null
+    );
+  }
+
+  get isPeeking(): boolean {
+    return this.nook.isPeeking;
+  }
+
+  /** What she would see, as long as you hold it. It only shows. */
+  peek(isOn: boolean): void {
+    const { nook, round: r } = this;
+    nook.peek(
+      isOn && this.canPeek
+        ? peekAt(r.house, nook.room, this.you(), r.gran.at.x)
+        : null
+    );
+  }
+
   goOut(): void {
     if (!this.isIn) return;
+    this.nook.peek(null);
     this.isIn = false;
     this.coast = { x: 0, y: 0 };
     this.find();
@@ -482,7 +518,11 @@ export class Game {
       eye.enter(null, null, 0);
       return;
     }
-    if (isHere) nook.step(this.you(), this.guest(nook.room), dt, this.isCalm);
+    const guest = this.guest(nook.room);
+    if (nook.isPeeking && !this.canPeek) nook.peek(null);
+    // With a hand on you it is you that moves, and not the picture.
+    const you = this.hands.isPlacing ? null : this.you();
+    if (isHere) nook.step(you, guest, dt, this.isCalm);
     eye.enter(nook.pose(eye.aspect), nook.room, this.into);
   }
 

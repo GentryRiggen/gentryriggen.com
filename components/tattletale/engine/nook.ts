@@ -1,5 +1,5 @@
-import type { Room } from "@/lib/tattletale/types";
-import { END, floorY, FRONT, TALL, type Vec } from "./layout";
+import type { House, Room } from "@/lib/tattletale/types";
+import { END, floorY, FRONT, TALL, type Vec, Z_WALK } from "./layout";
 
 /**
  * Inside a room, with you in the middle of the picture. The camera goes round
@@ -16,6 +16,8 @@ export interface Pose {
 
 /** Nearer than this she never gets: she is big, and nobody wants her nose in the picture. */
 const CLEAR = 1.75;
+/** How high up she looks from. */
+const EYES = 1.45;
 /** Never nearer to a wall than this. */
 const WALL = 0.3;
 
@@ -26,6 +28,8 @@ export const FAR = { least: 1.7, most: 5.6, first: 4.2 };
 const WITH_HER = 4.4;
 /** Pinched this much past the farthest: out. */
 const OUT = 1.16;
+/** To the door, or back, in seconds. */
+const GLANCE = 0.45;
 /** After a finger the picture is left alone for as long as this. */
 const ALONE = 2.6;
 
@@ -66,6 +70,35 @@ export function poseAt(
   return { from, to, fov };
 }
 
+/** From the door of it, as somebody would who came in. */
+export function peekAt(house: House, room: Room, you: Vec, near: number): Pose {
+  const low = floorY(room.f);
+  // The door she is nearest to; or the stairs, where there is none.
+  const ways = [
+    ...house.doors.filter((d) => d.f === room.f).map((d) => d.x),
+  ].filter((x) => x === room.x0 || x === room.x1);
+  const stairs = house.links
+    .flatMap((l) => (l.kind === "secret" ? [] : [l.a, l.b]))
+    .filter((p) => p.f === room.f && p.x > room.x0 && p.x < room.x1)
+    .map((p) => p.x);
+  const all = ways.length > 0 ? ways : stairs;
+  const x = all.reduce(
+    (a, b) => (Math.abs(b - near) < Math.abs(a - near) ? b : a),
+    all[0] ?? room.x0
+  );
+  const mid = (room.x0 + room.x1) / 2;
+  const from = {
+    x: clamp(x, room.x0 + 0.42, room.x1 - 0.42),
+    y: low + EYES,
+    z: Z_WALK + 0.5,
+  };
+  // Into the room, with you in it somewhere: never straight at you.
+  const aim = mix(mid, you.x, 0.5);
+  const ahead =
+    from.x > mid ? Math.min(aim, from.x - 1.2) : Math.max(aim, from.x + 1.2);
+  return { from, to: { x: ahead, y: low + 0.75, z: -0.35 }, fov: 0.98 };
+}
+
 /** Somebody else who matters: Gran, when she is in there with you. */
 export type Guest = Readonly<Vec> | null;
 
@@ -85,6 +118,10 @@ export class Nook {
   /** Where it means to be, when nobody else says. */
   private aside = 0;
   private aspect = 1.5;
+  /** What she would see, and how far the picture has gone there. */
+  private door: Pose | null = null;
+  private peeked = 0;
+  isPeeking = false;
   /** How much of the picture the words and the buttons are over, at its foot. */
   low = 0.15;
   room: Room;
@@ -102,6 +139,8 @@ export class Nook {
     if (guest) Object.assign(this.her, guest);
     this.both = guest ? 1 : 0;
     this.touched = -99;
+    this.peek(null);
+    this.peeked = 0;
     this.middle();
     this.aside = this.want.yaw;
     Object.assign(this, this.want);
@@ -191,13 +230,25 @@ export class Nook {
     this.touched = this.time;
   }
 
-  step(you: Vec, guest: Guest, dt: number, isCalm: boolean): void {
+  /** To the door and back; the picture stays yours. */
+  peek(door: Pose | null): void {
+    this.isPeeking = door !== null;
+    if (door) this.door = door;
+  }
+
+  step(you: Vec | null, guest: Guest, dt: number, isCalm: boolean): void {
     this.time += dt;
+    const way = (this.isPeeking ? dt : -dt) / GLANCE;
+    this.peeked = isCalm
+      ? Number(this.isPeeking)
+      : clamp(this.peeked + way, 0, 1);
     this.guest = guest;
     const near = (speed: number) => 1 - Math.exp(-dt * speed);
     const k = near(7);
-    for (const a of ["x", "y", "z"] as const)
-      this.you[a] += (you[a] - this.you[a]) * k;
+    if (you)
+      for (const a of ["x", "y", "z"] as const)
+        this.you[a] += (you[a] - this.you[a]) * k;
+    else this.touched = this.time;
     if (guest) {
       if (this.both < 0.01) Object.assign(this.her, guest);
       const g = near(5);
@@ -230,7 +281,23 @@ export class Nook {
     const far = Math.max(this.far, mix(this.far, WITH_HER, both));
     const wide = clamp((far - 1.8) / 1.8, 0, 1);
     const to = this.middleOf(this.her, both, wide);
-    return poseAt(to, this.yaw, this.tilt, far, aspect, room);
+    const own = poseAt(to, this.yaw, this.tilt, far, aspect, room);
+    const { door, peeked } = this;
+    if (!door || peeked <= 0) return own;
+    const k = peeked * peeked * (3 - 2 * peeked);
+    const go = (a: Vec, b: Vec): Vec => ({
+      x: mix(a.x, b.x, k),
+      y: mix(a.y, b.y, k),
+      z: mix(a.z, b.z, k),
+    });
+    // As wide as she sees, and on a narrow screen as tall as it has to be.
+    const fov =
+      2 * Math.atan(Math.tan(door.fov / 2) * Math.max(1, 1.1 / aspect));
+    return {
+      from: go(own.from, door.from),
+      to: go(own.to, door.to),
+      fov: mix(own.fov, Math.min(1.5, fov), k),
+    };
   }
 
   /** What the picture is of: you, and her as well when she is there. */

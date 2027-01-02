@@ -467,6 +467,66 @@ test("a tap on yourself goes into the room, and the sign goes out", async ({
   await settled(0);
 });
 
+test("in a room you are put by hand: further back, and turned", async ({
+  page,
+}) => {
+  await open(page);
+  await play(page);
+  await ready(page);
+  // A tap on one of the ten, and you are it, right here.
+  await page.evaluate(() => {
+    const { game } = window.__tattletale!;
+    const { kind } = game.round.pocket[0];
+    game.hands.be(kind, { f: 1, x: 5.1, y: 0 });
+  });
+  await expect.poll(async () => (await round(page)).as, SLOW).not.toBeNull();
+  await page.evaluate(() => window.__tattletale!.game.goIn());
+  await expect
+    .poll(() => page.evaluate(() => window.__tattletale!.game.eye.depth), SLOW)
+    .toBe(1);
+  await page.waitForTimeout(600);
+  const how = () =>
+    page.evaluate(() => {
+      const { kid } = window.__tattletale!.game.round;
+      return { back: kid.back, turn: kid.turn, fit: kid.fit };
+    });
+  expect(await how()).toEqual({ back: 0, turn: 0, fit: 0 });
+
+  const dial = (await page.getByTestId("dial").boundingBox())!;
+  const mid = { x: dial.x + dial.width / 2, y: dial.y + dial.height / 2 };
+  await page.mouse.move(mid.x, mid.y);
+  await page.mouse.down();
+  await page.mouse.move(mid.x + 60, mid.y, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => (await how()).turn, SLOW).toBeGreaterThan(0.4);
+
+  const at = await page.evaluate(() => {
+    const { kid } = window.__tattletale!.game.round;
+    return window.__tattletale!.game.eye.toScreen(kid.at.x, 2.8, -0.12);
+  });
+  await page.mouse.move(at.x, at.y - 8);
+  await page.mouse.down();
+  await page.mouse.move(at.x, at.y - 60, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => (await how()).back, SLOW).toBeGreaterThan(0.1);
+
+  // From the door, as long as it is held; and nothing is different after it.
+  const was = await how();
+  const isPeeking = () =>
+    page.evaluate(() => window.__tattletale!.game.isPeeking);
+  const sign = (await page.getByTestId("from-the-door").boundingBox())!;
+  await page.mouse.move(sign.x + 20, sign.y + 20);
+  await page.mouse.down();
+  await expect.poll(isPeeking, SLOW).toBe(true);
+  await page.mouse.up();
+  await expect.poll(isPeeking, SLOW).toBe(false);
+  expect((await how()).turn).toBeCloseTo(was.turn, 3);
+
+  // And as yourself again there is nothing left of it.
+  await page.getByTestId("hop-out").click();
+  await expect.poll(how, SLOW).toEqual({ back: 0, turn: 0, fit: 0 });
+});
+
 test("a thing can be picked up and carried upstairs", async ({ page }) => {
   await open(page);
   await play(page);

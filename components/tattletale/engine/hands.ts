@@ -1,6 +1,6 @@
 import { KINDS } from "@/lib/tattletale/kinds";
-import { BALL, isHid } from "@/lib/tattletale/kid";
-import { coverAt } from "@/lib/tattletale/seat";
+import { BALL, isHid, seatNow } from "@/lib/tattletale/kid";
+import { coverAt, deepest, standsAlong } from "@/lib/tattletale/seat";
 import { linkOf, roomAt } from "@/lib/tattletale/house/space";
 import type {
   Command,
@@ -47,6 +47,8 @@ export type Way = "look" | "hide";
 
 /** Farther than this and it is a drag. */
 const SLOP = { mouse: 6, other: 12 };
+/** Up and down the picture is further back and nearer: this much of a step. */
+const SLANT = 0.8;
 
 interface Finger {
   id: number;
@@ -136,6 +138,12 @@ export class Hands {
   private readonly fingers = new Map<number, Finger>();
   /** The one that may still turn out to be a tap. */
   private tapper: Finger | null = null;
+  /** In a room: the finger that has hold of you. */
+  private grip: Finger | null = null;
+  /** A thumb on the dial. */
+  private isTurning = false;
+  /** Where it means you to be. */
+  private want: { x: number; back: number; turn: number } | null = null;
   private vx = 0;
   private vy = 0;
   private lastMove = 0;
@@ -324,6 +332,8 @@ export class Hands {
     };
     this.fingers.set(id, f);
     this.tapper = this.fingers.size === 1 ? f : null;
+    this.grip = this.tapper && this.isOnYou(x, y) ? f : null;
+    if (this.grip) this.want = null;
     this.vx = 0;
     this.vy = 0;
     this.camera.fling(0, 0);
@@ -343,6 +353,13 @@ export class Hands {
     }
     const dx = x - f.x;
     const dy = y - f.y;
+    if (this.grip === f && this.canPlace) {
+      f.x = x;
+      f.y = y;
+      this.lastMove = performance.now();
+      this.slide(dx, dy);
+      return;
+    }
     const others = [...this.fingers.values()].filter((o) => o !== f);
     if (others.length === 0) {
       const now = performance.now();
@@ -368,6 +385,8 @@ export class Hands {
     const f = this.fingers.get(id);
     if (!f) return;
     this.fingers.delete(id);
+    const isGrip = this.grip === f && this.tapper !== f;
+    if (this.grip === f) this.grip = null;
     const r = this.round();
     if (!r) return;
     if (this.tapper === f) {
@@ -378,9 +397,86 @@ export class Hands {
       this.camera.enter(f.x0, f.y0, hit);
       return;
     }
+    if (isGrip) return;
     const isStill = performance.now() - this.lastMove > 90;
     if (this.fingers.size === 0 && !isStill)
       this.camera.fling(this.vx, this.vy);
+  }
+
+  // ---- Putting yourself just so, from in the room
+
+  /** You are a thing, in the room with the picture, and can be moved. */
+  get canPlace(): boolean {
+    const r = this.round();
+    if (!r || !this.eye.isInside || this.way !== "hide" || r.ending)
+      return false;
+    const { kid } = r;
+    return kid.as !== null && !kid.at.link && kid.legs.length === 0;
+  }
+
+  /** A hand is on you: the picture keeps still. */
+  get isPlacing(): boolean {
+    return (this.grip !== null && this.tapper !== this.grip) || this.isTurning;
+  }
+
+  private isOnYou(px: number, py: number): boolean {
+    const r = this.round();
+    if (!r || !this.canPlace) return false;
+    const v = { x: 0, y: 0, z: 0 };
+    kidPoint(r, v);
+    const { half, tall } = KINDS[r.kid.as!];
+    const a = this.eye.toScreen(v.x, v.y, v.z);
+    const k = this.eye.scaleAt(v);
+    return (
+      Math.abs(px - a.x) < Math.max(28, half * k + 10) &&
+      py < a.y + 16 &&
+      py > a.y - Math.max(48, tall * k + 10)
+    );
+  }
+
+  /** Along the floor, or the shelf: to the side as far as the finger went. */
+  private slide(dx: number, dy: number): void {
+    const r = this.round()!;
+    const v = { x: 0, y: 0, z: 0 };
+    kidPoint(r, v);
+    const k = this.eye.scaleAt(v);
+    const a = this.eye.turn;
+    const aside = dx / k;
+    const away = -dy / k / SLANT;
+    this.nudge(
+      aside * Math.cos(a) - away * Math.sin(a),
+      aside * Math.sin(a) + away * Math.cos(a),
+      0
+    );
+  }
+
+  /** A thumb comes down on the dial, or goes. */
+  holdDial(isOn: boolean): void {
+    this.isTurning = isOn;
+    this.want = null;
+  }
+
+  /** The dial: round by so much. */
+  turnBy(by: number): void {
+    if (this.canPlace) this.nudge(0, 0, by);
+  }
+
+  private nudge(x: number, back: number, turn: number): void {
+    const r = this.round()!;
+    const { kid, house } = r;
+    const seat = seatNow(r);
+    const want = (this.want ??= {
+      ...(kid.aim ?? { x: seat.x, back: kid.back, turn: kid.turn }),
+    });
+    const clamp = (v: number, [a, b]: readonly [number, number]) =>
+      Math.max(a, Math.min(b, v));
+    want.x = clamp(want.x + x, standsAlong(house, kid.as!, seat));
+    want.back = clamp(
+      want.back + back,
+      deepest(house, kid.as!, { ...seat, x: want.x })
+    );
+    want.turn += turn;
+    this.send({ do: "fit", ...want });
   }
 
   /** How far up from the floor that is. */
@@ -393,6 +489,7 @@ export class Hands {
   lose(id: number): void {
     const f = this.fingers.get(id);
     if (this.tapper === f) this.tapper = null;
+    if (this.grip === f) this.grip = null;
     this.fingers.delete(id);
   }
 
@@ -556,6 +653,8 @@ export class Hands {
     // Whatever a finger was about to do, it didn't.
     this.fingers.clear();
     this.tapper = null;
+    this.grip = null;
+    this.isTurning = false;
     this.keys.clear();
     this.taps.clear();
     this.wasKeys = false;
