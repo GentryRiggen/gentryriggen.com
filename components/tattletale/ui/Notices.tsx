@@ -17,15 +17,13 @@ interface NoticesProps {
 }
 
 /**
- * Under the name on the title, above the words when a round is over: over the
- * house, where there is nothing to press. The houses, the nights, Play and the buttons
- * that end a round are all at the bottom, the menu is at the top right and the way
- * out at the top left. On a phone on its side the houses are at the left, so
- * this is at the right.
+ * At the very top: over the name on the title, above the words when a round is
+ * over. There is nothing to press there but the menu, at the right, and the
+ * way out, at the left.
  */
 const PLACE = {
   title:
-    "top-[calc(env(safe-area-inset-top)+clamp(5rem,13vmin+2rem,9rem))] max-sm:top-[calc(env(safe-area-inset-top)+7.5rem)] short:top-[calc(env(safe-area-inset-top)+3.75rem)] short:justify-end",
+    "top-[calc(env(safe-area-inset-top)+0.75rem)] max-sm:top-[calc(env(safe-area-inset-top)+4rem)] short:justify-start",
   done: "top-[calc(env(safe-area-inset-top)+4.25rem)] sm:top-[calc(env(safe-area-inset-top)+0.75rem)] short:left-16 short:justify-start",
 };
 
