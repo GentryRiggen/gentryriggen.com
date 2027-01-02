@@ -121,6 +121,9 @@ export interface Place {
   /** What makes a good place to stand here, if it isn't what it is at Gran's. */
   fit?: (fit: Fit, about: FitAbout) => Fit;
 
+  /** Not with a friend, each on their own iPad: not yet, anyway. */
+  isAlone?: boolean;
+
   // A rule of its own. What it keeps is `State.extra`: plain JSON.
 
   /**

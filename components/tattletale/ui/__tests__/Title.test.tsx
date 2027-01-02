@@ -3,7 +3,15 @@ import { join } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { PLACES } from "@/lib/tattletale/inside/places";
 import { SCRIPT } from "@/lib/tattletale/voice/script";
-import { addressOf, FRONTS, frontFor, sidePicture, SIDES } from "../fronts";
+import { placeOf } from "../../net/place";
+import {
+  addressOf,
+  FRONTS,
+  frontFor,
+  frontOf,
+  sidePicture,
+  SIDES,
+} from "../fronts";
 import Title from "../Title";
 
 jest.mock("../SnowName", () => ({ __esModule: true, default: () => null }));
@@ -39,6 +47,9 @@ it("has somewhere to go for each of the three, wherever you are", () => {
     expect(frontFor(f, "hide")).toBe(f);
   }
   expect(addressOf(FRONTS[0], "seek")).toContain("place=gran");
+  // Not everywhere is for two.
+  expect(addressOf(frontOf("museum")!, "friend")).toContain("place=gran");
+  expect(placeOf("museum")).toBe("gran");
 });
 
 it("begins with one tap", () => {

@@ -69,9 +69,13 @@ export const sidePicture = (id: string, is: "tall" | "wide") =>
 export const frontOf = (id: string | null): Front | undefined =>
   FRONTS.find((f) => f.id === id);
 
-/** Her houses only have hiding: for the rest it is her living room. */
-export const frontFor = (front: Front, side: Side): Front =>
-  front.house && side !== "hide" ? frontOf("gran")! : front;
+/** Her houses only have hiding, and not everywhere is for two: her room is. */
+export const frontFor = (front: Front, side: Side): Front => {
+  const isThere = front.house
+    ? side === "hide"
+    : side !== "friend" || !PLACES[front.id as PlaceId]?.isAlone;
+  return isThere ? front : frontOf("gran")!;
+};
 
 /** Where that is played, or null: here, in the house, on one of its nights. */
 export function addressOf(front: Front, side: Side): string | null {

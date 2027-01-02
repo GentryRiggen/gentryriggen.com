@@ -14,6 +14,7 @@ export const MUSEUM: Place = {
   id: "museum",
   title: "The museum",
   whole: "museum",
+  isAlone: true,
   room: {
     ...HALL,
     view: { at: [7, 1.7, 4.2], far: 17.5, turn: 0, tilt: 0.46, most: 19 },

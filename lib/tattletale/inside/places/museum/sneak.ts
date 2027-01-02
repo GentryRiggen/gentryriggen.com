@@ -367,6 +367,8 @@ export interface Told {
   isMine: boolean;
 }
 
+const cm = (v: number) => Math.round(v * 100) / 100;
+
 export function tell(s: State, to: PlayerId): Told | undefined {
   const k = s.extra as Sneak | undefined;
   if (!k) return undefined;
@@ -377,7 +379,8 @@ export function tell(s: State, to: PlayerId): Told | undefined {
     caught: k.caught,
     isHome: bone.isHome,
     isCarrying: k.carry !== null,
-    bone: isSeeking && bone.by !== null ? null : { x: bone.x, z: bone.z },
+    bone:
+      isSeeking && bone.by !== null ? null : { x: cm(bone.x), z: cm(bone.z) },
     isMine: bone.by === to,
   };
 }
