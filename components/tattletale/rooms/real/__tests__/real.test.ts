@@ -76,7 +76,7 @@ test.each([
   const s = surfaceOf(REAL, on);
   let room = 0;
   for (let x = s.x0; x <= s.x1; x += 0.01)
-    if (isFree(REAL, crowd(-1), kind as Indoor, { ...pose, x })) room += 1;
+    if (isFree(REAL, crowd(-1), kind, { ...pose, x })) room += 1;
   // A few centimetres to move about in, and not only to the dot.
   expect(room).toBeGreaterThanOrEqual(5);
 });

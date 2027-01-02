@@ -216,6 +216,8 @@ export interface Rules {
   /** The photo gives the seeker a first idea; if not, a good one is worth one
    * more noise. */
   hasHunch: boolean;
+  /** Whoever hides may turn while they are looked for. */
+  canTurn: boolean;
   /** How many things stand where they don't always. */
   extra: number;
   /** Metres a second. */
