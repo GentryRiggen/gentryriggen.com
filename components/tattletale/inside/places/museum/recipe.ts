@@ -33,13 +33,13 @@ const STUFF: Recipe["stuff"] = {
     matte: true,
   },
   stone: {
-    color: [0.47, 0.385, 0.275],
+    color: [0.36, 0.3, 0.22],
     normal: "plaster_normal",
     rough: 0.8,
     matte: true,
   },
   plaster: {
-    color: [0.52, 0.45, 0.34],
+    color: [0.4, 0.34, 0.26],
     normal: "plaster_normal",
     rough: 0.9,
     matte: true,
@@ -56,7 +56,7 @@ const STUFF: Recipe["stuff"] = {
   brass: { color: [0.78, 0.53, 0.23], metal: 1, rough: 0.28, double: true },
   iron: { color: [0.022, 0.036, 0.05], metal: 0.4, rough: 0.45, double: true },
   velvet: {
-    color: [0.25, 0.022, 0.026],
+    color: [0.17, 0.014, 0.018],
     normal: "velvet_normal",
     rough: 0.8,
     sheen: true,
@@ -129,7 +129,7 @@ export const MUSEUM: Recipe = {
   ],
   stuff: STUFF,
   glows: {
-    sky: { color: [1, 1, 1], power: 0.5, map: "sky_color" },
+    sky: { color: [0.75, 0.9, 1.1], power: 0.34, map: "sky_color" },
     globe: { color: [1, 0.66, 0.34], power: 2.2 },
     bulb: { color: [1, 0.62, 0.3], power: 6 },
   },
@@ -151,6 +151,6 @@ export const MUSEUM: Recipe = {
   flames: [],
   fire: [0, 0, 0],
   walls: WALLS,
-  exposure: 2.6,
+  exposure: 2.1,
   extras: ["bones"],
 };

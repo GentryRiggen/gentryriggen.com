@@ -29,8 +29,8 @@ const REACH = 74;
 /** A tap so near to yourself takes you in. */
 const MINE = 120;
 const LATE = 0.12;
-/** Behind yourself, on your way to the bone and on your way back. */
-const BEHIND = { there: -Math.PI / 2, back: Math.PI / 2 };
+/** Behind yourself and a little to one side, on your way there and back. */
+const BEHIND = { there: -0.62, back: 0.62 };
 
 interface Stick {
   x: number;
@@ -83,7 +83,7 @@ export default function MuseumHide({
     const s = stage.current!;
     s.isClose = true;
     s.setMode("watch");
-    s.close = { turn: BEHIND.there, tilt: 0.34, far: 2.9 };
+    s.close = { turn: BEHIND.there, tilt: 0.42, far: 3 };
     if (play instanceof Solo && play.state.phase === "hide")
       sneakOf(play.state).level = levelNow();
     const him = bonesOf(s.look);

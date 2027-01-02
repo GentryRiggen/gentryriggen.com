@@ -1,5 +1,4 @@
 import {
-  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
   CustomBlending,
@@ -327,8 +326,6 @@ function panes(material: Material): Mesh {
   m.renderOrder = 3;
   return m;
 }
-
-void AdditiveBlending;
 
 export class MuseumExtras implements Extras {
   readonly root = new Group();

@@ -362,7 +362,12 @@ export class Stage {
    * While somebody looks for you, in the room is close to yourself, and not
    * through your eyes: for a place where you go about.
    */
-  isClose = false;
+  get isClose(): boolean {
+    return this.orbit.isAhead;
+  }
+  set isClose(is: boolean) {
+    this.orbit.isAhead = is;
+  }
   private get hasEyes(): boolean {
     return this.mode === "watch" && !this.isClose;
   }

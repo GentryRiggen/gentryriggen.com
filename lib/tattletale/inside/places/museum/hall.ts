@@ -15,7 +15,7 @@ export const STAND = { x0: 5.3, x1: 8.7, z0: 3.5, z1: 5.5, y: 0.26 };
 /** His bone, on its cushion at the far end: in nobody's way. */
 export const CUSHION = { x: 13.05, z: 4.5, y: 0.11, r: 0.36 };
 /** Where he puts you down. */
-export const START = { x: 0.75, z: 4.5 };
+export const START = { x: 1.3, z: 4.6 };
 
 const PILLARS_X = [2.6, 5.5, 8.5, 11.4] as const;
 /** The far row, and the near one: cut off low when you look from outside. */

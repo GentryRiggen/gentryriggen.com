@@ -6,6 +6,7 @@ import type { Told } from "@/lib/tattletale/inside/places/museum/sneak";
 import type { Gaze } from "@/lib/tattletale/inside/types";
 import type { RealLook } from "../../../rooms/real/look";
 import type { Doing, SeekerBody } from "../types";
+import { Eyes, type Look } from "./eyes";
 import { Rig, type Foot, type Stance } from "./rig";
 
 /**
@@ -49,6 +50,11 @@ interface Want {
   wag: number;
   beat: number;
   arms: number;
+  /** His eyes, and how much his teeth go. */
+  open: number;
+  happy: number;
+  lit: number;
+  chat: number;
 }
 /** At his ease, with his head up. */
 const EASE: Want = {
@@ -62,11 +68,15 @@ const EASE: Want = {
   wag: 0.35,
   beat: 3,
   arms: 0,
+  open: 0.9,
+  happy: 0.25,
+  lit: 1,
+  chat: 0,
 };
 
 const MOODS: Record<Mood, Partial<Want>> = {
   wake: {},
-  amble: { down: 0.62, pitch: 0.12, nod: 0.55, wag: 0.7, beat: 5 },
+  amble: { down: 0.62, pitch: 0.12, nod: 0.55, wag: 0.7, beat: 5, happy: 0.4 },
   nose: {
     down: 1,
     pitch: 0.24,
@@ -75,6 +85,7 @@ const MOODS: Record<Mood, Partial<Want>> = {
     tailUp: 0.5,
     wag: 0.9,
     beat: 7,
+    open: 0.6,
   },
   // Up, and as still as can be.
   perk: {
@@ -84,6 +95,8 @@ const MOODS: Record<Mood, Partial<Want>> = {
     wag: 0.05,
     beat: 2,
     tailUp: 0.5,
+    open: 1.25,
+    happy: 0,
   },
   look: {
     down: 0.05,
@@ -92,12 +105,14 @@ const MOODS: Record<Mood, Partial<Want>> = {
     wag: 0.12,
     beat: 2,
     tailUp: 0.4,
+    open: 1.1,
+    happy: 0,
   },
-  hm: { down: 0.16, nod: 0.18, tilt: 0.5, wag: 0, tailUp: 0.55 },
-  trot: { down: 0.22, nod: 0.12, jaw: 0.24, wag: 1.1, beat: 11, tailUp: 0.9 },
+  hm: { down: 0.16, nod: 0.18, tilt: 0.72, wag: 0, tailUp: 0.55, happy: 0 },
+  trot: { down: 0.22, nod: 0.12, jaw: 0.05, wag: 1.1, beat: 11, tailUp: 0.9, happy: 0.6 },
   sniff: { down: 0.8, pitch: 0.16, nod: 0.72, wag: 0.5, beat: 8, tailUp: 0.7 },
-  shrug: { down: 0.1, nod: 0.15, jaw: 0.12, wag: 1, beat: 9, tailUp: 0.5 },
-  grab: { down: 0.1, nod: 0, jaw: 0.3, wag: 1.3, beat: 12, tailUp: 1 },
+  shrug: { down: 0.1, nod: 0.15, jaw: 0.03, wag: 1, beat: 9, tailUp: 0.5, happy: 1, chat: 1 },
+  grab: { down: 0.1, nod: 0, jaw: 0.3, wag: 1.3, beat: 12, tailUp: 1, happy: 1 },
 };
 
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -142,6 +157,8 @@ export class Bones implements SeekerBody {
   /** A foot is down, or his tail is: for whoever makes the sounds. */
   onStep: (x: number, z: number) => void = () => undefined;
   rig: Rig | null = null;
+  private readonly eyes = new Eyes();
+  private blinkAt = 2;
   act: Act = "stand";
   private t = 0;
   /** Where his eyes are drawn, and which way they look. */
@@ -165,7 +182,7 @@ export class Bones implements SeekerBody {
     private readonly shade: Mesh
   ) {
     all.set(look, this);
-    this.root.add(shade);
+    this.root.add(shade, this.eyes.mesh);
     const step = (): Step => ({
       x: 0,
       z: 0,
@@ -398,9 +415,21 @@ export class Bones implements SeekerBody {
         nod: 0.3,
         down: 0.75,
         pitch: 0.1,
+        open: 0,
+        happy: 0,
+        lit: 0.7,
       });
     if (this.act === "stand")
-      Object.assign(want, { wag: 0, jaw: 0.09, nod: 0 });
+      this.still(want);
+    if (this.act === "wake" && this.t < 1.1) {
+      // Good evening! A stretch of the jaw, and his teeth chatter.
+      want.jaw = 0.1;
+      want.chat = 1;
+      want.open = 1.3;
+    }
+    if (this.act === "home") Object.assign(want, { happy: 1, chat: 0.6 });
+    // First to the one side; and if that doesn't help, to the other.
+    if (mood === "hm" && this.moodFor > 0.75) want.tilt = -0.6;
     if (mood === "sniff" || mood === "nose") {
       const quick =
         Math.sin(clock * 24) * 0.05 * Math.max(0, Math.sin(clock * 3.1));
@@ -421,9 +450,9 @@ export class Bones implements SeekerBody {
       want.down = mix(0.1, 0.95, dip);
       want.nod = mix(0, 0.85, dip);
       want.pitch = mix(0, 0.2, dip);
-      want.jaw = t < 0.4 ? 0.5 : 0.26;
+      want.jaw = t < 0.4 ? 0.34 : 0.14;
     }
-    if (doing.poke) want.jaw = 0.5;
+    if (doing.poke) want.jaw = 0.3;
     const quick = mood === "perk" || mood === "shrug" || mood === "grab";
     const k = 1 - Math.exp(-dt * (quick ? 13 : 6));
     for (const key of Object.keys(now) as (keyof Want)[])
@@ -435,6 +464,30 @@ export class Bones implements SeekerBody {
     this.head = wrap(
       this.head + wrap(turn - this.head) * (1 - Math.exp(-dt * 12))
     );
+  }
+
+  /** A hundred years on a stand; but every now and then... was that a wink? */
+  private still(want: Want): void {
+    const t = this.clock % 7;
+    const isPeeking = t > 4.6 && t < 6.2;
+    Object.assign(want, {
+      wag: 0,
+      jaw: 0.07,
+      nod: 0,
+      tilt: isPeeking ? 0.16 : 0,
+      open: isPeeking ? 1 : 0,
+      lit: isPeeking ? 1 : 0,
+      happy: isPeeking ? 0.8 : 0,
+    });
+  }
+
+  /** He blinks, like anybody. */
+  private face(): Look {
+    const { now, clock } = this;
+    if (clock > this.blinkAt + 0.16)
+      this.blinkAt = clock + 1.6 + ((clock * 7.3) % 1) * 3;
+    const isBlink = clock > this.blinkAt;
+    return { open: isBlink ? 0 : now.open, happy: now.happy, lit: now.lit };
   }
 
   private foot(i: number): Foot {
@@ -460,7 +513,7 @@ export class Bones implements SeekerBody {
   }
 
   private draw(): void {
-    const { rig, now, eye, hips, lying, clock } = this;
+    const { rig, now, hips, lying, clock } = this;
     this.shade.position.set(hips.x, groundAt(hips.x, hips.z) + 0.004, hips.z);
     this.shade.scale.set(1.5, 1.5, 1);
     if (!rig) return;
@@ -484,7 +537,8 @@ export class Bones implements SeekerBody {
       nod: now.nod,
       tilt: mix(now.tilt, 0.15, lying),
       down: now.down,
-      jaw: now.jaw,
+      jaw:
+        now.jaw + now.chat * 0.07 * Math.max(0, Math.sin(clock * 38)),
       tail: mix(-turn * 0.5, -3.1, lying),
       tailUp: now.tailUp,
       wag: now.wag,
@@ -492,8 +546,8 @@ export class Bones implements SeekerBody {
       arms: now.arms,
       feet: [this.foot(0), this.foot(1)],
     };
-    void eye;
     rig.pose(s);
+    this.eyes.update(rig.skull, this.face());
   }
 
   /** Where he holds something, and how that is turned. */
@@ -506,6 +560,7 @@ export class Bones implements SeekerBody {
 
   dispose(): void {
     this.rig?.dispose();
+    this.eyes.dispose();
     this.rig = null;
   }
 }

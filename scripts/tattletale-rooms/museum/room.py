@@ -32,7 +32,7 @@ R0, R1 = 1.82, 7.18  # the glass roof, front to back
 LM, VTX, MOVE, GLOW = [], [], [], []
 PARTS = ["room", "back", "front", "west", "east", "roof_back", "roof_front", "outside"]
 NEAR = ("front", "roof_front")
-EMIT = {"sky": 0.55, "globe": 26, "bulb": 60}
+EMIT = {"sky": 0.3, "globe": 12, "bulb": 60}
 SHEER = ("sky", "globe", "bulb")
 SKY = 0.0
 PLAIN = "plaster"
@@ -69,14 +69,14 @@ def materials():
     material("cutout", tex="atlas_color.png")
     material("floor", tex="floor_color.png", orm="floor_orm.png")
     material("blocks", tex="blocks_color.png", normal="blocks_normal.png", rough=0.8)
-    material("stone", color=(0.47, 0.385, 0.275), normal="plaster_normal.png", rough=0.8)
-    material("plaster", color=(0.52, 0.45, 0.34), normal="plaster_normal.png", rough=0.9)
+    material("stone", color=(0.36, 0.3, 0.22), normal="plaster_normal.png", rough=0.8)
+    material("plaster", color=(0.4, 0.34, 0.26), normal="plaster_normal.png", rough=0.9)
     material("marble", tex="marble_color.png", rough=0.3)
     material("green", color=(0.028, 0.075, 0.058), rough=0.25)
     material("walnut", tex="walnut_color.png", orm="walnut_orm.png", normal="walnut_normal.png", normal_strength=0.6)
     material("brass", color=(0.78, 0.53, 0.23), metal=1, rough=0.28)
     material("iron", color=(0.022, 0.036, 0.05), metal=0.4, rough=0.45)
-    material("velvet", color=(0.25, 0.022, 0.026), normal="velvet_normal.png", rough=0.8)
+    material("velvet", color=(0.17, 0.014, 0.018), normal="velvet_normal.png", rough=0.8)
     material("felt", color=(0.05, 0.085, 0.075), normal="velvet_normal.png", rough=0.95)
     material("sky", tex="sky_color.png", rough=0.1, emit=1)
     material("globe", color=(0.7, 0.55, 0.36), rough=0.3, emit=1, emit_color=(1.0, 0.66, 0.34))
@@ -455,18 +455,11 @@ def skeleton(x, y, z):
 def stand():
     b = SOLID["stand"]
     x, z, y = (b["x0"], b["x1"]), (b["z0"], b["z1"]), b["y1"]
-    # Boards, one by one, in a frame with a step to it.
-    n = 9
-    for k in range(n):
-        a = z[0] + 0.1 + (z[1] - z[0] - 0.2) * k / n
-        c = z[0] + 0.1 + (z[1] - z[0] - 0.2) * (k + 1) / n
-        lm(box("board", (x[0] + 0.1, x[1] - 0.1), (y - 0.03, y), (a + 0.001, c - 0.001), "walnut", 0.002, 1, 0, 1, skip=("-y",)), "room", 1.3)
+    # Red velvet in a walnut frame: a stand for a skeleton, a bed for a puppy.
+    lm(box("bed", (x[0] + 0.09, x[1] - 0.09), (y - 0.05, y + 0.004), (z[0] + 0.09, z[1] - 0.09), "velvet", 0.02, 1, 0, 1, skip=("-y",)), "room", 1.3)
     path = [(x[0], 0, z[0]), (x[1], 0, z[0]), (x[1], 0, z[1]), (x[0], 0, z[1])]
     vx(sweep("stand_edge", [(0, 0), (0, 0.06), (-0.012, 0.075), (-0.012, y - 0.07), (0.0, y - 0.055), (0.0, y - 0.01), (-0.01, y), (-0.1, y), (-0.1, y - 0.02)], path, "walnut", closed=True, tile=1, side=1))
     vx(box("plaque", (6.72, 7.28), (0.09, 0.19), (z[1] - 0.012, z[1] + 0.004), "brass", 0.003))
-    # Four brass sockets where his feet were bolted.
-    for dx, dz in ((-0.1, -0.35), (-0.1, 0.35)):
-        vx(lathe("socket", [(0.09, 0), (0.09, 0.012), (0.05, 0.016), (0.045, 0.05), (0.03, 0.05), (0.03, 0.0)], "brass", (7 + dx, y, 4.5 + dz), 16))
 
 
 def cushion():
@@ -577,8 +570,8 @@ def lights():
         bpy.context.scene.collection.objects.link(o)
 
     for x in (1.3, 4.05, 7.0, 9.95, 12.7):
-        extra(x, 5.3, 0.9, 22)
-        extra(x, 5.3, D - 0.9, 16)
+        extra(x, 5.3, 0.9, 6)
+        extra(x, 5.3, D - 0.9, 4)
     for c in CX:  # inside the cases
         extra(c, 1.84, 0.5, 2.6, (1, 0.8, 0.55), 0.05)
     for name, v in EMIT.items():

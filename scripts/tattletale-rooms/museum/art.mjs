@@ -117,20 +117,21 @@ async function floor() {
           const edge = Math.min(x, y, S - 1 - x, S - 1 - y);
           const line = 1 - soft(1, 3.5, edge);
           const k = ((j * S + y) * N + i * S + x) * 3;
-          // Pale with grey veins; or nearly black, and there the veins are pale.
-          const pale = [222, 214, 198].map(
-            (c) => c * tone * (0.86 + cloud * 0.2) * (1 - vein * 0.45)
+          // Old, worn and never bright: warm grey, and a dark green. Whatever
+          // stands on it has to be seen.
+          const pale = [112, 106, 95].map(
+            (c) => c * tone * (0.78 + cloud * 0.34) * (1 - vein * 0.2)
           );
-          const deep = [24, 26, 29].map(
-            (c, n) => c * tone * (0.7 + cloud * 0.6) + vein * [120, 116, 106][n]
+          const deep = [45, 58, 50].map(
+            (c, n) => c * tone * (0.7 + cloud * 0.5) + vein * [20, 24, 20][n]
           );
           for (let c = 0; c < 3; c++)
             color[k + c] = Math.min(
               255,
-              mix(isDark ? deep[c] : pale[c], 62 - c * 5, line)
+              mix(isDark ? deep[c] : pale[c], 46 - c * 4, line)
             );
           orm[k] = 255;
-          orm[k + 1] = mix((isDark ? 34 : 44) + cloud * 26, 190, line);
+          orm[k + 1] = mix((isDark ? 40 : 52) + cloud * 44, 190, line);
         }
     }
   await save(color, N, N, "floor_color.png");
@@ -165,7 +166,7 @@ async function blocks() {
       const s = scan ? scan[i * 3] / 255 : 0.8;
       const l =
         tone * (0.72 + g * 0.2 + p * 0.12 + s * 0.06) * (1 - joint * 0.34);
-      const base = [188, 168 + warm * 4, 136 + warm * 14];
+      const base = [160, 142 + warm * 4, 114 + warm * 12];
       for (let c = 0; c < 3; c++) color[i * 3 + c] = Math.min(255, base[c] * l);
       tall[i] = (1 - joint) * 1 + p * 0.25 + g * 0.12;
     }
@@ -204,15 +205,15 @@ await floor();
 await blocks();
 await sky();
 {
-  // White marble for plinths, by itself.
+  // Grey marble for plinths, by itself.
   const n = 1024;
   const m = marble(n);
   const out = new Uint8Array(n * n * 3);
   for (let i = 0; i < n * n; i++)
     for (let c = 0; c < 3; c++)
       out[i * 3 + c] =
-        [214, 207, 194][c] *
+        [136, 131, 122][c] *
         (0.84 + m[i * 2 + 1] * 0.22) *
-        (1 - m[i * 2] * 0.4);
+        (1 - m[i * 2] * 0.28);
   await save(out, n, n, "marble_color.png");
 }
