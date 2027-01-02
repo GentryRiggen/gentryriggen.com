@@ -71,6 +71,10 @@ const TUCKED: Readonly<Record<SpotKind, number>> = {
   den: -0.98,
   theatre: -1.1,
   table: Z_WALL,
+  bunk: Z_WALL,
+  counter: -1.14,
+  sail: -1.24,
+  flags: -1.24,
 };
 
 /** Where a thing stands: on the floor, up on a table, or behind something. */
@@ -94,6 +98,9 @@ const ASIDE: Partial<Record<SpotKind, readonly [number, number]>> = {
   armchair: [0.16, 0.1],
   den: [0.02, 0],
   theatre: [0.02, 0.08],
+  counter: [0.1, 0.06],
+  sail: [0.18, 0],
+  flags: [0.16, 0],
 };
 
 /** You yourself, behind or under that. */

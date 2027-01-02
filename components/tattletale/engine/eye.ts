@@ -14,7 +14,8 @@ export interface Shot {
 }
 
 export class Eye {
-  constructor(private readonly view: typeof HOUSE = HOUSE) {}
+  /** What there is to see: the house, and a little round it. */
+  view: typeof HOUSE = HOUSE;
 
   readonly camera = new PerspectiveCamera(FOV, 1, 5, 120);
   private readonly now: Shot = { x: 9.1, y: 4.6, tall: 11 };

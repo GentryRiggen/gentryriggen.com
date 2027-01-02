@@ -13,9 +13,16 @@ import type {
   SpotId,
   Target,
 } from "../types";
-import { hunch, stock, type Draft } from "./clues";
+import { adrift, hunch, stock, type Draft } from "./clues";
 import { decide, doubts, isOff } from "./decide";
-import { gapTo, granView, looksLike, seesKid, seesStir } from "./view";
+import {
+  blamesSea,
+  gapTo,
+  granView,
+  looksLike,
+  seesKid,
+  seesStir,
+} from "./view";
 
 /** Gran on her feet: she looks, thinks, goes, pokes, sits on you, chases. */
 
@@ -28,12 +35,15 @@ const KEEN = 14;
 /** After you up the stairs she is quick as well. */
 const PUFF = 1.35;
 
+/** She says so of the sea no oftener than this. */
+const SEASICK = 15;
+
 const now = (r: Round): number => r.tick / 30;
 
 const mayUse =
   (r: Round) =>
   (l: Link): boolean =>
-    l.kind !== "slide" &&
+    (l.kind !== "slide" || Boolean(r.night.isSlider)) &&
     (l.kind !== "secret" || r.gran.mind.memory.knowsSecret);
 
 function bubble(
@@ -159,6 +169,18 @@ function plan(r: Round, say: Say): void {
   think(r, intent, (isQuick ? 0.3 : 0.95) * (r.night.n === 6 ? 0.8 : 1), say);
 }
 
+/** "Did that move, or was it the sea?" She can't tell, and lets it be. */
+function bySea(r: Round, at: Place, isKid: boolean, say: Say): void {
+  const last = r.log.reduce(
+    (t, l) => (l.event.is === "sea" && l.event.isKid === isKid ? l.t : t),
+    -99
+  );
+  if (isKid) r.fooledHer = true;
+  if (now(r) - last < SEASICK) return;
+  if (!isKid) bubble(r, "sea", 1.6);
+  say({ is: "sea", at: { f: at.f, x: at.x }, isKid });
+}
+
 /** She has looked round: what does the room tell her? */
 function takeStock(r: Round, say: Say): void {
   const { gran } = r;
@@ -170,6 +192,8 @@ function takeStock(r: Round, say: Say): void {
         if (!gran.mind.printsSeen.includes(p.trail))
           gran.mind.printsSeen.push(p.trail);
   }
+  const shifted = adrift(v);
+  if (shifted) bySea(r, shifted, false, say);
   const before = gran.mind.known;
   gran.mind.odd = v.things
     .filter(
@@ -208,7 +232,7 @@ export function isLie(
     return Boolean(thing?.isTouched);
   if (kind === "hunch") return false;
   if (kind === "dog") return Boolean(r.ball && r.dog?.hasBall);
-  return kind === "prints" || kind === "again";
+  return kind === "prints" || kind === "again" || kind === "feet";
 }
 
 const isYou = (r: Round, target: Target): boolean =>
@@ -387,6 +411,7 @@ function chase(r: Round, say: Say): void {
   }
   const out = advance(house, gran.at, d.legs, r.night.chase, DT, PUFF);
   doorsFor(r, out.door, say);
+  if (out.took?.kind === "slide") whee(r, say);
   if (out.took?.kind === "secret")
     say({ is: "secret", at: { f: gran.at.f, x: gran.at.x }, who: "gran" });
   stride(r, out.moved, 0.6, say);
@@ -402,6 +427,9 @@ function chase(r: Round, say: Say): void {
     say({ is: "lost", at: { f: gran.at.f, x: gran.at.x } });
   }
 }
+
+const whee = (r: Round, say: Say): void =>
+  say({ is: "whee", at: { f: r.gran.at.f, x: r.gran.at.x } });
 
 /** Got you: she shuts her eyes for a moment, and off you go. */
 function tag(r: Round, say: Say): void {
@@ -607,6 +635,33 @@ export function stepGran(r: Round, say: Say): void {
     return;
   }
   const you = r.things.length;
+  if (blamesSea(r)) bySea(r, kid.at, true, say);
+  // A curtain swings out, and whose are those? She won't stop using her lamp.
+  const { feet } = granView(r);
+  if (
+    feet &&
+    (d.do === "go" || d.do === "look" || d.do === "think") &&
+    !(d.do === "go" && d.intent.go === "target" && d.intent.target === feet) &&
+    !(d.do === "think" && d.then.go === "target" && d.then.target === feet)
+  ) {
+    const { f, x } = house.spots.find((s) => s.id === feet)!;
+    const clue = notice(
+      r,
+      {
+        kind: "feet",
+        at: { f, x },
+        room: kidRoom(r),
+        targets: [{ target: feet, weight: 1 }],
+        strength: 1.2,
+      },
+      say
+    );
+    if (clue) {
+      gran.at.face = x >= gran.at.x ? 1 : -1;
+      think(r, { go: "target", target: feet, at: { f, x }, clue }, 1.3, say);
+      return;
+    }
+  }
   const isOnto =
     d.do === "lean"
       ? d.target === you
@@ -667,6 +722,7 @@ export function stepGran(r: Round, say: Say): void {
       const was = roomAt(house, gran.at).id;
       const out = advance(house, gran.at, d.legs, night.walk, DT);
       const isIn = roomAt(house, gran.at).id;
+      if (out.took?.kind === "slide") whee(r, say);
       if (out.took) {
         gran.hasChecked = false;
         gran.hasUsed = false;

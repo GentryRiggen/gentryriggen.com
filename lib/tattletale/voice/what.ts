@@ -1,11 +1,15 @@
 import type { KindId, SpotKind } from "../types";
+import type { ABOARD } from "./aboard";
+
+/** Said in aboard.ts. */
+type There = keyof typeof ABOARD.house;
 
 /**
  * What a thing is, for somebody looking round: what it is called, and
  * whether it is easy to giggle in. How many there are is for them to count. The first sentence is
  * its name.
  */
-const THINGS: Record<`what-${KindId}`, readonly string[]> = {
+const THINGS: Record<Exclude<`what-${KindId}`, There>, readonly string[]> = {
   "what-chair": ["A chair. Not too giggly."],
   "what-lamp": ["A lamp. It's always lit. Big and steady."],
   "what-teapot": ["The teapot. Small and giggly."],
@@ -32,7 +36,10 @@ const THINGS: Record<`what-${KindId}`, readonly string[]> = {
   "what-broom": ["The broom. Big and steady."],
 };
 
-const SPOTS: Record<`what-spot-${SpotKind}`, readonly string[]> = {
+const SPOTS: Record<
+  Exclude<`what-spot-${SpotKind}`, There>,
+  readonly string[]
+> = {
   "what-spot-curtain": ["The curtain. You could hide behind it."],
   "what-spot-sofa": ["The sofa. You could hide behind it."],
   "what-spot-coats": ["The coats. You could hide in them."],

@@ -1,32 +1,55 @@
 import { hasOwn } from "@/lib/game-kit/compat";
+import { HOUSE_IDS } from "./house";
 import { KINDS } from "./kinds";
 import { CLUE_KINDS, newMemory } from "./memory";
 import { NIGHTS } from "./nights";
 import { NO_MARKS, type Marks } from "./story";
-import type { KindId, Memory } from "./types";
+import type { HouseId, KindId, Memory } from "./types";
 
 /** What is kept on the device. Nothing here is ever taken away. */
 
 export const SAVE_KEY = "tattletale:v1";
 const BACKUP_KEY = "tattletale:v1:backup";
 
-export interface Save {
-  v: 1;
-  /** The furthest night you may play, from 1. */
+/** One house: its nights, and what Gran has learned about you in it. */
+export interface Stay {
+  /** The furthest night you have got to, from 1. */
   reached: number;
   /** By night. */
   marks: Record<number, Marks>;
-  /** What Gran has learned about you. */
   memory: Memory;
-  /** Rounds played: the first few get a little help. */
+  /** Rounds played here. */
   rounds: number;
 }
 
-export const newSave = (): Save => ({
-  v: 1,
+/**
+ * v1 (to 0.7) was Gran's house alone, with its nights at the top. v2 (0.8) has
+ * a stay in each house. A house that this build doesn't know is from a later
+ * one, and that has a later `v`.
+ */
+export interface Save {
+  v: 2;
+  houses: Record<HouseId, Stay>;
+  /** Where you were last. */
+  house: HouseId;
+  /** Rounds played, anywhere: the first few get a little help. */
+  rounds: number;
+}
+
+const newStay = (): Stay => ({
   reached: 1,
   marks: {},
   memory: newMemory(),
+  rounds: 0,
+});
+
+const everywhere = (stay: (id: HouseId) => Stay): Save["houses"] =>
+  Object.fromEntries(HOUSE_IDS.map((id) => [id, stay(id)])) as Save["houses"];
+
+export const newSave = (): Save => ({
+  v: 2,
+  houses: everywhere(newStay),
+  house: "gran",
   rounds: 0,
 });
 
@@ -67,9 +90,27 @@ export function parseSave(raw: string | null): Save | null {
     return null;
   }
   if (!isRecord(o)) return null;
-  const marks: Save["marks"] = {};
+  // v1 is a stay at Gran's, and nothing else.
+  const { houses } = o;
+  const gran = isRecord(houses) ? null : stayFrom(o);
+  const rounds = Math.round(num(o.rounds, 0, 1e6, 0));
+  return {
+    v: 2,
+    houses: everywhere((id) =>
+      gran && id === "gran"
+        ? gran
+        : stayFrom(isRecord(houses) ? houses[id] : null)
+    ),
+    house: HOUSE_IDS.find((id) => id === o.house) ?? "gran",
+    rounds,
+  };
+}
+
+function stayFrom(o: unknown): Stay {
+  if (!isRecord(o)) return newStay();
+  const marks: Stay["marks"] = {};
   if (isRecord(o.marks))
-    for (const { n } of NIGHTS) {
+    for (const n of NIGHTS) {
       const m = o.marks[n];
       if (isRecord(m))
         marks[n] = {
@@ -79,7 +120,6 @@ export function parseSave(raw: string | null): Save | null {
         };
     }
   return {
-    v: 1,
     reached: Math.round(num(o.reached, 1, NIGHTS.length, 1)),
     marks,
     memory: memoryFrom(o.memory),
@@ -99,8 +139,17 @@ export function isNewerSave(raw: string | null): boolean {
 
 /** Two tabs, or a save and a round: nothing won is lost. */
 export function join(mine: Save, theirs: Save): Save {
-  const marks: Save["marks"] = {};
-  for (const { n } of NIGHTS) {
+  return {
+    v: 2,
+    houses: everywhere((id) => joinStay(mine.houses[id], theirs.houses[id])),
+    house: mine.house,
+    rounds: Math.max(mine.rounds, theirs.rounds),
+  };
+}
+
+function joinStay(mine: Stay, theirs: Stay): Stay {
+  const marks: Stay["marks"] = {};
+  for (const n of NIGHTS) {
     const a = mine.marks[n] ?? NO_MARKS;
     const b = theirs.marks[n] ?? NO_MARKS;
     if (mine.marks[n] || theirs.marks[n])
@@ -111,7 +160,6 @@ export function join(mine: Save, theirs: Save): Save {
       };
   }
   return {
-    v: 1,
     reached: Math.max(mine.reached, theirs.reached),
     marks,
     memory: mine.memory,
@@ -165,33 +213,40 @@ export function startOver(store: Storage): Save {
 /** A round is over: what it won, and what she takes from it. */
 export function afterRound(
   save: Save,
+  house: HouseId,
   night: number,
   won: Marks,
   isWin: boolean,
   memory: Memory
 ): { save: Save; fresh: Marks } {
-  const had = save.marks[night] ?? NO_MARKS;
+  const stay = save.houses[house];
+  const had = stay.marks[night] ?? NO_MARKS;
   const fresh: Marks = {
     never: won.never && !had.never,
     fooled: won.fooled && !had.fooled,
     home: won.home && !had.home,
   };
+  const now: Stay = {
+    reached: isWin
+      ? Math.max(stay.reached, Math.min(NIGHTS.length, night + 1))
+      : stay.reached,
+    marks: {
+      ...stay.marks,
+      [night]: {
+        never: had.never || won.never,
+        fooled: had.fooled || won.fooled,
+        home: had.home || won.home,
+      },
+    },
+    memory,
+    rounds: stay.rounds + 1,
+  };
   return {
     fresh,
     save: {
       ...save,
-      reached: isWin
-        ? Math.max(save.reached, Math.min(NIGHTS.length, night + 1))
-        : save.reached,
-      marks: {
-        ...save.marks,
-        [night]: {
-          never: had.never || won.never,
-          fooled: had.fooled || won.fooled,
-          home: had.home || won.home,
-        },
-      },
-      memory,
+      house,
+      houses: { ...save.houses, [house]: now },
       rounds: save.rounds + 1,
     },
   };

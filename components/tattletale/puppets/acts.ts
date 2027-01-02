@@ -515,6 +515,95 @@ const USES: Record<UseId, Use> = {
     if (Math.abs(a) > 0.85)
       o.spray = { is: "dust", at: [x + a * 0.5, 0.06, 0] };
   },
+  // Aboard. Like a wheel, away and back.
+  roll(p, o, k, t, face) {
+    near(p, t, face, 0.7);
+    const out = bump(0.14, 0.9, k) * 0.62 * -face;
+    const r = Math.max(0.2, t.tall / 2);
+    o.thing!.turn = [0, 0, 0];
+    o.thing!.at = [out, Math.abs(Math.sin(k * 20)) * 0.03, 0];
+    // It turns about its middle, and its foot is where it is held.
+    const a = -out / r;
+    o.thing!.turn[2] = a;
+    o.thing!.at[0] += Math.sin(a) * r;
+    o.thing!.at[1] += r - Math.cos(a) * r;
+    p.rightAt = [t.x + out - face * 0.1, t.y + t.tall + 0.02, t.z + 0.2];
+    p.lean = 0.3;
+    p.look = [0.1, -0.5];
+    p.mouth = "smile";
+  },
+  coil(p, o, k, t, face) {
+    near(p, t, face);
+    const a = k * 40;
+    const on = bump(0.08, 0.94, k);
+    p.rightAt = [
+      t.x + Math.cos(a) * 0.24 * on,
+      t.y + t.tall + 0.06 + on * 0.1,
+      t.z + 0.1 + Math.sin(a) * 0.2 * on,
+    ];
+    p.look = [0, -0.6];
+    p.headTip = Math.sin(a) * 0.05;
+    p.lids = 0.55;
+    o.thing!.turn = [0, k * PI * 2, 0];
+    o.thing!.size = [1, 1 + Math.sin(a) * 0.03 * on, 1];
+  },
+  // On her head, and a salute.
+  try(p, o, k, t, face) {
+    near(p, t, face, 0.3);
+    const up = lift(o, k, t, [face * 0.02, 1.62 - t.tall * 0.5, -0.05]);
+    p.sink = -0.1 * up;
+    p.leftAt =
+      k > 0.08 && k < 0.34
+        ? [t.x + o.thing!.at[0] + 0.14, t.y + o.thing!.at[1] + 0.2, t.z + 0.1]
+        : null;
+    p.rightAt =
+      k > 0.4 && k < 0.76
+        ? [-0.2, 1.42, 0.14 + bump(0.6, 0.76, k) * 0.2]
+        : null;
+    p.headPitch = -0.1 * up;
+    p.mouth = up > 0.6 ? "grin" : "calm";
+    p.brow = up * 0.5;
+  },
+  feed(p, o, k, t, face) {
+    near(p, t, face);
+    const on = bump(0.1, 0.9, k);
+    const offer = Math.sin(k * 13);
+    p.rightAt = [
+      t.x - face * (t.half + 0.16 - offer * 0.06),
+      t.y + t.tall * 0.86 * on + 0.1,
+      t.z + 0.24,
+    ];
+    p.headTip = face * 0.3 * on;
+    p.mouth = k > 0.55 ? "o" : "smile";
+    p.brow = k > 0.55 ? 0.6 : 0.2;
+    o.thing!.turn = [0, 0, face * 0.06 * Math.max(0, offer) * on];
+  },
+  peer(p, o, k, t, face) {
+    near(p, t, face, 1.25);
+    const on = ramp(0.1, 0.24, k) * (1 - ramp(0.82, 0.95, k));
+    p.lean = 0.1 + on * 0.3;
+    p.headPitch = 0.1;
+    p.lids = mix(0.9, 0.3, on);
+    p.leftAt = [t.x - face * 0.12, t.y + t.tall * 0.72, t.z + 0.16];
+    p.mouth = on > 0.5 ? "o" : "calm";
+    o.thing!.turn = [0, Math.sin(k * 9) * 0.35 * on, 0];
+  },
+  squeeze(p, o, k, t, face) {
+    near(p, t, face, 0.35);
+    const up = lift(o, k, t, [face * 0.06, 0.74, 0.12]);
+    const a = Math.sin(k * 30) * up;
+    o.thing!.size = [1 + a * 0.2, 1, 1];
+    o.thing!.turn = [0, 0, a * 0.08];
+    const x = t.x + o.thing!.at[0];
+    const y = t.y + o.thing!.at[1] + t.tall * 0.5;
+    p.leftAt = [x + t.half * (1 + a * 0.2), y, t.z + o.thing!.at[2]];
+    p.rightAt = [x - t.half * (1 + a * 0.2), y, t.z + o.thing!.at[2]];
+    p.tip = a * 0.1;
+    p.headTip = a * 0.14;
+    p.mouth = "smile";
+    p.lids = 0.2;
+    if (up > 0.5) o.spray = { is: "notes", at: [x, y + 0.5, t.z + 0.3] };
+  },
 };
 
 /** A place in something that lasts a while: 0 at its start, 1 at its end. */

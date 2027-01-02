@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import type { Round, RoundEvent, Sort } from "@/lib/tattletale/types";
 import { isHid } from "@/lib/tattletale/kid";
+import { HOUSE_WORDS } from "@/lib/tattletale/voice/aboard";
 import type { HouseCue } from "@/lib/tattletale/voice/script";
 import type { TattleSound } from "./audio/tattleSound";
 import { told } from "./options";
@@ -109,11 +110,14 @@ export function useHints(sound: TattleSound) {
         else if (e.is === "lost" || e.is === "tag") {
           // Only if it was one of the ten that she found.
           if (r.pocket.some((o) => o.isUsed)) offer("how-next");
-        } else if (e.is === "chime") offer("how-clock");
-        else if (e.is === "step" && e.who === "kid" && e.gait === "run")
+        } else if (e.is === "chime") offer(HOUSE_WORDS[r.house.id].runHome);
+        else if (e.is === "heel") {
+          // Only once there is something of you to slide.
+          if (r.kid.as) offer("how-sea");
+        } else if (e.is === "step" && e.who === "kid" && e.gait === "run")
           done("how-walk");
         else if (e.is === "over") {
-          if (e.how === "home") done("how-clock");
+          if (e.how === "home") done(HOUSE_WORDS[r.house.id].runHome);
           put(null);
         }
       }
