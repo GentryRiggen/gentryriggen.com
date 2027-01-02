@@ -145,7 +145,7 @@ const planner =
         if (!hasFled) {
           hasFled = true;
           const n = choose(r, rng, p);
-          if (r.isClockLit && r.kid.at.f === 0)
+          if (r.isClockLit && r.kid.at.f === r.house.clock.f)
             out.push({ do: "home", isRun: true });
           else if (n) out.push(be(n, true));
         }
@@ -185,7 +185,7 @@ export const swapper =
           (t) =>
             has(t.kind) &&
             suits(t.kind, roomAt(house, t).id) &&
-            roomAt(house, t).id !== "hall" &&
+            roomAt(house, t).id !== roomAt(house, house.clock).id &&
             (only ? t.kind === only : !been[t.kind] && oftenAt(hid, t) < 0.2)
         );
         if (ok.length === 0) {
@@ -256,7 +256,7 @@ export const hider: BotMaker = () => {
     if (isAfter(r)) {
       if (hasFled) return out;
       hasFled = true;
-      if (r.isClockLit && r.kid.at.f === 0)
+      if (r.isClockLit && r.kid.at.f === r.house.clock.f)
         return [...out, { do: "home", isRun: true }];
       return [...out, ...go(r, rng, true)];
     }
@@ -270,9 +270,10 @@ export function play(
   night: number,
   seed: number,
   memory: Memory = newMemory(),
-  sort: Sort = "things"
+  sort: Sort = "things",
+  house: House = GRANS_HOUSE
 ): Round {
-  const r = newRound(GRANS_HOUSE, night, seed, memory, sort);
+  const r = newRound(house, night, seed, memory, sort);
   const bot = maker();
   const rng: Rng = { s: seed * 7919 + 13 };
   while (r.phase !== "over" && secs(r) < 240) step(r, bot(r, rng));
@@ -285,7 +286,8 @@ export function score(
   night: number,
   rounds: number,
   from = 1,
-  sort: Sort = "things"
+  sort: Sort = "things",
+  house: House = GRANS_HOUSE
 ) {
   let away = 0;
   let found = 0;
@@ -295,7 +297,7 @@ export function score(
   let finds = 0;
   const by: Record<string, number> = {};
   for (let i = 0; i < rounds; i += 1) {
-    const r = play(maker, night, from + i * 101, newMemory(), sort);
+    const r = play(maker, night, from + i * 101, newMemory(), sort, house);
     if (r.ending !== "caught") away += 1;
     if (r.wasFound) {
       found += 1;
@@ -324,13 +326,14 @@ export function streak(
   night: number,
   rounds: number,
   tries: number,
-  sort: Sort = "things"
+  sort: Sort = "things",
+  house: House = GRANS_HOUSE
 ): number[] {
   const clean = Array.from({ length: rounds }, () => 0);
   for (let i = 0; i < tries; i += 1) {
     let memory = newMemory();
     for (let n = 0; n < rounds; n += 1) {
-      const r = play(maker, night, i * 977 + n * 31 + 5, memory, sort);
+      const r = play(maker, night, i * 977 + n * 31 + 5, memory, sort, house);
       if (r.finds === 0) clean[n] += 1;
       memory = learn(r);
     }
@@ -366,7 +369,9 @@ export const shuffler: BotMaker = () => {
 export const camper = planner({
   likes: [
     (r, n) =>
-      n.seat.f === 0 && Math.abs(n.seat.x - 8.35) < 2.4 && isNatural(r, n),
+      n.seat.f === r.house.clock.f &&
+      Math.abs(n.seat.x - r.house.clock.x) < 2.4 &&
+      isNatural(r, n),
     isNatural,
   ],
 });

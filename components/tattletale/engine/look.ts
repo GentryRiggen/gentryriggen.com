@@ -85,6 +85,7 @@ const STANDS: ReadonlySet<SpotKind> = new Set([
   "armchair",
   "den",
   "theatre",
+  "counter",
 ]);
 
 interface Veil {
@@ -144,7 +145,7 @@ export class Look {
   /** Poses so far: the film's own count of pictures. */
   frame = 0;
 
-  constructor(private readonly house: House) {
+  constructor(readonly house: House) {
     const dress = dressOf(house);
     this.dress = dress;
     this.prints = printTexture(drawPrints());
@@ -469,6 +470,15 @@ export class Look {
     });
   }
 
+  /** The boat leans, and the sea stays level. */
+  level(eye: Eye): void {
+    const a = eye.lean;
+    const { x, y } = eye.camera.position;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    this.outside.rotation.z = a;
+    this.outside.position.set(x - x * c + y * s, y - x * s - y * c, 0);
+  }
+
   /** What the picture is for, just now. */
   mood(mode: Mode): void {
     this.cast.isWaiting = mode === "plan";
@@ -730,5 +740,13 @@ export class Look {
 
   dispose(): void {
     this.prints.dispose();
+    this.key.shadow.map?.dispose();
+    for (const { geometry } of this.models.values()) geometry.dispose();
+    for (const g of this.icons.values()) g.dispose();
+    this.scene.traverse((o) => {
+      const { geometry, material } = o as Partial<Mesh>;
+      geometry?.dispose();
+      for (const m of [material ?? []].flat()) m.dispose();
+    });
   }
 }

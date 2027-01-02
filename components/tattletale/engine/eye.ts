@@ -19,6 +19,8 @@ export class Eye {
   private w = 1;
   private h = 1;
   shake = 0;
+  /** Leaning with the boat, in radians. */
+  lean = 0;
   private readonly ray = new Raycaster();
   private readonly flat = new Plane(new Vector3(0, 0, 1), -Z_WALK);
   private readonly v = new Vector3();
@@ -152,6 +154,7 @@ export class Eye {
       d + 1.15 - d * 0.004
     );
     this.camera.lookAt(x, y, 0.2);
+    if (this.lean) this.camera.rotateZ(this.lean);
     this.camera.updateMatrixWorld();
   }
 

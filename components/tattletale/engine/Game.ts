@@ -1,12 +1,13 @@
 import { PCFShadowMap, WebGLRenderer } from "three";
 import { gapTo } from "@/lib/tattletale/gran/view";
-import { GRANS_HOUSE } from "@/lib/tattletale/house/gran";
 import { freeSeat, isHid } from "@/lib/tattletale/kid";
 import { newRound, step, TICKS } from "@/lib/tattletale/round";
 import { seatOfYou } from "@/lib/tattletale/seat";
 import { tell, type Beat } from "@/lib/tattletale/story";
+import { heelOf } from "@/lib/tattletale/swell";
 import type {
   Command,
+  House,
   Memory,
   Own,
   Round,
@@ -54,18 +55,21 @@ const EDGE = 54;
 /** Dots to a pixel, as a device falls behind. */
 const RUNGS = [2, 1.6, 1.3, 1];
 
+/** How far the picture leans on the longest roll: about a degree and a half. */
+const LEAN = 0.026;
+
 /** The loop: fingers in, steps of the round, a picture out. */
 export class Game {
   readonly eye = new Eye();
   readonly hands: Hands;
-  readonly look = new Look(GRANS_HOUSE);
+  look: Look;
   private readonly post: Post | null;
   private readonly pace = new Pace();
   private rung = 0;
   mode: Mode = "show";
   round: Round;
   private show: Show;
-  private reel = new Reel(GRANS_HOUSE);
+  private reel: Reel;
   tale: Tale | null = null;
   /** The round as it ended, while it is told. */
   private ended: Round | null = null;
@@ -97,8 +101,11 @@ export class Game {
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
-    private readonly host: Host
+    private readonly host: Host,
+    house: House
   ) {
+    this.look = new Look(house);
+    this.reel = new Reel(house);
     this.gl = new WebGLRenderer({
       canvas,
       antialias: false,
@@ -131,7 +138,7 @@ export class Game {
         return true;
       }
     );
-    this.show = new Show(GRANS_HOUSE, Math.floor(Math.random() * 50));
+    this.show = new Show(house, Math.floor(Math.random() * 50));
     this.round = this.show.round;
     this.look.open(this.round);
     this.resize();
@@ -148,6 +155,27 @@ export class Game {
   /** The night outside is that one's: on the title too, as you choose. */
   night(n: number, isNow = false): void {
     this.look.weather.set(n, isNow);
+  }
+
+  get house(): House {
+    return this.look.house;
+  }
+
+  /** Another of her houses, behind the title. */
+  setHouse(house: House): void {
+    if (house === this.house || this.mode !== "show") return;
+    const old = this.look;
+    this.look = new Look(house);
+    this.reel = new Reel(house);
+    this.show = new Show(house, Math.floor(Math.random() * 50));
+    this.round = this.show.round;
+    this.look.open(this.round);
+    this.over = 0;
+    this.eye.lean = 0;
+    if (this.rung >= 2) this.look.goPlain();
+    old.dispose();
+    this.pace.open();
+    this.resize();
   }
 
   title(): void {
@@ -169,8 +197,8 @@ export class Game {
     this.tale = null;
     this.ended = null;
     this.look.cast.isTold = false;
-    this.round = newRound(GRANS_HOUSE, n, seed, memory, sort);
-    this.reel = new Reel(GRANS_HOUSE);
+    this.round = newRound(this.house, n, seed, memory, sort);
+    this.reel = new Reel(this.house);
     this.queue = [];
     this.over = 0;
     this.look.open(this.round);
@@ -469,7 +497,10 @@ export class Game {
           : this.mode === "tell"
             ? 3.4
             : 1.7;
+    const lean = this.isCalm ? 0 : heelOf(r) * LEAN;
+    this.eye.lean += (lean - this.eye.lean) * (1 - Math.exp(-dt * 5));
     this.eye.go(this.watch ?? this.aim(), dt, swift);
+    if (r.sea) this.look.level(this.eye);
     this.draw(isPose, dt);
     this.host.onFrame(this, dt);
   };

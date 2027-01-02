@@ -13,6 +13,9 @@ const AS: readonly KindId[] = [
   "stool",
   "cello",
   "horse",
+  "pelican",
+  "deckchair",
+  "accordion",
 ];
 
 export class Show {
@@ -33,7 +36,8 @@ export class Show {
   private deal(): Round {
     this.n += 1;
     const r = newRound(this.house, 1, this.n * 7919, newMemory());
-    const want = AS[this.n % AS.length];
+    const there = AS.filter((k) => r.things.some((o) => o.kind === k));
+    const want = there[this.n % there.length];
     const t = r.things.find((o) => o.kind === want) ?? r.things[0];
     r.pocket[0] = { kind: t.kind, isUsed: false };
     const at = { f: t.f, x: t.x + 0.9, y: 0.1 };

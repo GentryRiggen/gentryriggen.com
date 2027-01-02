@@ -177,23 +177,27 @@ export const PROGRESS: Readonly<Record<string, ProgressSource>> = {
     };
   }),
   tattletale: lazyProgress("tattletale:v1", async () => {
-    const [{ parseSave }, score, { NIGHTS }] = await Promise.all([
-      import("@/lib/tattletale/save"),
-      import("@/lib/tattletale/score"),
-      import("@/lib/tattletale/nights"),
-    ]);
+    const [{ parseSave }, { HOUSE_IDS }, score, { NIGHTS }] = await Promise.all(
+      [
+        import("@/lib/tattletale/save"),
+        import("@/lib/tattletale/house"),
+        import("@/lib/tattletale/score"),
+        import("@/lib/tattletale/nights"),
+      ]
+    );
+    const nights = NIGHTS.length * HOUSE_IDS.length;
     return (read) => {
       const save = parseSave(read());
       if (!save) return [];
       return [
         {
           value: score.nightsMarked(save),
-          of: NIGHTS.length,
+          of: nights,
           label: "nights with a mark",
         },
         {
           value: score.marksWon(save),
-          of: NIGHTS.length * score.MARKS_A_NIGHT,
+          of: nights * score.MARKS_A_NIGHT,
           label: "marks won",
         },
         {

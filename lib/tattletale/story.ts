@@ -41,7 +41,7 @@ export interface Beat {
 
 const MOST = 4;
 /** Why she never did: what was clever about the place. */
-export type Clever = "swap" | "shelf" | "cover" | "kin" | null;
+export type Clever = "swap" | "shelf" | "cover" | "kin" | "sea" | null;
 
 /** What matters most, when there is more than fits. */
 const WEIGHT: Record<Verdict, number> = {
@@ -96,6 +96,15 @@ export function tell(r: Round): Beat[] {
         ...NOTHING,
         t: t - 1.4,
         verdict: "used",
+        thing: guiseAt(r, t)?.kind ?? null,
+        at: event.at,
+      });
+    else if (event.is === "sea" && event.isKid)
+      beats.push({
+        ...NOTHING,
+        t,
+        verdict: "never",
+        clever: "sea",
         thing: guiseAt(r, t)?.kind ?? null,
         at: event.at,
       });

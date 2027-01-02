@@ -26,15 +26,17 @@ export type Aboard = Extract<
   | "accordion"
 >;
 
-const of = (
-  build: (c: Craft) => void,
-  eyes: Model["eyes"],
-  lid: string
-): (() => Model) => () => {
-  const craft = new Craft();
-  build(craft);
-  return { craft, eyes, lid };
-};
+const of =
+  (
+    build: (c: Craft) => void,
+    eyes: Model["eyes"],
+    lid: string
+  ): (() => Model) =>
+  () => {
+    const craft = new Craft();
+    build(craft);
+    return { craft, eyes, lid };
+  };
 
 export const BOAT_MODELS: Readonly<Record<Aboard, () => Model>> = {
   lifebelt: of(

@@ -1,8 +1,15 @@
-import { GRANS_HOUSE } from "@/lib/tattletale/house/gran";
+import { HOUSES } from "@/lib/tattletale/house";
 import { roomAt } from "@/lib/tattletale/house/space";
 import { coverAt } from "@/lib/tattletale/seat";
 import { CLUE_KINDS } from "@/lib/tattletale/memory";
-import type { ClueKind, KindId, Memory } from "@/lib/tattletale/types";
+import type {
+  ClueKind,
+  House,
+  HouseId,
+  KindId,
+  Memory,
+} from "@/lib/tattletale/types";
+import { HOUSE_WORDS } from "@/lib/tattletale/voice/aboard";
 import { NOTES, ROOM_NAMES, SPOT_NAMES } from "@/lib/tattletale/voice/script";
 
 /** What Gran has in her notebook about you: read off what she remembers. */
@@ -39,16 +46,22 @@ const NAMES: Record<KindId, string> = {
   gramophone: "The gramophone",
   wool: "A basket of wool",
   broom: "The broom",
+  lifebelt: "The life ring",
+  lantern: "A lantern",
+  rope: "Some rope",
+  deckchair: "A deck chair",
+  hat: "The captain's hat",
+  pelican: "The pelican",
+  spyglass: "The telescope",
+  accordion: "The accordion",
 };
 
 const DOUBTS = 0.82;
 /** "1:5" is about there: behind the curtain, or in the bathroom. */
-function placeName(nook: string): string {
+function placeName(house: House, nook: string): string {
   const [f, x] = nook.split(":").map(Number);
-  const spot = coverAt(GRANS_HOUSE, f, x);
-  return spot
-    ? SPOT_NAMES[spot.kind]
-    : ROOM_NAMES[roomAt(GRANS_HOUSE, { f, x }).id];
+  const spot = coverAt(house, f, x);
+  return spot ? SPOT_NAMES[spot.kind] : ROOM_NAMES[roomAt(house, { f, x }).id];
 }
 
 const beenNote = (kind: KindId, n: number): Note => ({
@@ -58,12 +71,13 @@ const beenNote = (kind: KindId, n: number): Note => ({
   times: Math.min(3, Math.ceil(n)),
 });
 
-export function notesOf(m: Memory): Note[] {
+export function notesOf(m: Memory, id: HouseId): Note[] {
+  const house = HOUSES[id];
   const out: Note[] = [];
   if (m.knowsSecret)
     out.push({
       id: "secret",
-      words: "There's a way behind the bookcase!",
+      words: HOUSE_WORDS[id].secretNote,
       kind: "books",
       times: 3,
     });
@@ -78,13 +92,13 @@ export function notesOf(m: Memory): Note[] {
   const been = Object.entries(m.been) as [KindId, number][];
   for (const [kind, n] of been.sort((a, b) => b[1] - a[1]).slice(0, 4))
     if (n > 0.3) out.push(beenNote(kind, n));
-  for (const [id, n] of Object.entries(m.hid)
+  for (const [nook, n] of Object.entries(m.hid)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3)) {
     if (n > 0.3)
       out.push({
-        id,
-        words: `${placeName(id)}. Look there.`,
+        id: nook,
+        words: `${placeName(house, nook)}. Look there.`,
         kind: null,
         times: Math.min(3, Math.ceil(n)),
       });
@@ -93,8 +107,8 @@ export function notesOf(m: Memory): Note[] {
 }
 
 /** The one thing she has just learned. */
-export function newNote(was: Memory, now: Memory): Note | null {
-  const notes = notesOf(now);
+export function newNote(was: Memory, now: Memory, house: HouseId): Note | null {
+  const notes = notesOf(now, house);
   const find = (id: string) => notes.find((n) => n.id === id) ?? null;
   if (now.knowsSecret && !was.knowsSecret) return find("secret");
   const fooled = CLUE_KINDS.filter(

@@ -121,6 +121,7 @@ const ICON: Partial<Record<Bubble["clue"], string>> = {
   prints: "prints",
   dog: "dog",
   door: "door",
+  feet: "prints",
 };
 
 export class ThoughtCloud {
@@ -242,6 +243,8 @@ export class ThoughtCloud {
       oops: "…",
       huh: "?",
       lost: "?",
+      feet: "!",
+      sea: "≈?",
       stir: "!",
       doubt: b.thing ? "" : "×",
     };
