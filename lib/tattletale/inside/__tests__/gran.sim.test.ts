@@ -57,26 +57,25 @@ function isFound(from: State, seed: number): boolean {
 const START: Record<string, Record<string, number[]>> = { gran: photos.start };
 const USUAL = [0.94, 0.38];
 
-test.each(Object.values(ALL).map((p) => p.id))(
-  "%s: whoever never moves is found",
-  (id) => {
-    const { room, kinds } = placeOf(id);
-    const names = Object.keys(kinds);
-    let all = 0;
-    for (const kind of names) {
-      const [shows, out] = START[id]?.[kind] ?? USUAL;
-      const { s, mark } = set(id, kind, room.start, [shows, out]);
-      // One star, or two at the very most.
-      expect([kind, mark.name <= 2]).toEqual([kind, true]);
-      let n = 0;
-      for (let i = 1; i <= ROUNDS; i += 1) if (isFound(s, i)) n += 1;
-      // Whatever it is: no one thing is a way out of it.
-      expect([kind, n / ROUNDS > 0.75]).toEqual([kind, true]);
-      all += n;
-    }
-    expect(all / names.length / ROUNDS).toBeGreaterThan(0.88);
+// Not where whoever hides is on the move: there it is what they do that counts.
+const STILL = Object.values(ALL).filter((p) => !p.hides);
+test.each(STILL.map((p) => p.id))("%s: whoever never moves is found", (id) => {
+  const { room, kinds } = placeOf(id);
+  const names = Object.keys(kinds);
+  let all = 0;
+  for (const kind of names) {
+    const [shows, out] = START[id]?.[kind] ?? USUAL;
+    const { s, mark } = set(id, kind, room.start, [shows, out]);
+    // One star, or two at the very most.
+    expect([kind, mark.name <= 2]).toEqual([kind, true]);
+    let n = 0;
+    for (let i = 1; i <= ROUNDS; i += 1) if (isFound(s, i)) n += 1;
+    // Whatever it is: no one thing is a way out of it.
+    expect([kind, n / ROUNDS > 0.75]).toEqual([kind, true]);
+    all += n;
   }
-);
+  expect(all / names.length / ROUNDS).toBeGreaterThan(0.88);
+});
 
 /** What she finds, of a hundred, for each of the stars of her photo. */
 const WANTED = { 1: 90, 2: 75, 3: 50, 4: 22, 5: 8 } as const;

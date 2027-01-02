@@ -6,7 +6,7 @@ export const { metadata, viewport } = gameMetadata({
   slug: "tattletale",
   title: "Tattletale",
   description:
-    "Gran counts, you turn into a lamp. Hide and seek in a house that tells on you, unless you make it lie.",
+    "Turn into a lamp and hide from Gran, or go and look for whoever is hiding. Play on your own or with a friend.",
   themeColor: TATTLETALE_THEME_COLOR,
   statusBar: "black",
   iconVersion: 1,

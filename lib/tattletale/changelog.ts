@@ -8,6 +8,25 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.21.2",
+    date: "2027-01-02",
+    title: "Good strong barrels",
+    highlights: [
+      "The barrels in the armory have no more cracks and holes in them when you get up close",
+      "The jugs, lanterns, lutes, shields and armor boots look better up close too",
+    ],
+  },
+  {
+    version: "0.21.1",
+    date: "2027-01-02",
+    title: "What is Gran thinking?",
+    highlights: [
+      "You always see all of what Gran is thinking now, on a phone too",
+      "In a room, somebody tells you how to move yourself and how to turn. Just once!",
+      "Every place on the first screen has a picture of the same shape now",
+    ],
+  },
+  {
     version: "0.21.0",
     date: "2027-01-02",
     title: "Sir Clank's armory",

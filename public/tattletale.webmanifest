@@ -1,7 +1,7 @@
 {
   "name": "Tattletale",
   "short_name": "Tattletale",
-  "description": "Gran counts, you turn into a lamp. Hide and seek in a house that tells on you, unless you make it lie.",
+  "description": "Turn into a lamp and hide from Gran, or go and look for whoever is hiding. Play on your own or with a friend.",
   "id": "/tattletale",
   "start_url": "/tattletale",
   "scope": "/tattletale",

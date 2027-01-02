@@ -97,6 +97,9 @@ const HERS = new Color("#ff8158");
 
 type Stuffed = Mesh<BufferGeometry, ShaderMaterial>;
 
+/** In CSS pixels: as far down as the signs and words at the top go. */
+const OVERHEAD = 66;
+
 /** These are rocked, and the others pulled aside. */
 const STANDS: ReadonlySet<SpotKind> = new Set([
   "screen",
@@ -757,6 +760,35 @@ export class Look {
       g.z - Math.sin(turn) * aside
     );
     group.rotation.y = turn;
+    this.intoPicture(eye);
+  }
+
+  /**
+   * All of the cloud is in the picture, clear of the signs and the words along
+   * its top, and no bigger than it has to be when she is close.
+   */
+  private intoPicture(eye: Eye): void {
+    const { cloud } = this;
+    const { group } = cloud;
+    const { x, y, z } = group.position;
+    const k = eye.scaleAt(group.position);
+    cloud.size = Math.min(
+      cloud.size,
+      (eye.height * 0.26) / (0.9 * k),
+      (cloud.size * eye.width * 0.29) / (cloud.half * k)
+    );
+    const limit = (v: number, most: number) =>
+      Math.max(-most, Math.min(most, v));
+    const top = eye.toScreen(x, y + 0.46 * cloud.size, z).y;
+    if (top < OVERHEAD) group.position.y -= limit((OVERHEAD - top) / k, 1.1);
+    // The way out of the room is up there on the left of a phone held upright.
+    const left = eye.width < 640 && eye.aspect < 1 ? 94 : 8;
+    const wide = cloud.half * k;
+    const at = eye.toScreen(x, y, z).x;
+    const to = Math.max(left + wide, Math.min(eye.width - wide - 8, at));
+    const by = limit((to - at) / k, 0.7);
+    group.position.x += Math.cos(eye.turn) * by;
+    group.position.z -= Math.sin(eye.turn) * by;
   }
 
   /** What the camera is in decides what there is to draw. */

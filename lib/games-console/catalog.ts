@@ -49,7 +49,7 @@ export const CONSOLE_GAMES: Readonly<Record<string, ConsoleGame>> = {
   tattletale: {
     kinds: ["explore"],
     words:
-      "hide and seek prop hunt gran grandma house boat ship hiding detective lamp museum dinosaur skeleton trex bones armory knight armor",
+      "hide and seek prop hunt seeker gran grandma house living room boat ship armory armor knight castle museum dinosaur skeleton trex bones hiding detective lamp photo album friend together multiplayer two players",
     tint: "[--tint:#ffc35c]",
     title:
       "font-[family-name:var(--font-gc-tattle),Georgia,serif] text-[clamp(3rem,9.5vw,7.25rem)] leading-[.92] font-black tracking-[-.01em]",

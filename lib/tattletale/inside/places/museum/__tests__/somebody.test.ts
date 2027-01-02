@@ -85,35 +85,46 @@ test("a child as Bones who finds it has found it: that is the end", () => {
 });
 
 test("what crept while you looked away just stands there when you look again", () => {
-  const s: State = newState({
-    how: "seek",
-    room: "museum",
-    seed: 20,
-    rules: MUSEUM.hides!.rules,
-    roles: ["seek", "hide"],
-  });
-  const me = s.players[1];
-  if (me.role !== "hide") throw new Error();
-  const dice = { s: 20 };
-  const to = MUSEUM.tuck!(s, me.key, dice, null)!;
-  step(s, { 1: { be: to.be } });
-  step(s, { 1: { stand: to.stand, isReady: true } });
-  while (s.phase !== "seek") step(s, {});
-  const toward = (turn: number): Input => ({ look: [turn, -0.2] });
-  const you = s.players[0];
-  if (you.role !== "seek") throw new Error();
-  const west = Math.atan2(to.stand.x - you.eye.x, to.stand.z - you.eye.z);
-  for (let i = 0; i < 30; i += 1) step(s, { 0: toward(west + Math.PI) });
-  const told = () => thingOf(seenBy(s, 0), me.key);
-  const old = told().pose;
-  for (let i = 0; i < 40; i += 1)
-    step(s, { 0: toward(west + Math.PI), 1: { walk: [0.5, 0.2] } });
-  // It has gone somewhere, and nothing says so.
-  expect(thingOf(s, me.key).pose).not.toEqual(old);
-  expect(told()).toMatchObject({ pose: old, isStirring: false });
-  // And then it is there, and as still as all the rest.
-  for (let i = 0; i < 30; i += 1) {
-    step(s, { 0: toward(west) });
-    expect(told().isStirring).toBe(false);
+  let n = 0;
+  for (let seed = 1; seed < 40 && n < 3; seed += 1) {
+    const s: State = newState({
+      how: "seek",
+      room: "museum",
+      seed,
+      rules: MUSEUM.hides!.rules,
+      roles: ["seek", "hide"],
+    });
+    const [you, me] = s.players;
+    if (me.role !== "hide" || you.role !== "seek") throw new Error();
+    const to = MUSEUM.tuck!(s, me.key, { s: seed }, null)!;
+    step(s, { 1: { be: to.be } });
+    step(s, { 1: { stand: to.stand, isReady: true } });
+    while (s.phase !== "seek") step(s, {});
+    const at = () => {
+      const { x, z } = thingOf(s, me.key).pose;
+      return Math.atan2(x - you.eye.x, z - you.eye.z);
+    };
+    const look = (by: number, walk?: [number, number]) => {
+      for (let i = 0; i < 30; i += 1)
+        step(s, {
+          0: { look: [at() + by, -0.2] },
+          ...(walk && { 1: { walk } }),
+        });
+      return seenBy(s, 0).things.find((t) => t.key === me.key);
+    };
+    look(0);
+    const old = look(Math.PI);
+    if (!old) continue;
+    const then = look(Math.PI, [0.4, 0.3]);
+    const now = thingOf(s, me.key).pose;
+    // It has gone somewhere, and nothing says so.
+    expect(then).toEqual(old);
+    if (Math.hypot(now.x - old.pose.x, now.z - old.pose.z) < 0.1) continue;
+    step(s, { 1: {} });
+    // And then it is there, and as still as all the rest.
+    const again = look(0);
+    expect(again?.isStirring).toBe(false);
+    if (Math.abs(again!.pose.x - now.x) < 0.01) n += 1;
   }
+  expect(n).toBe(3);
 });

@@ -43,8 +43,11 @@ export default function Notices({
 }: NoticesProps) {
   const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const size = new ResizeObserver(() => onTall(card.current!.offsetHeight));
-    size.observe(card.current!);
+    // Its own hold on the card: it can be told once more after it has gone.
+    const it = card.current;
+    if (!it) return;
+    const size = new ResizeObserver(() => onTall(it.offsetHeight));
+    size.observe(it);
     return () => size.disconnect();
   }, [onTall]);
   // No z-index: the sign-in sheet opens from in here, over everything.

@@ -1298,6 +1298,26 @@ def tufts(o, seed=3):
     return f
 
 
+UNDER = set()
+
+
+def under(ao, far=8):
+    """Where one part goes into another the dots are black, and packing smears
+    that out in blocks. The shade beside it goes on for a few dots instead. Only
+    for what is all in the open (UNDER): it lights up what really is hidden."""
+    ao = ao.copy()
+    seen = ao > 0.12
+    for _ in range(far):
+        total, count = np.zeros_like(ao), np.zeros_like(ao)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            total += np.roll(ao * seen, (dy, dx), (0, 1))
+            count += np.roll(seen, (dy, dx), (0, 1))
+        new = ~seen & (count > 0)
+        ao[new] = total[new] / count[new]
+        seen |= new
+    return ao
+
+
 def make(kind):
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
@@ -1399,7 +1419,8 @@ def make(kind):
     bpy.ops.object.bake(type="AO", use_clear=True, use_selected_to_active=False, margin=12)
     a = np.empty(PX * PX * 4, np.float32)
     im.pixels.foreach_get(a)
-    maps["arm"][:, :, 0] = a.reshape(PX, PX, 4)[:, :, 0]
+    ao = a.reshape(PX, PX, 4)[:, :, 0]
+    maps["arm"][:, :, 0] = under(ao) if kind in UNDER else ao
     if kind == "teddy":
         low = join([low, tufts(low)])
     for a in list(low.data.attributes):
