@@ -1376,3 +1376,4 @@ export function persistSave(
   }
   return { ok: writeSave(merged, storage), save: merged, newer: false };
 }
+// (A change to one game, to show which tests it picks.)
