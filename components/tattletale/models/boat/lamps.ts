@@ -28,7 +28,7 @@ interface Hung {
 }
 
 export const LAMPS: Readonly<Record<string, Hung>> = {
-  bunks: { x: 4.35, drop: 0.42, color: "#ffb26a" },
+  bunks: { x: 3.3, drop: 0.34, color: "#ffb26a" },
   washroom: { x: 7.05, drop: 0.36, color: "#ffeac6" },
   galley: { x: 11.45, drop: 0.52, color: "#ffc27a" },
   stores: { x: 14.75, drop: 0.46, color: "#ff9f52" },
@@ -47,12 +47,12 @@ export const LANTERNS: Readonly<
     { x: number; y: number; z: number; color: string; much: number }
   >
 > = {
-  saloon: { x: 13.02, y: 2.8 + 1.62, z: -0.95, color: "#ffb04a", much: 0.55 },
-  captain: { x: 3.3, y: 2.8 + 1.95, z: -0.95, color: "#ffb066", much: 0.5 },
+  saloon: { x: 13.0, y: 2.8 + 1.5, z: -0.95, color: "#ffb04a", much: 0.55 },
+  captain: { x: 3.72, y: 2.8 + 1.74, z: -0.95, color: "#ffb066", much: 0.5 },
   stores: { x: 16.75, y: 1.5, z: -0.9, color: "#8fe0b0", much: 0.4 },
   sundeck: { x: 14.6, y: 2.8 + 1.9, z: -0.9, color: "#ff9a62", much: 0.5 },
   wheelhouse: { x: 7.9, y: 5.6 + 1.9, z: -0.8, color: "#ffb870", much: 0.35 },
-  bunks: { x: 1.75, y: 1.7, z: -0.9, color: "#ffb870", much: 0.35 },
+  bunks: { x: 1.96, y: 1.72, z: -0.9, color: "#ffb870", much: 0.35 },
 };
 
 /** A ship's lamp in a cage of brass. */

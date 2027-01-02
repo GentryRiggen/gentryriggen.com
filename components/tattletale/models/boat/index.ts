@@ -8,6 +8,7 @@ import { BULBS, buildHull, type Bench } from "./hull";
 import { buildLamp, LAMPS, LANTERNS } from "./lamps";
 import type { Live } from "./live";
 import { drawBoatPrints } from "./prints";
+import { buildPanes } from "./panes";
 import { buildRooms } from "./rooms";
 import { buildSea } from "./sea";
 import { BOAT_SKIES } from "./skies";
@@ -96,7 +97,8 @@ export const BOAT_DRESS: Dress = {
     const sea = buildSea(kit);
     const group = new Group();
     const smoke = buildSmoke(SMOKE, kit.air, kit.scale);
-    group.add(sea.group, smoke, buildGlows(GLOWS, kit.air, kit.scale));
+    const panes = buildPanes(kit, sea.own);
+    group.add(panes.mesh, sea.group, smoke, buildGlows(GLOWS, kit.air, kit.scale));
     // Lamps on chains: each hangs straight down, more or less.
     const lamps = new Map<string, { mesh: Mesh; drop: number; seed: number }>();
     Object.keys(LAMPS).forEach((id, i) => {
@@ -116,6 +118,7 @@ export const BOAT_DRESS: Dress = {
       },
       step(now) {
         sea.step(now);
+        panes.lean.value = now.lean;
         for (const { mesh, drop, seed } of lamps.values()) {
           // Straight down is where the sea says it is, and it comes late.
           const late = Math.sin(now.time * (2.6 - drop) + seed) * 0.25;
