@@ -159,7 +159,7 @@ export default function Print({
               lit={at > 5 ? mark.name : Math.max(0, at)}
               className="h-11 justify-end max-sm:h-7 short:h-5"
             />
-            {isBest && (
+            {isBest && photo.mark.name > 1 && (
               <p
                 data-testid="best"
                 className={`mt-1 flex items-center justify-end gap-1 text-base leading-none transition-opacity duration-300 ${TEXT} ${isRinged ? "" : "opacity-0"}`}
