@@ -57,7 +57,7 @@ PLAIN = "iron"
 GRID = dict(lo=(0.14, 0.08, 0.14), hi=(9.46, 3.2, 6.26), n=(36, 12, 24))
 ENV = dict(at=(4.8, 1.35, 3.3), lo=(0, 0, 0), hi=(W, H, D))
 FIRES = ("ember",)
-SHEER = ("night", "ember", "wick")
+SHEER = ("night", "ember", "wick", "sky", "star", "lead")
 SKY = 0.4
 
 

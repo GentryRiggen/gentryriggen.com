@@ -116,6 +116,8 @@ const PICTURE_MODULES = {
   craft: () => import("../craft/mesh"),
 };
 
+const never = () => () => undefined;
+
 /** A real room, and a round in it: you hide, or you seek. */
 export default function Inside() {
   // No two rounds are the same, so there is none until it is played.

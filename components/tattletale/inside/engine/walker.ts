@@ -12,6 +12,8 @@ import { canStand, wayTo, type Spot } from "@/lib/tattletale/inside/way";
  */
 
 const NEAR = 0.95;
+/** Room to stand beside something. */
+const ELBOWS = 0.16;
 const TURN = 3.4;
 
 export class Walker {
@@ -93,7 +95,9 @@ export class Walker {
     const mid = thing
       ? middleOf(this.room, thing)
       : { x: ray.x + ray.dx * best, y: 0, z: ray.z + ray.dz * best };
-    const to = this.beside(mid, thing ? NEAR : 0);
+    const to = this.beside(mid, thing ? NEAR : 0, (at) =>
+      things.some((t) => t !== thing && this.isIn(t, at))
+    );
     const way = to && wayTo(this.room, this.eye, to);
     if (!way) return false;
     this.way = way;
@@ -102,19 +106,31 @@ export class Walker {
     return true;
   }
 
-  /** The nearest place to stand, about that far from it. */
-  private beside(mid: Spot, far: number): Spot | null {
+  /** Standing there would be standing in it: a lamp, or a chair. */
+  private isIn({ kind, pose }: Thing, at: Spot): boolean {
+    if (pose.y > 0.1 || tallOf(this.room, kind) < 0.5) return false;
+    const { hx, hz } = reachOf(this.room, kind);
+    const gap = Math.hypot(pose.x - at.x, pose.z - at.z);
+    return gap < Math.max(hx, hz) + ELBOWS;
+  }
+
+  /** The nearest place to stand, about that far from it, and in nothing. */
+  private beside(
+    mid: Spot,
+    far: number,
+    isIn: (at: Spot) => boolean
+  ): Spot | null {
     const { eye, room } = this;
-    if (far === 0 && canStand(room, mid)) return mid;
-    if (far > 0 && Math.hypot(mid.x - eye.x, mid.z - eye.z) < ARM * 0.9)
-      return { x: eye.x, z: eye.z };
+    if (far === 0 && canStand(room, mid) && !isIn(mid)) return mid;
+    const isBy = Math.hypot(mid.x - eye.x, mid.z - eye.z) < ARM * 0.9;
+    if (far > 0 && isBy && !isIn(eye)) return { x: eye.x, z: eye.z };
     let best: Spot | null = null;
     let least = Infinity;
     for (let i = 0; i < 24; i += 1)
       for (const r of far ? [far * 0.7, far, far * 1.25] : [0.2, 0.45, 0.8]) {
         const a = (i / 24) * Math.PI * 2;
         const at = { x: mid.x + Math.sin(a) * r, z: mid.z + Math.cos(a) * r };
-        if (!canStand(room, at)) continue;
+        if (!canStand(room, at) || isIn(at)) continue;
         const d = Math.hypot(at.x - eye.x, at.z - eye.z) + (far ? 0 : r * 3);
         if (d >= least) continue;
         least = d;
@@ -175,12 +191,12 @@ export class Walker {
     return !isStill || to !== null || Math.abs(dx) + Math.abs(dz) > 0.0005;
   }
 
-  /** What would be poked: the nearest to the middle of what they see. */
+  /** What they look at, near enough to poke: nearest the middle of it all. */
   reach(things: readonly Thing[], lit: readonly number[] | null): Thing | null {
     let best: Thing | null = null;
     let least = 0.34;
     for (const t of things) {
-      if (t.isCleared || !lit?.includes(t.key)) continue;
+      if (!lit?.includes(t.key)) continue;
       const off = offGaze(this.eye, middleOf(this.room, t));
       if (off.gap > ARM) continue;
       const aside = Math.hypot(off.across, off.up * 0.8);

@@ -167,7 +167,7 @@ export function think(
       // something: nearer, a good look, and then a tap.
       const { key } = worst.t;
       const { odd, of, fit } = mind.eyed[key] ?? NEW;
-      mind.eyed[key] = { odd, of, fit, much: 99, enough: 1 };
+      mind.eyed[key] = { odd, of, fit, much: 99, enough: 1, feel: 1 };
       mind.done = mind.done.filter((k) => k !== key);
       mind.doing = { do: "scan", stop: check.stop, n: 0, t: 0.35 };
       mind.wait = 0;

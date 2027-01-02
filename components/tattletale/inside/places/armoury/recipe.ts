@@ -141,7 +141,7 @@ export const ARMOURY_RECIPE: Recipe = {
   glows: {
     night: { color: [0.2, 0.36, 0.9], power: 1.6 },
     // For whoever looks down from outside.
-    sky: { color: [0.02, 0.05, 0.16], power: 1 },
+    sky: { color: [0.008, 0.021, 0.072], power: 1 },
     star: { color: [0.8, 0.9, 1], power: 1.5 },
     lead: { color: [0.002, 0.003, 0.004], power: 1 },
     wick: { color: [1, 0.6, 0.26], power: 9 },

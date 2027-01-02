@@ -20,7 +20,6 @@ const MOST = 26;
 /** How long a noise may take, at most; a tick of the clock is over at once. */
 const LONGEST_MS = 3600;
 const TICK_MS = 400;
-/** What of a noise comes through a wall: only what is lower than this. */
 
 interface Rig {
   engine: VoiceEngine;

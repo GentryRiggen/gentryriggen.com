@@ -296,14 +296,11 @@ const isSeeker = (p: Player): p is Seeker => p.role === "seek";
 export const thingOf = (s: { things: Thing[] }, key: number): Thing =>
   s.things.find((t) => t.key === key)!;
 
-/** The better the photo, the less she has to go on. */
-const VAGUE: Readonly<Record<number, number>> = {
-  1: 0.9,
-  2: 1.5,
-  3: 2.4,
-  4: 3.6,
-  5: 0,
-};
+/**
+ * The better the photo, the wider the first idea it gives of where that was:
+ * metres, for so many out of a hundred.
+ */
+const vague = (total: number) => 0.55 + 0.02 * total;
 
 function begin(s: State, room: Room, phase: State["phase"]): void {
   s.phase = phase;
@@ -318,8 +315,8 @@ function begin(s: State, room: Room, phase: State["phase"]): void {
   if (phase === "count") {
     // The first one's photo, and somewhere near it: never the place itself.
     const first = s.players.find(isHider);
-    const far = first && s.rules.hasHunch ? VAGUE[first.mark?.name ?? 3] : 0;
-    if (first && far > 0) {
+    if (first && s.rules.hasHunch) {
+      const far = vague(first.mark?.total ?? 50);
       const { pose } = thingOf(s, first.key);
       const way = next(s.dice) * Math.PI * 2;
       const off = Math.sqrt(between(s.dice, 0.04, 0.8)) * far;

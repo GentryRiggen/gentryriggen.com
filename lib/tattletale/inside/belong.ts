@@ -94,7 +94,7 @@ function offWall(room: Room, kind: KindId, at: Pose): number {
   const { bounds: b } = room;
   let gap = Math.min(at.x - b.x0, b.x1 - at.x, at.z - b.z0, b.z1 - at.z);
   for (const s of room.solids) {
-    if (s.y1 < 0.3 || s.y0 > 0.5) continue;
+    if (s.y1 < 0.3 || s.y0 > 0.85) continue;
     const t = asTurned(s);
     if (t.hx < 0.05 && t.hz < 0.05) continue;
     gap = Math.min(

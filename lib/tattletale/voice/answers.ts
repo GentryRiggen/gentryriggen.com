@@ -12,6 +12,6 @@ export const ANSWERS = {
     "Nice poke. Wrong one.",
     "Ooh. Cold finger!",
     "I'm real. I promise.",
-    "Hee hee! Do it again.",
+    "Hee hee! Wasn't me.",
   ],
 } as const;
