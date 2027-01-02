@@ -413,7 +413,16 @@ export class Game {
   /** A tap on the room you are in, or on yourself, and the picture goes in. */
   private enter(px: number, py: number, hit: Hit): void {
     const r = this.round;
-    if (this.isIn || !this.isPlaying || r.ending || r.kid.at.link) return;
+    if (this.isIn) {
+      // Through the doorway, and you aren't going there yourself: out.
+      const { room } = this.nook;
+      const isStill = this.hands.way === "look" || isHid(r);
+      if (!isStill || hit.on !== "floor") return;
+      const { x } = this.eye.toHouse(px, py);
+      if (x < room.x0 - 0.1 || x > room.x1 + 0.1) this.goOut();
+      return;
+    }
+    if (!this.isPlaying || r.ending || r.kid.at.link) return;
     const does = r.gran.doing.do;
     // With her at your heels a tap is where to run, and nothing else.
     if (does === "gasp" || does === "chase") return;
