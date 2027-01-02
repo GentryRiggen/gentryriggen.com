@@ -31,7 +31,7 @@ import {
 import { GALLERIES, pictureAt } from "../../craft/gallery";
 import { drawPrints, galleryOf, printOf } from "../../craft/prints";
 import { printTexture } from "../../craft/stuff";
-import type { Look } from "../engine/look";
+import type { Look, LookMaker } from "../engine/look";
 import { makeStuff, type Made } from "../engine/material";
 import { openness } from "./shade";
 
@@ -89,7 +89,7 @@ const crate = (w: number, h: number, d: number): BufferGeometry => {
   return new BoxGeometry(w, h, d, n(w), n(h), n(d)).translate(0, h / 2, 0);
 };
 
-export function makePlain(room: Room, gl: WebGLRenderer): Look {
+function make(room: Room, gl: WebGLRenderer): Look {
   const group = new Group();
   const all = drawPrints();
   const prints: DataArrayTexture = printTexture(SHEETS.map((i) => all[i]));
@@ -372,3 +372,12 @@ export function makePlain(room: Room, gl: WebGLRenderer): Look {
 }
 
 export const SKY = new Color("#10131f");
+
+export const PLAIN: LookMaker = {
+  gl: {
+    antialias: true,
+    // For the pale shape of you behind things: see ghostOf.
+    stencil: true,
+  },
+  make,
+};

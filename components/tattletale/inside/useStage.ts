@@ -8,7 +8,7 @@ import { Booth } from "./engine/booth";
 import { portraits } from "./engine/portraits";
 import { type Play } from "./engine/play";
 import { type Moment, Stage } from "./engine/Stage";
-import { makePlain } from "./looks/plain";
+import { lookOf } from "./looks";
 
 export interface Staged {
   stage: RefObject<Stage | null>;
@@ -47,7 +47,7 @@ export function useStage(
     const el = canvas.current!;
     let s: Stage;
     try {
-      s = new Stage(el, first.current, makePlain);
+      s = new Stage(el, first.current, lookOf(first.current.seen.room));
     } catch {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- only the canvas can say
       setIsBroken(true);

@@ -36,7 +36,7 @@ import { Figure } from "./figure";
 import { Glimpse } from "./glimpse";
 import { Pin } from "./pin";
 import { Walker } from "./walker";
-import type { Look, MakeLook } from "./look";
+import type { Look, LookMaker, Shown } from "./look";
 import { Orbit } from "./orbit";
 import type { Play } from "./play";
 import { ghostOf, Things, type Standing } from "./things";
@@ -126,14 +126,12 @@ export class Stage {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     public play: Play,
-    make: MakeLook
+    maker: LookMaker
   ) {
     this.gl = new WebGLRenderer({
       canvas,
-      antialias: true,
-      // For the pale shape of you behind things: see ghostOf.
-      stencil: true,
       powerPreference: "high-performance",
+      ...maker.gl,
     });
     this.gl.toneMapping = ACESFilmicToneMapping;
     this.gl.toneMappingExposure = 1;
@@ -142,7 +140,7 @@ export class Stage {
     this.gl.shadowMap.autoUpdate = false;
     this.gl.setClearColor(new Color("#0c0f19"));
     this.room = roomOf(play.seen.room);
-    this.look = make(this.room, this.gl);
+    this.look = maker.make(this.room, this.gl);
     this.things = new Things(this.look);
     this.orbit = new Orbit(this.room);
     this.figure = new Figure(
