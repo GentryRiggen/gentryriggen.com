@@ -5,7 +5,7 @@
  * (`join`). Pure.
  *
  * What is the game: the nights and the marks in each house, the rounds played,
- * and what Gran knows about you there. Her notebook is half of the fun, so she must know you on
+ * the stars in the album (its photos stay on the device), and what Gran knows about you there. Her notebook is half of the fun, so she must know you on
  * the other iPad too. Two of her can't be added up (what she remembers fades
  * round by round), so a join keeps the one who has played more rounds with you:
  * one round on a new iPad must not make her forget a hundred.
@@ -29,13 +29,13 @@ const saveIn = (bundle: Bundle): Save | null =>
 const isNewer = (bundle: Bundle): boolean =>
   isNewerSave(bundle[SAVE_KEY] ?? null);
 
-/** Marks and nights only ever grow. */
+/** Marks, nights and the album's stars only ever grow. */
 function progressOf(bundle: Bundle): number {
   const save = saveIn(bundle);
   return save
     ? Object.values(save.houses).reduce(
         (n, { reached }) => n + reached - 1,
-        marksWon(save)
+        marksWon(save) + Object.values(save.stars).reduce((n, s) => n + s, 0)
       )
     : 0;
 }

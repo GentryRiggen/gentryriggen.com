@@ -167,6 +167,8 @@ export class Post {
   private readonly scene: WebGLRenderTarget;
   private readonly down: WebGLRenderTarget[] = [];
   private readonly up: WebGLRenderTarget[] = [];
+  /** For a photo, in place of the first of those. */
+  private other: WebGLRenderTarget | null = null;
   private readonly quad: Mesh;
   private readonly room = new Scene();
   private readonly eye = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -361,11 +363,28 @@ export class Post {
     r.render(this.room, this.eye);
   }
 
+  /**
+   * One picture from somewhere else, between two of the film: what the next
+   * one goes by, its light and what shines in it, is left as it was.
+   */
+  photo(r: WebGLRenderer, world: Scene, camera: PerspectiveCamera): void {
+    const [soft] = this.down;
+    const { tSoft } = this.lastM.uniforms;
+    this.other ??= soft.clone();
+    this.other.setSize(soft.width, soft.height);
+    this.down[0] = this.other;
+    tSoft.value = this.other.texture;
+    this.draw(r, world, camera, false, true);
+    this.down[0] = soft;
+    tSoft.value = soft.texture;
+  }
+
   draw(
     r: WebGLRenderer,
     world: Scene,
     camera: PerspectiveCamera,
-    isMoving: boolean
+    isMoving: boolean,
+    isPhoto = false
   ): void {
     // Fewer dots on the move, in a corner of the same picture: nobody can tell
     // then, and everybody feels a house that lags behind their finger.
@@ -407,6 +426,7 @@ export class Post {
       1.06 + (key.b / most) * 0.1
     );
     this.pass(r, this.lastM, null);
+    if (isPhoto) return;
     this.feel(r, camera, isMoving);
     (this.set.uWayWas.value as Vector4).copy(this.set.uWay.value as Vector4);
   }
@@ -439,6 +459,7 @@ export class Post {
 
   dispose(): void {
     this.light?.dispose();
+    this.other?.dispose();
     for (const t of [this.scene, ...this.down, ...this.up]) t.dispose();
     for (const m of [this.downM, this.upM, this.lastM]) m.dispose();
     this.quad.geometry.dispose();

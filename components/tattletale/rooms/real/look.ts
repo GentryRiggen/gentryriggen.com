@@ -8,7 +8,8 @@ import {
   type Shown,
 } from "../../inside/engine/look";
 import { Air } from "./air";
-import { fileOf, loadRoom, type RoomAssets } from "./assets";
+import { loadRoom, type RoomAssets } from "./assets";
+import { fileOf } from "./file";
 import { GRAN } from "./gran";
 import { Shadows } from "./lamps";
 import { Materials, type Uniforms } from "./materials";

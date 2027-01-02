@@ -9,7 +9,7 @@ import {
   type Told,
 } from "@/lib/tattletale/inside/places/museum/sneak";
 import { thingOf } from "@/lib/tattletale/inside/session";
-import type { Hider, KindId, Seen } from "@/lib/tattletale/inside/types";
+import type { Hider, KindId, Mark, Seen } from "@/lib/tattletale/inside/types";
 import { BONES } from "@/lib/tattletale/voice/bones";
 import { useCaption, useTattleSound } from "../../../audio/useTattleSound";
 import { DISPLAY, KEY_WORD, MAIN, QUIET, SHADE, TEXT } from "../../../ui/style";
@@ -18,7 +18,9 @@ import { Solo } from "../../engine/play";
 import type { Moment, Stage } from "../../engine/Stage";
 import type { HideRoundProps } from "../../HideRound";
 import Row from "../../ui/Row";
+import Stars from "../../ui/Stars";
 import WholeKey from "../../ui/WholeKey";
+import { useAlbum } from "../../useAlbum";
 import { useInOut } from "../../useInOut";
 import { useKeys } from "../../useKeys";
 import { bonesOf } from "./bones";
@@ -42,6 +44,17 @@ interface Stick {
   dy: number;
 }
 
+/** Never caught is all five of them. */
+const starsFor = (caught: number) => (5 - Math.min(caught, 2)) as 3 | 4 | 5;
+const markFor = (caught: number): Mark => ({
+  seen: 1,
+  out: 0,
+  belongs: 1,
+  total: starsFor(caught) * 20,
+  name: starsFor(caught),
+  why: "none",
+});
+
 const kindNow = (seen: Seen) => thingOf(seen, (seen.player as Hider).key).kind;
 
 /**
@@ -56,7 +69,8 @@ export default function MuseumHide({
   onOther,
   ending,
 }: HideRoundProps) {
-  const { stage, own, listen } = staged;
+  const { stage, booth, own, listen } = staged;
+  const { offer } = useAlbum();
   const [seen, setSeen] = useState<Seen>(play.seen);
   const [as, setAs] = useState<KindId>(() => kindNow(play.seen));
   const [stick, setStick] = useState<Stick | null>(null);
@@ -235,6 +249,12 @@ export default function MuseumHide({
           const isHeld = (say?.caught ?? 0) >= LIVES;
           // Nobody gets better or worse for running out of night.
           if (isWon || isHeld) levelAfter(isWon);
+          if (isWon && booth.current) {
+            // For the album: you as you were, and how well he was fooled.
+            const thing = thingOf(now, (now.player as Hider).key);
+            const { picture } = booth.current.of(thing);
+            offer(now.room, thing.kind, markFor(say?.caught ?? 0), picture);
+          }
           sound.say(
             isWon ? "bones-night" : isHeld ? "bones-keeps" : "bones-day",
             true
@@ -358,6 +378,7 @@ export default function MuseumHide({
                 ? "He likes you best of all."
                 : "Bones is still looking for his bone."}
           </p>
+          {isWon && <Stars lit={starsFor(caught)} className="h-10 short:h-7" />}
           {ending}
           <div className="flex flex-wrap items-center justify-center gap-x-4">
             {onOther && (

@@ -173,6 +173,18 @@ test("one of the ten, dragged to a good place, and she walks past", async ({
   const save = await page.evaluate(() => window.__tattletale!.save());
   expect(save.rounds).toBe(1);
   expect(save.houses.gran.reached).toBe(2);
+
+  // And it is in the album, after a reload too.
+  await page.reload();
+  await page.getByTestId("album-open").click(SLOW);
+  await expect(page.locator("[data-dark]").first()).toBeVisible();
+  await page.getByTestId(`page-${kind}`).click();
+  await expect(
+    page.getByTestId("album-big").getByTestId("stars")
+  ).toHaveAttribute("data-lit", /[345]/);
+  await page.getByTestId("album-close").click();
+  await page.getByTestId("album-close").click();
+  await expect(page.getByTestId("album")).toHaveCount(0);
 });
 
 test("a keep-quiet game is shown first: whole twice, then until you play", async ({

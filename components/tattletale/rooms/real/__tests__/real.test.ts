@@ -1,4 +1,4 @@
-import { INDOORS, type Indoor } from "@/lib/tattletale/inside/places/gran/kinds";
+import { INDOORS } from "@/lib/tattletale/inside/places/gran/kinds";
 import { isFree, surfaceOf } from "@/lib/tattletale/inside/place";
 import { partsOf } from "@/lib/tattletale/inside/solid";
 import { REAL, REAL_BODIES } from "@/lib/tattletale/inside/rooms/real";
