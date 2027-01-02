@@ -30,7 +30,7 @@ import type {
   Thing,
 } from "@/lib/tattletale/inside/types";
 import type { KindId } from "@/lib/tattletale/inside/types";
-import { hitAt } from "@/lib/tattletale/inside/solid";
+import { aheadOf, hitAt } from "@/lib/tattletale/inside/solid";
 import { lookedAt } from "@/lib/tattletale/inside/beside";
 import { HALF_TALL, middleOf } from "@/lib/tattletale/inside/sight";
 import { Pace } from "../../engine/pace";
@@ -679,7 +679,7 @@ export class Stage {
       const mid = at && middleOf(this.room, at);
       const far = mid
         ? Math.hypot(mid.x - from.x, mid.y - from.y, mid.z - from.z)
-        : FAR_SHARP;
+        : aheadOf(this.room, from, FAR_SHARP);
       if (Math.abs(far - this.sharp) > 0.01) {
         this.sharp += (far - this.sharp) * (1 - Math.exp(-dt * 7));
         this.isStale = true;

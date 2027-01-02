@@ -167,6 +167,34 @@ export function into(r: Ray, b: Omit<Box, "id">): Hit | null {
   };
 }
 
+/** How far off the furniture or the wall is, straight ahead of those eyes. */
+export function aheadOf(
+  room: Room,
+  eye: { x: number; y: number; z: number; turn: number; tilt: number },
+  most: number
+): number {
+  const r: Ray = {
+    x: eye.x,
+    y: eye.y,
+    z: eye.z,
+    dx: Math.sin(eye.turn) * Math.cos(eye.tilt),
+    dy: Math.sin(eye.tilt),
+    dz: Math.cos(eye.turn) * Math.cos(eye.tilt),
+  };
+  const { bounds: b } = room;
+  let t = Math.min(
+    most,
+    r.dy < 0 ? -r.y / r.dy : most,
+    Math.abs(r.dx) < 1e-6 ? most : ((r.dx > 0 ? b.x1 : b.x0) - r.x) / r.dx,
+    Math.abs(r.dz) < 1e-6 ? most : ((r.dz > 0 ? b.z1 : b.z0) - r.z) / r.dz
+  );
+  for (const s of room.solids) {
+    const h = into(r, s);
+    if (h && h.t < t) t = h.t;
+  }
+  return Math.max(0.4, t);
+}
+
 /** What a finger is on: the first thing in its way, or the floor. */
 export function hitAt(
   room: Room,
