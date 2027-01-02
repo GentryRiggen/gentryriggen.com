@@ -20,6 +20,7 @@ export const CHANGELOG: readonly GameRelease[] = [
       "When Gran catches you, she tickles you properly",
       "The picture sets itself to suit your iPad or phone, and gets lighter while you drag it about, so it stays under your finger",
       "On a phone held upright, everything Gran has counted fits on the screen",
+      "The things Gran thinks of stand on her thought cloud now, and don't sink into it",
     ],
   },
   {

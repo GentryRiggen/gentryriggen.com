@@ -18,6 +18,8 @@ export class Eye {
   private readonly now: Shot = { x: 9.1, y: 4.6, tall: 11 };
   private w = 1;
   private h = 1;
+  /** What the phone keeps for itself at the bottom of the screen. */
+  private bar = 0;
   shake = 0;
   /** Did the picture move, the last time it was put somewhere? */
   isMoving = false;
@@ -26,9 +28,10 @@ export class Eye {
   private readonly flat = new Plane(new Vector3(0, 0, 1), -Z_WALK);
   private readonly v = new Vector3();
 
-  resize(w: number, h: number): void {
+  resize(w: number, h: number, bar = 0): void {
     this.w = w;
     this.h = h;
+    this.bar = bar;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -83,7 +86,7 @@ export class Eye {
 
   /** What the bottom of the screen is needed for, in CSS pixels. */
   private get sill(): number {
-    return this.h < 500 ? 58 : this.w < 640 ? 176 : 128;
+    return this.bar + (this.h < 500 ? 58 : this.w < 640 ? 176 : 128);
   }
 
   /** As tall as that, with so many pixels of garden under the house. */
@@ -95,7 +98,7 @@ export class Eye {
   close(x: number, y: number): Shot {
     const tall = Math.max(5.4, this.play(x, y, 0).tall * 0.62);
     // Downstairs, everybody is over what is written and not behind it.
-    const px = this.w < 640 ? 214 : this.sill + 4;
+    const px = this.w < 640 ? 214 + this.bar : this.sill + 4;
     const low = this.over(tall, px).y;
     return this.free({ x, y: y < 2.6 ? Math.min(y, low) : y, tall });
   }

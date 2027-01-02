@@ -204,6 +204,9 @@ export class ThoughtCloud {
       const s = Math.min(0.42 / tall, 0.25 / half);
       o.scale.set(s, s, s * 0.35);
       o.position.y = (-tall * s) / 2;
+      // Its back stands on the cloud, or a chair's would sink into the paper.
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      o.position.z = -(o.geometry.boundingBox?.min.z ?? 0) * s * 0.35;
       o.castShadow = false;
       o.receiveShadow = false;
       o.material.uniforms.uLift.value = 1.15;
