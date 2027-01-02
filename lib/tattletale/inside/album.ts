@@ -1,11 +1,13 @@
 import { nameFor } from "./mark";
-import { PLACES, placeOf } from "./places";
+import { PHOTO_PAGES, photoPage } from "../book";
+import { placeOf } from "./places";
 import type { KindId, Mark } from "./types";
 
 /**
- * Gran's album, kept on this device: the best photo of you as each thing of
- * each place. A
- * picture is a room with a thing in it, never a face, and never a name.
+ * The photos of the album, kept on this device: the best one of you as each
+ * thing of each place, her houses' too. A picture is a room with a thing in
+ * it, never a face, and never a name. What they were worth is in the save
+ * (../book.ts), and goes where the player goes.
  */
 export const ALBUM_KEY = "tattletale:inside:v1";
 
@@ -17,14 +19,26 @@ export interface Kept {
 }
 
 /** Its page: Gran's things had the album to themselves once. */
-export const pageOf = (where: string, kind: KindId): string => {
-  const { id } = placeOf(where);
-  return id === "gran" ? kind : `${id}/${kind}`;
-};
-const pages = (): string[] =>
-  Object.values(PLACES).flatMap((p) =>
-    Object.keys(p.kinds).map((k) => pageOf(p.id, k))
-  );
+export const pageOf = (where: string, kind: KindId): string =>
+  photoPage(placeOf(where).id, kind);
+
+/**
+ * All of them together, in characters: every game of the site shares the room
+ * there is. With more, the ones worth least go; their stars stay.
+ */
+const ROOM = 1_000_000;
+export function fitted(album: Album, room = ROOM): Album {
+  const all = Object.entries(album.best) as [string, Kept][];
+  let size = all.reduce((n, [, k]) => n + k.picture.length, 0);
+  if (size <= room) return album;
+  const best = { ...album.best };
+  for (const [page, k] of all.sort(([, a], [, b]) => a.total - b.total)) {
+    if (size <= room) break;
+    size -= k.picture.length;
+    delete best[page];
+  }
+  return { ...album, best };
+}
 
 export interface Album {
   v: 1;
@@ -33,9 +47,17 @@ export interface Album {
   /** Hints that have been done, and don't come again. */
   known: string[];
   rounds: number;
+  /** Its stars are in the save. They weren't, before 0.18. */
+  isCounted: boolean;
 }
 
-export const newAlbum = (): Album => ({ v: 1, best: {}, known: [], rounds: 0 });
+export const newAlbum = (): Album => ({
+  v: 1,
+  best: {},
+  known: [],
+  rounds: 0,
+  isCounted: true,
+});
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -51,8 +73,9 @@ export function parseAlbum(raw: string | null): Album {
     return out;
   }
   if (!isRecord(all)) return out;
+  out.isCounted = all.isCounted === true;
   if (isRecord(all.best))
-    for (const kind of pages()) {
+    for (const kind of PHOTO_PAGES) {
       const k = all.best[kind];
       if (!isRecord(k)) continue;
       const { total, picture } = k;
@@ -98,7 +121,7 @@ export function keep(
 /** Two tabs, one album: the better of each. */
 export function joined(a: Album, b: Album): Album {
   const best = { ...a.best };
-  for (const kind of pages()) {
+  for (const kind of PHOTO_PAGES) {
     const other = b.best[kind];
     if (other && other.total > (best[kind]?.total ?? -1)) best[kind] = other;
   }
@@ -107,5 +130,6 @@ export function joined(a: Album, b: Album): Album {
     best,
     known: [...new Set([...a.known, ...b.known])],
     rounds: Math.max(a.rounds, b.rounds),
+    isCounted: a.isCounted || b.isCounted,
   };
 }

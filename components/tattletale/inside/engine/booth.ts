@@ -38,7 +38,7 @@ const WIDE = 1200;
 const TALL = 900;
 /** The big one again, small, to draw round you in it. */
 const TRACE = 4;
-const KEPT = 520;
+const KEPT = 400;
 
 /** A picture with you in it, and where you are in that. */
 export interface Exposure {

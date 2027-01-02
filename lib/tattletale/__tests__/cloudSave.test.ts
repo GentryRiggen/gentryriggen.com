@@ -139,3 +139,18 @@ it("an older game never goes over a newer one's, while the version is 0.x too", 
     decide(game, here, cloud(there, { build: game.build + 1 }), first)
   ).toEqual({ to: "update" });
 });
+
+test("stars in the album are something to keep, and both devices' are", () => {
+  const only = (stars: Save["stars"]): Bundle => ({
+    [SAVE_KEY]: JSON.stringify({ ...newSave(), stars }),
+  });
+  const a = only({ "gran/teapot": 3 });
+  expect(game.isUntouched!(only({}))).toBe(true);
+  expect(game.isUntouched!(a)).toBe(false);
+  expect(game.progressOf!(a)).toBe(3);
+  const both = game.merge!(a, only({ "boat/rope": 4 }))!;
+  expect(parseSave(both[SAVE_KEY])!.stars).toEqual({
+    "gran/teapot": 3,
+    "boat/rope": 4,
+  });
+});
