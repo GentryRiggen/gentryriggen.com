@@ -11,7 +11,7 @@ import {
   documentsUrl,
   leaderboardAppCheckHeaders,
 } from "@/lib/leaderboard/client";
-import { isWayBack } from "./pictures";
+import { isWayBack } from "./number";
 
 /**
  * Where two devices leave word for each other, in the site's Firestore over
@@ -31,6 +31,8 @@ const ACCOUNT = "tattletale:together";
 const TRIES = 20;
 const MAKING = 4;
 const GAME_MS = 9.5 * 60_000;
+/** An account lasts an hour, and a game must end with whoever put it up. */
+const FRESH_MS = 40 * 60_000;
 const SEAT_MS = 100_000;
 export const SEATS = [1, 2, 3] as const;
 export type SeatNo = (typeof SEATS)[number];
@@ -92,14 +94,17 @@ async function patiently(
 }
 
 export class MeetingPlace {
-  private readonly deps: MeetDeps;
   private spent = 0;
   private spender = "";
+  /** When this account was first used. */
+  private since = 0;
   /** How far the server's clock is ahead of ours. */
   private ahead = 0;
 
-  constructor(deps?: MeetDeps) {
-    this.deps = deps ?? fixed ?? {};
+  constructor(private readonly own?: MeetDeps) {}
+
+  private get deps(): MeetDeps {
+    return this.own ?? fixed ?? {};
   }
 
   /** Signs in ahead of time, so that the first word is quick. */
@@ -220,6 +225,7 @@ export class MeetingPlace {
       if (session.uid !== this.spender) {
         this.spender = session.uid;
         this.spent = 0;
+        this.since = Date.now();
       }
       const cost = isMaker ? MAKING : 1;
       if (this.spent + cost <= TRIES) {
@@ -261,8 +267,9 @@ export class MeetingPlace {
 
   // ---- The maker's side
 
-  /** Puts a game up. "taken": other people are at those pictures. */
+  /** Puts a game up. "taken": other people have that number. */
   async open(id: string, key: string): Promise<"ok" | "taken" | "error"> {
+    if (this.spender && Date.now() - this.since > FRESH_MS) this.renew();
     if (!(await this.pay(id, true))) return "error";
     const session = await this.session();
     if (!session) return "error";

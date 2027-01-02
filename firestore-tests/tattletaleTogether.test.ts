@@ -42,7 +42,7 @@ beforeAll(async () => {
 afterAll(() => env.cleanup());
 beforeEach(() => env.clearFirestore());
 
-const GAME = "bhqx";
+const GAME = "482915";
 const BACK = "0123456789abcdef".repeat(4);
 const KEY = "B".repeat(87);
 const KEY2 = "C".repeat(87);
@@ -100,7 +100,7 @@ async function makeGame() {
   await assertSucceeds(setDoc(doc(maker, `ttMeet/${GAME}`), meeting("maker")));
   return maker;
 }
-/** "brother" has tapped the four pictures. */
+/** "brother" has typed the number. */
 async function findGame(uid = "brother") {
   const db = who(uid);
   await assertSucceeds(spend(db, uid, GAME, 1));
@@ -142,15 +142,15 @@ describe("two devices", () => {
   });
 });
 
-describe("somebody trying pictures", () => {
+describe("somebody trying numbers", () => {
   it("must spend a try on each, and learns nothing without", async () => {
     await makeGame();
     const stranger = who("stranger");
     await assertFails(getDoc(doc(stranger, `ttMeet/${GAME}`)));
-    await assertFails(getDoc(doc(stranger, "ttMeet/abcd")));
-    await assertSucceeds(spend(stranger, "stranger", "abcd", 1));
+    await assertFails(getDoc(doc(stranger, "ttMeet/123456")));
+    await assertSucceeds(spend(stranger, "stranger", "123456", 1));
     // Nothing there; and the one that is there wasn't paid for.
-    await assertSucceeds(getDoc(doc(stranger, "ttMeet/abcd")));
+    await assertSucceeds(getDoc(doc(stranger, "ttMeet/123456")));
     await assertFails(getDoc(doc(stranger, `ttMeet/${GAME}`)));
     await assertFails(
       setDoc(doc(stranger, `ttMeet/${GAME}/seats/1`), knock("stranger"))
@@ -167,21 +167,21 @@ describe("somebody trying pictures", () => {
     for (const path of [
       `ttMeet/${GAME}/seats/1`,
       `ttMeet/${GAME}/seats/2`,
-      "ttMeet/abcd/seats/1",
+      "ttMeet/123456/seats/1",
     ])
       await assertFails(getDoc(doc(stranger, path)));
   });
 
   it("has twenty tries, one at a time, and can't wind them back", async () => {
     const db = who("stranger");
-    await assertFails(spend(db, "stranger", "abcd", 0));
-    await assertFails(spend(db, "stranger", "abcd", -5));
-    await assertFails(spend(db, "stranger", "abcd", 2));
+    await assertFails(spend(db, "stranger", "123456", 0));
+    await assertFails(spend(db, "stranger", "123456", -5));
+    await assertFails(spend(db, "stranger", "123456", 2));
     for (let n = 1; n <= 20; n += 1)
-      await assertSucceeds(spend(db, "stranger", "abcd", n));
-    await assertFails(spend(db, "stranger", "abce", 21));
-    await assertFails(spend(db, "stranger", "abce", 20));
-    await assertFails(spend(db, "stranger", "abce", 1));
+      await assertSucceeds(spend(db, "stranger", "123456", n));
+    await assertFails(spend(db, "stranger", "123457", 21));
+    await assertFails(spend(db, "stranger", "123457", 20));
+    await assertFails(spend(db, "stranger", "123457", 1));
     await assertFails(deleteDoc(doc(db, "ttTries/stranger")));
     await assertFails(getDoc(doc(db, "ttTries/stranger")));
   });
@@ -204,7 +204,7 @@ describe("somebody trying pictures", () => {
   it("can't use another's tries, old accounts or other kinds", async () => {
     await makeGame();
     await findGame();
-    await assertFails(spend(who("stranger"), "brother", "abcd", 2));
+    await assertFails(spend(who("stranger"), "brother", "123456", 2));
     await assertFails(spend(who("saved-up", 3), "saved-up", GAME, 1));
     await past("ttTries/saved-up", { game: GAME, isMaker: false, n: 1 });
     await assertFails(getDoc(doc(who("saved-up", 3), `ttMeet/${GAME}`)));
@@ -217,22 +217,22 @@ describe("somebody trying pictures", () => {
 
   it("pays four for making one, so can't fill the place up", async () => {
     const db = who("stranger");
-    await assertFails(spend(db, "stranger", "abcd", 1, true));
-    await assertSucceeds(spend(db, "stranger", "abcd", 4, true));
-    await assertSucceeds(setDoc(doc(db, "ttMeet/abcd"), meeting("stranger")));
-    await assertFails(setDoc(doc(db, "ttMeet/abce"), meeting("stranger")));
+    await assertFails(spend(db, "stranger", "123456", 1, true));
+    await assertSucceeds(spend(db, "stranger", "123456", 4, true));
+    await assertSucceeds(setDoc(doc(db, "ttMeet/123456"), meeting("stranger")));
+    await assertFails(setDoc(doc(db, "ttMeet/123457"), meeting("stranger")));
     // A look is not a make.
-    await assertSucceeds(spend(db, "stranger", "abce", 5));
-    await assertFails(setDoc(doc(db, "ttMeet/abce"), meeting("stranger")));
+    await assertSucceeds(spend(db, "stranger", "123457", 5));
+    await assertFails(setDoc(doc(db, "ttMeet/123457"), meeting("stranger")));
   });
 
   it("writes a try and nothing else there", async () => {
     const db = who("stranger");
-    await assertFails(spend(db, "stranger", "abcd", 1, false, { x: 1 }));
+    await assertFails(spend(db, "stranger", "123456", 1, false, { x: 1 }));
     await assertFails(
-      spend(db, "stranger", "abcd", 1, false, { at: minutes(0) })
+      spend(db, "stranger", "123456", 1, false, { at: minutes(0) })
     );
-    for (const game of ["abc", "abcde", "ABCD", "abcz", "a/cd", BACK])
+    for (const game of ["12345", "1234567", "12345a", "123450", "12/456", BACK])
       await assertFails(spend(db, "stranger", game, 1));
   });
 });
@@ -319,7 +319,7 @@ describe("a seat at the door", () => {
     return { maker, brother };
   }
 
-  it("is read by its two sides alone, even by one who knows the pictures", async () => {
+  it("is read by its two sides alone, even by one who knows the number", async () => {
     await bothThere();
     const other = await findGame("other");
     await assertFails(getDoc(doc(other, seat)));

@@ -1,0 +1,428 @@
+import { type ChildProcess, spawn } from "node:child_process";
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import type { Together } from "../lib/tattletale/net/together";
+import type { MeetDeps } from "../lib/tattletale/net/meet";
+import type { Hands } from "../components/tattletale/net/toy/hands";
+import type { ToyInput, ToyState, ToyView } from "../lib/tattletale/net/toy";
+
+/**
+ * Two browsers that share nothing, finding each other for real: the real
+ * rules in the Firestore emulator, and a real WebRTC wire. Runs on a Mac with
+ * Java 21, never in CI:
+ *
+ *   npx next dev -p 3475
+ *   TOGETHER=1 PLAYWRIGHT_TEST_BASE_URL=http://localhost:3475 \
+ *     PLAYWRIGHT_PORT=3475 npx playwright test e2e/tattletale-together \
+ *     --project=chromium --workers=1
+ */
+test.skip(!process.env.TOGETHER, "needs the Firestore emulator");
+test.use({
+  channel: "chrome",
+  launchOptions: { args: ["--mute-audio", "--use-angle=metal"] },
+});
+test.describe.configure({ mode: "serial" });
+test.setTimeout(120_000);
+
+const PORT = 8475;
+const PROJECT = "demo-gentryriggen";
+const SHOTS = process.env.TOGETHER_SHOTS;
+
+declare global {
+  interface Window {
+    __together?: {
+      table: Together<ToyState, ToyInput, ToyView>;
+      hands: Hands;
+      setMeetingServer(deps: MeetDeps | null): void;
+      resume(): void;
+    };
+  }
+}
+
+let emulator: ChildProcess;
+test.beforeAll(async () => {
+  const config = `${test.info().outputDir}-firebase.json`;
+  const { writeFileSync, mkdirSync, copyFileSync } = await import("node:fs");
+  const { dirname } = await import("node:path");
+  mkdirSync(dirname(config), { recursive: true });
+  copyFileSync("firestore.rules", `${dirname(config)}/firestore.rules`);
+  writeFileSync(
+    config,
+    JSON.stringify({
+      firestore: { rules: "firestore.rules" },
+      emulators: {
+        firestore: { port: PORT },
+        ui: { enabled: false },
+        hub: { port: 4475 },
+        logging: { port: 4575 },
+      },
+    })
+  );
+  emulator = spawn(
+    "npx",
+    `firebase emulators:start --only firestore --project ${PROJECT} --config ${config}`.split(
+      " "
+    ),
+    { stdio: "ignore", detached: true }
+  );
+  await expect
+    .poll(
+      () =>
+        fetch(`http://127.0.0.1:${PORT}/`)
+          .then((r) => r.ok)
+          .catch(() => false),
+      { timeout: 60_000 }
+    )
+    .toBe(true);
+});
+test.afterAll(() => {
+  // And the Java under it.
+  if (emulator.pid) process.kill(-emulator.pid, "SIGINT");
+});
+
+/** An iPad of its own, with the emulator for the site's database. */
+async function ipad(
+  browser: Browser,
+  size = { width: 1133, height: 744 }
+): Promise<Page> {
+  const context = await browser.newContext({
+    viewport: size,
+    deviceScaleFactor: 2,
+    hasTouch: true,
+  });
+  await context.addInitScript(
+    ({ port, project }) => {
+      // Every wire this page makes, for a test to cut.
+      const pcs: RTCPeerConnection[] = [];
+      Object.assign(window, { pcs });
+      const Real = window.RTCPeerConnection;
+      window.RTCPeerConnection = class extends Real {
+        constructor(config?: RTCConfiguration) {
+          super(config);
+          pcs.push(this);
+        }
+      };
+      const part = (v: object) =>
+        btoa(JSON.stringify(v)).replace(/=+$/, "").replace(/\//g, "_");
+      let uid = "";
+      const renew = () => {
+        uid = `p${Math.random().toString(36).slice(2)}`;
+      };
+      renew();
+      const timer = setInterval(() => {
+        if (!window.__together) return;
+        clearInterval(timer);
+        window.__together.setMeetingServer({
+          baseUrl: `http://127.0.0.1:${port}`,
+          config: {
+            apiKey: "none",
+            projectId: project,
+            authDomain: "",
+            appId: "",
+          },
+          fetchImpl: (...args) => fetch(...args),
+          getAppCheckHeaders: () => Promise.resolve({}),
+          renew,
+          // The emulator takes a token that nobody signed.
+          getSession: () => {
+            const s = Math.floor(Date.now() / 1000);
+            const idToken = `${part({ alg: "none", typ: "JWT" })}.${part({
+              sub: uid,
+              user_id: uid,
+              aud: project,
+              iss: `https://securetoken.google.com/${project}`,
+              iat: s,
+              exp: s + 3600,
+              auth_time: s,
+              firebase: { sign_in_provider: "anonymous", identities: {} },
+            })}.`;
+            return Promise.resolve({ uid, idToken });
+          },
+        });
+        window.__together.resume();
+      }, 5);
+    },
+    { port: PORT, project: PROJECT }
+  );
+  const page = await context.newPage();
+  // Nothing of ours ever reaches the live service.
+  await page.route(/googleapis\.com|google\.com/, (route) => {
+    throw new Error(`reached for ${route.request().url()}`);
+  });
+  await page.goto("/tattletale/together");
+  await page.waitForFunction(() => window.__together !== undefined);
+  await page.addStyleTag({ content: "nextjs-portal{display:none}" });
+  await page.waitForTimeout(150);
+  return page;
+}
+
+/** Both screens, side by side, as they are at this moment. */
+async function shoot(name: string, ...pages: Page[]): Promise<void> {
+  if (!SHOTS) return;
+  const all = await Promise.all(
+    pages.map(async (p) => (await p.screenshot()).toString("base64"))
+  );
+  const sheet = await pages[0]
+    .context()
+    .browser()!
+    .newPage({
+      viewport: {
+        width: pages.reduce((w, p) => w + p.viewportSize()!.width + 24, 24),
+        height: Math.max(...pages.map((p) => p.viewportSize()!.height)) + 48,
+      },
+      deviceScaleFactor: 1.5,
+    });
+  await sheet.setContent(
+    `<body style="margin:24px 0 0 24px;background:#05070f;display:flex;gap:24px;align-items:flex-start">${all
+      .map(
+        (d, i) =>
+          `<img src="data:image/png;base64,${d}" style="width:${pages[i].viewportSize()!.width}px;border-radius:18px">`
+      )
+      .join("")}</body>`
+  );
+  await sheet.screenshot({ path: `${SHOTS}/${name}.png` });
+  await sheet.context().close();
+}
+
+async function make(page: Page): Promise<string> {
+  await page.getByTestId("make").click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const { where } = window.__together!.table.now;
+        return where.at === "making" && where.isUp;
+      })
+    )
+    .toBe(true);
+  return (await page.getByTestId("number").getAttribute("data-number"))!;
+}
+
+async function type(page: Page, number: string): Promise<void> {
+  for (const d of number) await page.getByTestId(`key-${d}`).tap();
+}
+
+async function together(a: Page, b: Page): Promise<void> {
+  const number = await make(a);
+  await b.getByTestId("join").click();
+  await type(b, number);
+  await expect(b.getByTestId("lobby-words")).toHaveText("You're in!");
+  await expect(a.getByTestId("hat-1")).toBeVisible();
+}
+
+const room = (page: Page) =>
+  page.evaluate(() => window.__together!.table.now.room);
+const view = (page: Page) => page.evaluate(() => window.__together!.table.view);
+
+test("two find each other by a number, play, swap and go home", async ({
+  browser,
+}) => {
+  const [a, b] = [await ipad(browser), await ipad(browser)];
+  await shoot("01-front", a, b);
+  const from = Date.now();
+  const number = await make(a);
+  expect(number).toMatch(/^[1-9]{6}$/);
+  const up = Date.now() - from;
+  await b.getByTestId("join").click();
+  await type(b, number.slice(0, 3));
+  await shoot("02-the-number", a, b);
+  await type(b, number.slice(3));
+  const last = Date.now();
+  await expect(b.getByTestId("lobby-words")).toHaveText("You're in!");
+  await expect(a.getByTestId("hat-1")).toBeVisible();
+  console.log(
+    `number up after ${up} ms; in ${Date.now() - last} ms after the last digit`
+  );
+  await a.waitForTimeout(700);
+  await shoot("03-in", a, b);
+
+  // Blue looks first; the maker hides.
+  await a.getByTestId("hat-1").click();
+  await a.getByTestId("start").click();
+  await expect(b.getByTestId("count")).toBeVisible();
+  await expect(a.getByTestId("act")).toBeVisible();
+  // While they hide, the one who looks isn't even told there are things.
+  expect((await view(b))!.things).toEqual([]);
+  await a.evaluate(() => window.__together!.hands.go(1, 0.2, 0.9));
+  await a.waitForTimeout(900);
+  await a.evaluate(() => window.__together!.hands.go(0, 0));
+  await a.getByTestId("act").click();
+  await a.waitForTimeout(400);
+  await shoot("04-hide-and-eyes-shut", a, b);
+  await expect(b.getByTestId("act")).toBeVisible({ timeout: 30_000 });
+  const seen = (await view(b))!;
+  expect(Object.keys(seen.bodies)).toEqual(["1"]);
+  expect(seen.things).toHaveLength(13);
+  await b.evaluate(() => window.__together!.hands.go(1, 0));
+  await b.waitForTimeout(1500);
+  await b.evaluate(() => window.__together!.hands.go(0, 0));
+  await b.waitForTimeout(500);
+  await shoot("05-each-sees-their-own", a, b);
+  // Both agree where the seeker is.
+  const [there, here] = [await view(a), await view(b)];
+  expect(
+    Math.hypot(
+      there!.bodies[1]!.x - here!.bodies[1]!.x,
+      there!.bodies[1]!.z - here!.bodies[1]!.z
+    )
+  ).toBeLessThan(0.02);
+
+  // Straight to them, and poke: the test knows what the player can't.
+  const id = (await view(a))!.bodies[0]!.as!;
+  await b.evaluate(
+    (id) =>
+      new Promise<void>((done) => {
+        const { table, hands } = window.__together!;
+        const timer = setInterval(() => {
+          const v = table.view!;
+          const me = v.bodies[1]!;
+          const it = v.things.find((t) => t.id === id);
+          const isThere = it && Math.hypot(it.x - me.x, it.z - me.z) < 1.3;
+          if (!it || v.phase !== "seek" || isThere) {
+            hands.go(0, 0);
+            clearInterval(timer);
+            return done();
+          }
+          const at = me.x < 0.3 && it.x > 0 ? { x: 0.5, z: 2.55 } : it;
+          hands.go(1, 0, Math.atan2(-(at.x - me.x), -(at.z - me.z)));
+        }, 30);
+      }),
+    id
+  );
+  await shoot("06-found-you", a, b);
+  await b.getByTestId("act").click();
+  await expect(a.getByTestId("over")).toBeVisible({ timeout: 5_000 });
+  await expect(b.getByTestId("over")).toBeVisible();
+  await a.waitForTimeout(700);
+  await shoot("07-found", a, b);
+  await b.getByTestId("again").click();
+  await expect(a.getByTestId("count")).toBeVisible();
+  expect(await room(b)).toMatchObject({ seeker: 0, round: 2 });
+  await b.getByTestId("out").click();
+  await expect(b.getByTestId("make")).toBeVisible();
+  await expect(a.getByTestId("lobby-words")).toHaveText("Blue went home");
+  await a.context().close();
+  await b.context().close();
+});
+
+/** Blue is in the middle of a round that red made. */
+async function underWay(a: Page, b: Page): Promise<void> {
+  await together(a, b);
+  await a.getByTestId("start").click();
+  await expect(a.getByTestId("count")).toBeVisible();
+  await expect(b.getByTestId("clock")).toBeVisible();
+}
+
+test("a guest whose page is loaded again is back in the same round", async ({
+  browser,
+}) => {
+  const [a, b] = [await ipad(browser), await ipad(browser)];
+  await underWay(a, b);
+  const before = (await view(b))!;
+  await b.reload();
+  await expect(a.getByTestId("waiting")).toContainText("Waiting for Blue");
+  await a.waitForTimeout(400);
+  await shoot("08-dropped-out", a, b);
+  const from = Date.now();
+  await expect(b.getByTestId("clock")).toBeVisible({ timeout: 20_000 });
+  await expect(a.getByTestId("waiting")).toBeHidden({ timeout: 20_000 });
+  console.log(`back in the round ${Date.now() - from} ms after the page`);
+  const after = (await view(b))!;
+  expect(after.phase).toBe(before.phase);
+  expect(await room(b)).toMatchObject({ round: 1, missing: [] });
+  await shoot("09-back-again", a, b);
+  await a.context().close();
+  await b.context().close();
+});
+
+test("a wire that breaks mends itself", async ({ browser }) => {
+  const [a, b] = [await ipad(browser), await ipad(browser)];
+  await underWay(a, b);
+  const [was] = [(await view(a))!];
+  await b.evaluate(() => {
+    for (const pc of (window as unknown as { pcs: RTCPeerConnection[] }).pcs)
+      pc.close();
+  });
+  await expect(a.getByTestId("waiting")).toBeVisible({ timeout: 8_000 });
+  const from = Date.now();
+  await expect(a.getByTestId("waiting")).toBeHidden({ timeout: 25_000 });
+  await expect(b.getByTestId("waiting")).toBeHidden();
+  console.log(`mended ${Date.now() - from} ms after it was missed`);
+  expect((await view(a))!.phase).toBe(was.phase);
+  expect(await room(b)).toMatchObject({ round: 1, missing: [] });
+  await a.context().close();
+  await b.context().close();
+});
+
+test("when the one who made it goes home, everybody is told kindly", async ({
+  browser,
+}) => {
+  const [a, b] = [await ipad(browser), await ipad(browser)];
+  await underWay(a, b);
+  await a.getByTestId("out").click();
+  await expect(b.getByText("Red hat went home. That was fun!")).toBeVisible();
+  await expect(b.getByTestId("make")).toBeVisible();
+  await shoot("10-red-went-home", a, b);
+  // And the two can begin again at once.
+  await together(b, a);
+  await a.context().close();
+  await b.context().close();
+});
+
+test("a number with nobody at it, and then the right one", async ({
+  browser,
+}) => {
+  const [a, b] = [await ipad(browser), await ipad(browser)];
+  const number = await make(a);
+  await b.getByTestId("join").click();
+  // Another last digit, and not the one before it twice.
+  const last = [..."123"].find((d) => d !== number[5] && d !== number[4]);
+  await type(b, number.slice(0, 5) + last);
+  await expect(b.getByTestId("join-words")).toContainText("Nobody is there.");
+  await shoot("11-wrong-number", a, b);
+  await type(b, number);
+  await expect(b.getByTestId("lobby-words")).toHaveText("You're in!");
+  // Nothing is left behind for anybody to read once they are in.
+  await a.getByTestId("start").click();
+  await expect(a.getByTestId("count")).toBeVisible();
+  const isThere = async (path: string) => {
+    const r = await fetch(
+      `http://127.0.0.1:${PORT}/v1/projects/${PROJECT}/databases/(default)/documents/ttMeet/${number}${path}`,
+      { headers: { Authorization: "Bearer owner" } }
+    );
+    return r.status !== 404;
+  };
+  await expect
+    .poll(() => Promise.all(["", "/seats/1", "/seats/2"].map(isThere)))
+    .toEqual([false, false, false]);
+  await a.context().close();
+  await b.context().close();
+});
+
+test("three of them, an iPad on its end and a phone", async ({ browser }) => {
+  const a = await ipad(browser, { width: 744, height: 1133 });
+  const b = await ipad(browser, { width: 844, height: 390 });
+  const c = await ipad(browser, { width: 390, height: 844 });
+  await shoot("12-front-sizes", a, b, c);
+  const number = await make(a);
+  for (const p of [b, c]) {
+    await p.getByTestId("join").click();
+    await type(p, number.slice(0, 4));
+  }
+  await shoot("13-number-sizes", a, b, c);
+  await type(b, number.slice(4));
+  await expect(b.getByTestId("lobby-words")).toHaveText("You're in!");
+  await type(c, number.slice(4));
+  await expect(c.getByTestId("lobby-words")).toHaveText("You're in!");
+  await expect(a.getByTestId("hat-2")).toBeVisible();
+  await a.waitForTimeout(600);
+  await shoot("14-three-in", a, b, c);
+  await a.getByTestId("start").click();
+  await expect(a.getByTestId("count")).toBeVisible();
+  for (const p of [b, c]) await expect(p.getByTestId("clock")).toBeVisible();
+  await a.waitForTimeout(900);
+  await shoot("15-three-play", a, b, c);
+  // One goes home: the other two go on.
+  await c.getByTestId("out").click();
+  await expect.poll(async () => (await room(a))!.players).toEqual([0, 1]);
+  await expect(b.getByTestId("clock")).toBeVisible();
+  for (const p of [a, b, c]) await p.context().close();
+});

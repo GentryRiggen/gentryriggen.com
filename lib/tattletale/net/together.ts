@@ -2,13 +2,7 @@ import { type End, GuestRoom } from "./guest";
 import { canConnect, type Link, PeerLink } from "./link";
 import { MakerRoom } from "./maker";
 import { type Knock, MeetingPlace, type SeatNo } from "./meet";
-import {
-  HOW_MANY,
-  idOf,
-  isWayBack,
-  newPictures,
-  type Picture,
-} from "./pictures";
+import { DIGITS, isWayBack, newNumber } from "./number";
 import { MAKER, type Room, WAIT_MS } from "./room";
 import { type Keys, newKeys, seal, unseal } from "./seal";
 import type { Netted, PlayerId } from "./types";
@@ -21,7 +15,7 @@ import type { Netted, PlayerId } from "./types";
 
 /** Why it came to nothing, or stopped. Each has words of its own. */
 export type Trouble =
-  /** Nobody is waiting at those pictures. */
+  /** Nobody is waiting at that number. */
   | "nobody"
   /** No internet, or the site's database didn't answer. */
   | "offline"
@@ -40,8 +34,8 @@ export type Trouble =
 
 export type Where =
   | { at: "front"; trouble: Trouble | null }
-  /** The pictures are up, and people are coming in. */
-  | { at: "making"; pictures: readonly Picture[]; isUp: boolean }
+  /** The number is up, and people are coming in. */
+  | { at: "making"; number: string; isUp: boolean }
   | { at: "joining"; isLooking: boolean; trouble: Trouble | null }
   /** In, as a guest or as the maker of a game under way. */
   | { at: "in" }
@@ -64,6 +58,8 @@ const SOON = 60_000;
 /** A game that nobody has come to is taken down; the rules have ten minutes. */
 const DOOR_MS = 9 * 60_000;
 const ANSWER_MS = 20_000;
+/** After the last of what it has to clear away. */
+const TIDY_MS = 5000;
 
 /** So that a page that is loaded again finds its way back. */
 export const KEPT_KEY = "tattletale:together";
@@ -217,7 +213,9 @@ export class Together<State, Input, View> {
     isMakerAway: false,
     left: null,
   };
-  private place = new MeetingPlace();
+  private readonly place = new MeetingPlace();
+  /** The account is deleted a while after the last game, not between two. */
+  private tidying: ReturnType<typeof setTimeout> | undefined;
   private maker: MakerRoom<State, Input, View> | null = null;
   private guest: GuestRoom<State, Input, View> | null = null;
   private door: Door | null = null;
@@ -271,21 +269,20 @@ export class Together<State, Input, View> {
     this.set({ me: MAKER, room: maker.room });
     const keys = newKeys();
     for (let tries = 0; tries < 3; tries += 1) {
-      const pictures = newPictures();
-      this.set({ where: { at: "making", pictures, isUp: false } });
-      const id = idOf(pictures);
+      const number = newNumber();
+      this.set({ where: { at: "making", number, isUp: false } });
       const [is, mine] = await Promise.all([
-        keys.then((k) => this.place.open(id, k.shown)),
+        keys.then((k) => this.place.open(number, k.shown)),
         keys,
       ]);
       if (visit !== this.visit)
-        return void (is === "ok" && this.place.close(id));
+        return void (is === "ok" && this.place.close(number));
       if (is === "taken") continue;
       if (is === "error") break;
-      const door = (this.door = new Door(this.place, id, mine, (link) =>
+      const door = (this.door = new Door(this.place, number, mine, (link) =>
         maker.welcome(link)
       ));
-      this.set({ where: { at: "making", pictures, isUp: true } });
+      this.set({ where: { at: "making", number, isUp: true } });
       await door.watch(DOOR_MS);
       // Nobody at all in all that time.
       if (visit === this.visit && maker.room.players.length === 1)
@@ -336,7 +333,7 @@ export class Together<State, Input, View> {
 
   // ---- Joining
 
-  /** The shelf is up. Everything that can be done before the last tap is. */
+  /** The keys are up. Everything that can be done before the last one is. */
   join(): void {
     if (!canConnect()) return this.fail("cannot");
     this.restart();
@@ -345,11 +342,11 @@ export class Together<State, Input, View> {
     this.ready = prepare();
   }
 
-  async find(pictures: readonly Picture[]): Promise<void> {
-    if (this.now.where.at !== "joining" || pictures.length !== HOW_MANY) return;
+  async find(number: string): Promise<void> {
+    if (this.now.where.at !== "joining" || number.length !== DIGITS) return;
     const { visit } = this;
     this.set({ where: { at: "joining", isLooking: true, trouble: null } });
-    const link = await this.tryIn(idOf(pictures));
+    const link = await this.tryIn(number);
     if (visit !== this.visit) {
       if (typeof link === "object") link.close();
       return;
@@ -428,7 +425,7 @@ export class Together<State, Input, View> {
 
   private restart(): number {
     this.clear(true);
-    this.place = new MeetingPlace();
+    clearTimeout(this.tidying);
     this.set({ left: null, isMakerAway: false, room: null, me: MAKER });
     return this.visit;
   }
@@ -444,9 +441,8 @@ export class Together<State, Input, View> {
     this.maker?.leave();
     this.guest?.leave(isForGood);
     this.maker = this.guest = null;
-    const { place } = this;
-    // After the last of what it has to clear away.
-    setTimeout(() => void place.leave(), 2500);
+    clearTimeout(this.tidying);
+    this.tidying = setTimeout(() => void this.place.leave(), TIDY_MS);
   }
 
   private fail(why: Trouble): void {
@@ -468,5 +464,7 @@ export class Together<State, Input, View> {
   goingAway(): void {
     if (this.guest) keep(this.guest.wayBack);
     this.clear(false);
+    // Kept whole by the browser and shown again, it starts from here.
+    this.set({ where: FRONT, room: null, left: null, isMakerAway: false });
   }
 }

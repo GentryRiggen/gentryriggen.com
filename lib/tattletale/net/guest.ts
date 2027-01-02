@@ -1,6 +1,6 @@
 import type { Link } from "./link";
 import { heard, patched, runsOf, slim } from "./pack";
-import { isWayBack } from "./pictures";
+import { isWayBack } from "./number";
 import {
   ASLEEP_MS,
   BEAT_MS,

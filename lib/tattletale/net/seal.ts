@@ -1,7 +1,7 @@
 /**
  * How two devices keep what they tell each other through the site's database
  * to themselves. Each makes a key pair that never leaves it; from the other's
- * public half and the pictures both come to the same secret, and only that
+ * public half and the game's number both come to the same secret, and only that
  * opens the box. A copy of the database opens nothing, then or later.
  */
 

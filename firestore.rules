@@ -1011,16 +1011,16 @@ service cloud.firestore {
     // the whole story and the threat notes). The client is
     // lib/tattletale/net/meet.ts.
     //
-    // ttMeet/{id}: a game waiting for players. The id is four pictures in
-    // order, a letter each, or 64 random hex digits to get back in after a
-    // drop. It holds the maker's public key and nothing else: no address, no
+    // ttMeet/{id}: a game waiting for players. The id is the number
+    // the maker reads out, six digits, or 64 random hex digits to get back in
+    // after a drop. It holds the maker's public key and nothing else: no address, no
     // name. Ten minutes at most.
     // ttMeet/{id}/seats/{1-3}: one player at the door. Their half is a public
     // key and a sealed offer, the maker's half a sealed answer, added once.
     // The sealed halves hold network addresses, so a seat lives two minutes at
     // most, only its two sides may read it, and only the two devices can open
     // it (the keys never leave them). Both delete it once they are connected.
-    // ttTries/{uid}: pictures are few enough to guess, so looking is rationed.
+    // ttTries/{uid}: numbers are few enough to guess, so looking is rationed.
     // Before a look (or a make, which costs four) the player writes here which
     // game it is for; an account has 20 and then is no use, and it must be a
     // new one (two hours), so none can be saved up. Firebase makes at most 100
@@ -1034,8 +1034,8 @@ service cloud.firestore {
           > request.time - duration.value(2, 'h');
     }
 
-    function ttPictures(id) {
-      return id.matches('^[a-x]{4}$');
+    function ttNumber(id) {
+      return id.matches('^[1-9]{6}$');
     }
 
     function ttWayBack(id) {
@@ -1045,7 +1045,7 @@ service cloud.firestore {
     // Spent a try on this very game. A way back can't be guessed: no ration.
     function ttMay(id, isMaker) {
       return ttWayBack(id)
-        || (ttPictures(id)
+        || (ttNumber(id)
           && get(/databases/$(database)/documents/ttTries/$(request.auth.uid)).data.game == id
           && get(/databases/$(database)/documents/ttTries/$(request.auth.uid)).data.isMaker == isMaker);
     }
@@ -1068,7 +1068,7 @@ service cloud.firestore {
       let d = request.resource.data;
       return d.keys().hasOnly(['game', 'isMaker', 'n', 'at'])
         && d.keys().hasAll(['game', 'isMaker', 'n', 'at'])
-        && d.game is string && ttPictures(d.game)
+        && d.game is string && ttNumber(d.game)
         && d.isMaker is bool
         && d.n is int && d.n == before + (d.isMaker ? 4 : 1) && d.n <= 20
         && d.at == request.time;
@@ -1113,7 +1113,7 @@ service cloud.firestore {
       allow get: if ttSignedIn() && ttMay(id, false)
         && (resource == null || resource.data.expireAt > request.time);
       allow create: if ttSignedIn() && ttMay(id, true) && ttMeeting();
-      // Somebody's old pictures, run out: free for another game.
+      // Somebody's old number, run out: free for another game.
       allow update: if ttSignedIn() && ttMay(id, true) && ttMeeting()
         && (resource.data.expireAt <= request.time
           || resource.data.host == request.auth.uid);
@@ -1121,7 +1121,7 @@ service cloud.firestore {
 
       match /seats/{seat} {
         // An empty seat is only for the maker to see: a refusal must not tell
-        // somebody trying pictures that a game is there.
+        // somebody trying numbers that a game is there.
         allow get: if ttSignedIn()
           && (resource == null
             ? ttMeetOf(id).host == request.auth.uid

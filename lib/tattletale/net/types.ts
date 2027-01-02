@@ -24,7 +24,12 @@ export type Json =
 export interface Netted<State, Input, View> extends Session<State, Input> {
   /** Who is in, and who seeks. */
   newState(players: readonly PlayerId[], seeker: PlayerId, seed: number): State;
-  /** All that a player's device may be told. */
+  /**
+   * All that a player's device may be told, and the only thing it is ever
+   * sent. Worked out where the round is run: what a seeker remembers of what
+   * is out of sight is in `state`, there alone. Where anybody looks from
+   * (their own eyes, or the whole house) is not in it: that is the device's.
+   */
   seenBy(state: State, player: PlayerId): View;
   /** Steps a second, on every device. */
   readonly ticks: number;

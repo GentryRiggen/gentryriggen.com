@@ -1,5 +1,5 @@
 import { between, next, shuffled, type Rng } from "../rng";
-import { PICTURES, type Picture } from "./pictures";
+import type { KindId } from "../types";
 import { type Json, type Netted, PLAYER_IDS, type PlayerId } from "./types";
 
 /**
@@ -23,7 +23,7 @@ export interface Body {
 
 export interface Thing {
   id: number;
-  k: Picture;
+  k: Kind;
   x: number;
   z: number;
   r: number;
@@ -51,7 +51,7 @@ export interface ToyState extends Common {
   bodies: Partial<Record<PlayerId, Body>>;
   things: Thing[];
   /** What each of them is when it is a thing. */
-  guise: Partial<Record<PlayerId, { id: number; k: Picture; r: number }>>;
+  guise: Partial<Record<PlayerId, { id: number; k: Kind; r: number }>>;
 }
 
 /** All that one device is told. */
@@ -80,15 +80,35 @@ const SPEED = 2.2;
 const HOW_MANY = 12;
 const BODY = 0.2;
 
+/** What may stand about. */
+export const THINGS = [
+  "teapot",
+  "boots",
+  "duck",
+  "globe",
+  "pumpkin",
+  "teddy",
+  "plant",
+  "horse",
+  "books",
+  "can",
+  "chair",
+  "gramophone",
+  "vase",
+  "umbrellas",
+  "stool",
+] as const satisfies readonly KindId[];
+export type Kind = (typeof THINGS)[number];
+
 /** Half as wide as it is, and it can't be walked through. */
-const SIZE: Partial<Record<Picture, number>> = {
+const SIZE: Partial<Record<Kind, number>> = {
   horse: 0.42,
   pumpkin: 0.3,
   chair: 0.3,
   gramophone: 0.3,
   teddy: 0.3,
 };
-export const sizeOf = (k: Picture): number => SIZE[k] ?? 0.24;
+export const sizeOf = (k: Kind): number => SIZE[k] ?? 0.24;
 
 const clamp = (v: number, lo: number, hi: number) =>
   Math.max(lo, Math.min(hi, v));
@@ -168,7 +188,7 @@ function standing(s: ToyState): Thing[] {
 
 function begin(r: Rng, n: number): Thing[] {
   const out: Thing[] = [];
-  const kinds = shuffled(r, PICTURES);
+  const kinds = shuffled(r, THINGS);
   // Two of a kind, often: what is one more?
   for (let tries = 0; out.length < n && tries < 400; tries += 1) {
     const isHall = next(r) < 0.3;
@@ -338,7 +358,7 @@ export const TOY: Netted<ToyState, ToyInput, ToyView> = {
         (t) =>
           isObject(t) &&
           [t.id, t.x, t.z, t.r].every(isNumber) &&
-          PICTURES.includes(t.k as Picture)
+          THINGS.includes(t.k as Kind)
       )
     );
   },
