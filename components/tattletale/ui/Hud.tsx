@@ -22,7 +22,7 @@ import {
   type Vec,
 } from "../engine/layout";
 import { GlassesGlyph, HatGlyph, HomeGlyph, KettleGlyph } from "./Glyphs";
-import { DISPLAY, SHADE, TEXT } from "./style";
+import { DISPLAY, SHADE } from "./style";
 
 export type Frames = Set<(g: Game) => void>;
 
@@ -101,7 +101,6 @@ function topOf(r: Round, target: number | string, v: Vec): boolean {
  */
 export default function Hud({ frames }: HudProps) {
   const count = useRef<HTMLDivElement>(null);
-  const few = useRef<HTMLDivElement>(null);
   const time = useRef<HTMLDivElement>(null);
   const left = useRef<HTMLDivElement>(null);
   const chime = useRef<HTMLDivElement>(null);
@@ -136,12 +135,12 @@ export default function Hud({ frames }: HudProps) {
           count.current!.firstElementChild!.textContent = String(n);
           count.current!.setAttribute("aria-label", numberWord(n));
         }
+        count.current!.dataset.fast = String(r.isHurried);
         at(
           count.current!,
           Math.max(40, Math.min(w - 40, a.x)),
           Math.max(70, Math.min(eye.height - 120, a.y))
         );
-        show(few.current!, r.isSettled ? 1 : 0);
       }
 
       // What she is reading, and what she is about to lay a hand on.
@@ -317,16 +316,10 @@ export default function Hud({ frames }: HudProps) {
           </svg>
         </div>
       ))}
-      <div ref={count} className={spot} data-testid="count">
+      <div ref={count} className={`group ${spot}`} data-testid="count">
         <div
-          className={`absolute -translate-x-1/2 -translate-y-full text-6xl leading-none text-[#fbf0d9] tabular-nums short:text-5xl ${DISPLAY} ${SHADE}`}
+          className={`absolute -translate-x-1/2 -translate-y-full text-6xl leading-none text-[#fbf0d9] tabular-nums group-data-[fast=true]:text-[#ffcf7a] short:text-5xl ${DISPLAY} ${SHADE}`}
         />
-        <div
-          ref={few}
-          className={`absolute top-0 -translate-x-1/2 text-base whitespace-nowrap text-[#ffcf7a] opacity-0 transition-opacity ${TEXT} ${SHADE}`}
-        >
-          skip a few
-        </div>
       </div>
       <div
         ref={reading}

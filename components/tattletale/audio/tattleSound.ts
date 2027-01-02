@@ -152,11 +152,11 @@ export class TattleSound {
   cue(cue: BandCue, secs?: number): void {
     if (this.isMusicOn) this.band.cue(cue, secs);
   }
-  /** How hot it is, and while she counts how near the end of it she is. */
-  heat(heat: number, climb: number): void {
+  /** How hot it is; while she counts, how near the end, and is it hurried. */
+  heat(heat: number, climb: number, isHurried = false): void {
     this.heardAt = Date.now();
     this.band.conductor.feel(heat);
-    this.band.conductor.rise(climb);
+    this.band.conductor.rise(climb, isHurried);
   }
   /** What the band is doing, for the tests. */
   get playing(): { moment: Mood; heat: number; isHeard: boolean } {

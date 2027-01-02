@@ -187,11 +187,54 @@ test("you are quicker on the stairs than she is", () => {
   expect(on / 30).toBeLessThan(secs * 0.65);
 });
 
-test("she skips a few once you are hidden and still", () => {
+/** The numbers over her head, one after the other. */
+const numbers = (r: Round): number[] => {
+  const seen = [Math.ceil(r.toCount)];
+  while (r.phase === "count") {
+    step(r);
+    const n = Math.ceil(r.toCount);
+    if (n > 0 && n !== seen.at(-1)) seen.push(n);
+  }
+  return seen;
+};
+const down = (from: number) => Array.from({ length: from }, (_, i) => from - i);
+
+test("she counts every number, hidden or not", () => {
+  expect(numbers(open(1))).toEqual(down(30));
   const a = open();
-  run(a, 13, { do: "be", kind: has(a, "big") });
-  expect(a.phase).toBe("hunt");
-  expect(run(open(), 13).phase).toBe("count");
+  run(a, 6, { do: "be", kind: has(a, "big") });
+  expect(a.kid.as).not.toBeNull();
+  expect(numbers(a)).toEqual(down(Math.ceil(a.night.count - 6)));
+});
+
+test("she counts faster when you ask, and still every number", () => {
+  const plain = open();
+  const r = open();
+  run(r, 2);
+  step(r, [{ do: "hurry", isOn: true }]);
+  expect(r.events).toContainEqual({ is: "hurry" });
+  const from = Math.ceil(r.toCount);
+  expect(numbers(r)).toEqual(down(from));
+  numbers(plain);
+  expect(r.tick).toBeLessThan(plain.tick / 2);
+});
+
+test("she slows down again when you ask, and for the last five", () => {
+  const r = open();
+  step(r, [{ do: "hurry", isOn: true }]);
+  run(r, 1);
+  const at = r.toCount;
+  step(r, [{ do: "hurry", isOn: false }]);
+  run(r, 2);
+  expect(at - r.toCount).toBeCloseTo(2, 0);
+  step(r, [{ do: "hurry", isOn: true }]);
+  while (r.toCount > 5) step(r);
+  const began = r.tick;
+  while (r.phase === "count") step(r);
+  expect((r.tick - began) / 30).toBeGreaterThan(4.7);
+  // Nor can the last five be hurried, or the next round begin that way.
+  expect(r.isHurried).toBe(false);
+  expect(open().isHurried).toBe(false);
 });
 
 test("a giggle held in costs breath, and one let out brings her", () => {

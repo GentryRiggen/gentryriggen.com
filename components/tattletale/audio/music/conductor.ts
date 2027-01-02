@@ -11,6 +11,9 @@ import { type Note, swingAt } from "./notes";
 import { type Cue, stingOf } from "./stings";
 import { BARS, type SectionId } from "./tune";
 
+/** How much faster the band plays when she has been asked to count faster. */
+const HURRIED = 1.5;
+
 /**
  * Keeps the band together. It is told what is going on, how hot it is and what
  * just happened, and every time it is asked it hands over the notes up to a
@@ -46,6 +49,7 @@ export class Conductor {
   private target = 0;
   private felt = 0;
   private climb = 0;
+  private isHurried = false;
   /** When the next beat falls. */
   private t = 0;
   private beat = 0;
@@ -114,7 +118,8 @@ export class Conductor {
     this.target = Math.max(0, Math.min(1, heat));
   }
   /** While she counts: how near she is to the end of it. */
-  rise(climb: number): void {
+  rise(climb: number, isHurried = false): void {
+    this.isHurried = isHurried;
     this.climb = Math.max(0, Math.min(1, climb));
   }
 
@@ -216,7 +221,9 @@ export class Conductor {
     // The page was asleep: on from here.
     if (this.t < now - 0.3) this.t = now + 0.05;
     while (this.t < until) {
-      const bpm = bpmOf(this.moment, this.felt, this.climb);
+      const bpm =
+        bpmOf(this.moment, this.felt, this.climb) *
+        (this.isHurried && this.moment === "count" ? HURRIED : 1);
       const secs = 60 / bpm;
       const where: Where = {
         moment: this.moment,

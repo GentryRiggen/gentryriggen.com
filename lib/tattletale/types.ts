@@ -437,11 +437,14 @@ export type Command =
   | { do: "hold"; isOn: boolean }
   | { do: "stick"; x: number; y: number; isRun: boolean }
   | { do: "squeak"; isRun: boolean }
+  /** Count faster, or as she was. Nothing but you ever asks for it. */
+  | { do: "hurry"; isOn: boolean }
   | { do: "home"; isRun: boolean };
 
 export type Ending = "caught" | "kettle" | "home";
 
 export type RoundEvent =
+  | { is: "hurry" }
   | { is: "hunt" }
   | { is: "fold"; kind: KindId | null; at: Seat }
   /** Behind something, as yourself. */
@@ -551,9 +554,8 @@ export interface Round {
   tick: number;
   /** Seconds left of counting. */
   toCount: number;
-  /** You are hidden and still: she skips a few. */
-  isSettled: boolean;
-  settled: number;
+  /** You have asked her to count faster. */
+  isHurried: boolean;
   /** Seconds into the hunt. */
   hunted: number;
   calls: number;
