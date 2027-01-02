@@ -400,3 +400,27 @@ Stricter rules caught the careful child too, which is worse.
 
 **Next**: small games for keeping quiet (holding one button is the dullest part of
 a round), and a round with nothing but hiding places.
+
+## The visual sweep (0.6.0)
+
+Gentry: "Before moving on to a next house, I want a full visual sweep. Make
+everything look better. The weather outside even could be cooler? Controls too."
+
+- **Weather** (`engine/weather.ts`, `SKIES`): one row a night, wilder as they get
+  harder: still, flurries, mist, wind, northern lights, a far storm. Snow falls
+  outside only, and deepens with the round. It is looks alone: it never changes a
+  rule, never looks like a clue, and a far flash is slow and dim. Reduced motion
+  stills it.
+- **Outside** is a garden (`models/outside.ts`), and the words and controls lie on
+  its snow, so they cover no room.
+- **The house** (`models/house.ts`, `stairs.ts`): a stair is a cut string, treads,
+  spindles and one rail that ends in a post. Where the saw went is ply edge on, and
+  brick. Every room has a light of its own, one thing to look at and a thing or two
+  to find, none of which could be taken for somewhere to hide.
+- **Pictures** (`craft/gallery.ts`, hung by `models/pictures.ts`): eighteen, each on
+  a wall once. One big shape on one plain colour, or it can't be read from there.
+- **The telling** has its own look: the lights go out, and a torch is on what gave
+  you away and on her.
+- **Controls** are one family (`ui/style.ts`): drawn lines and a word under them, a
+  thread of light under what is on, nothing boxed. Words have one place
+  (`ui/Words.tsx`).

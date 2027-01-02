@@ -78,6 +78,7 @@ export default function Title({ save, night, onNight, onPlay }: TitleProps) {
             <svg
               viewBox={`0 0 ${WIDE} 28`}
               aria-hidden="true"
+              // safe-area-ok: the wire the nights hang on, inside what is padded
               className="absolute inset-x-0 bottom-0 h-7 w-full overflow-visible"
             >
               <path
