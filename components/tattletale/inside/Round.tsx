@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
 import Leave, { AskLeave } from "../ui/Leave";
 import { MAIN, TEXT } from "../ui/style";
@@ -16,18 +16,31 @@ interface RoundProps {
   onAgain: () => void;
   /** The way out, if it is this screen that has one. */
   onLeave?: () => void;
+  /** Said at the end, beside Again!: who looks next, if there are more of you. */
+  ending?: ReactNode;
+  /** It can't be drawn here (any more); then whoever is told says so. */
+  onBroken?: () => void;
 }
 
 /**
  * A round, whichever side you are on, in front of a room that stays. It goes
  * in a `GameShell` with the fonts of the game.
  */
-export default function Round({ play, onAgain, onLeave }: RoundProps) {
+export default function Round({
+  play,
+  onAgain,
+  onLeave,
+  ending,
+  onBroken,
+}: RoundProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const staged = useStage(canvas, play);
   const { stage, booth, isReady, isBroken, pause } = staged;
   const [isAsked, setIsAsked] = useState(false);
   useEffect(() => pause(isAsked), [isAsked, pause]);
+  useEffect(() => {
+    if (isBroken) onBroken?.();
+  }, [isBroken, onBroken]);
   // A new screen for every round, over the same picture.
   const [at, setAt] = useState({ play, n: 0 });
   if (at.play !== play) setAt({ play, n: at.n + 1 });
@@ -56,7 +69,13 @@ export default function Round({ play, onAgain, onLeave }: RoundProps) {
         className="absolute inset-0 size-full touch-none outline-none"
       />
       {isReady && (
-        <Screen key={at.n} play={play} staged={staged} onAgain={onAgain} />
+        <Screen
+          key={at.n}
+          play={play}
+          staged={staged}
+          onAgain={onAgain}
+          ending={ending}
+        />
       )}
       {!isReady && !isBroken && (
         <p
@@ -66,7 +85,7 @@ export default function Round({ play, onAgain, onLeave }: RoundProps) {
           Lighting the lamps...
         </p>
       )}
-      {isBroken && (
+      {isBroken && !onBroken && (
         <div
           // safe-area-ok: a few words in the middle
           className="absolute inset-0 flex flex-col items-center justify-center gap-6 bg-[#0c0f19] p-16"

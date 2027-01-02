@@ -231,7 +231,9 @@ export function insideGame(
       const s: State = {
         ...aloneIn(view.room, before.role),
         phase: view.phase,
-        since: 0,
+        // Not as it begins: what there is to see is only the maker's to work
+        // out, and it is most of the work.
+        since: 0.01,
         things: view.things,
         hand: view.hand,
         players: [before],

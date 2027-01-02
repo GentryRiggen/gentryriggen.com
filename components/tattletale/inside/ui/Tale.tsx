@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import type { Hider } from "@/lib/tattletale/inside/types";
 import { DISPLAY, MAIN, QUIET, SHADE, TEXT } from "../../ui/style";
@@ -20,6 +20,7 @@ interface TaleProps {
   close: Exposure | null;
   onAgain: () => void;
   onAlbum: () => void;
+  ending?: ReactNode;
 }
 
 /** How it went: where you were all along, and how near she came. */
@@ -31,6 +32,7 @@ export default function Tale({
   close,
   onAgain,
   onAlbum,
+  ending,
 }: TaleProps) {
   const [isOn, setIsOn] = useState(false);
   useEffect(() => {
@@ -67,7 +69,7 @@ export default function Tale({
         {prints.map(([id, p, words], i) => (
           <figure
             key={id}
-            className={`w-[min(42vw,calc((100dvh-17rem)*1.2))] bg-[#f6ecd7] p-2 text-[#3a2418] shadow-[0_18px_50px_rgba(0,0,0,.6)] portrait:w-[min(84vw,calc((100dvh-20rem)*.58))] short:w-[min(36vw,calc((100dvh-11rem)*1.2))] ${i ? "rotate-1" : "-rotate-2"}`}
+            className={`w-[min(42vw,calc((100dvh-17rem)*1.2))] ${ending ? "short:w-[min(36vw,calc((100dvh-15rem)*1.2))]" : "short:w-[min(36vw,calc((100dvh-11rem)*1.2))]"} bg-[#f6ecd7] p-2 text-[#3a2418] shadow-[0_18px_50px_rgba(0,0,0,.6)] portrait:w-[min(84vw,calc((100dvh-20rem)*.58))] ${i ? "rotate-1" : "-rotate-2"}`}
           >
             <div className="relative overflow-hidden bg-[#1b1420]">
               {/* eslint-disable-next-line @next/next/no-img-element -- taken just now, in the game */}
@@ -95,6 +97,7 @@ export default function Tale({
           {me.looks === 1 ? "once" : `${me.looks} times`}.
         </p>
       )}
+      {ending}
       <div className="flex items-center gap-6">
         <button
           type="button"

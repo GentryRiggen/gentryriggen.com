@@ -139,6 +139,28 @@ function meanAt({ grid }: RoomInfo, half: Uint16Array, at: Vec): number {
   return sum;
 }
 
+/** Fetched while there is time, so that it is near once it is wanted. */
+export const fetchRoom = (): Promise<unknown> =>
+  Promise.all(
+    [
+      // As loadRoom asks for them, or they would be fetched twice.
+      `${BASE}basis/basis_transcoder.js`,
+      `${BASE}basis/basis_transcoder.wasm`,
+      ...[
+        "room.json",
+        "room.glb",
+        "kinds.glb",
+        "env.webp",
+        "probes.bin",
+        ...PICTURES.map((n) => `${n}.ktx2`),
+      ].map(fileOf),
+    ].map((url) =>
+      fetch(url)
+        .then((r) => r.arrayBuffer())
+        .catch(() => undefined)
+    )
+  );
+
 export async function loadRoom(
   renderer: THREE.WebGLRenderer,
   onProgress: (share: number) => void,
