@@ -1,36 +1,25 @@
 import type { PerspectiveCamera } from "three";
+import type { Room } from "@/lib/tattletale/inside/types";
 
-/** Places you can't stand: x0, x1, z0, z1. */
-const SOLID: [number, number, number, number][] = [
-  [0.95, 2.2, 0, 0.4], // left shelves
-  [4.0, 5.3, 0, 0.4], // right shelves
-  [2.15, 4.05, 0, 0.95], // chimney and hearth
-  [0.2, 0.95, 0, 0.6], // tall clock
-  [1.6, 4.3, 3.95, 5], // sofa
-  [2.25, 3.25, 2.45, 2.98], // low table
-  [4.5, 5.25, 0.8, 1.55], // round table
-  [4.75, 5.65, 1.55, 2.45], // armchair
-  [4.55, 5.45, 2.8, 3.6], // rocking chair
-  [0, 0.6, 3.55, 4.65], // chest of drawers
-  [5.2, 5.8, 4.3, 5], // floor lamp
-  [4.5, 4.95, 4.4, 5], // side table
-  [0.1, 1.0, 0.85, 1.8], // spinning wheel
-  [5.4, 6, 0.1, 0.75], // plant
-  [1.85, 2.27, 0.95, 1.4], // stool
-];
+/** As wide as whoever walks here, and as high as they step. */
 const SIZE = 0.17;
+const KNEE = 0.2;
 
-function free(x: number, z: number): boolean {
-  const inRoom =
-    x > SIZE + 0.03 && x < 5.9 - SIZE && z > SIZE && z < 4.97 - SIZE;
-  const inDoor = x > -0.6 && x < 0.5 && z > 2 + SIZE && z < 3.1 - SIZE;
-  const inHall = x > -2.8 && x < -0.16 - SIZE && z > SIZE && z < 5 - SIZE;
-  if (!inRoom && !inDoor && !inHall) return false;
-  return !SOLID.some(
-    ([a, b, c, d]) =>
-      x > a - SIZE && x < b + SIZE && z > c - SIZE && z < d + SIZE
+/** Nothing solid between their knees and their hat. */
+const isFree = ({ bounds: b, solids }: Room, x: number, z: number): boolean =>
+  x > b.x0 + SIZE &&
+  x < b.x1 - SIZE &&
+  z > b.z0 + SIZE &&
+  z < b.z1 - SIZE &&
+  !solids.some(
+    (o) =>
+      o.y1 > KNEE &&
+      o.y0 < 1.6 &&
+      x > o.x0 - SIZE &&
+      x < o.x1 + SIZE &&
+      z > o.z0 - SIZE &&
+      z < o.z1 + SIZE
   );
-}
 
 /**
  * Walking about at a seeker's height: drag to look, the left thumb or WASD to
@@ -65,7 +54,8 @@ export class Walk {
 
   constructor(
     private camera: PerspectiveCamera,
-    private el: HTMLElement
+    private el: HTMLElement,
+    private room: Room
   ) {
     const on = <K extends keyof HTMLElementEventMap>(
       t: HTMLElement | Window,
@@ -223,9 +213,9 @@ export class Walk {
     const p = this.camera.position;
     const nx = p.x + this.vx * dt,
       nz = p.z + this.vz * dt;
-    const stuck = !free(p.x, p.z);
-    if (stuck || free(nx, p.z)) p.x = nx;
-    if (stuck || free(p.x, nz)) p.z = nz;
+    const stuck = !isFree(this.room, p.x, p.z);
+    if (stuck || isFree(this.room, nx, p.z)) p.x = nx;
+    if (stuck || isFree(this.room, p.x, nz)) p.z = nz;
     const speed = Math.hypot(this.vx, this.vz);
     this.bob += dt * speed * 5.2;
     if (this.mode === "walk") this.height += (1.45 - this.height) * go * 0.5;

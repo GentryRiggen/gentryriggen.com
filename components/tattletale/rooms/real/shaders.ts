@@ -5,9 +5,11 @@
  * light that was worked out without them.
  */
 
-export const LIGHTS = 8;
-/** How many of the fairy lights loose things can feel one by one. */
-export const SPARKS = 20;
+export const LIGHTS = 9;
+/** The sheet of shadows: this many pictures across and down. */
+export const SHEET = [4, 3] as const;
+/** Strings of fairy lights: one under the edge of every shelf. */
+export const STRINGS = 12;
 
 const ENV = /* glsl */ `
   #define ENVMAP_TYPE_CUBE_UV
@@ -27,7 +29,7 @@ const COMMON = /* glsl */ `
   float pow2(float x) { return x * x; }
 `;
 
-/** Light in the air: four volumes, each (mean, x, y, z). */
+/** Light in the air: volumes, each (mean, x, y, z). */
 const AIR = /* glsl */ `
   uniform sampler3D uAirR, uAirG, uAirB, uAirF, uAirL;
   uniform vec3 uAirLo, uAirHi, uAirN;
@@ -51,7 +53,19 @@ export const vertex = /* glsl */ `
     varying vec4 vLight;
     uniform vec2 uRange;
   #endif
+  #ifdef CRAFT
+    attribute vec3 color;
+    attribute vec4 stuff;
+    varying vec3 vColor, vOwn, vOwnNormal;
+    varying vec4 vStuff;
+  #endif
   void main() {
+    #ifdef CRAFT
+      vColor = color;
+      vStuff = stuff;
+      vOwn = position;
+      vOwnNormal = normal;
+    #endif
     vUv = uv;
     #ifdef LIT_MAP
       vUv1 = uv1;
@@ -95,17 +109,26 @@ export const fragment = /* glsl */ `
   #endif
   uniform sampler2D uEnv;
   uniform vec3 uEnvAt, uBoxLo, uBoxHi;
-  uniform vec4 uEnvSh[4];
   uniform float uFlicker;
   uniform vec3 uFireTint, uFill;
 
   uniform mat4 uShadowM[${LIGHTS}];
   uniform vec4 uShadowAt[${LIGHTS}]; // place, and how far down it only shines
-  uniform vec4 uShadowPower[${LIGHTS}]; // colour, and 1 for the moon
+  uniform vec4 uShadowPower[${LIGHTS}]; // colour, and 1 for the moon, 2 for the fire
   uniform sampler2DShadow uShadow, uStill;
+  uniform float uOpen; // how light the air is where the reflections were taken
 
   #ifdef LIT_AIR
-    uniform vec4 uSparks[${SPARKS}];
+    uniform vec4 uStrings[${STRINGS}]; // from and to in x, and its y and z
+    uniform vec2 uStringPower; // of a metre, and of one light
+    uniform float uStringN[${STRINGS}];
+  #endif
+  #ifdef CRAFT
+    precision highp sampler2DArray;
+    uniform sampler2DArray uDetail;
+    uniform mat4 modelMatrix;
+    varying vec3 vColor, vOwn, vOwnNormal;
+    varying vec4 vStuff;
   #endif
 
   vec3 bump(vec3 n) {
@@ -127,41 +150,67 @@ export const fragment = /* glsl */ `
     #endif
   }
 
-  float tap(vec3 c, vec2 o, vec4 tile) {
-    vec2 q = clamp(c.xy + o, tile.xy, tile.zw);
-    return texture(uShadow, vec3(q, c.z));
+  float soft(sampler2DShadow map, vec3 s, vec4 tile) {
+    const vec2 o = vec2(1.0 / ${SHEET[0] * 512}.0, 1.0 / ${SHEET[1] * 512}.0) * 1.35;
+    #define TAP(x, y) texture(map, vec3(clamp(s.xy + o * vec2(x, y), tile.xy, tile.zw), s.z))
+    return (TAP(-1.0, -0.4) + TAP(0.4, -1.0) + TAP(1.0, 0.4) + TAP(-0.4, 1.0) + TAP(0.0, 0.0)) * 0.2;
+    #undef TAP
   }
 
-  /** How much of the ready-made light a loose thing takes away here. */
+  /** Where this spot is on the sheet of shadows for that lamp; false if it isn't. */
+  bool onSheet(int i, vec3 p, float far, vec3 n, out vec3 s, out vec4 tile) {
+    vec4 c = uShadowM[i] * vec4(p + n * (0.007 + 0.009 * far), 1.0);
+    if (c.w <= 0.0) return false;
+    vec3 q = c.xyz / c.w;
+    if (any(lessThan(q, vec3(-1.0))) || any(greaterThan(q, vec3(1.0)))) return false;
+    const vec2 k = vec2(1.0 / ${SHEET[0]}.0, 1.0 / ${SHEET[1]}.0);
+    vec2 cell = vec2(mod(float(i), ${SHEET[0]}.0), floor(float(i) / ${SHEET[0]}.0));
+    s = vec3((q.xy * 0.5 + 0.5 + cell) * k, q.z * 0.5 + 0.5 - 0.0012);
+    tile = vec4(cell * k + 0.001, (cell + 1.0) * k - 0.001);
+    return true;
+  }
+
+  /** What falls on a surface here from that lamp, if nothing is in the way. */
+  float falls(int i, vec3 p, vec3 n, out vec3 l, out float far) {
+    vec4 at = uShadowAt[i];
+    float kind = uShadowPower[i].w;
+    bool isSun = kind > 0.5 && kind < 1.5;
+    vec3 L = isSun ? at.xyz : at.xyz - p;
+    float d2 = dot(L, L);
+    far = sqrt(d2);
+    l = L / far;
+    float e = saturate(dot(n, l)) / (isSun ? 1.0 : d2);
+    if (!isSun && at.w > 0.0) e *= smoothstep(at.w - 0.12, at.w + 0.08, l.y);
+    return e;
+  }
+
+  #ifndef LIT_AIR
+  /** How much of the ready-made light a thing takes away here. */
   vec3 shade(vec3 E, vec3 p, vec3 n) {
     float total = lum(E) + 1e-4;
     float keep = 1.0;
     for (int i = 0; i < ${LIGHTS}; i++) {
-      vec4 at = uShadowAt[i], pw = uShadowPower[i];
-      vec3 L = pw.w > 0.5 ? at.xyz : at.xyz - p;
-      float d2 = dot(L, L);
-      vec3 l = L * inversesqrt(d2);
-      float nl = saturate(dot(n, l));
-      float e = lum(pw.rgb) * nl / (pw.w > 0.5 ? 1.0 : d2);
-      if (pw.w < 0.5 && at.w > 0.0) e *= smoothstep(at.w - 0.12, at.w + 0.08, l.y);
-      float share = min(e / total, 0.9);
+      vec3 l, s;
+      vec4 tile;
+      float far;
+      float share = min(falls(i, p, n, l, far) * lum(uShadowPower[i].rgb) / total, 0.9);
       if (share < 0.04) continue;
-      vec4 c = uShadowM[i] * vec4(p + n * (0.007 + 0.009 * sqrt(d2)), 1.0);
-      if (c.w <= 0.0) continue;
-      vec3 q = c.xyz / c.w;
-      if (any(lessThan(q, vec3(-1.0))) || any(greaterThan(q, vec3(1.0)))) continue;
-      vec2 cell = vec2(mod(float(i), 4.0), floor(float(i) / 4.0));
-      vec3 s = vec3((q.xy * 0.5 + 0.5 + cell) * vec2(0.25, 0.5), q.z * 0.5 + 0.5 - 0.0012);
-      vec4 tile = vec4(cell * vec2(0.25, 0.5) + 0.001, (cell + 1.0) * vec2(0.25, 0.5) - 0.001);
+      if (!onSheet(i, p, far, n, s, tile)) continue;
       // Nothing to take away where the room itself already shuts this lamp out.
-      share *= texture(uStill, vec3(clamp(s.xy, tile.xy, tile.zw), s.z - 0.0008));
+      share *= texture(uStill, s - vec3(0.0, 0.0, 0.0008));
       if (share < 0.02) continue;
-      vec2 o = vec2(1.0 / 2048.0, 1.0 / 1024.0) * 1.35;
-      float lit = (tap(s, o * vec2(-1.0, -0.4), tile) + tap(s, o * vec2(0.4, -1.0), tile) +
-        tap(s, o * vec2(1.0, 0.4), tile) + tap(s, o * vec2(-0.4, 1.0), tile) + tap(s, vec2(0.0), tile)) * 0.2;
-      keep *= 1.0 - share * (1.0 - lit);
+      keep *= 1.0 - share * (1.0 - soft(uShadow, s, tile));
     }
     return E * keep;
+  }
+  #endif
+
+  /** The shine of a light on this: times what falls here, it is what you see. */
+  float shine(vec3 n, vec3 v, vec3 l, float a2) {
+    vec3 h = normalize(l + v);
+    float nh = saturate(dot(n, h)), lh = saturate(dot(l, h));
+    float d = nh * nh * (a2 - 1.0) + 1.0;
+    return a2 / (PI * d * d) / (4.0 * max(0.1, lh * lh) * (sqrt(a2) + 0.5));
   }
 
   void main() {
@@ -179,11 +228,31 @@ export const fragment = /* glsl */ `
       rough = orm.g * uRoughMul;
       metal = orm.b;
     #endif
-    rough = clamp(rough, 0.045, 1.0);
     vec3 ng = normalize(vN);
     vec3 v = normalize(cameraPosition - vP);
-    if (!gl_FrontFacing) ng = -ng;
+    #ifndef ONE_SIDED
+      if (!gl_FrontFacing) ng = -ng;
+    #endif
     vec3 n = bump(ng);
+    #ifdef CRAFT
+    {
+      // What is made on the workbench: its colour, and what it is made of.
+      float is = floor(vStuff.x + 0.5);
+      vec3 a = abs(vOwnNormal), tx, ty;
+      vec2 uv;
+      if (a.z >= a.x && a.z >= a.y) { uv = vOwn.xy; tx = vec3(1.0, 0.0, 0.0); ty = vec3(0.0, 1.0, 0.0); }
+      else if (a.x >= a.y) { uv = vOwn.zy; tx = vec3(0.0, 0.0, 1.0); ty = vec3(0.0, 1.0, 0.0); }
+      else { uv = vOwn.xz; tx = vec3(1.0, 0.0, 0.0); ty = vec3(0.0, 0.0, 1.0); }
+      float scale = is < 0.5 ? 1.9 : is < 1.5 ? 0.8 : is < 2.5 ? 2.1 : is < 3.5 ? 2.6 : is < 4.5 ? 1.5 : 1.1;
+      vec3 d = texture(uDetail, vec3(uv * scale, is)).rgb;
+      base.rgb = vColor * (is < 1.5 ? 0.66 + d.b * 0.55 : 0.72 + d.b * 0.42);
+      vec2 slope = (d.rg - 0.5) * (is < 0.5 ? 1.5 : 1.1);
+      n = normalize(n + normalize(mat3(modelMatrix) * (tx * slope.x + ty * slope.y) + 1e-6) * length(slope));
+      rough = vStuff.y;
+      metal = vStuff.z;
+    }
+    #endif
+    rough = clamp(rough, 0.045, 1.0);
 
     vec3 E;
     float F;
@@ -211,7 +280,52 @@ export const fragment = /* glsl */ `
       #endif
     #endif
     E += uFireTint * F * uFlicker;
-    E = shade(E, vP, ng);
+    float a2 = pow2(max(rough * rough, 0.03));
+    #ifdef LIT_AIR
+      // The air has only what comes off the walls: this is straight from each
+      // lamp, past whatever stands in the way. Yours and the room's alike.
+      vec3 glint = vec3(0.0);
+      for (int i = 0; i < ${LIGHTS}; i++) {
+        vec3 l, s;
+        vec4 tile;
+        float far;
+        float e = falls(i, vP, n, l, far);
+        vec3 c = uShadowPower[i].rgb * e;
+        if (lum(c) < 0.004 || dot(ng, l) < -0.1) continue;
+        if (!onSheet(i, vP, far, ng, s, tile)) continue;
+        float lit = soft(uStill, s, tile);
+        if (lit > 0.0) lit *= soft(uShadow, s, tile);
+        c *= lit * smoothstep(-0.1, 0.15, dot(ng, l)) * (uShadowPower[i].w > 1.5 ? uFlicker : 1.0);
+        E += c;
+        glint += c * shine(n, v, l, a2);
+      }
+      // Strings of tiny lights: each has an exact answer, as one long lamp.
+      const vec3 FAIRY = vec3(1.0, 0.58, 0.25);
+      vec3 rv = reflect(-v, n);
+      for (int i = 0; i < ${STRINGS}; i++) {
+        vec4 g = uStrings[i];
+        vec2 q = g.zw - vP.yz;
+        float r2 = dot(q, q) + 2e-5;
+        if (q.x < 0.0 || r2 > 0.25) continue;
+        float fade = smoothstep(0.25, 0.16, r2) * smoothstep(0.0, 0.015, q.x);
+        float a = g.x - vP.x, b = g.y - vP.x;
+        float da = sqrt(a * a + r2), db = sqrt(b * b + r2);
+        float np = dot(n.yz, q);
+        float e = (np * (b / db - a / da) / r2 + n.x * (1.0 / da - 1.0 / db)) * uStringPower.x * fade;
+        if (e <= 0.0) continue;
+        E += FAIRY * e;
+        // And in anything shiny, the one light that you would see there.
+        float t = dot(q, rv.yz) / max(dot(rv.yz, rv.yz), 1e-4);
+        if (t <= 0.0) continue;
+        float k = clamp(floor((vP.x + t * rv.x - g.x) / (g.y - g.x) * (uStringN[i] - 1.0) + 0.5), 0.0, uStringN[i] - 1.0);
+        vec3 to = vec3(g.x + (g.y - g.x) * k / (uStringN[i] - 1.0), g.zw) - vP;
+        float d2 = dot(to, to);
+        to *= inversesqrt(d2);
+        glint += FAIRY * uStringPower.y * saturate(dot(n, to)) / d2 * fade * shine(n, v, to, a2);
+      }
+    #else
+      E = shade(E, vP, ng);
+    #endif
     E += uFill * (0.7 + 0.5 * n.y + 0.45 * n.z);
     E *= mix(1.0, ao, 0.85);
 
@@ -235,7 +349,7 @@ export const fragment = /* glsl */ `
     // One picture serves the whole room, so dim it where the room is dim.
     // How light the air is here says how much; how much less this spot gets than
     // the air before it says what is tucked away.
-    float open = clamp(L.x / uEnvSh[0].x, 0.04, 2.2);
+    float open = clamp(L.x / uOpen, 0.04, 2.2);
     float tucked = clamp(lum(E) / max(from(L, ng), 1e-3), 0.0, 1.4);
     seen *= mix(mix(1.0, open, 0.6) * sqrt(tucked * 0.8 + 0.2), open * tucked, rough);
     #endif
@@ -246,31 +360,18 @@ export const fragment = /* glsl */ `
     vec3 spec = seen * (f0 * ab.x + ab.y) * ao;
 
     #ifdef LIT_AIR
-      // The grid of light is too coarse for tiny lamps a hand away.
-      vec3 near = vec3(0.0), glint = vec3(0.0);
-      float a2 = pow2(max(rough * rough, 0.02));
-      for (int i = 0; i < ${SPARKS}; i++) {
-        vec3 l = uSparks[i].xyz - vP;
-        float d2 = dot(l, l);
-        if (d2 > 0.3 || uSparks[i].w == 0.0) continue;
-        l *= inversesqrt(d2);
-        float nl = saturate(dot(n, l));
-        float e = uSparks[i].w * nl / (d2 + 0.0006) * smoothstep(0.3, 0.1, d2);
-        vec3 hv = normalize(l + v);
-        float nh = saturate(dot(n, hv));
-        near += e;
-        glint += e * a2 / (PI * pow2(nh * nh * (a2 - 1.0) + 1.0)) * 0.25;
-      }
-      const vec3 SPARK = vec3(1.0, 0.58, 0.25);
-      E += near * SPARK;
-      spec += min(glint * SPARK, 4.0) * (f0 + 0.02) * 3.0;
-      spec = min(spec, vec3(2.5));
+      spec += min(glint * (f0 + (1.0 - f0) * pow(1.0 - nv, 5.0) * 0.5), vec3(4.0));
     #endif
 
     vec3 color = albedo * E / PI + spec;
     #ifdef SHEEN
       // Velvet and wool are brightest at a glance.
       color += base.rgb * E * pow(1.0 - nv, 3.0) * 0.16;
+    #elif defined(LIT_AIR)
+      color += base.rgb * E * pow(1.0 - nv, 3.0) * 0.16 * smoothstep(0.86, 0.95, rough);
+    #endif
+    #ifdef CRAFT
+      color += vColor * vStuff.w;
     #endif
     gl_FragColor = vec4(min(color * uGain, vec3(24.0)), 1.0);
   }

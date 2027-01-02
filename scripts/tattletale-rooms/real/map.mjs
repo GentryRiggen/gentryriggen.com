@@ -10,8 +10,7 @@ const sharp = createRequire(import.meta.url)("sharp");
 const WORK = process.env.ROOM_WORK;
 if (!WORK) throw new Error("Set ROOM_WORK to a folder outside the repo");
 const FROM = "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-50m.json";
-const SHA =
-  "619477ff690c086885e45cb91707d783805561bd75ae8e437b7d4694b0204e0f";
+const SHA = "619477ff690c086885e45cb91707d783805561bd75ae8e437b7d4694b0204e0f";
 const file = path.join(WORK, "dl/world/land-50m.json");
 if (!fs.existsSync(file)) {
   const r = await fetch(FROM, { headers: { "User-Agent": "generic-client" } });
