@@ -1,6 +1,6 @@
 import { roomAt } from "./house/space";
 import { KINDS } from "./kinds";
-import type { House, KindId, Seat, Spot, Surface } from "./types";
+import type { House, KindId, Seat, Spot, SpotKind, Surface } from "./types";
 
 /**
  * Where a thing may be put: on the floor, up on a table, tucked behind or
@@ -85,6 +85,13 @@ interface Standing extends Seat {
 const DEEP = { back: 0.55, front: -0.25 };
 /** With a table, a bed or a curtain behind it there is less. */
 const BEFORE = 0.18;
+/** But these hang flat on the wall. */
+const FLAT: ReadonlySet<SpotKind> = new Set([
+  "curtain",
+  "coats",
+  "sail",
+  "flags",
+]);
 const ON_TOP = 0.16;
 /** Two of them this far behind each other don't touch. */
 const CLEAR = { floor: [0.16, 0.4], top: [0.1, 0.24] } as const;
@@ -100,10 +107,14 @@ export function deepest(
   const { half } = KINDS[kind];
   const isBlocked =
     house.surfaces.some(
-      (s) => s.f === at.f && at.x + half > s.x0 && at.x - half < s.x1
+      (s) =>
+        s.f === at.f && at.x + half * 0.6 > s.x0 && at.x - half * 0.6 < s.x1
     ) ||
     house.spots.some(
-      (s) => s.f === at.f && Math.abs(s.x - at.x) < s.half + half
+      (s) =>
+        s.f === at.f &&
+        !FLAT.has(s.kind) &&
+        Math.abs(s.x - at.x) < s.half + half * 0.6
     );
   return [DEEP.front, isBlocked ? BEFORE : DEEP.back];
 }

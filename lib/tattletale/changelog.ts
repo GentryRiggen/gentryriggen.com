@@ -8,6 +8,28 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.18.0",
+    date: "2027-01-02",
+    title: "Just so",
+    highlights: [
+      "Go into a room, put your finger on yourself and drag. You can stand further back, come forward, or get half behind something",
+      "Turn yourself with the little wheel. Stand in line with the other one and face the same way, and Gran may walk right past!",
+      "Hold the door sign to see the room from the door, just as Gran will",
+      "Gran's things don't all face straight ahead any more. Look how they stand, and do the same",
+    ],
+  },
+  {
+    version: "0.16.1",
+    date: "2027-01-02",
+    title: "Gran looks harder",
+    highlights: [
+      "Gran is much better at looking in her living room. She goes to the oddest thing first, and she looks in every corner, by the door too",
+      "Staying where you start, out in the middle of the rug, doesn't fool her any more. Find a good spot!",
+      "Really clever places are as good as ever: near something like you, turned the same way, and not out on your own",
+      "Every round is a bit different, so she may miss you once and spot you the next time",
+    ],
+  },
+  {
     version: "0.16.0",
     date: "2027-01-02",
     title: "Tap in, tap out",

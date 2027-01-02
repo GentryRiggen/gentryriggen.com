@@ -207,6 +207,17 @@ const BY_PLACE = 0.78;
 /** How odd a thing is where it stands: in a photo, and to whoever seeks. */
 export const oddOf = (loud: number, fit: number): number =>
   clamp(loud * BY_LOOK + (1 - fit) * BY_PLACE);
+/** How good it is, in all: seen so much, so loud, and so much at home. */
+export function totalOf(
+  seen: number,
+  loud: number,
+  fit: number,
+  isPlain: boolean
+): number {
+  const noticed = Math.pow(seen, 0.45) * (0.1 + 0.9 * oddOf(loud, fit));
+  const total = clamp(1 - noticed) * 100;
+  return Math.round(isPlain ? total : Math.min(total, MOST_HIDDEN));
+}
 /** The biggest few of what is round you are asked how loud they are. */
 const MOST_OTHERS = 6;
 
@@ -267,10 +278,7 @@ export function markOf(
   const seen = shots.length ? most * 0.6 + (sum / shots.length) * 0.4 : 0;
   const loud = weight ? out / weight : 0;
   // What is odd about what shows.
-  const odd = oddOf(loud, fit.all);
-  const noticed = Math.pow(seen, 0.45) * (0.1 + 0.9 * odd);
-  let total = Math.round(100 * (1 - noticed));
-  if (most < PLAIN_SIGHT) total = Math.min(total, MOST_HIDDEN);
+  const total = totalOf(seen, loud, fit.all, most >= PLAIN_SIGHT);
   const why: Why =
     total >= 88
       ? "none"
@@ -286,7 +294,7 @@ export function markOf(
       seen,
       out: loud,
       belongs: fit.all,
-      total: Math.max(0, Math.min(100, total)),
+      total,
       name: nameFor(total),
       why,
     },

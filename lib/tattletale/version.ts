@@ -1,2 +1,2 @@
 /** Tattletale's version: bump it with every change that ships (CLAUDE.md). */
-export const TATTLETALE_VERSION = "0.16.0";
+export const TATTLETALE_VERSION = "0.18.0";

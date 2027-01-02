@@ -81,7 +81,7 @@ export function stood(
   return things.map((t) => {
     const at = `${roomAt(house, t).id} ${t.kind}`;
     const way = ways.get(at) ?? {
-      back: between(rng, -0.06, 0.1),
+      back: between(rng, -0.13, 0.08),
       turn: between(rng, 0.14, 0.55) * (next(rng) < 0.5 ? -1 : 1),
     };
     ways.set(at, way);
