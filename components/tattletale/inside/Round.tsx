@@ -62,8 +62,7 @@ export default function Round({
   const Screen =
     play.seen.player.role === "seek"
       ? SeekRound
-      :  
-        (staged.made.current?.Hide ?? HideRound);
+      : (staged.made.current?.Hide ?? HideRound);
   return (
     <>
       <canvas

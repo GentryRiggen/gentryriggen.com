@@ -7,6 +7,15 @@ jest.mock("@/components/account/CloudInvite", () => ({
     isDue ? <p data-testid="invite" /> : null,
 }));
 
+// jsdom has none.
+beforeAll(() => {
+  window.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+});
+
 type On = "title" | "nights" | "done" | null;
 const at = (
   on: On,
