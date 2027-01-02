@@ -1,0 +1,124 @@
+"use client";
+
+import { useCallback, useRef } from "react";
+import type { Happened } from "@/lib/tattletale/inside/types";
+import type { TattleSound } from "../audio/tattleSound";
+import type { Solo } from "./engine/play";
+import type { Stage } from "./engine/Stage";
+
+const STRIDE = 0.33;
+/** Seconds between one thing she calls out and the next. */
+const CALLS = 13;
+
+const standsAt = (sound: TattleSound, pan: number, gain: number) => {
+  sound.gran = { pan, gain };
+};
+
+/**
+ * What a round sounds like: her slippers, coming and going, what she says to
+ * herself, and the band as near as she is. Asked every frame.
+ */
+export function useHeard(
+  sound: TattleSound
+): (stage: Stage, play: Solo, dt: number) => void {
+  const was = useRef({
+    phase: "hide",
+    n: 0,
+    gone: 0,
+    x: 0,
+    z: 0,
+    doing: "",
+    call: 7,
+    told: 0,
+    tick: 0,
+  });
+
+  return useCallback(
+    (stage, play, dt) => {
+      const o = was.current;
+      const { seen } = play;
+      const eye = seen.seekers[0]?.eye;
+      const me = stage.hand.pose;
+      if (!eye) return;
+      const camera = stage.camera.matrixWorld.elements;
+      const [cx, cz] = [eye.x - camera[12], eye.z - camera[14]];
+      const far = Math.hypot(cx, cz) || 1;
+      const pan = ((cx * camera[0] + cz * camera[2]) / far) * 0.8;
+      const gap = Math.hypot(eye.x - me.x, eye.z - me.z);
+      const near = Math.max(0, 1 - gap / 4.5);
+      if (seen.phase !== o.phase) {
+        o.phase = seen.phase;
+        o.tick = 0;
+        if (seen.phase === "hide") {
+          sound.play("plan");
+          o.n = 0;
+        }
+        if (seen.phase === "count") sound.play("count");
+        if (seen.phase === "seek") {
+          sound.say("ready", true);
+          sound.play("hunt");
+          o.call = 9;
+          o.x = eye.x;
+          o.z = eye.z;
+        }
+        if (seen.phase === "over") {
+          const isFound = seen.player.role === "hide" && seen.player.isFound;
+          standsAt(sound, 0, 0.95);
+          sound.play(isFound ? "lost" : "won");
+          if (!isFound) sound.noise("kettle", 0, 0.7);
+          sound.say(isFound ? "caught" : "kettle", true);
+        }
+      }
+      if (seen.phase === "count") {
+        o.tick += dt;
+        const n = Math.floor(o.tick) + 1;
+        if (n !== o.told && n <= 4) {
+          o.told = n;
+          sound.count(n);
+        }
+        sound.heat(0.2, Math.min(1, o.tick / 4));
+        return;
+      }
+      o.told = 0;
+      if (seen.phase !== "seek") return;
+      standsAt(sound, pan * 0.7, 0.55 + near * 0.4);
+      sound.heat(near * near, 0);
+      o.gone += Math.hypot(eye.x - o.x, eye.z - o.z);
+      o.x = eye.x;
+      o.z = eye.z;
+      if (o.gone > STRIDE) {
+        o.gone = 0;
+        sound.noise("slipper", pan, 0.25 + near * 0.75);
+      }
+      const { doing } = play;
+      if (doing !== o.doing) {
+        if (doing === "stare") {
+          sound.noise("hm", pan, 0.5);
+          if (!sound.isSpeaking) sound.say("lean");
+        }
+        o.doing = doing;
+      }
+      for (const h of seen.happened as Happened[]) {
+        if (h.n <= o.n) continue;
+        o.n = h.n;
+        if (h.what === "noise") {
+          sound.noise("squeak", 0, 1);
+          sound.say("clue-noise", true);
+        }
+        if (h.what === "poke") sound.noise("poke", pan, 0.9, 0.15);
+        if (h.what === "wrong") sound.say("oops", true);
+        if (h.what === "found") {
+          sound.noise("gasp", pan, 0.9);
+          sound.noise("caught", 0, 0.8);
+          sound.say("gasp", true);
+        }
+      }
+      o.call -= dt;
+      if (o.call <= 0 && !sound.isSpeaking && doing === "walk") {
+        o.call = CALLS;
+        sound.say("call");
+      }
+    },
+    [sound]
+  );
+}

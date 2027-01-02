@@ -1,0 +1,93 @@
+"use client";
+
+import { type RefObject, useEffect, useRef } from "react";
+import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
+import type { Seen } from "@/lib/tattletale/inside/types";
+import { KEY, KEY_WORD, SHADE, TEXT } from "../../ui/style";
+import type { Stage, View } from "../engine/Stage";
+import Dial from "./Dial";
+import Left from "./Left";
+import { NoiseSign, PeekSign } from "./signs";
+import ViewKey from "./ViewKey";
+
+interface HuntProps {
+  stage: RefObject<Stage | null>;
+  seen: Seen;
+  view: View;
+  onView: (view: View) => void;
+  onTurn: (by: number) => void;
+  onGrip: (isOn: boolean) => void;
+  onNoise: () => void;
+  /** What is being said. */
+  caption: string | null;
+}
+
+/** She is looking for you: what she sees, how long, and the little you can do. */
+export default function Hunt({
+  stage,
+  seen,
+  view,
+  onView,
+  onTurn,
+  onGrip,
+  onNoise,
+  caption,
+}: HuntProps) {
+  const pane = useRef<HTMLDivElement>(null);
+  const isHunt = seen.phase === "seek";
+  const noises = seen.player.role === "hide" ? seen.player.noises : 0;
+
+  // Her window is drawn by the same picture as the room: it needs to know where.
+  useEffect(() => {
+    const el = pane.current;
+    const s = stage.current;
+    if (!el || !s) return;
+    return s.glimpseIn(el);
+  }, [stage]);
+
+  return (
+    <>
+      <div
+        className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between ${SAFE_TOP} ${SAFE_SIDES}`}
+      >
+        <div>
+          <div
+            ref={pane}
+            data-testid="glimpse"
+            className="aspect-4/3 w-60 rounded-[2px] shadow-[0_0_0_1.5px_rgba(255,220,152,.75),0_6px_24px_rgba(8,10,20,.55)] max-md:w-44 short:w-40"
+          />
+          <p
+            className={`mt-1.5 flex items-center gap-1.5 text-[#fbf0d9] ${KEY_WORD}`}
+          >
+            <PeekSign className="size-6" />
+            Gran sees
+          </p>
+        </div>
+        <ViewKey view={view} onView={onView} />
+      </div>
+      <Left seen={seen} whose="Gran has" />
+      <p
+        data-testid="caption"
+        aria-live="polite"
+        className={`pointer-events-none absolute inset-x-0 bottom-0 px-60 pb-[max(1.75rem,env(safe-area-inset-bottom))] text-center text-xl text-balance max-md:px-6 max-md:pb-32 ${TEXT} ${SHADE}`}
+      >
+        {caption}
+      </p>
+      <div
+        className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      >
+        <button
+          type="button"
+          data-testid="noise"
+          disabled={!isHunt || noises === 0}
+          onClick={onNoise}
+          className={`${KEY} pointer-events-auto disabled:opacity-35`}
+        >
+          <NoiseSign className="size-9" />
+          <span className={KEY_WORD}>Squeak</span>
+        </button>
+        <Dial onGrip={onGrip} onTurn={onTurn} />
+      </div>
+    </>
+  );
+}
