@@ -16,37 +16,37 @@ export type Speaker = "gran" | "house";
 /** What she says when a clue sends her off. */
 const CLUES: Record<`clue-${ClueKind}`, readonly string[]> = {
   "clue-wrong": [
-    "That doesn't live there.",
+    "That doesn't live there, dear.",
     "Now, who put that there?",
-    "Not in my house. Not in that room.",
+    "Not in that room, thank you very much.",
   ],
   "clue-many": [
-    "One too many.",
-    "I don't own that many.",
+    "One too many. I do count, you know.",
+    "I'd remember buying that many.",
     "I counted those this morning.",
   ],
   "clue-moved": [
     "That was over there.",
-    "That has been moved.",
+    "Somebody's been moving my things.",
     "I never left it there.",
   ],
   "clue-again": [
     "That one? Again?",
-    "I know your tricks.",
+    "I know all your tricks.",
     "You do like being those.",
   ],
   "clue-door": [
-    "I shut that door.",
+    "I shut that door. I know I did.",
     "Someone was in a hurry.",
     "Doors don't open themselves.",
   ],
   "clue-prints": [
-    "Footprints. Small ones.",
+    "Little footprints. On my clean floor!",
     "Well, well. Muddy feet.",
     "Those feet went that way.",
   ],
   "clue-place": [
-    "Who left that there?",
+    "Now, who left that lying there?",
     "That's an odd place for it.",
     "Nobody puts it there.",
   ],
@@ -56,14 +56,17 @@ const CLUES: Record<`clue-${ClueKind}`, readonly string[]> = {
   "clue-stir": [
     "Did that just move?",
     "Furniture doesn't walk.",
-    "Keep still, will you?",
+    "Keep still when I'm looking at you.",
   ],
   "clue-giggle": [
     "I know that giggle.",
     "Chairs don't giggle.",
-    "Aha. Somebody's tickled.",
+    "Aha! Somebody's ticklish.",
   ],
-  "clue-lost": ["There was something there.", "Gone. How curious."],
+  "clue-lost": [
+    "There was something there. I'm sure of it.",
+    "Gone! How strange.",
+  ],
 };
 
 /** What she says to her things, and perhaps to you. */
@@ -74,19 +77,19 @@ const USES: Record<`use-${UseId}`, readonly string[]> = {
   "use-drop": ["In you go, umbrella."],
   "use-water": ["Drink up, dear.", "You look thirsty."],
   "use-hug": ["Who's a good bear?", "You've put on weight, bear."],
-  "use-bin": ["Rubbish goes in there."],
+  "use-bin": ["Trash goes in there."],
   "use-wind": ["Tick tock. That's better."],
-  "use-read": ["Where was I? Ah. The butler."],
+  "use-read": ["Where was I? Ah. The dragon."],
   "use-squeak": ["Squeak. Every time."],
-  "use-plump": ["Nice and plump."],
+  "use-plump": ["Nice and fluffy."],
   "use-dust": ["Dust, dust, dust."],
   "use-shake": ["No spiders. Good."],
   "use-knock": ["Sounds ripe to me."],
-  "use-play": ["I still have it.", "I never could play."],
+  "use-play": ["I've still got it.", "I never could play."],
   "use-hang": ["My hat lives there."],
   "use-spin": ["Round and round. Stop. Peru!"],
-  "use-dress": ["Green is your colour."],
-  "use-rock": ["Giddy up."],
+  "use-dress": ["Green is your color."],
+  "use-rock": ["Giddy up, horsey!"],
   "use-sweep": ["Sweep, sweep, sweep."],
 };
 
@@ -96,8 +99,8 @@ const GRAN = {
   hello: [
     "No peeking. That goes for me, too.",
     "Off you go, dear. I'm not looking.",
-    "Eyes shut. Mind my best china, love.",
-    "Right. I shall count, and you shall vanish.",
+    "Eyes shut. Be nice to my teapots.",
+    "Right. I'll count, and you disappear.",
   ],
   /**
    * While she counts, and seldom (counting.ts). No numbers: she would seem to
@@ -111,38 +114,47 @@ const GRAN = {
     "I do like this bit.",
     "I can be patient. I can.",
     "It's very dark in here.",
-    "Careful, poppet.",
+    "Careful, sweetie.",
     "I'm putting my detective face on.",
     "Too late for the bathroom now.",
   ],
   hurry: [
     "In a hurry, are we?",
-    "Faster? Very well, dear.",
+    "Faster? All right, dear.",
     "Hold on to your hat.",
   ],
   ready: ["Ready or not, here I come!", "Here I come, ready or not!"],
-  call: ["Coo-ee!", "Yoo-hoo!"],
-  lean: ["Now then.", "Let me see."],
-  oops: ["Just what it looks like.", "Hmm. My mistake."],
+  call: [
+    "Come out, come out, wherever you are!",
+    "Where are you hiding, dear?",
+    "I know you're in here somewhere.",
+    "Yoo-hoo! Anybody home?",
+    "Somebody's being very, very quiet.",
+  ],
+  lean: ["Hmm. What's this?", "Let me see."],
+  oops: ["Just what it looks like.", "Oops. Excuse me."],
   fooled: [
     "Somebody fooled me.",
     "Oh, that was clever.",
     "Fooled. Me, of all people.",
   ],
   doubt: ["Oh no. Not that trick again.", "Nobody would be that silly."],
-  check: ["Nobody in here.", "Not in there, then."],
+  check: ["Nobody in here.", "Not in there. Oh, fiddlesticks."],
   bluff: ["Nobody in here. Off I go."],
   gasp: ["There you are!", "Aha!", "Found you!"],
   tag: ["Got you! One. Two. Three.", "Tag! Off you go. One. Two. Three."],
-  lost: ["Where did you go?", "Quick little feet."],
+  lost: ["Now, where have you got to?", "Quick little feet."],
   secret: ["So that's how you do it."],
   caught: [
-    "Got you. Cocoa?",
-    "Gran one. Furniture nil.",
+    "Got you, sweetie. Cocoa?",
+    "Gran one. Furniture zero.",
     "You made a very good one.",
   ],
-  kettle: ["All right, all right. Come out!", "I give up. Cocoa's ready."],
-  home: ["Home free! Well, I never.", "You're quick. I'll say that."],
+  kettle: [
+    "All right, you win. Come out!",
+    "I give up, dear. The cocoa's ready.",
+  ],
+  home: ["Home free! Well, look at you!", "Home already? Oh, you're fast!"],
 } as const;
 
 /** What gave you away. */
@@ -165,7 +177,7 @@ const TOLD: Record<
   "told-stir": ["You moved, and she was looking."],
   "told-giggle": ["The giggle got out."],
   "told-lost": ["It was there, and then it wasn't. She noticed."],
-  "told-spot": ["She had a look in there, just in case."],
+  "told-spot": ["She took a look in there, just in case."],
   "told-saw": ["She saw you. You were being you."],
 };
 
@@ -195,11 +207,11 @@ const USED: Record<`used-${UseId}`, readonly string[]> = {
   "used-drop": ["She put an umbrella in you."],
   "used-water": ["She watered you. You didn't even grow."],
   "used-hug": ["She hugged you. She thought you were the bear."],
-  "used-bin": ["She put her rubbish in you."],
+  "used-bin": ["She put her trash in you."],
   "used-wind": ["She wound you up. You didn't tick."],
   "used-read": ["She read you. Nice pictures."],
   "used-squeak": ["She squeezed you, and you didn't squeak."],
-  "used-plump": ["She plumped you up."],
+  "used-plump": ["She fluffed you up."],
   "used-dust": ["She dusted you, and you didn't sneeze."],
   "used-shake": ["She shook you for spiders."],
   "used-knock": ["She knocked on you. You kept quiet."],
@@ -220,7 +232,7 @@ const HOUSE = {
   "tell-never": ["She was this close. She never noticed."],
   "tell-swap": ["You took its place. She never noticed."],
   "tell-shelf": ["Just where it belongs. She never noticed."],
-  "tell-cover": ["Tucked away, and ever so quiet. Clever."],
+  "tell-cover": ["Tucked away, and so quiet. Clever."],
   "tell-kin": ["One more of the same. She never noticed."],
   "tell-home": ["And you ran for it."],
   "how-pocket": ["These are yours tonight. Where would one look right?"],
@@ -230,7 +242,7 @@ const HOUSE = {
   "how-drag": ["Drag one to where you want it."],
   "how-next": ["That one is no good now. Be another, or just hide."],
   "how-still": ["Now stay still."],
-  "how-look": ["Look round first. Nobody is counting yet."],
+  "how-look": ["Look around first. Nobody is counting yet."],
   "how-ready": ["Got a plan? Press Ready, and she counts."],
   "how-breathe": ["Breathe in while it grows. Let go when it sinks."],
   "how-balance": ["Slide, and keep the cup level."],
@@ -321,7 +333,7 @@ export const SPOT_NAMES: Record<SpotKind, string> = {
   sacks: "Behind the sacks",
   armchair: "Behind the armchair",
   den: "In the blanket fort",
-  theatre: "Behind the puppet theatre",
+  theatre: "Behind the puppet theater",
 };
 
 export const ROOM_NAMES: Record<RoomId, string> = {
@@ -330,7 +342,7 @@ export const ROOM_NAMES: Record<RoomId, string> = {
   hall: "In the hall",
   living: "In the living room",
   bathroom: "In the bathroom",
-  landing: "On the landing",
+  landing: "In the upstairs hall",
   bedroom: "In my bedroom",
   children: "In the children's room",
   attic: "In the attic",

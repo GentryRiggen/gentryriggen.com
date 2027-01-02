@@ -552,7 +552,7 @@ export interface Night {
   /** Seconds. */
   count: number;
   hunt: number;
-  /** When she calls "Coo-ee!", and you can't help it. */
+  /** When she calls "Yoo-hoo!", and you can't help it. */
   calls: readonly number[];
   /** When the clock lights up and you may run home unseen. */
   chime: number;
