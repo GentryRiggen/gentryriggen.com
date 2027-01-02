@@ -1,6 +1,6 @@
 import { newState, type Rules, rulesFor, seenBy, step, STEP } from "../inside";
 import { wrap } from "../inside/place";
-import { isKindAnywhere, isPlace } from "../inside/places";
+import { isKindIn, isPlace, placeOf } from "../inside/places";
 import type {
   Gaze,
   Happened,
@@ -34,7 +34,6 @@ const isNumber = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && Math.abs(v) < 1e6;
 const isText = (v: unknown): v is string =>
   typeof v === "string" && v.length <= 40;
-const isKind = isKindAnywhere;
 const isOrNull = (v: unknown, is: (v: unknown) => boolean) =>
   v === null || is(v);
 
@@ -52,8 +51,11 @@ const isMark = (v: unknown): v is Mark =>
   v.total <= 100 &&
   [1, 2, 3, 4, 5].includes(v.name as number) &&
   WHYS.includes(v.why as string);
-const isThing = (v: unknown): v is Thing =>
-  isObject(v) && isNumber(v.key) && isKind(v.kind) && isPose(v.pose);
+const isThing = (v: unknown, where: string): v is Thing =>
+  isObject(v) && isNumber(v.key) && isKindIn(where, v.kind) && isPose(v.pose);
+/** What the place has of its own, as that place says it should be. */
+const isExtra = (v: unknown, where: string) =>
+  v === undefined || placeOf(where).isExtra?.(v) === true;
 const isPlayer = (v: unknown): v is Player =>
   isObject(v) &&
   (v.role === "hide"
@@ -175,7 +177,7 @@ export function insideGame(
       if (!isObject(raw)) return null;
       const { be, stand, mark, isReady, turn, isNoisy, poke } = raw;
       const out: Input = {};
-      if (isKind(be)) out.be = be;
+      if (isKindIn(room, be)) out.be = be;
       if (isPose(stand)) {
         const { x, y, z, on } = stand;
         out.stand = { x, y, z, on, turn: stand.turn };
@@ -198,12 +200,14 @@ export function insideGame(
     isView: (raw): raw is Json & Seen =>
       isObject(raw) &&
       raw.v === 1 &&
-      isPlace(String(raw.room)) &&
+      isText(raw.room) &&
+      isPlace(raw.room) &&
+      isExtra(raw.extra, raw.room) &&
       ["hide", "count", "seek", "over"].includes(raw.phase as string) &&
       isOrNull(raw.left, isNumber) &&
       isSeat(raw.me) &&
       isPlayer(raw.player) &&
-      isSome(raw.things, 120, isThing) &&
+      isSome(raw.things, 120, (t) => isThing(t, raw.room as string)) &&
       isSome(
         raw.hiders,
         4,
@@ -214,7 +218,7 @@ export function insideGame(
         4,
         (s) => isObject(s) && isSeat(s.id) && isGaze(s.eye)
       ) &&
-      isSome(raw.hand, 40, isKind) &&
+      isSome(raw.hand, 40, (k) => isKindIn(raw.room as string, k)) &&
       isOrNull(
         raw.hunch,
         (h) => isObject(h) && [h.x, h.z, h.far].every(isNumber)

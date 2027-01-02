@@ -22,6 +22,13 @@ const TAU = Math.PI * 2;
 export const wrap = (a: number): number =>
   a - TAU * Math.floor((a + Math.PI) / TAU);
 
+/** Are those two in one room of it? Most places are one room. */
+export const sameRoom = (
+  room: Room,
+  a: { x: number },
+  b: { x: number }
+): boolean => !room.isSplit || a.x > 0 === b.x > 0;
+
 export const surfaceOf = (room: Room, id: string): Surface =>
   room.shelves.find((s) => s.id === id) ?? room.shelves[0];
 

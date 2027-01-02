@@ -1,18 +1,18 @@
 "use client";
 
 import type { Seen } from "@/lib/tattletale/inside/types";
-import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
+import { SAFE_BOTTOM, SAFE_SIDES } from "@/lib/game-kit/safeArea";
 import { DISPLAY, MAIN, SHADE, TEXT } from "../../ui/style";
-import type { View } from "../engine/Stage";
 import Left from "./Left";
-import ViewKey from "./ViewKey";
+import WholeKey from "./WholeKey";
 
 interface PokerProps {
   seen: Seen;
-  view: View;
+  isIn: boolean;
+  place: string;
   /** Something is near enough, and in front of you. */
   canPoke: boolean;
-  onView: (view: View) => void;
+  onOut: () => void;
   onPoke: () => void;
   caption: string | null;
 }
@@ -20,9 +20,10 @@ interface PokerProps {
 /** You are the one who looks: where to go is a tap, and this pokes. */
 export default function Poker({
   seen,
-  view,
+  isIn,
+  place,
   canPoke,
-  onView,
+  onOut,
   onPoke,
   caption,
 }: PokerProps) {
@@ -31,13 +32,8 @@ export default function Poker({
   const isPoking = me.role === "seek" && me.poking !== null;
   return (
     <>
-      <div
-        className={`pointer-events-none absolute inset-x-0 top-0 flex justify-end ${SAFE_TOP} ${SAFE_SIDES}`}
-      >
-        <ViewKey view={view} onView={onView} />
-      </div>
       <Left seen={seen} whose="You have" />
-      {view === "eyes" && !isShut && (
+      {isIn && !isShut && (
         <span
           aria-hidden="true"
           className={`pointer-events-none absolute top-1/2 left-1/2 size-2 -translate-1/2 rounded-full shadow-[0_0_6px_1px_rgba(8,10,20,.8)] ${canPoke ? "bg-[#ffcf7a]" : "bg-[#fbf0d9]/55"}`}
@@ -51,14 +47,15 @@ export default function Poker({
         {caption}
       </p>
       <div
-        className={`pointer-events-none absolute inset-x-0 bottom-0 flex justify-end ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+        className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
+        <WholeKey place={place} isIn={isIn} onOut={onOut} />
         <button
           type="button"
           data-testid="poke"
           disabled={!canPoke || isPoking}
           onClick={onPoke}
-          className={`${MAIN} transition-opacity disabled:opacity-30`}
+          className={`${MAIN} ml-auto transition-opacity disabled:opacity-30`}
         >
           Poke!
         </button>

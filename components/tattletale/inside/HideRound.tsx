@@ -9,7 +9,7 @@ import Book from "../ui/Book";
 import { SHADE, TEXT } from "../ui/style";
 import type { Exposure, Photo } from "./engine/booth";
 import type { Play } from "./engine/play";
-import type { Moment, Stage, View } from "./engine/Stage";
+import type { Moment, Stage } from "./engine/Stage";
 import Hint from "./ui/Hint";
 import Hunt from "./ui/Hunt";
 import Left from "./ui/Left";
@@ -19,14 +19,16 @@ import Row from "./ui/Row";
 import Tale from "./ui/Tale";
 import { useAlbum } from "./useAlbum";
 import { useHeard } from "./useHeard";
+import { useInOut } from "./useInOut";
 import { useKeys } from "./useKeys";
 import type { Staged } from "./useStage";
-import { useView } from "./useView";
 
 export interface HideRoundProps {
   play: Play;
   staged: Staged;
   onAgain: () => void;
+  /** The same place again, the other way round: then the end has both. */
+  onOther?: () => void;
   ending?: ReactNode;
 }
 
@@ -48,6 +50,7 @@ export default function HideRound({
   play,
   staged,
   onAgain,
+  onOther,
   ending,
 }: HideRoundProps) {
   const { stage, booth, own, made, listen } = staged;
@@ -59,7 +62,8 @@ export default function HideRound({
   const sound = useTattleSound();
   const caption = useCaption();
   const { album, offer, learn } = useAlbum();
-  const [view, setView] = useView("hide");
+  const inOut = useInOut(stage, "hide");
+  const isIn = inOut.view === "eyes";
   const [as, setAs] = useState<KindId>(() => kindNow(play.seen));
   const late = useRef(0);
   const facing = useRef<number | null>(null);
@@ -77,6 +81,10 @@ export default function HideRound({
 
   const slid = useRef(0);
   const moment = (m: Moment) => {
+    if (inOut.hear(m)) {
+      sound.noise("cloth", 0, 0.4);
+      learn("in");
+    }
     if (m.what === "land") sound.noise("put", 0, 0.35 + m.hard * 0.5);
     if (m.what === "look" && phase === "hide") learn("look");
     if (m.what === "click") sound.noise("tap", 0, 0.25);
@@ -91,7 +99,8 @@ export default function HideRound({
   const { phase } = seen;
   /** Whoever lives here looks for you, and not a friend. */
   const isGran = play.doing !== undefined;
-  const who = isGran ? placeOf(seen.room).seeker : null;
+  const place = placeOf(seen.room);
+  const who = isGran ? place.seeker : null;
 
   const Over = made.current?.Over;
   const isPlacing =
@@ -114,7 +123,7 @@ export default function HideRound({
     be(all[(all.indexOf(as) + by + all.length) % all.length]);
   };
   const peek = (isOn = !isPeeking) => {
-    if (!isPlacing || isOn === isPeeking) return;
+    if (!isPlacing || !isIn || isOn === isPeeking) return;
     stage.current?.setMode(isOn ? "peek" : "place");
     setIsPeeking(isOn);
     sound.noise("cloth", 0, 0.5);
@@ -147,11 +156,6 @@ export default function HideRound({
     stage.current?.setMode("place");
     sound.noise("fold", 0, 0.6);
   };
-  const look = (to: View) => {
-    setView(to);
-    stage.current?.setView(to);
-    sound.noise("cloth", 0, 0.4);
-  };
   const ready = () => {
     play.send({ isReady: true });
     setIsSet(true);
@@ -165,9 +169,8 @@ export default function HideRound({
     setTaken(null);
     setFlash("off");
     stage.current?.setMode("watch");
-    stage.current?.setView(view);
-    // Far enough off to see her come.
-    stage.current?.goHome();
+    // Out, where you see her come, unless you would rather be in there.
+    inOut.go(inOut.liked);
   };
   const turn = (by: number) => {
     const s = stage.current;
@@ -185,7 +188,10 @@ export default function HideRound({
     if (phase === "seek") play.send({ isNoisy: true });
   };
   const keys = useKeys(stage, {
-    peek: () => (isHunt ? look(view === "out" ? "eyes" : "out") : peek()),
+    peek: () => peek(),
+    inOut: () => {
+      if (isHunt || isPlacing) inOut.go(isIn ? "out" : "eyes");
+    },
     click: () => (isHunt ? noise() : taken && !taken.isOld ? ready() : click()),
     other,
     back: () => {
@@ -226,7 +232,7 @@ export default function HideRound({
     <div data-phase={phase} className="contents">
       {isPlacing && (
         <Hint
-          of={["drag", "look"]}
+          of={isIn ? ["drag", "look"] : ["drag", "in"]}
           known={album.known}
           sound={sound}
           caption={caption}
@@ -236,6 +242,9 @@ export default function HideRound({
       {isPlacing && (
         <Placing
           last={photos[0]?.photo ?? null}
+          isIn={isIn}
+          place={place.whole}
+          onOut={() => inOut.go("out")}
           isPeeking={isPeeking}
           onNudge={(x, y) => stage.current?.nudge(x, y)}
           onGrip={(isOn) => stage.current?.grip(isOn)}
@@ -281,8 +290,9 @@ export default function HideRound({
         <Hunt
           stage={stage}
           seen={seen}
-          view={view}
-          onView={look}
+          isIn={isIn}
+          place={place.whole}
+          onOut={() => inOut.go("out")}
           onTurn={turn}
           onGrip={grip}
           onNoise={noise}
@@ -317,6 +327,7 @@ export default function HideRound({
           stars={photos[0]?.photo.mark.name ?? null}
           close={close}
           onAgain={onAgain}
+          onOther={onOther}
           onAlbum={() => setIsAlbumOpen(true)}
           ending={ending}
         />

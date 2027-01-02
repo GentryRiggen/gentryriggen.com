@@ -8,6 +8,18 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.19.0",
+    date: "2027-01-02",
+    title: "Somebody good is hiding",
+    highlights: [
+      "Seeking in the living room got a lot better. Whoever is hiding picks clever spots now: in with things like them, and tucked in the corners. Find them, and they hide even better next time",
+      "Poke the wrong thing and it tells you so, out loud. Big things talk low, little things talk high",
+      "Tap the room to go in, and the little house to see the whole house again, here too. Hide or seek, in or out",
+      "When a round is over, pick: seek again, or your turn to hide",
+      "Fixed: you could end up standing inside a lamp, things you walked up to were blurry, and sometimes you couldn't poke what was right in front of you. You can reach every corner now, even behind the table",
+    ],
+  },
+  {
     version: "0.18.0",
     date: "2027-01-02",
     title: "One big album",

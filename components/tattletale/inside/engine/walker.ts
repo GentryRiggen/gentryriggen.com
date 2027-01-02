@@ -1,9 +1,9 @@
 import { wrap } from "@/lib/tattletale/inside/place";
-import { ARM } from "@/lib/tattletale/inside/session";
-import { middleOf, offGaze } from "@/lib/tattletale/inside/sight";
+import { standBy } from "@/lib/tattletale/inside/beside";
+import { middleOf } from "@/lib/tattletale/inside/sight";
 import { into, reachOf, tallOf, type Ray } from "@/lib/tattletale/inside/solid";
 import type { Gaze, Input, Room, Thing } from "@/lib/tattletale/inside/types";
-import { canStand, wayTo, type Spot } from "@/lib/tattletale/inside/way";
+import { wayTo, type Spot } from "@/lib/tattletale/inside/way";
 
 /**
  * A seeker's legs and neck. A tap says where to go, a finger that moves looks
@@ -11,7 +11,6 @@ import { canStand, wayTo, type Spot } from "@/lib/tattletale/inside/way";
  * this only makes an `Input`.
  */
 
-const NEAR = 0.95;
 const TURN = 3.4;
 
 export class Walker {
@@ -58,10 +57,13 @@ export class Walker {
   goTo(
     ray: Ray,
     things: readonly Thing[],
-    gone: ReadonlySet<string> | null
+    gone: ReadonlySet<string> | null,
+    lit: readonly number[] | null
   ): boolean {
     let best = Infinity;
     let thing: Thing | null = null;
+    // Seen past the edge of something, which is boxier here than it looks.
+    let past: { thing: Thing; t: number } | null = null;
     for (const s of this.room.solids) {
       if (gone?.has(s.id)) continue;
       const h = into(ray, s);
@@ -82,45 +84,25 @@ export class Walker {
       if (h && h.t < best + 0.05) {
         best = h.t;
         thing = t;
-      }
+      } else if (h && h.t < (past?.t ?? Infinity) && lit?.includes(t.key))
+        past = { thing: t, t: h.t };
     }
     const floor = ray.dy < -0.01 ? -ray.y / ray.dy : Infinity;
     if (floor < best) {
       best = floor;
       thing = null;
-    }
+    } else if (!thing && past) thing = past.thing;
     if (!Number.isFinite(best)) return false;
     const mid = thing
       ? middleOf(this.room, thing)
       : { x: ray.x + ray.dx * best, y: 0, z: ray.z + ray.dz * best };
-    const to = this.beside(mid, thing ? NEAR : 0);
+    const to = standBy(this.room, this.eye, things, thing ?? mid);
     const way = to && wayTo(this.room, this.eye, to);
     if (!way) return false;
     this.way = way;
     this.at = thing ? mid : null;
     this.stuck = 0;
     return true;
-  }
-
-  /** The nearest place to stand, about that far from it. */
-  private beside(mid: Spot, far: number): Spot | null {
-    const { eye, room } = this;
-    if (far === 0 && canStand(room, mid)) return mid;
-    if (far > 0 && Math.hypot(mid.x - eye.x, mid.z - eye.z) < ARM * 0.9)
-      return { x: eye.x, z: eye.z };
-    let best: Spot | null = null;
-    let least = Infinity;
-    for (let i = 0; i < 24; i += 1)
-      for (const r of far ? [far * 0.7, far, far * 1.25] : [0.2, 0.45, 0.8]) {
-        const a = (i / 24) * Math.PI * 2;
-        const at = { x: mid.x + Math.sin(a) * r, z: mid.z + Math.cos(a) * r };
-        if (!canStand(room, at)) continue;
-        const d = Math.hypot(at.x - eye.x, at.z - eye.z) + (far ? 0 : r * 3);
-        if (d >= least) continue;
-        least = d;
-        best = at;
-      }
-    return best;
   }
 
   /** True while anything of it moves. `real` is where the round has them. */
@@ -173,21 +155,5 @@ export class Walker {
       walk: isStill ? undefined : walk,
     };
     return !isStill || to !== null || Math.abs(dx) + Math.abs(dz) > 0.0005;
-  }
-
-  /** What would be poked: the nearest to the middle of what they see. */
-  reach(things: readonly Thing[], lit: readonly number[] | null): Thing | null {
-    let best: Thing | null = null;
-    let least = 0.34;
-    for (const t of things) {
-      if (t.isCleared || !lit?.includes(t.key)) continue;
-      const off = offGaze(this.eye, middleOf(this.room, t));
-      if (off.gap > ARM) continue;
-      const aside = Math.hypot(off.across, off.up * 0.8);
-      if (aside >= least) continue;
-      least = aside;
-      best = t;
-    }
-    return best;
   }
 }

@@ -52,7 +52,7 @@ export const throughWall = (wall: number): number =>
 
 export interface Speaker {
   /** `isBig`: it cuts in on what is being said. */
-  say(cue: Cue, isBig?: boolean, version?: number): void;
+  say(cue: Cue, isBig?: boolean, version?: number, speed?: number): void;
   count(n: number): void;
   hush(): void;
   /** Fetched ahead of time: all of it, or only these. */
@@ -114,7 +114,7 @@ export function createSpeaker(
     else after(STAY_MS, () => show(null));
   };
 
-  const play = (id: LineId, isShown: boolean, loud = 1): void => {
+  const play = (id: LineId, isShown: boolean, loud = 1, speed = 1): void => {
     const asked = Date.now();
     heardAt.set(id, asked);
     turn += 1;
@@ -142,6 +142,7 @@ export function createSpeaker(
         gain.gain.value = at.gain * loud;
         const source = ctx.createBufferSource();
         source.buffer = buffer;
+        source.playbackRate.value = speed;
         const nodes: AudioNode[] = [source, gain];
         source.connect(gain);
         let last: AudioNode = gain;
@@ -175,23 +176,25 @@ export function createSpeaker(
       .catch(() => undefined);
   };
 
-  const start = (cue: Cue, version?: number) =>
+  const start = (cue: Cue, version?: number, speed?: number) =>
     play(
       version ? `${cue}-${version}` : lineFor(cue, heardAt),
-      speakerOf(cue) === "gran"
+      speakerOf(cue) === "gran",
+      1,
+      speed
     );
 
   return {
     get isBusy() {
       return isBusy;
     },
-    say(cue, isBig = false, version) {
+    say(cue, isBig = false, version, speed) {
       if (isBig) {
         waiting = null;
         cut();
-        start(cue, version);
+        start(cue, version, speed);
       } else if (isBusy) waiting = { cue, since: Date.now() };
-      else start(cue, version);
+      else start(cue, version, speed);
     },
     count(n) {
       if (isBusy && !playing) return;

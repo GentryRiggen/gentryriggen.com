@@ -9,7 +9,14 @@ import { SHADE, TEXT } from "../../ui/style";
  * What there is to do, one at a time, in the order it comes up: said, and
  * written. Never what a button in plain view says already.
  */
-export type HintId = "drag" | "look" | "go" | "turn";
+const CUES = {
+  drag: "in-drag",
+  in: "how-room",
+  look: "in-look",
+  go: "in-go",
+  turn: "in-turn",
+} as const satisfies Record<string, HouseCue>;
+export type HintId = keyof typeof CUES;
 /** With a mouse, where that is another way. */
 const MOUSE: Partial<Record<HintId, string>> = {
   look: "The right button looks around.",
@@ -28,9 +35,7 @@ interface HintProps {
 
 /** It is a hint that is being said, and that is written already. */
 export const isHint = (caption: string | null): boolean =>
-  (["in-drag", "in-look", "in-go", "in-turn"] as const).some(
-    (cue) => SCRIPT[cue][0] === caption
-  );
+  Object.values(CUES).some((cue) => SCRIPT[cue][0] === caption);
 
 const subscribe = (then: () => void) => {
   const q = window.matchMedia("(pointer: fine)");
@@ -52,7 +57,7 @@ export default function Hint({
     () => false
   );
   const id = of.find((h) => !known.includes(h));
-  const cue: HouseCue | null = id ? `in-${id}` : null;
+  const cue = id ? CUES[id] : null;
   const mouse = (id && isMouse && MOUSE[id]) ?? null;
   const isSaid = !mouse;
   useEffect(() => {

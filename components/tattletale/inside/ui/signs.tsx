@@ -57,23 +57,3 @@ export function NoiseSign({ className }: SignProps) {
     </svg>
   );
 }
-
-/** The house with its front off: seen from outside. */
-export function HouseSign({ className }: SignProps) {
-  return (
-    <svg {...line} className={className}>
-      <path d="M4 14.500L16 5l12 9.500M7 12.500V27h18V12.500M7 19.500h18M16 12.500V27" />
-    </svg>
-  );
-}
-
-/** An eye: through your own. */
-export function EyeSign({ className }: SignProps) {
-  return (
-    <svg {...line} className={className}>
-      <path d="M3 16.500C7 10 11.500 7.500 16 7.500s9 2.500 13 9c-4 6.500-8.500 9-13 9s-9-2.500-13-9Z" />
-      <circle cx="16" cy="16.500" r="4.500" />
-      <circle cx="16" cy="16.500" r="1.600" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
