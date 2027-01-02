@@ -464,6 +464,10 @@ export class Game {
     );
   }
 
+  get isPeeking(): boolean {
+    return this.nook.isPeeking;
+  }
+
   /** What she would see, as long as you hold it. It only shows. */
   peek(isOn: boolean): void {
     const { nook, round: r } = this;
@@ -832,6 +836,7 @@ export class Game {
       this.moved = ms;
     this.isMoving = ms - this.moved < SETTLE;
     if (isDue || this.isMoving || ms - this.drawn > HOLD) {
+      this.album.isCovered = gapTo(r) < 0.9;
       // Pictures for afterwards are all from the front, wherever you are.
       const isPhoto =
         this.into > 0 &&

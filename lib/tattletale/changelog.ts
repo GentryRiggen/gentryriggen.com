@@ -19,6 +19,17 @@ export const CHANGELOG: readonly GameRelease[] = [
     ],
   },
   {
+    version: "0.17.0",
+    date: "2027-01-02",
+    title: "Say cheese!",
+    highlights: [
+      "Every round ends with one big photo now. Gran circles where you were, and your flames are right on it",
+      "Tap the photo to watch the whole thing again",
+      "Hints are short now, and somebody reads them to you",
+      "The place you pick stays picked, even when you go and play Seek in the living room",
+    ],
+  },
+  {
     version: "0.16.1",
     date: "2027-01-02",
     title: "Gran looks harder",

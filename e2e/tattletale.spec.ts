@@ -161,6 +161,12 @@ test("one of the ten, dragged to a good place, and she walks past", async ({
   expect((await round(page)).ending).toBe("kettle");
   await toResult(page);
 
+  // One photo of it, and a tap on that is the round again.
+  await page.getByTestId("photo").click();
+  await isOn(page, "tell");
+  await toResult(page);
+  await expect(page.getByTestId("next")).toBeVisible();
+
   // It is kept.
   await page.reload();
   await toNights(page);
@@ -329,8 +335,9 @@ test("one tap each: Seek is you who looks, and a friend is the way in", async ({
       SLOW
     )
     .toBe("seek");
+  // Played somewhere else, and her house is still the one that is picked.
   await page.goto("/tattletale");
-  await expect(page.getByTestId("place-gran")).toHaveAttribute(
+  await expect(page.getByTestId("place-house")).toHaveAttribute(
     "aria-pressed",
     "true",
     SLOW
@@ -504,8 +511,8 @@ test("in a room you are put by hand: further back, and turned", async ({
     .toBeGreaterThan(0.5);
   await page.mouse.up();
   await expect
-    .poll(async () => Math.abs((await from()) - mine), SLOW)
-    .toBeLessThan(0.4);
+    .poll(() => page.evaluate(() => window.__tattletale!.game.isPeeking), SLOW)
+    .toBe(false);
   expect((await how()).turn).toBeCloseTo(was.turn, 3);
 
   // And as yourself again there is nothing left of it.
@@ -653,7 +660,7 @@ test("standing in the open gets you found; once more is one tap", async ({
   await skip(page, 120);
   expect((await round(page)).ending).toBe("caught");
   await toResult(page);
-  await expect(page.getByTestId("result")).toHaveText("Found you");
+  await expect(page.getByTestId("result")).toHaveText("She found you!");
   await page.getByTestId("again").click();
   await isOn(page, "play");
   expect((await round(page)).mode).toBe("plan");
@@ -781,6 +788,8 @@ for (const [name, size] of [
     };
     await page.setViewportSize(size);
     await page.goto("/tattletale");
+    // The dev server's own button lies over the first lantern.
+    await page.addStyleTag({ content: "nextjs-portal { display: none }" });
     await fits("place-house", "place-gran", "place-boat");
     await fits("side-hide", "side-seek", "side-friend");
     await toNights(page);

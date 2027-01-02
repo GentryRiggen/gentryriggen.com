@@ -6,7 +6,7 @@ interface LanternProps {
   className?: string;
 }
 
-const FLAME =
+export const FLAME =
   "M0-11c3.400 4 4.600 6.400 4.600 8.800a4.600 4.600 0 0 1-9.200 0C-4.600-4.600-3.400-7 0-11Z";
 
 /** A night, as a lantern: three candles in it, and a flame for each mark. */

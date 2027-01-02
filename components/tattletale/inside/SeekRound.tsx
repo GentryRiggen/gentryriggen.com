@@ -9,7 +9,7 @@ import type { Exposure } from "./engine/booth";
 import type { Play } from "./engine/play";
 import type { Moment, Stage, View } from "./engine/Stage";
 import Circled from "./ui/Circled";
-import Hint from "./ui/Hint";
+import Hint, { isHint } from "./ui/Hint";
 import Poker from "./ui/Poker";
 import { useAlbum } from "./useAlbum";
 import { useKeys } from "./useKeys";
@@ -134,10 +134,12 @@ export default function SeekRound({
   const isWon = foundAll(seen);
   return (
     <div data-phase={seen.phase} className="contents">
-      {seen.phase === "seek" && !caption && (
+      {seen.phase === "seek" && (
         <Hint
-          of={canPoke ? ["go", "turn", "poke"] : ["go", "turn"]}
+          of={["go", "turn"]}
           known={album.known}
+          sound={sound}
+          caption={caption}
           className="bottom-24 max-md:bottom-32 short:bottom-16"
         />
       )}
@@ -148,7 +150,7 @@ export default function SeekRound({
           canPoke={canPoke}
           onView={look}
           onPoke={poke}
-          caption={caption}
+          caption={isHint(caption) ? null : caption}
         />
       )}
       {seen.phase === "seek" && Over && (

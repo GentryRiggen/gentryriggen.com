@@ -226,8 +226,10 @@ export default function HideRound({
     <div data-phase={phase} className="contents">
       {isPlacing && (
         <Hint
-          of={["drag", "look", "click"]}
+          of={["drag", "look"]}
           known={album.known}
+          sound={sound}
+          caption={caption}
           className="bottom-36 max-md:bottom-auto max-md:top-[22%] short:bottom-24"
         />
       )}

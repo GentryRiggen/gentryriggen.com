@@ -2,13 +2,7 @@ import { HOUSES } from "@/lib/tattletale/house";
 import { roomAt } from "@/lib/tattletale/house/space";
 import { coverAt } from "@/lib/tattletale/seat";
 import { CLUE_KINDS } from "@/lib/tattletale/memory";
-import type {
-  ClueKind,
-  House,
-  HouseId,
-  KindId,
-  Memory,
-} from "@/lib/tattletale/types";
+import type { House, HouseId, KindId, Memory } from "@/lib/tattletale/types";
 import { HOUSE_WORDS } from "@/lib/tattletale/voice/aboard";
 import { NOTES, ROOM_NAMES, SPOT_NAMES } from "@/lib/tattletale/voice/script";
 
@@ -104,20 +98,4 @@ export function notesOf(m: Memory, id: HouseId): Note[] {
       });
   }
   return out;
-}
-
-/** The one thing she has just learned. */
-export function newNote(was: Memory, now: Memory, house: HouseId): Note | null {
-  const notes = notesOf(now, house);
-  const find = (id: string) => notes.find((n) => n.id === id) ?? null;
-  if (now.knowsSecret && !was.knowsSecret) return find("secret");
-  const fooled = CLUE_KINDS.filter(
-    (k: ClueKind) => now.trust[k] < was.trust[k] - 0.05
-  );
-  for (const k of fooled) if (find(`trust-${k}`)) return find(`trust-${k}`);
-  for (const [kind, n] of Object.entries(now.been) as [KindId, number][])
-    if (n >= 1 && n > (was.been[kind] ?? 0)) return find(kind);
-  for (const [id, n] of Object.entries(now.hid))
-    if (n >= 1 && n > (was.hid[id] ?? 0)) return find(id);
-  return null;
 }
