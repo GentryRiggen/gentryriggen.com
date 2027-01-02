@@ -1,9 +1,10 @@
 import type { Place } from "../types";
 import { clearly } from "../usual";
+import { somebody } from "./somebody";
 import { HALL } from "./hall";
 import { KINDS } from "./kinds";
 import { puppyOf, think } from "./puppy";
-import { begin, caught, isTold, tell, turn } from "./sneak";
+import { begin, caught, HIS_WALK, isTold, tell, turn } from "./sneak";
 
 /**
  * The museum at night, and Bones, who has come down off his stand. He only
@@ -22,8 +23,8 @@ export const MUSEUM: Place = {
     name: "Bones",
     they: "He",
     eye: 1.75,
-    walk: 3.3,
-    pokes: 6,
+    walk: HIS_WALK,
+    pokes: 5,
     // It is only what moves that he sees.
     sense: (about) => (about.thing.isStirring ? 4 * clearly(about) : 0),
     think,
@@ -31,6 +32,7 @@ export const MUSEUM: Place = {
     asYou: { eye: 1.75, walk: 1.5 },
   },
   rules: { count: 2.9, seek: 240, extra: 0, noises: 0, hasHunch: false },
+  hides: { who: somebody, rules: { seek: 90 } },
   begin,
   turn,
   caught,

@@ -38,7 +38,10 @@ export interface Sneak {
   loud: Partial<Record<PlayerId, number>>;
 }
 
+/** That often does he carry you back; a child as Bones finds you at once. */
 export const LIVES = 3;
+/** As fast as that, it is Bones himself. */
+export const HIS_WALK = 3.3;
 /** Metres a second, as fast as you can go, and with the bone. */
 export const FAST = 1.15;
 const LADEN = 0.86;
@@ -320,6 +323,7 @@ export function turn(
 /** He has somebody: what they had falls where it is, and they go back. */
 export function caught(s: State, who: PlayerId): boolean {
   const k = sneakOf(s);
+  if (s.rules.walk < HIS_WALK) return false;
   const him = s.players.find(isSeeker)!;
   const me = s.players[who] as Hider;
   k.caught += 1;

@@ -1,10 +1,14 @@
 import type { Fit, FitAbout } from "../belong";
 import type { Mind } from "../brain";
 import type { Spot } from "../way";
+import type { Rng } from "../../rng";
+import type { Seeking } from "../seeking";
 import type {
   Ground,
   Input,
+  KindId,
   PlayerId,
+  Pose,
   Room,
   Rules,
   Seen,
@@ -88,6 +92,23 @@ export interface PlaceSeeker {
   asYou?: { eye: number; walk: number };
 }
 
+/** Somebody of the game's own, for you to look for, who has things to do. */
+export interface Hides {
+  be: KindId;
+  /** Where it is as you open your eyes. */
+  stand: Pose;
+  /** What it does then, told no more than a player's own iPad would be. */
+  act: (seen: Seen, dt: number) => Input;
+}
+export interface HidesAbout {
+  things: readonly Thing[];
+  /** Which of them it is. */
+  key: number;
+  hand: readonly KindId[];
+  dice: Rng;
+  seeking: Seeking;
+}
+
 export interface Place {
   id: PlaceId;
   /** On the title: "The museum". */
@@ -99,6 +120,11 @@ export interface Place {
   seeker: PlaceSeeker;
   /** Whatever of the rules is another way here, whoever looks. */
   rules?: Partial<Rules>;
+  /**
+   * Who hides from you, where hiding isn't only standing still; `hideAway` in
+   * ../tuck.ts if not said. And whatever of the rules is another way then.
+   */
+  hides?: { who: (about: HidesAbout) => Hides; rules?: Partial<Rules> };
   /** What makes a good place to stand here, if it isn't what it is at Gran's. */
   fit?: (fit: Fit, about: FitAbout) => Fit;
 

@@ -1,10 +1,12 @@
+import type { Told } from "@/lib/tattletale/inside/places/museum/sneak";
 import { makeLook, type RealLook } from "../../../rooms/real/look";
 import type { PlaceLook } from "../types";
 import { Bones } from "./bones";
 import { MuseumExtras } from "./extras";
 import MuseumHide from "./MuseumHide";
+import { BoneWatch } from "./BoneWatch";
 import { MUSEUM } from "./recipe";
-import { PAW, SCOOP, SNIFF } from "./sounds";
+import { PATTER, PAW, SCOOP, SNIFF } from "./sounds";
 
 /** The museum at night, and Bones in it. */
 export const MUSEUM_LOOK: PlaceLook = {
@@ -15,7 +17,19 @@ export const MUSEUM_LOOK: PlaceLook = {
     // He can't talk: he is a dog, more or less.
     says: {},
     isCounting: false,
-    noises: { step: PAW, count: "tick", poke: SNIFF, found: SCOOP },
+    noises: {
+      step: PAW,
+      count: "tick",
+      poke: SNIFF,
+      found: SCOOP,
+      heard: PATTER,
+    },
   },
   Hide: MuseumHide,
+  Over: BoneWatch,
+  // He has his bone back either way; only, who was it?
+  tale: ({ extra }) =>
+    (extra as Told | undefined)?.isHome
+      ? { title: "Your bone is back! Who was it?", photo: "This one!" }
+      : null,
 };

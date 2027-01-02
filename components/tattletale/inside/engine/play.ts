@@ -11,7 +11,7 @@ import {
   step,
   type Setup,
 } from "@/lib/tattletale/inside/session";
-import type { Think } from "@/lib/tattletale/inside/places/types";
+import type { Hides, Think } from "@/lib/tattletale/inside/places/types";
 import type {
   Input,
   PlayerId,
@@ -104,6 +104,8 @@ export class SoloSeek implements Play {
   private late = 0;
   /** What it hid as, and on what. */
   readonly hid: Hid;
+  /** And what it does, if it isn't only standing there. */
+  private readonly act: Hides["act"] | null = null;
   private readonly onOver?: (isFound: boolean) => void;
 
   constructor({
@@ -117,17 +119,21 @@ export class SoloSeek implements Play {
     onOver?: (isFound: boolean) => void;
   }) {
     this.onOver = onOver;
+    const { hides } = placeOf(setup.room);
     this.state = newState({
       how: "seek",
       ...setup,
-      rules: { noises: SQUEAKS.length, ...setup.rules },
+      rules: { noises: SQUEAKS.length, ...hides?.rules, ...setup.rules },
       roles: ["seek", "hide"],
     });
     const { players, things, hand, room } = this.state;
     const [, it] = players;
     const key = it.role === "hide" ? it.key : -1;
     const dice = { s: setup.seed + 11 };
-    const to = hideAway(placeOf(room).room, things, key, hand, dice, seeking);
+    const own = hides?.who({ things, key, hand, dice, seeking });
+    const to =
+      own ?? hideAway(placeOf(room).room, things, key, hand, dice, seeking);
+    if (own) this.act = own.act;
     step(this.state, { 1: { be: to?.be } });
     step(this.state, { 1: { stand: to?.stand, isReady: true } });
     const me = thingOf(this.state, key);
@@ -146,9 +152,14 @@ export class SoloSeek implements Play {
       this.late -= STEP;
       const { phase, since } = this.state;
       const isNoisy =
+        !this.act &&
         phase === "seek" &&
         SQUEAKS.some((at) => since >= at && since < at + STEP);
-      step(this.state, { 0: this.mine, ...(isNoisy && { 1: { isNoisy } }) });
+      step(this.state, {
+        0: this.mine,
+        ...(isNoisy && { 1: { isNoisy } }),
+        ...(this.act && { 1: this.act(seenBy(this.state, 1), STEP) }),
+      });
       if (phase === "seek" && this.state.phase === "over")
         this.onOver?.(
           this.state.players.some((p) => p.role === "hide" && p.isFound)

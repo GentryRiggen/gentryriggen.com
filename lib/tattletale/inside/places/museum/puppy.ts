@@ -82,6 +82,8 @@ export const hard = (level: number) => ({
   every: mix(level, 4.2, 2.6),
   /** So long may you go on moving before it counts. */
   grace: mix(level, 0.4, 0.16),
+  /** You may still be on your way to a stop as his nose arrives. */
+  spared: mix(level, 0.8, 0.35),
   amble: mix(level, 0.23, 0.33),
   /** How often he looks away, and then at once again. */
   twice: mix(level, 0, 0.4),
@@ -96,8 +98,6 @@ const SLOW = 1.9;
 const QUICK = 3.6;
 /** As near as he comes for a sniff. */
 const CLOSE = 1.12;
-/** You may still be on your way to a stop as his nose arrives. */
-const SPARED = 0.4;
 const BY = 1.5;
 
 const begun = (): Puppy => ({
@@ -354,7 +354,7 @@ export const think: Think = (seen, _glare, mind, dt): Input => {
       // Still on the move with him right there: that is no jar.
       if (
         isThere &&
-        p.near > SPARED &&
+        p.near > ease.spared &&
         Math.abs(wrap(toward(eye, p.at) - eye.turn)) < 0.7
       )
         return { poke: one.key };
@@ -382,7 +382,7 @@ export const think: Think = (seen, _glare, mind, dt): Input => {
         .filter((n) => n.gap < BY && Math.abs(n.across) < 0.7);
       const it = near.find((n) => n.t.isStirring);
       p.near += dt;
-      if (it && p.near > SPARED) return { poke: it.t.key };
+      if (it && p.near > ease.spared) return { poke: it.t.key };
       // It went on while he wasn't looking. Where is it now?
       const seenGo = lit.find((t) => t.key === p.key && t.isStirring);
       const fled = seenGo?.pose ?? p.noise;
