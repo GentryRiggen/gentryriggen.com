@@ -13,7 +13,7 @@ import Round from "./Round";
 
 /** A test, or a look at one thing, says what there is to be. */
 const asked = (name: string): string | undefined =>
-  TEST_HOOKS_ENABLED
+  TEST_HOOKS_ENABLED && typeof location === "object"
     ? (new URLSearchParams(location.search).get(name) ?? undefined)
     : undefined;
 
