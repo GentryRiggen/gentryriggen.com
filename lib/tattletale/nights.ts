@@ -205,6 +205,8 @@ export const BOAT_NIGHTS: readonly Night[] = [
   {
     ...GRANS_NIGHTS[5],
     clues: [...GRANS_NIGHTS[5].clues, ...SWINGS],
+    // The sea finds you often enough: she needn't look behind as much.
+    habit: 0.34,
     sea: { every: 8, slide: 0.85 },
     hasFeet: true,
     isSlider: true,

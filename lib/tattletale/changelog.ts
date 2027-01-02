@@ -8,6 +8,16 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.10.1",
+    date: "2027-01-01",
+    title: "No sure things",
+    highlights: [
+      "Gran gives the attic a proper look on the later nights, so the puppet theatre isn't a sure thing any more. The first three nights are as kind as ever",
+      "On a phone, words stay under the house and off the floors",
+      "The keep-quiet games have moved out of the way on a phone, too",
+    ],
+  },
+  {
     version: "0.10.0",
     date: "2027-01-01",
     title: "All aboard",

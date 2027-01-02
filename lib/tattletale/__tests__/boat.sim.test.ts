@@ -1,3 +1,4 @@
+import { quietly, SURE } from "../fingers";
 import { BOAT } from "../house/boat";
 import {
   clever,
@@ -44,5 +45,22 @@ describe("the nights aboard", () => {
     const won = nights(hider, "hiding");
     expect(won[2]).toBeGreaterThanOrEqual(75);
     expect(won[5]).toBeGreaterThanOrEqual(34);
+  });
+
+  it("has no place that is safe on the last night, nor a hard one on the first", () => {
+    for (const { id } of BOAT.spots) {
+      const sitter: BotMaker = () => {
+        const quiet = quietly(SURE);
+        return (r, rng) => [
+          ...quiet(r, rng),
+          ...(r.tick === 0
+            ? [{ do: "hide" as const, spot: id, isRun: false }]
+            : []),
+        ];
+      };
+      const last = score(sitter, 6, N, 1, "hiding", BOAT).found;
+      const first = score(sitter, 1, N, 1, "hiding", BOAT).found;
+      expect([id, last >= 33, first <= 55]).toEqual([id, true, true]);
+    }
   });
 });
