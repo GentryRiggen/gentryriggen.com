@@ -7,10 +7,12 @@ import {
   type PerspectiveCamera,
 } from "three";
 import type { Pose } from "@/lib/tattletale/inside/types";
+import { MINE } from "./over";
 
 /**
  * A small lit arrow over your head. Beside another just like you, even you
- * couldn't say which one you are. Only on your own picture, never in hers.
+ * couldn't say which one you are. For somebody who seeks it is over whatever
+ * they would poke, be it what it may. Only ever on your own picture.
  */
 export class Pin {
   readonly mesh: Mesh<BufferGeometry, MeshBasicMaterial>;
@@ -35,6 +37,7 @@ export class Pin {
       })
     );
     this.mesh.renderOrder = 30;
+    this.mesh.layers.set(MINE);
     this.mesh.visible = false;
   }
 

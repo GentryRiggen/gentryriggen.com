@@ -13,12 +13,14 @@ import {
   Vector2,
   WebGLRenderTarget,
   ZeroFactor,
+  type Object3D,
   type PerspectiveCamera as Eye,
   type Scene,
   type WebGLRenderer,
 } from "three";
 import { HALF_TALL, HALF_WIDE } from "@/lib/tattletale/inside/sight";
 import type { Gaze } from "@/lib/tattletale/inside/types";
+import { SEE_THROUGH } from "./look";
 
 /**
  * The house from outside, as somebody who is looking for you may see it: lit
@@ -46,31 +48,36 @@ void main() {
   vLit = uSee * at;
 }
 `;
-const FRAG = /* glsl */ `
-varying vec4 vLit;
-varying float vFar;
-uniform sampler2D uDepth;
-uniform vec2 uDot;
+export const DARK = "vec3(0.13, 0.15, 0.23)";
+/** How well those eyes see a place: needs `uDepth` and `uDot`. */
+export const LIT = /* glsl */ `
 const float NEAR = ${NEAR.toFixed(3)};
 const float FAR = ${FAR.toFixed(3)};
 float farAt(vec2 at) {
   float d = texture2D(uDepth, at).r;
   return NEAR * FAR / (FAR - d * (FAR - NEAR));
 }
-void main() {
-  float lit = 0.0;
-  if (vLit.w > 0.0) {
-    vec2 at = vLit.xy / vLit.w;
+float litAt(vec4 see, float far) {
+  if (see.w <= 0.0) return 0.0;
+    vec2 at = see.xy / see.w;
     vec2 edge = 1.0 - smoothstep(0.9, 1.0, abs(at));
     vec2 uv = at * 0.5 + 0.5;
     float clear = 0.0;
     for (int i = 0; i < 4; i++) {
       vec2 o = vec2(mod(float(i), 2.0) - 0.5, floor(float(i) * 0.5) - 0.5);
-      clear += step(vFar - 0.035 - vFar * 0.006, farAt(uv + o * uDot));
+      clear += step(far - 0.035 - far * 0.006, farAt(uv + o * uDot));
     }
-    lit = clear * 0.25 * edge.x * edge.y;
-  }
-  gl_FragColor = vec4(mix(vec3(0.13, 0.15, 0.23), vec3(1.0), lit), 1.0);
+  return clear * 0.25 * edge.x * edge.y;
+}
+`;
+const FRAG = /* glsl */ `
+varying vec4 vLit;
+varying float vFar;
+uniform sampler2D uDepth;
+uniform vec2 uDot;
+${LIT}
+void main() {
+  gl_FragColor = vec4(mix(${DARK}, vec3(1.0), litAt(vLit, vFar)), 1.0);
 }
 `;
 
@@ -112,6 +119,10 @@ export class Dark {
     stencilZPass: ReplaceStencilOp,
   });
 
+  get uniforms() {
+    return this.shade.uniforms;
+  }
+
   /** What is in front of the eyes: with every wall in its place. */
   see(gl: WebGLRenderer, scene: Scene, eye: Gaze): void {
     aim(this.eye, eye);
@@ -151,12 +162,20 @@ function plainly(
 ): void {
   const { autoUpdate, needsUpdate } = gl.shadowMap;
   const back = scene.background;
+  // Smoke and fire are in nobody's way.
+  const away: Object3D[] = [];
+  scene.traverse((o) => {
+    if (!o.visible || !o.userData[SEE_THROUGH]) return;
+    o.visible = false;
+    away.push(o);
+  });
   scene.overrideMaterial = material;
   scene.background = null;
   gl.shadowMap.autoUpdate = false;
   gl.shadowMap.needsUpdate = false;
   draw();
   scene.overrideMaterial = null;
+  for (const o of away) o.visible = true;
   scene.background = back;
   gl.shadowMap.autoUpdate = autoUpdate;
   gl.shadowMap.needsUpdate = needsUpdate;

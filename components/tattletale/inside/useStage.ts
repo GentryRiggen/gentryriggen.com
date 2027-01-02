@@ -8,7 +8,7 @@ import { Booth } from "./engine/booth";
 import { portraits } from "./engine/portraits";
 import { type Play } from "./engine/play";
 import { type Moment, Stage } from "./engine/Stage";
-import { makePlain } from "./looks/plain";
+import { lookOf } from "./looks";
 
 export interface Staged {
   stage: RefObject<Stage | null>;
@@ -47,7 +47,7 @@ export function useStage(
     const el = canvas.current!;
     let s: Stage;
     try {
-      s = new Stage(el, first.current, makePlain);
+      s = new Stage(el, first.current, lookOf(first.current.seen.room));
     } catch {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- only the canvas can say
       setIsBroken(true);
@@ -79,8 +79,17 @@ export function useStage(
       frame.current?.(s, dt);
     };
     id = requestAnimationFrame(tick);
-    setIsReady(true);
+    let isGone = false;
+    const come = () => {
+      if (isGone) return;
+      s.isIn = true;
+      s.stale();
+      setIsReady(true);
+    };
+    if (s.look.ready) s.look.ready.then(come, () => setIsBroken(true));
+    else come();
     return () => {
+      isGone = true;
       cancelAnimationFrame(id);
       stop();
       watch.disconnect();
@@ -94,10 +103,10 @@ export function useStage(
   // Another round is the same room: only the things in it are new.
   useEffect(() => {
     const s = stage.current;
-    if (!s) return;
+    if (!s || !isReady) return;
     if (s.play !== play) s.begin(play);
     setOwn(portraits(s.gl, s.look, play.seen.hand));
-  }, [play]);
+  }, [play, isReady]);
 
   return { stage, booth, isReady, isBroken, own };
 }

@@ -45,6 +45,8 @@ export function portraits(
   const out = kinds.map((kind) => {
     const had = made.get(kind);
     if (had) return { kind, picture: had };
+    const file = look.picture?.(kind);
+    if (file) return { kind, picture: file };
     const mesh = new Mesh(shapeOf(kind), material);
     mesh.scale.setScalar(sizeOf(kind));
     mesh.rotation.y = -0.45;

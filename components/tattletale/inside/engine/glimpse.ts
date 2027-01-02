@@ -10,6 +10,7 @@ import {
 } from "three";
 import type { Gaze } from "@/lib/tattletale/inside/types";
 import { aim, fovFor } from "./dark";
+import { shoot, type Look } from "./look";
 import { asScreen } from "./portraits";
 
 /** A small window on what she sees, drawn on twos. */
@@ -64,12 +65,13 @@ void main() { gl_FragColor = vec4(texture2D(uMap, vUv).rgb, 1.0); }`,
     return this.late >= TWOS;
   }
 
-  see(gl: WebGLRenderer, scene: Scene, eye: Gaze): void {
+  see(gl: WebGLRenderer, scene: Scene, look: Look, eye: Gaze): void {
     this.late %= TWOS;
     aim(this.camera, eye);
-    gl.setRenderTarget(this.target);
-    gl.clear();
-    gl.render(scene, this.camera);
+    shoot(look, gl, scene, this.camera, this.target, {
+      as: "window",
+      focus: 2.5,
+    });
     gl.setRenderTarget(null);
   }
 

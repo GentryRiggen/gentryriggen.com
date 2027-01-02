@@ -115,7 +115,7 @@ export default function Print({
       )}
       <div
         onPointerDown={skip}
-        className={`relative w-[min(92vw,calc((100dvh-13.5rem)*1.333))] max-w-4xl touch-manipulation bg-[#f6ecd7] p-[1.6%] text-[#3a2418] shadow-[0_2px_4px_rgba(0,0,0,.4),0_24px_70px_rgba(0,0,0,.65)] transition-[transform,opacity] duration-400 ease-[cubic-bezier(.2,1.3,.4,1)] motion-reduce:transition-opacity short:w-[min(70vw,calc((100dvh-9.5rem)*1.333))] ${at < 0 ? "-translate-y-10 scale-108 rotate-2 opacity-0" : "-rotate-1"}`}
+        className={`relative w-[min(92vw,calc((100dvh-13.5rem)*1.333))] max-w-4xl touch-manipulation bg-[#f6ecd7] p-[1.6%] text-[#3a2418] shadow-[0_2px_4px_rgba(0,0,0,.4),0_24px_70px_rgba(0,0,0,.65)] transition-[transform,opacity] duration-400 ease-[cubic-bezier(.2,1.3,.4,1)] motion-reduce:transition-opacity short:w-[min(70vw,calc((100dvh-8.5rem)*1.333))] ${at < 0 ? "-translate-y-10 scale-108 rotate-2 opacity-0" : "-rotate-1"}`}
       >
         <div className="relative overflow-hidden bg-[#1b1420]">
           {/* eslint-disable-next-line @next/next/no-img-element -- taken just now, in the game */}
@@ -134,12 +134,12 @@ export default function Print({
             <p
               role="status"
               data-testid="named"
-              className={`text-4xl leading-none max-sm:text-2xl short:text-2xl ${DISPLAY}`}
+              className={`text-4xl leading-none whitespace-nowrap max-sm:text-2xl short:text-xl ${DISPLAY}`}
             >
               {isNamed ? NAMES[mark.name] : ""}
             </p>
             <p
-              className={`mt-1.5 flex items-center gap-2 text-xl leading-tight max-sm:text-base short:mt-0.5 short:text-base ${TEXT} transition-opacity duration-300 ${isRinged ? "" : "opacity-0"}`}
+              className={`mt-1.5 flex items-center gap-2 text-xl leading-tight max-sm:text-base short:mt-0.5 short:text-sm ${TEXT} transition-opacity duration-300 ${isRinged ? "" : "opacity-0"}`}
             >
               {mark.why === "color" && mark.seen > 0 && (
                 <svg
@@ -157,7 +157,7 @@ export default function Print({
           <div className="flex-none text-right">
             <Stars
               lit={at > 5 ? mark.name : Math.max(0, at)}
-              className="h-11 justify-end max-sm:h-7 short:h-8"
+              className="h-11 justify-end max-sm:h-7 short:h-5"
             />
             {isBest && (
               <p

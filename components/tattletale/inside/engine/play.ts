@@ -30,6 +30,8 @@ export interface Play {
 }
 
 const MOST = 0.25;
+/** So long into it, whoever hides can't help but squeak. */
+const SQUEAKS = [22, 42, 60, 75];
 
 /** You are 0 and Gran is 1. */
 export class Solo implements Play {
@@ -93,7 +95,13 @@ export class SoloSeek implements Play {
 
   constructor(setup: Omit<Setup, "roles">) {
     this.state = newState({
-      rules: { ...SOLO, hasHunch: false, eye: 1.1, walk: 1.5 },
+      rules: {
+        ...SOLO,
+        hasHunch: false,
+        eye: 1.1,
+        walk: 1.5,
+        noises: SQUEAKS.length,
+      },
       ...setup,
       roles: ["seek", "hide"],
     });
@@ -117,7 +125,11 @@ export class SoloSeek implements Play {
     if (this.late < STEP) return false;
     while (this.late >= STEP) {
       this.late -= STEP;
-      step(this.state, { 0: this.mine });
+      const { phase, since } = this.state;
+      const isNoisy =
+        phase === "seek" &&
+        SQUEAKS.some((at) => since >= at && since < at + STEP);
+      step(this.state, { 0: this.mine, ...(isNoisy && { 1: { isNoisy } }) });
       const { walk, look } = this.mine;
       this.mine = { ...(walk && { walk }), ...(look && { look }) };
     }
