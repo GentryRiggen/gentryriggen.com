@@ -23,7 +23,6 @@ interface DoneProps {
   hasNext: boolean;
   onAgain: () => void;
   onNext: () => void;
-  onTitle: () => void;
   onNotebook: () => void;
 }
 
@@ -33,7 +32,6 @@ export default function Done({
   hasNext,
   onAgain,
   onNext,
-  onTitle,
   onNotebook,
 }: DoneProps) {
   const { words, isWin, won, fresh, all, note } = result;
@@ -97,14 +95,6 @@ export default function Done({
           </button>
         )}
         <div className="flex flex-wrap items-center justify-center gap-x-3 pb-3 short:pb-0">
-          <button
-            type="button"
-            data-testid="nights"
-            onClick={onTitle}
-            className={QUIET}
-          >
-            Nights
-          </button>
           {isNext && (
             <button
               type="button"

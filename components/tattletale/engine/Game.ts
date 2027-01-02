@@ -17,7 +17,7 @@ import type {
 import type { Waits } from "../lessons";
 import { Eye, HOUSE, type Shot } from "./eye";
 import { Hands, type Hit, type Way } from "./hands";
-import { floorY, kidPoint, Z_WALK, type Vec } from "./layout";
+import { floorY, kidPoint, STOREY, Z_WALK, type Vec } from "./layout";
 import { Look } from "./look";
 import { Pace } from "./pace";
 import { pictureOf } from "./picture";
@@ -42,6 +42,13 @@ export interface Host {
   onReady(): void;
 }
 
+/** The edges of the screen that the title has something on, in CSS pixels. */
+interface Kept {
+  top: number;
+  bottom: number;
+  left: number;
+}
+
 /** One of the ten at the end of a finger. */
 interface Held {
   kind: Own;
@@ -64,6 +71,9 @@ const MOST = 3.4e6;
 const HOLD = 24;
 /** And how long after the last move it is still again. */
 const SETTLE = 140;
+
+/** Until the title has been measured. */
+const AT_FIRST: Kept = { top: 108, bottom: 236, left: 0 };
 
 const RUNGS = [
   { dots: 2, is: "rich" },
@@ -123,6 +133,8 @@ export class Game {
   waits: Waits | null = null;
   /** Less swinging about of the camera. */
   isCalm = false;
+  /** How much of the screen the title has written on, in CSS pixels. */
+  private kept: Kept | null = null;
   /** Where to look, for tests and for pictures. */
   watch: Shot | null = null;
   /** For tests: how fast time goes. */
@@ -235,6 +247,14 @@ export class Game {
     old.dispose();
     this.pace.open();
     this.resize();
+  }
+
+  /** What the title needs for itself: the house stands in what is left. */
+  keep(kept: Kept): void {
+    const isFirst = this.kept === null;
+    this.kept = kept;
+    if (isFirst && this.mode === "show") this.eye.cut(this.aim());
+    this.isDirty = true;
   }
 
   title(): void {
@@ -497,19 +517,27 @@ export class Game {
     const r = this.round;
     const { whole, aspect } = this.eye;
     if (this.mode === "show") {
-      const wide = this.eye.play(r.gran.at.x, 0, 0);
-      // Held upright there isn't room for the house: after Gran, then.
-      if (aspect < 1)
-        return {
-          x: this.isCalm ? 9.1 : wide.x,
-          ...this.eye.over(wide.tall * 1.06, this.eye.width < 640 ? 284 : 236),
-        };
+      const { top, bottom, left } = this.kept ?? AT_FIRST;
+      const { width: w, height: h, view } = this.eye;
+      const room = Math.max(h / 4, h - top - bottom);
+      // Held upright there isn't room for the house: after Gran, then, with
+      // all three floors between the name and what is written.
+      if (aspect < 1) {
+        const tall = Math.max(7.6 / aspect, (3.15 * STOREY * h) / room);
+        const { x } = this.eye.within({ x: r.gran.at.x, y: 0, tall });
+        return { x: this.isCalm ? 9.1 : x, ...this.eye.over(tall, bottom) };
+      }
       const sway = this.isCalm ? 0 : Math.sin(this.time * 0.13);
-      const isShort = this.eye.height < 512;
+      const tall = Math.max(
+        ((view.y1 - view.y0) * h) / room,
+        ((view.x1 - view.x0) * h * 1.04) / (w - left)
+      );
+      const spare = Math.max(0, (room * tall) / h - (view.y1 - view.y0));
+      const { y } = this.eye.over(tall, bottom);
       return {
-        x: whole.x + sway * 0.25,
-        y: isShort ? 3.9 : 3.75,
-        tall: Math.max(isShort ? 15.4 : 16.6, whole.tall * 1.04),
+        x: whole.x - ((left / 2) * tall) / h + sway * 0.25,
+        y: y - spare / 2,
+        tall,
       };
     }
     if (this.mode === "tell" && this.tale?.beat) {

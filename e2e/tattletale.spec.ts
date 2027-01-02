@@ -253,6 +253,46 @@ test("the boat is another house: its own nights, kept apart, and a sea", async (
   ).toBe("gran");
 });
 
+test("a way out of a round: asked once, then back where you chose", async ({
+  page,
+}) => {
+  await open(page);
+  await expect(page.getByTestId("leave")).toHaveCount(0);
+  await page.getByTestId("house-boat").click();
+  await play(page, 4);
+  // Before she counts there is nothing to lose: one tap.
+  await page.getByTestId("leave").click();
+  await isOn(page, "title");
+
+  await page.getByTestId("play").click();
+  await ready(page);
+  const tick = () => page.evaluate(() => window.__tattletale!.game.round.tick);
+  await page.getByTestId("leave").click();
+  await expect(page.getByTestId("ask-leave")).toBeVisible();
+  const was = await tick();
+  await page.waitForTimeout(600);
+  expect(await tick()).toBe(was);
+  // A slip of the thumb: on it goes.
+  await page.getByTestId("leave-no").click();
+  await expect(page.getByTestId("ask-leave")).toHaveCount(0);
+  await expect.poll(tick, SLOW).toBeGreaterThan(was);
+  await page.getByTestId("leave").click();
+  await page.getByTestId("leave-yes").click();
+  await isOn(page, "title");
+  for (const id of ["house-boat", "night-4"])
+    await expect(page.getByTestId(id)).toHaveAttribute("aria-pressed", "true");
+
+  // And it is the first thing in the menu.
+  await page.getByTestId("play").click();
+  await ready(page);
+  await page.getByTestId("game-menu-open").click();
+  await page.getByTestId("menu-leave").click();
+  await isOn(page, "title");
+  await page.getByTestId("game-menu-open").click();
+  await expect(page.getByTestId("menu-notebook")).toBeVisible();
+  await expect(page.getByTestId("menu-leave")).toHaveCount(0);
+});
+
 test("looking moves the picture and never you, and nobody counts", async ({
   page,
 }) => {
@@ -551,10 +591,18 @@ for (const [name, size] of [
 ] as const)
   test(`everything fits on ${name}`, { tag: "@smoke" }, async ({ page }) => {
     await open(page, size);
-    for (const id of ["night-1", "night-6", "play"])
+    for (const id of [
+      "house-gran",
+      "house-boat",
+      "night-1",
+      "night-6",
+      "play",
+      "play-hiding",
+    ])
       await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
     await play(page);
     await expect(page.getByTestId("hud")).toBeVisible();
+    await expect(page.getByTestId("leave")).toBeInViewport({ ratio: 1 });
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth
