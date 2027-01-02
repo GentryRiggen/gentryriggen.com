@@ -13,13 +13,15 @@ import {
   SIDES,
 } from "./fronts";
 import SnowName from "./SnowName";
-import { DISPLAY, FOCUS, SHADE, TEXT, THREAD } from "./style";
+import { DISPLAY, FOCUS, KEY, KEY_WORD, SHADE, TEXT, THREAD } from "./style";
+import { AlbumSign } from "../inside/ui/signs";
 
 interface TitleProps {
   front: Front;
   onFront: (front: Front) => void;
   /** On the way there. Hiding in one of her houses is the page's own. */
   onSide: (side: Side) => void;
+  onAlbum: () => void;
   /** Which of the three is being told about, or none. */
   lit: Side | null;
   /** Something is up there instead of the name, and this tall. */
@@ -41,6 +43,7 @@ export default function Title({
   front,
   onFront,
   onSide,
+  onAlbum,
   lit,
   news,
 }: TitleProps) {
@@ -49,6 +52,15 @@ export default function Title({
       data-testid="title"
       className={`absolute inset-0 flex flex-col gap-4 max-sm:gap-3 short:gap-2 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
+      <button
+        type="button"
+        data-testid="album-open"
+        onClick={onAlbum}
+        className={`absolute! top-[calc(env(safe-area-inset-top)+0.375rem)] left-[calc(env(safe-area-inset-left)+0.25rem)] z-10 ${KEY}`}
+      >
+        <AlbumSign className="size-7" />
+        <span className={KEY_WORD}>Album</span>
+      </button>
       {news > 0 ? (
         <svg
           aria-hidden="true"

@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { noteCloudStartedOver } from "@/components/account/cloudSync";
 import { applyAdopted } from "@/lib/account/deviceSave";
 import { TATTLETALE_CLOUD } from "@/lib/tattletale/cloudSave";
+import { ALBUM_KEY } from "@/lib/tattletale/inside/album";
 import {
   keepSave,
   loadSave,
@@ -62,11 +63,23 @@ export function writeSave(next: Save): void {
   tellAll();
 }
 
+/** Stars for one of the album's pages, if it is more than it had. */
+export function earn(page: string, stars: number): void {
+  const save = readSave();
+  if ((save.stars[page] ?? 0) < stars)
+    writeSave({ ...save, stars: { ...save.stars, [page]: stars } });
+}
+
 /** Everything back to the start, in the account too. */
 export function startOver(): void {
   const store = storage();
   current = store ? clear(store) : newSave();
   known = stored(store);
+  try {
+    store?.removeItem(ALBUM_KEY);
+  } catch {
+    // Then the photos stay, with no stars to show them by.
+  }
   noteCloudStartedOver("tattletale");
   tellAll();
 }
