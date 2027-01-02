@@ -22,6 +22,17 @@ export const CHANGELOG: readonly GameRelease[] = [
     ],
   },
   {
+    version: "0.9.0",
+    date: "2027-01-01",
+    title: "Gran has a new voice",
+    highlights: [
+      "Gran sounds like somebody's real gran now: warm, a bit sly, and stern when something isn't where she left it",
+      "She is kinder in what she says, too. You may even get a dear or a sweetie",
+      "When she is looking for you she calls: come out, come out, wherever you are!",
+      "The house has a new voice as well, a storyteller who has seen it all",
+    ],
+  },
+  {
     version: "0.8.0",
     date: "2027-01-01",
     title: "Lamplight",

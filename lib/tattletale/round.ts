@@ -274,7 +274,7 @@ function count(r: Round): void {
 const ANSWER = 1.1;
 
 /**
- * "Coo-ee!" she calls, and you can't help peeping back. She learns the room,
+ * "Yoo-hoo!" she calls, and you can't help peeping back. She learns the room,
  * and nothing else. So she always comes, and you have a moment to be ready.
  */
 function call(r: Round, say: Say): void {

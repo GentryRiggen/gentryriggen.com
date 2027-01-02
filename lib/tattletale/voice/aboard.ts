@@ -44,7 +44,7 @@ export const ABOARD = {
       "The ship's bell. That's home. When it lights up, run to it.",
     ],
     "what-foresteps": ["The front stairs. One of them creaks."],
-    "what-panel": ["A loose panel. There's a draft coming from behind it."],
+    "what-panel": ["A loose panel. There's a breeze coming from behind it."],
     "how-bell": ["The bell is lit. Tap it to run home, or stay hidden."],
     "how-sea": ["The boat rolls, and loose things slide. By a wall, you stay."],
     "boat-1": ["Tonight, the boat rolls. Loose things slide."],

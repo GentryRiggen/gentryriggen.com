@@ -97,6 +97,16 @@ describe("the lines", () => {
     );
   });
 
+  it("calls you dear only now and then, and always has another way", () => {
+    const isFond = (say: string) => /\b(dear|love|sweetie)\b/i.test(say);
+    const hers = Object.values(LINES).filter(({ who }) => who === "gran");
+    const fond = hers.filter(({ say }) => isFond(say));
+    expect(fond.length / hers.length).toBeLessThan(0.1);
+    for (const says of Object.values(SCRIPT))
+      if (says.some(isFond))
+        expect(says.filter((say) => !isFond(say)).length).toBeGreaterThan(0);
+  });
+
   it("gives all the versions of a line before any comes again", () => {
     const heard = new Map<string, number>();
     const four = [1, 2, 3, 4].map((t) => {
