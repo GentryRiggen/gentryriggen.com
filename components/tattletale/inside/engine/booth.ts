@@ -3,6 +3,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
+  Points,
   Vector3,
   WebGLRenderTarget,
   type Material,
@@ -23,7 +24,7 @@ import { middleOf, offGaze } from "@/lib/tattletale/inside/sight";
 import { reachOf, tallOf } from "@/lib/tattletale/inside/solid";
 import type { Gaze, Mark, Spy, Thing } from "@/lib/tattletale/inside/types";
 import { aim, fovFor } from "./dark";
-import { SEE_THROUGH } from "./look";
+import { SEE_THROUGH, shoot, type Shown } from "./look";
 import { asScreen } from "./portraits";
 import type { Stage } from "./Stage";
 
@@ -82,6 +83,8 @@ export class Booth {
   );
   private readonly tell = new WebGLRenderTarget(SMALL, SMALL);
   private readonly camera = new PerspectiveCamera(30, 1, 0.05, 30);
+  /** How far off whoever it is about. */
+  private far = 2;
 
   constructor(private readonly stage: Stage) {}
 
@@ -91,12 +94,17 @@ export class Booth {
 
   private dots(
     target: WebGLRenderTarget,
-    camera: PerspectiveCamera
+    camera: PerspectiveCamera,
+    as: Shown["as"] | "numbers"
   ): Uint8Array {
     const { gl } = this;
+    const { scene, look } = this.stage;
+    if (as === "numbers") {
+      gl.setRenderTarget(target);
+      gl.clear();
+      gl.render(scene, camera);
+    } else shoot(look, gl, scene, camera, target, { as, focus: this.far });
     gl.setRenderTarget(target);
-    gl.clear();
-    gl.render(this.stage.scene, camera);
     const { width: w, height: h } = target;
     const out = new Uint8Array(w * h * 4);
     gl.readRenderTargetPixels(target, 0, 0, w, h, out);
@@ -132,6 +140,7 @@ export class Booth {
       stage.look.group.traverse((o) => {
         if (o.userData[SEE_THROUGH]) hide(o);
         else if (o instanceof Mesh) paint(o, 0);
+        else if (o instanceof Points) hide(o);
       });
     const { shadowMap } = this.gl;
     const hasShadow = shadowMap.enabled;
@@ -173,12 +182,13 @@ export class Booth {
     this.quietly(() => {
       for (const { spy } of spies) {
         const far = this.aimAt(spy, at, wide);
-        const picture = this.dots(this.look, this.camera);
+        this.far = far;
+        const picture = this.dots(this.look, this.camera, "count");
         const whose = this.asNumbers(false, () =>
-          this.dots(this.tell, this.camera)
+          this.dots(this.tell, this.camera, "numbers")
         );
         const alone = this.asNumbers(true, () =>
-          this.dots(this.tell, this.camera)
+          this.dots(this.tell, this.camera, "numbers")
         );
         let whole = 0;
         for (let i = 0; i < alone.length; i += 4)
@@ -236,6 +246,7 @@ export class Booth {
     camera.position.set(from.x, from.y, from.z);
     const far = Math.hypot(mid.x - from.x, mid.y - from.y, mid.z - from.z);
     // As wide as a room is, and you off to one side: you have to look.
+    this.far = far;
     const wide = Math.max(1.5, Math.min(2.5, 1.1 + far * 0.4));
     const aside = (Math.sin(mid.x * 17 + mid.z * 29) > 0 ? 1 : -1) * 0.17;
     const turn = Math.atan2(mid.x - from.x, mid.z - from.z);
@@ -262,6 +273,7 @@ export class Booth {
     const { stage } = this;
     const me = stage.nowThings().find((t) => t.key === stage.key)!;
     const off = offGaze(eye, middleOf(me));
+    this.far = off.gap;
     const over = (v: number, most: number) =>
       Math.sign(v) * Math.max(0, Math.abs(v) - most);
     aim(camera, {
@@ -283,6 +295,7 @@ export class Booth {
       spiesFor(stage.room, seen.things, thing.key)[0]?.spy ??
       stage.room.spies[0];
     const gap = Math.hypot(mid.x - spy.x, mid.z - spy.z);
+    this.far = gap;
     const { camera } = this;
     camera.fov = Math.min(56, (2 * Math.atan(0.85 / gap) * 180) / Math.PI);
     camera.aspect = WIDE / TALL;
@@ -312,9 +325,9 @@ export class Booth {
     let picture: Uint8Array = new Uint8Array();
     let whose: Uint8Array = new Uint8Array();
     this.quietly(() => {
-      dots = this.dots(big, camera);
-      picture = this.dots(little, camera);
-      whose = this.asNumbers(false, () => this.dots(tell, camera));
+      dots = this.dots(big, camera, "photo");
+      picture = this.dots(little, camera, "count");
+      whose = this.asNumbers(false, () => this.dots(tell, camera, "numbers"));
     });
     big.dispose();
     little.dispose();

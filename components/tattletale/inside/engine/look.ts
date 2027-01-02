@@ -97,3 +97,21 @@ export interface LookMaker {
 export const SEE_THROUGH = "isSeeThrough";
 
 export type { BufferGeometry };
+
+/** A picture of it all, however this room is drawn. */
+export function shoot(
+  look: Look,
+  gl: WebGLRenderer,
+  scene: Scene,
+  camera: PerspectiveCamera,
+  to: WebGLRenderTarget | null,
+  how: Shown
+): void {
+  if (look.draw) {
+    look.draw(gl, scene, camera, to, how);
+    return;
+  }
+  gl.setRenderTarget(to);
+  if (to) gl.clear();
+  gl.render(scene, camera);
+}

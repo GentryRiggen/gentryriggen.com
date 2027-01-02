@@ -19,6 +19,7 @@ import type { Pose, Thing } from "@/lib/tattletale/inside/types";
 import type { KindId } from "@/lib/tattletale/types";
 import { MODELS } from "../../models/things";
 import type { Look } from "./look";
+import { MINE } from "./over";
 
 /** The things in the room, and you among them: each a mesh that stands. */
 
@@ -52,12 +53,17 @@ function blotTexture(): CanvasTexture {
   return t;
 }
 
+const away = (m: Material | Material[]): void => {
+  for (const one of Array.isArray(m) ? m : [m]) one.dispose();
+};
+
 export class Standing {
   readonly root = new Group();
-  readonly mesh: Mesh<BufferGeometry, Material>;
+  readonly mesh: Mesh<BufferGeometry, Material | Material[]>;
   readonly blot: Mesh;
   kind: KindId;
   private stood = "";
+  private isMade = false;
 
   constructor(
     private readonly look: Look,
@@ -66,7 +72,7 @@ export class Standing {
     flat: PlaneGeometry
   ) {
     this.kind = kind;
-    this.mesh = new Mesh(shapeOf(kind), look.stuff());
+    this.mesh = new Mesh<BufferGeometry, Material | Material[]>();
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
     this.blot = new Mesh(flat, blot);
@@ -78,8 +84,20 @@ export class Standing {
   }
 
   private shape(): void {
-    this.mesh.geometry = shapeOf(this.kind);
-    this.mesh.scale.setScalar(sizeOf(this.kind));
+    const { mesh, look, kind } = this;
+    const own = look.thing?.(kind);
+    if (own) {
+      away(mesh.material);
+      mesh.geometry = own.geometry;
+      mesh.material = own.material;
+      mesh.scale.copy(own.scale);
+    } else {
+      // The same stuff, whatever it is now.
+      if (!this.isMade) mesh.material = look.stuff();
+      mesh.geometry = shapeOf(kind);
+      mesh.scale.setScalar(sizeOf(kind));
+    }
+    this.isMade = true;
     const { hx, hz } = reachOf(this.kind);
     const low = Math.min(hx, hz);
     this.blot.scale.set((hx + low * 0.35) * 2.1, (hz + low * 0.35) * 2.1, 1);
@@ -108,7 +126,7 @@ export class Standing {
   }
 
   dispose(): void {
-    this.mesh.material.dispose();
+    away(this.mesh.material);
   }
 }
 
@@ -206,6 +224,32 @@ export function ghostOf(of: Standing): Mesh<BufferGeometry, MeshBasicMaterial> {
   );
   m.scale.copy(of.mesh.scale);
   m.renderOrder = 9;
+  m.layers.set(MINE);
   of.mesh.renderOrder = 10;
+  return m;
+}
+
+/**
+ * Where you can be seen, marked and not drawn: for a picture that has you in
+ * it already, so that the pale shape keeps off your own front.
+ */
+export function plainSightOf(ghost: Mesh): Mesh {
+  const m = new Mesh(
+    ghost.geometry,
+    new MeshBasicMaterial({
+      colorWrite: false,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -30,
+      stencilWrite: true,
+      stencilRef: 1,
+      stencilZPass: ReplaceStencilOp,
+    })
+  );
+  m.renderOrder = 8;
+  m.layers.set(MINE);
+  m.visible = false;
+  ghost.add(m);
   return m;
 }

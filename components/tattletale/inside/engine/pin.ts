@@ -7,6 +7,7 @@ import {
   type PerspectiveCamera,
 } from "three";
 import type { Pose } from "@/lib/tattletale/inside/types";
+import { MINE } from "./over";
 
 /**
  * A small lit arrow over your head. Beside another just like you, even you
@@ -36,6 +37,7 @@ export class Pin {
       })
     );
     this.mesh.renderOrder = 30;
+    this.mesh.layers.set(MINE);
     this.mesh.visible = false;
   }
 

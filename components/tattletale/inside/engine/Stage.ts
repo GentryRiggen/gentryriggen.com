@@ -8,6 +8,8 @@ import {
   Vector3,
   WebGLRenderer,
   type BufferGeometry,
+  type DepthTexture,
+  type Material,
   type MeshBasicMaterial,
 } from "three";
 import { Hand } from "@/lib/tattletale/inside/hand";
@@ -36,10 +38,11 @@ import { Figure } from "./figure";
 import { Glimpse } from "./glimpse";
 import { Pin } from "./pin";
 import { Walker } from "./walker";
-import type { Look, LookMaker, Shown } from "./look";
+import { shoot, type Look, type LookMaker, type Shown } from "./look";
 import { Orbit } from "./orbit";
 import type { Play } from "./play";
-import { ghostOf, Things, type Standing } from "./things";
+import { MINE, Over } from "./over";
+import { ghostOf, plainSightOf, Things, type Standing } from "./things";
 
 /**
  * The room, drawn. It holds the camera and the thing that you are; what is so
@@ -93,6 +96,11 @@ export class Stage {
   /** Only what these eyes see is lit: for a seeker who looks from outside. */
   private readonly dark = new Dark();
   readonly ghost: Mesh<BufferGeometry, MeshBasicMaterial>;
+  /** For a room that is drawn its own way. */
+  private readonly over = new Over();
+  private readonly plainSight: Mesh;
+  /** The room has come. */
+  isIn = false;
   mode: Mode = "place";
   onMoment: (m: Moment) => void = () => undefined;
   isCalm = false;
@@ -157,6 +165,7 @@ export class Stage {
     );
     this.me = this.things.spare("duck");
     this.ghost = ghostOf(this.me);
+    this.plainSight = plainSightOf(this.ghost);
     this.walker = new Walker(this.room);
     this.hand = new Hand(this.room, "duck", this.room.start);
     this.begin(play);
@@ -182,8 +191,7 @@ export class Stage {
       this.me = this.things.all.get(mine.key)!;
       this.me.mesh.renderOrder = 10;
       this.me.root.add(this.ghost);
-      this.ghost.geometry = this.me.mesh.geometry;
-      this.ghost.scale.copy(this.me.mesh.scale);
+      this.wear();
       this.hand = new Hand(this.room, mine.kind, mine.pose);
     }
     this.held = null;
@@ -197,8 +205,21 @@ export class Stage {
     this.others();
     this.arrive();
     this.orbit.go({ turn: -0.12, tilt: 0.42, far: 3.4 }, true);
-    this.gl.shadowMap.needsUpdate = true;
+    this.moved();
     this.isStale = true;
+  }
+
+  /** The pale shape is always the shape of you. */
+  private wear(): void {
+    const { ghost, me } = this;
+    ghost.geometry = me.mesh.geometry;
+    ghost.scale.copy(me.mesh.scale);
+    this.plainSight.geometry = ghost.geometry;
+  }
+
+  private moved(): void {
+    this.gl.shadowMap.needsUpdate = true;
+    this.look.moved?.();
   }
 
   private others(): void {
@@ -239,6 +260,8 @@ export class Stage {
       Math.min(window.devicePixelRatio || 1, RUNGS[this.rung])
     );
     this.gl.setSize(w, h, false);
+    const dots = this.gl.getPixelRatio();
+    this.look.resize?.(Math.floor(w * dots), Math.floor(h * dots));
     this.orbit.resize(w, h);
     this.peek.aspect = w / h;
     this.peek.updateProjectionMatrix();
@@ -255,8 +278,7 @@ export class Stage {
     if (!this.hand.be(kind)) return;
     this.play.send({ be: kind, stand: this.hand.pose });
     this.me.be(kind);
-    this.ghost.geometry = this.me.mesh.geometry;
-    this.ghost.scale.copy(this.me.mesh.scale);
+    this.wear();
     this.seen.squash = 1;
     this.measure();
     this.arrived();
@@ -342,7 +364,7 @@ export class Stage {
     this.me.root.position.copy(this.seen.at);
     this.me.root.rotation.y = this.seen.turn;
     this.me.light(this.hand.pose);
-    this.gl.shadowMap.needsUpdate = true;
+    this.moved();
     this.arrived();
   }
 
@@ -477,7 +499,7 @@ export class Stage {
     const { seen } = this.play;
     if (isNews && this.things.sync(seen.things, this.key)) {
       this.others();
-      this.gl.shadowMap.needsUpdate = true;
+      this.moved();
       this.isStale = true;
     }
     if (isNews && this.mode === "watch") this.follows(seen);
@@ -507,7 +529,9 @@ export class Stage {
       this.isGlimpse = true;
       this.isStale = true;
     }
+    if (this.look.update?.(dt, this.isCalm)) this.isStale = true;
     if (!isOnTheWay && !isTurning && !isPeeking && !this.isStale) return;
+    if (!this.isIn) return;
     this.isStale = false;
     this.draw();
     const down = this.pace.frame(dt);
@@ -569,7 +593,7 @@ export class Stage {
   }
 
   draw(): void {
-    const { camera, gl, scene, ghost, figure, me } = this;
+    const { camera, gl, scene, look, ghost, figure, me } = this;
     const isOut = this.peeking < 0.5;
     const isHunt = this.mode === "watch";
     const { seen } = this.play;
@@ -577,7 +601,7 @@ export class Stage {
     const isIn = figure.root.visible;
     if (isHunt && who && this.glimpse.frame && this.isGlimpse) {
       this.isGlimpse = false;
-      this.plain(() => this.glimpse.see(gl, scene, who.eye));
+      this.plain(() => this.glimpse.see(gl, scene, look, who.eye));
     }
     const isDark = this.isSeeker && seen.lit !== null && isOut;
     if (isDark) this.plain(() => this.dark.see(gl, scene, this.walker.eye));
@@ -588,17 +612,53 @@ export class Stage {
     // Nobody sees the inside of their own head.
     me.mesh.visible = !(isHunt && this.peeking > 0.6 && !this.isSeeker);
     if (this.isSeeker && !isOut) figure.root.visible = false;
-    gl.render(scene, camera);
-    if (isDark) {
-      figure.root.visible = false;
-      ghost.visible = false;
-      this.dark.cover(gl, scene, camera);
+    const depth = look.draw ? (look.depth ?? null) : null;
+    this.plainSight.visible = look.draw !== undefined;
+    if (look.draw) {
+      shoot(look, gl, scene, camera, null, this.how());
+      if (depth) this.mine(depth, isDark);
+    } else {
+      camera.layers.enable(MINE);
+      gl.render(scene, camera);
+      camera.layers.disable(MINE);
+      if (isDark) {
+        figure.root.visible = false;
+        ghost.visible = false;
+        this.dark.cover(gl, scene, camera);
+      }
     }
     figure.root.visible = isIn;
     me.mesh.visible = true;
     if (isHunt) this.glimpse.draw(gl, this.w, this.h);
     this.drawn += 1;
   }
+
+  /** What is only on your own screen, over a picture already drawn. */
+  private mine(depth: DepthTexture, isDark: boolean): void {
+    const { gl, scene, camera, over } = this;
+    if (isDark) over.cover(gl, camera, depth, this.dark);
+    over.lay(gl, depth);
+    const was = gl.autoClear;
+    gl.autoClear = false;
+    camera.layers.set(MINE);
+    gl.render(scene, camera);
+    camera.layers.set(0);
+    gl.autoClear = was;
+  }
+
+  private how(): Shown {
+    if (this.peeking > 0.5)
+      return {
+        as: this.mode === "peek" ? "place" : "eyes",
+        focus: this.mode === "peek" ? this.peekFar : 2.5,
+      };
+    const { orbit } = this;
+    return {
+      as: this.mode === "watch" ? "house" : "place",
+      focus: orbit.camera.position.distanceTo(orbit.focus),
+    };
+  }
+  private peekFar = 2.5;
 
   /** Over you, if you hide; over what you are about to poke, if you seek. */
   private pins(isOut: boolean): void {
@@ -678,7 +738,7 @@ export class Stage {
       seen.squash < 0.004 &&
       seen.lean.lengthSq() < 1e-5;
     if (isStill) {
-      if (me.light(pose)) this.gl.shadowMap.needsUpdate = true;
+      if (me.light(pose)) this.moved();
       return false;
     }
     seen.at.set(seen.at.x + dx * k, seen.at.y + dy * k, seen.at.z + dz * k);
@@ -728,7 +788,7 @@ export class Stage {
       z: seen.at.z,
       turn: seen.turn,
     });
-    this.gl.shadowMap.needsUpdate = true;
+    this.moved();
     return true;
   }
 
@@ -758,8 +818,10 @@ export class Stage {
       const { spy, zoom } = this.peekAt;
       // You stay where you are in it while you drag.
       if (!this.held || this.peeking < 1) this.peekLook.copy(this.middle());
+      const from = new Vector3(spy.x, spy.y, spy.z);
+      this.peekFar = from.distanceTo(this.peekLook);
       return {
-        at: new Vector3(spy.x, spy.y, spy.z),
+        at: from,
         look: this.peekLook.clone(),
         fov: 46 * zoom,
       };
@@ -819,6 +881,8 @@ export class Stage {
     this.figure.dispose();
     this.glimpse.dispose();
     this.pin.dispose();
+    this.over.dispose();
+    (this.plainSight.material as Material).dispose();
     this.dark.dispose();
     this.things.dispose();
     this.ghost.material.dispose();
