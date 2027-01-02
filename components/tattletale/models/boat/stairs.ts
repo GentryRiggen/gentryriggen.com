@@ -114,7 +114,9 @@ function stair(c: Craft, l: Link, d: Dress): void {
     const [x, y] = [xa + run * k + 0.02, y0 + STOREY * k];
     const top = y + RAIL;
     const isLast = i === many - 1;
-    c.add(rod(0.019, 0.016, RAIL - 0.02, 7), GILT, brass, { at: [x, y, Z + 0.03] });
+    c.add(rod(0.019, 0.016, RAIL + 0.1, 7), GILT, brass, {
+      at: [x, y - 0.12, Z + 0.04],
+    });
     c.add(ball(0.034, 9), GILT, brass, { at: [x, top, Z + 0.03] });
     way.push([x, top, Z + 0.035]);
     if (!isLast) {
@@ -124,12 +126,7 @@ function stair(c: Craft, l: Link, d: Dress): void {
   }
   if (d.rail === ROPE)
     c.add(tube(way, 0.028, 30, 7), ROPE, { ...felt, rough: 0.95 });
-  else
-    c.add(
-      tube([way[0], way[way.length - 1]], 0.035, 2, 8),
-      d.rail,
-      oiled
-    );
+  else c.add(tube([way[0], way[way.length - 1]], 0.035, 2, 8), d.rail, oiled);
 }
 
 /** Boarded in below, with a place for oilskins and whoever fits. */
@@ -146,9 +143,14 @@ function boxed(c: Craft, l: Link, d: Dress): void {
     [a, y0],
     [a, y0 + Math.min(h, high(a) - 0.05)],
   ];
-  if (high(a) - 0.05 < h)
-    shape.push([from + (h + 0.05) / k, y0 + h]);
-  shape.push([z1, y0 + h], [z1, y0], [end, y0], [end, y0 + TALL], [at, y0 + TALL]);
+  if (high(a) - 0.05 < h) shape.push([from + (h + 0.05) / k, y0 + h]);
+  shape.push(
+    [z1, y0 + h],
+    [z1, y0],
+    [end, y0],
+    [end, y0 + TALL],
+    [at, y0 + TALL]
+  );
   const z = Z - 0.05;
   c.add(plate(shape, 0.02), d.boards!, gloss, { at: [0, 0, z] });
   c.add(block(0.04, TALL, z - BACK, 0.006), d.boards!, gloss, {
@@ -166,13 +168,24 @@ function boxed(c: Craft, l: Link, d: Dress): void {
     at: [(a + z1) / 2, y0 + h, z + 0.032],
   });
   for (const x of [a - 0.03, z1 + 0.03])
-    c.add(block(0.055, Math.min(h, high(x)) - 0.02, 0.04, 0.012), d.side, oiled, {
-      at: [x, y0, z + 0.03],
-    });
+    c.add(
+      block(0.055, Math.min(h, high(x)) - 0.02, 0.04, 0.012),
+      d.side,
+      oiled,
+      {
+        at: [x, y0, z + 0.03],
+      }
+    );
 }
 
 /** Round the hole a stair comes up by: chest high to a child, and closed. */
-function coaming(c: Craft, x0: number, x1: number, f: number, color: string): void {
+function coaming(
+  c: Craft,
+  x0: number,
+  x1: number,
+  f: number,
+  color: string
+): void {
   const y = floorY(f);
   const z = Z + 0.04;
   const h = 0.74;
@@ -187,7 +200,11 @@ function coaming(c: Craft, x0: number, x1: number, f: number, color: string): vo
   for (let i = 0; i < n; i += 1)
     for (const s of [-1, 1])
       c.add(
-        block(Math.hypot(w, h - 0.2), 0.022, 0.014, 0.005).translate(0, -0.011, 0),
+        block(Math.hypot(w, h - 0.2), 0.022, 0.014, 0.005).translate(
+          0,
+          -0.011,
+          0
+        ),
         "#efe2c4",
         paint,
         {

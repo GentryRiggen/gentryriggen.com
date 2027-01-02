@@ -86,6 +86,14 @@ const e = new Euler();
 export class Craft {
   private readonly pieces: Piece[] = [];
 
+  /** How many points are on it so far. */
+  get count(): number {
+    return this.pieces.reduce(
+      (n, p) => n + p.geometry.getAttribute("position").count,
+      0
+    );
+  }
+
   /** Glues a piece on. Colours are as you would mix them (sRGB). */
   add(
     geometry: BufferGeometry,

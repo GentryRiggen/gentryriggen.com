@@ -268,11 +268,12 @@ function bulkheads(b: Bench, house: House): void {
     const mid = (r.x0 + r.x1) / 2;
     const { wall, size, dado, over } = ROOMS[r.id];
     const isTile = r.id === "washroom";
-    const isBoard = wall === "stores" || wall === "wheelhouse" || wall === "bunks";
+    const isBoard =
+      wall === "stores" || wall === "wheelhouse" || wall === "bunks";
     const stuff: Stuff = isTile
       ? { ...china, rough: 0.3 }
       : isBoard
-        ? { ...wood, rough: wall === "wheelhouse" ? 0.4 : 0.7 }
+        ? { ...paint, rough: wall === "wheelhouse" ? 0.36 : 0.66 }
         : paper;
     if (r.id === "sundeck") continue;
     b.solid.add(sheet(w, STOREY, size, size), "#ffffff", stuff, {
@@ -287,7 +288,7 @@ function bulkheads(b: Bench, house: House): void {
       });
     if (dado) {
       const [h, color] = dado;
-      const how = color[1] === "e" ? gloss : oiled;
+      const how = color[1] === "e" ? gloss : { ...oiled, rough: 0.56 };
       b.solid.add(block(w, h, 0.035, 0.004), color, how, {
         at: [mid, y, BACK + 0.018],
       });
@@ -299,29 +300,15 @@ function bulkheads(b: Bench, house: House): void {
       for (let i = 0; i < n; i += 1) {
         const x = r.x0 + ((i + 0.5) / n) * w;
         const [pw, ph] = [w / n - 0.13, h - 0.3];
-        b.solid.add(
-          tube(
-            (
-              [
-                [-1, -0.7],
-                [-1, 0.7],
-                [-0.8, 1],
-                [0.8, 1],
-                [1, 0.7],
-                [1, -0.7],
-                [0.8, -1],
-                [-0.8, -1],
-                [-1, -0.7],
-              ] as const
-            ).map(([u, v]) => [(u * pw) / 2, (v * ph) / 2, 0] as const),
-            0.013,
-            24,
-            5
-          ),
-          color,
-          how,
-          { at: [x, y + 0.17 + ph / 2, BACK + 0.04] }
-        );
+        const [my, zz] = [y + 0.17, BACK + 0.042];
+        for (const k of [-1, 1]) {
+          b.solid.add(block(0.024, ph, 0.02, 0.008), color, how, {
+            at: [x + (k * pw) / 2, my, zz],
+          });
+          b.solid.add(block(pw, 0.024, 0.02, 0.008), color, how, {
+            at: [x, my + (k > 0 ? ph - 0.024 : 0), zz],
+          });
+        }
       }
     }
     b.solid.add(block(w, 0.13, 0.05, 0.014), dado?.[1] ?? over, paint, {
@@ -335,12 +322,9 @@ function bulkheads(b: Bench, house: House): void {
   for (const d of house.doors) {
     const y = floorY(d.f);
     const isSlide = d.id === "saloon-sundeck";
-    b.solid.add(
-      block(0.12, TALL, -0.02 - BACK, 0.006),
-      CREAM,
-      paint,
-      { at: [d.x, y, (BACK - 0.02) / 2] }
-    );
+    b.solid.add(block(0.12, TALL, -0.02 - BACK, 0.006), CREAM, paint, {
+      at: [d.x, y, (BACK - 0.02) / 2],
+    });
     b.solid.add(block(0.12, TALL - DOOR, FRONT + 0.02, 0.006), CREAM, paint, {
       at: [d.x, y + DOOR, (FRONT - 0.02) / 2],
     });
@@ -414,7 +398,7 @@ function shell(
     const far = tip(y);
     const k0 = Math.min(0.999, Math.abs((from - inner) / (far - inner)));
     const a0 = Math.asin(Math.pow(k0, POW / 2));
-    const isBelow = (j % 3) === 0;
+    const isBelow = j % 3 === 0;
     c.set(color(rows[j - (j % 3)][0] + 0.1, far));
     if (isBelow) c.multiplyScalar(0.55);
     for (let i = 0; i <= AROUND; i += 1) {
@@ -496,14 +480,20 @@ function ends(b: Bench): void {
       const u = Math.pow(Math.sin(k), 0.8);
       const v = Math.pow(Math.max(0, Math.cos(k)), 0.8);
       const x = inner + (far - inner) * u;
-      return [x + s * 0.02 * u, sheer(x) + up, MID + (FRONT - MID) * v] as const;
+      return [
+        x + s * 0.02 * u,
+        sheer(x) + up,
+        MID + (FRONT - MID) * v,
+      ] as const;
     };
     const a0 = Math.asin(
       Math.pow(Math.abs((high - inner) / (tip(4.1) - inner)), 1.25)
     );
     const way = Array.from({ length: 9 }, (_, i) =>
       at(a0 + (i / 8) * (PI - a0 * 2), 0.01)
-    ).map(([x, y, z], i) => (i > 4 ? ([x, y, 2 * MID - z] as const) : ([x, y, z] as const)));
+    ).map(([x, y, z], i) =>
+      i > 4 ? ([x, y, 2 * MID - z] as const) : ([x, y, z] as const)
+    );
     c.add(tube(way.slice(0, 5), 0.06, 20, 9), VARNISH, oiled);
     // A little deck inside it, and a red strake of rope below the rail.
     c.add(
@@ -542,10 +532,15 @@ function ends(b: Bench): void {
   for (let i = 0; i < 9; i += 1) {
     const t = i / 8;
     const y = 3.2 + t * 0.78;
-    c.add(ball(0.1 + Math.sin(t * PI) * 0.07, 10), i % 2 ? "#d9bf8c" : "#c8a970", knit, {
-      at: [bowAt(y) - 0.1, y, MID + 0.02],
-      size: [1, 0.72, 1.25],
-    });
+    c.add(
+      ball(0.1 + Math.sin(t * PI) * 0.07, 10),
+      i % 2 ? "#d9bf8c" : "#c8a970",
+      knit,
+      {
+        at: [bowAt(y) - 0.1, y, MID + 0.02],
+        size: [1, 0.72, 1.25],
+      }
+    );
   }
   // Her anchor, catted up to the side.
   const k = new Craft();
@@ -611,11 +606,16 @@ function ends(b: Bench): void {
   // Her figurehead, for a boat with that name: a glass to look at you with.
   const g = new Craft();
   g.add(ring(0.25, 0.04), GILT, brass);
-  g.add(rod(0.235, 0.235, 0.012, 26), "#bfe0e0", { ...china, rough: 0.06 }, {
-    at: [0, 0, -0.006],
-    turn: [PI / 2, 0, 0],
-    glow: 0.16,
-  });
+  g.add(
+    rod(0.235, 0.235, 0.012, 26),
+    "#bfe0e0",
+    { ...china, rough: 0.06 },
+    {
+      at: [0, 0, -0.006],
+      turn: [PI / 2, 0, 0],
+      glow: 0.16,
+    }
+  );
   g.add(rod(0.05, 0.034, 0.1, 10), GILT, brass, { at: [0, -0.37, 0] });
   g.add(
     curvy(
@@ -651,25 +651,27 @@ function bilge(b: Bench): void {
   c.add(plate(line, 0.05), "#4a3326", bare, { at: [0, 0, FRONT - 0.34] });
   const lip = line.slice(0, 9).map(([x, y]) => [x, y, FRONT - 0.02] as const);
   const lip2 = line.slice(9).map(([x, y]) => [x, y, FRONT - 0.02] as const);
-  c.add(
-    tube([...lip, ...lip2], 0.075, 60, 7),
-    SEA_GREEN,
-    gloss,
-    { size: [1, 1, 1] }
-  );
+  c.add(tube([...lip, ...lip2], 0.075, 60, 7), SEA_GREEN, gloss, {
+    size: [1, 1, 1],
+  });
   const roll = dice(64);
   for (let x = 1.9; x < 17.3; x += 0.94)
     c.add(block(0.1, 0.5, 0.3, 0.02), "#a8713f", bare, {
       at: [x, -0.74, FRONT - 0.16],
     });
   for (let x = 2.1; x < 17; x += 0.15 + roll() * 0.12)
-    c.add(ball(0.07 + roll() * 0.05, 7), roll() > 0.5 ? "#6f7480" : "#8a8580", clay, {
-      at: [x, -0.72 + roll() * 0.07, FRONT - 0.2 + roll() * 0.1],
-      size: [1.25, 0.8, 1],
-    });
+    c.add(
+      ball(0.07 + roll() * 0.05, 7),
+      roll() > 0.5 ? "#6f7480" : "#8a8580",
+      clay,
+      {
+        at: [x, -0.72 + roll() * 0.07, FRONT - 0.2 + roll() * 0.1],
+        size: [1.25, 0.8, 1],
+      }
+    );
 }
 
-const AWNING = { x0: 13.9, x1: 18.5 };
+const AWNING = { x0: 14.07, x1: 18.5 };
 
 /** Above everything: roofs, a funnel, a mast, and things for the wind. */
 function aloft(b: Bench): void {
@@ -760,21 +762,30 @@ function aloft(b: Bench): void {
   // The funnel: mustard, with a teapot on it. She runs on tea.
   const f = new Craft();
   const fat = [0.66, 1, 0.52] as const;
-  const band = (y0: number, y1: number, r0: number, r1: number, color: string) =>
-    f.add(rod(r0, r1, y1 - y0, 30), color, gloss, { at: [0, y0, 0] });
+  const band = (
+    y0: number,
+    y1: number,
+    r0: number,
+    r1: number,
+    color: string
+  ) => f.add(rod(r0, r1, y1 - y0, 30), color, gloss, { at: [0, y0, 0] });
   f.add(rod(1.1, 1.04, 0.12, 30), VARNISH, oiled);
   band(0.08, 0.92, 0.98, 0.94, "#e3a53a");
   band(0.92, 1.16, 0.94, 0.93, CREAM);
   band(1.16, 1.56, 0.93, 0.91, "#243a4e");
-  f.add(ring(0.93, 0.045), GILT, brass, { at: [0, 1.55, 0], turn: [PI / 2, 0, 0] });
-  f.add(ring(0.96, 0.02), GILT, brass, { at: [0, 0.92, 0], turn: [PI / 2, 0, 0] });
+  f.add(ring(0.93, 0.045), GILT, brass, {
+    at: [0, 1.55, 0],
+    turn: [PI / 2, 0, 0],
+  });
+  f.add(ring(0.96, 0.02), GILT, brass, {
+    at: [0, 0.92, 0],
+    turn: [PI / 2, 0, 0],
+  });
   const at = { at: [11.35, high(11.35) - 0.06, -0.2] as const, size: fat };
   c.take(f, at);
   const pot = new Craft();
-  const P = (
-    d: readonly (readonly [number, number])[],
-    color = CREAM
-  ) => pot.add(plate(d, 0.02), color, gloss);
+  const P = (d: readonly (readonly [number, number])[], color = CREAM) =>
+    pot.add(plate(d, 0.02), color, gloss);
   P(
     Array.from({ length: 22 }, (_, i) => {
       const a = (i / 22) * PI * 2;
@@ -810,15 +821,21 @@ function aloft(b: Bench): void {
     GILT,
     brass
   );
-  c.add(rod(0.075, 0.055, 0.16, 10), GILT, brass, { at: [12.16, at.at[1] + 1.1, 0.05] });
+  c.add(rod(0.075, 0.055, 0.16, 10), GILT, brass, {
+    at: [12.16, at.at[1] + 1.1, 0.05],
+  });
   c.add(ball(0.06, 10), GILT, brass, { at: [12.16, at.at[1] + 1.29, 0.05] });
 
   // What she is called.
   const board = new Craft();
-  board.add(block(2.75, 0.46, 0.06, 0.02), VARNISH, oiled, { at: [0, -0.02, -0.035] });
+  board.add(block(2.75, 0.46, 0.06, 0.02), VARNISH, oiled, {
+    at: [0, -0.02, -0.035],
+  });
   board.take(ownPicture("name", 2.62, 0.36), { at: [0, 0.03, 0.002] });
   for (const s of [-1, 1]) {
-    board.add(rod(0.025, 0.025, 0.3, 7), GILT, brass, { at: [s * 1.05, -0.26, -0.07] });
+    board.add(rod(0.025, 0.025, 0.3, 7), GILT, brass, {
+      at: [s * 1.05, -0.26, -0.07],
+    });
     // A lamp on a swan's neck, to read it by.
     board.add(
       tube(
@@ -835,14 +852,21 @@ function aloft(b: Bench): void {
       GILT,
       brass
     );
-    board.add(rod(0.07, 0.025, 0.07, 12), SEA_GREEN, gloss, { at: [s * 0.7, 0.48, 0.2] });
-    board.add(ball(0.035, 8), "#ffd48a", paper, { at: [s * 0.7, 0.475, 0.2], glow: 2 });
+    board.add(rod(0.07, 0.025, 0.07, 12), SEA_GREEN, gloss, {
+      at: [s * 0.7, 0.48, 0.2],
+    });
+    board.add(ball(0.035, 8), "#ffd48a", paper, {
+      at: [s * 0.7, 0.475, 0.2],
+      glow: 2,
+    });
   }
   c.take(board, { at: [6.55, high(6.55) + 0.2, 0.9] });
 
   // The mast, with a ball on top, and a light for other boats.
   const foot = low(1.95) - 0.05;
-  c.add(rod(0.075, 0.045, 10.05 - foot, 10), "#b9783f", oiled, { at: [1.95, foot, -0.3] });
+  c.add(rod(0.075, 0.045, 10.05 - foot, 10), "#b9783f", oiled, {
+    at: [1.95, foot, -0.3],
+  });
   c.add(rod(0.13, 0.1, 0.12, 12), GILT, brass, { at: [1.95, foot, -0.3] });
   c.add(rod(0.022, 0.022, 2.1, 7), "#b9783f", oiled, {
     at: [3.0, 8.75, -0.3],
@@ -868,7 +892,10 @@ function aloft(b: Bench): void {
       felt
     );
   // The staff at her stern.
-  c.add(rod(0.03, 0.022, 1.7, 7), "#b9783f", oiled, { at: [19.28, 4.05, MID], turn: [0, 0, -0.16] });
+  c.add(rod(0.03, 0.022, 1.7, 7), "#b9783f", oiled, {
+    at: [19.28, 4.05, MID],
+    turn: [0, 0, -0.16],
+  });
   c.add(ball(0.04, 8), GILT, brass, { at: [19.55, 5.75, MID] });
   festoon(c);
 }
@@ -933,11 +960,18 @@ function sundeck(b: Bench): void {
   const y = STOREY;
   const wall = 1.3;
   const [x0, x1] = [13.8, 18.2];
-  c.add(sheet(x1 - x0, wall, 1.7, 1.7), "#f6ead2", { ...paint, rough: 0.5 }, {
-    at: [(x0 + x1) / 2, y, BACK],
-  });
+  c.add(
+    sheet(x1 - x0, wall, 1.7, 1.7),
+    "#f6ead2",
+    { ...paint, rough: 0.5 },
+    {
+      at: [(x0 + x1) / 2, y, BACK],
+    }
+  );
   for (let x = x0 + 0.16; x < x1; x += 0.19)
-    c.add(block(0.014, wall, 0.012, 0.004), "#cdb994", paint, { at: [x, y, BACK + 0.004] });
+    c.add(block(0.014, wall, 0.012, 0.004), "#cdb994", paint, {
+      at: [x, y, BACK + 0.004],
+    });
   c.add(block(x1 - x0, 0.2, 0.06, 0.014), SEA_GREEN, gloss, {
     at: [(x0 + x1) / 2, y, BACK + 0.03],
   });
@@ -945,7 +979,9 @@ function sundeck(b: Bench): void {
     at: [(x0 + x1) / 2, y + wall, BACK + 0.03],
   });
   // The end of her: the same wall, seen along.
-  c.add(block(0.14, wall, DEPTH, 0.01), CREAM, paint, { at: [x1 + 0.07, y, MID] });
+  c.add(block(0.14, wall, DEPTH, 0.01), CREAM, paint, {
+    at: [x1 + 0.07, y, MID],
+  });
   c.add(block(0.24, 0.07, DEPTH + 0.1, 0.03), VARNISH, oiled, {
     at: [x1 + 0.06, y + wall, MID],
   });
@@ -1000,7 +1036,10 @@ function awning(c: Craft): void {
       if (j) run += Math.hypot(yy - line[j - 1][0], z - line[j - 1][1]);
       for (let i = 0; i <= nx; i += 1) {
         const t = i / nx;
-        const dip = Math.sin(((t * 3) % 1) * PI) * sag * Math.sin((j / (line.length - 1)) * PI);
+        const dip =
+          Math.sin(((t * 3) % 1) * PI) *
+          sag *
+          Math.sin((j / (line.length - 1)) * PI);
         pos.push(x0 + (x1 - x0) * t, yy - dip, z);
         uv.push(((x1 - x0) * t) / 1.84, run);
         if (i && j) {
@@ -1022,7 +1061,10 @@ function awning(c: Craft): void {
     grid(
       Array.from({ length: N * 2 + 1 }, (_, i) => {
         const k = i / (N * 2);
-        return [y + RISE * (1 - Math.abs(2 * k - 1)), BACK - 0.06 + (DEPTH + 0.16) * k] as const;
+        return [
+          y + RISE * (1 - Math.abs(2 * k - 1)),
+          BACK - 0.06 + (DEPTH + 0.16) * k,
+        ] as const;
       }),
       0.05
     ),

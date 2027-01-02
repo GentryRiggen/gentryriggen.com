@@ -82,7 +82,14 @@ function planks(
       const x = i * w + 5 + roll() * (w - 10);
       g.beginPath();
       g.moveTo(x, 0);
-      g.bezierCurveTo(x + roll() * 8 - 4, N * 0.3, x + roll() * 8 - 4, N * 0.7, x, N);
+      g.bezierCurveTo(
+        x + roll() * 8 - 4,
+        N * 0.3,
+        x + roll() * 8 - 4,
+        N * 0.7,
+        x,
+        N
+      );
       g.stroke();
     }
     g.fillStyle = seam;
@@ -190,6 +197,8 @@ const DRAW: Record<Exclude<BoatPrint, "quilt">, (g: G) => void> = {
       for (let i = 0; i < 4; i += 1) {
         const [x, y] = [i * 128 + (j % 2) * 64 + 32, j * 128 + 64];
         joined(g, x, y, 60, () => {
+          // A sheet is hung from its foot.
+          g.scale(1, -1);
           g.strokeStyle = "#b8823f";
           g.fillStyle = "#b8823f";
           g.lineCap = "round";
@@ -445,7 +454,7 @@ const DRAW: Record<Exclude<BoatPrint, "quilt">, (g: G) => void> = {
     for (let j = -1; j < 9; j += 1)
       for (let i = -1; i < 9; i += 1) {
         const [x, y] = [i * w + (((j % 2) + 2) % 2) * (w / 2), j * h];
-        const isBlue = (((i % 4) + 4) % 4 === 1 && ((j % 4) + 4) % 4 === 1) ;
+        const isBlue = ((i % 4) + 4) % 4 === 1 && ((j % 4) + 4) % 4 === 1;
         g.fillStyle = isBlue ? "#3f7d86" : "#eef1e6";
         g.beginPath();
         for (let k = 0; k < 6; k += 1) {
@@ -484,8 +493,14 @@ const OWN = {
   captain(g: G) {
     B(g, "#3c5d6c");
     O(g, "#537a86", 50, 44, 38);
-    P(g, "#1d2c4a", "M14 100Q18 74 50 72Q82 74 86 100Z");
-    P(g, "#f2e6d2", "M38 92Q34 66 42 50Q40 30 56 28Q72 30 70 48Q68 58 62 62Q68 78 62 96Z");
+    P(
+      g,
+      "#f2e6d2",
+      "M38 92Q34 66 42 50Q40 30 56 28Q72 30 70 48Q68 58 62 62Q68 78 62 96Z"
+    );
+    P(g, "#2b4a80", "M10 100Q14 76 36 72L50 90L64 72Q86 76 90 100Z");
+    P(g, "#f6efe0", "M36 72L50 90L64 72L60 70L50 82L40 70Z");
+    P(g, "#e0b04a", "M12 84L28 76L30 80L13 89ZM88 84L72 76L70 80L87 89Z");
     P(g, "#e9a23c", "M62 42L96 52Q92 60 78 62Q66 62 58 52Z");
     P(g, "#f4c468", "M62 42L96 52L60 49Z");
     O(g, INK, 60, 41, 3.2);
@@ -493,12 +508,16 @@ const OWN = {
     P(g, "#f6efe0", "M36 30Q56 10 76 28L74 34L38 36Z");
     P(g, INK, "M37 31L75 28L78 36Q56 34 37 38Z");
     O(g, "#e0b04a", 57, 24, 4);
-    for (const y of [82, 92]) O(g, "#e0b04a", 50, y, 2.6);
+    for (const x of [40, 60]) O(g, "#e0b04a", x, 94, 2.4);
   },
   /** How to get there, and what for. */
   treasure(g: G) {
     B(g, "#e9d5a2");
-    P(g, "#7fb0a4", "M0 0H100V22Q70 34 50 20T0 30ZM0 100V78Q30 66 54 80T100 74V100Z");
+    P(
+      g,
+      "#7fb0a4",
+      "M0 0H100V22Q70 34 50 20T0 30ZM0 100V78Q30 66 54 80T100 74V100Z"
+    );
     P(g, "#b9a25c", "M22 46Q34 32 54 38Q80 40 80 56Q76 70 52 66Q26 68 22 46Z");
     S(g, "#8a3a2c", 3, "M28 50Q40 42 48 52T68 50");
     S(g, "#c8402e", 5.5, "M64 44L76 56M76 44L64 56");
@@ -534,7 +553,11 @@ const OWN = {
     S(g, INK, 2, "M32 49Q37 53 42 48");
     S(g, "#7a3f26", 3, "M48 70L78 18");
     S(g, "#f6ead0", 1.6, "M78 18V50");
-    P(g, "#3f7d86", "M70 52Q78 44 86 52Q92 62 78 70Q66 64 70 52ZM76 68L70 80H87L80 68Z");
+    P(
+      g,
+      "#3f7d86",
+      "M70 52Q78 44 86 52Q92 62 78 70Q66 64 70 52ZM76 68L70 80H87L80 68Z"
+    );
     O(g, "#fff", 76, 55, 3);
     O(g, INK, 76, 55, 1.6);
   },
@@ -546,7 +569,12 @@ const OWN = {
       g.save();
       g.translate(50, 0);
       g.scale(s, 1);
-      S(g, "#e2735a", 8, "M6 56Q12 78 26 72Q34 66 28 60M14 54Q34 62 42 50Q46 40 38 38M3 58Q2 88 16 92");
+      S(
+        g,
+        "#e2735a",
+        8,
+        "M6 56Q12 78 26 72Q34 66 28 60M14 54Q34 62 42 50Q46 40 38 38M3 58Q2 88 16 92"
+      );
       g.restore();
       O(g, "#fff", 50 + s * 9, 42, 6);
       O(g, INK, 50 + s * 8, 43, 3.2);
@@ -561,9 +589,8 @@ const OWN = {
     g.fillStyle = "#f4dca6";
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.font = "700 15.5px Georgia, 'Times New Roman', serif";
-    g.fillText("NOSY", 29, 51.5);
-    g.fillText("PARKER", 69.5, 51.5);
+    g.font = "700 10.4px Georgia, 'Times New Roman', serif";
+    g.fillText("NOSY PARKER", 50, 50.7);
     O(g, "#d9583f", 6.5, 50, 2.2);
     O(g, "#d9583f", 93.5, 50, 2.2);
   },
@@ -587,7 +614,12 @@ const OWN = {
   edge(g: G) {
     B(g, "#f2cf8e");
     P(g, "#3f7d86", "M0 46H74Q80 46 80 54V100H0Z");
-    S(g, "#8fc4bc", 3, "M6 56Q12 52 18 56T30 56T42 56T54 56T66 56M4 70Q12 66 20 70T36 70T52 70T68 70");
+    S(
+      g,
+      "#8fc4bc",
+      3,
+      "M6 56Q12 52 18 56T30 56T42 56T54 56T66 56M4 70Q12 66 20 70T36 70T52 70T68 70"
+    );
     g.save();
     g.translate(86, 60);
     g.rotate(1.25);
@@ -605,8 +637,16 @@ const OWN = {
       [72, 66, 14],
     ] as const) {
       O(g, "#f6ead0", x, y + r * 0.9, r * 1.5, r * 0.42);
-      P(g, "#d9a45a", `M${x - r} ${y + r * 0.7}Q${x - r} ${y - r * 0.5} ${x} ${y - r * 0.5}T${x + r} ${y + r * 0.7}Z`);
-      P(g, "#fbf4e4", `M${x - r} ${y + r * 0.25}H${x + r}V${y + r * 0.5}H${x - r}Z`);
+      P(
+        g,
+        "#d9a45a",
+        `M${x - r} ${y + r * 0.7}Q${x - r} ${y - r * 0.5} ${x} ${y - r * 0.5}T${x + r} ${y + r * 0.7}Z`
+      );
+      P(
+        g,
+        "#fbf4e4",
+        `M${x - r} ${y + r * 0.25}H${x + r}V${y + r * 0.5}H${x - r}Z`
+      );
       O(g, "#c8402e", x, y - r * 0.6, r * 0.34);
     }
   },
@@ -616,7 +656,11 @@ export type OwnPicture = keyof typeof OWN;
 const NAMES = Object.keys(OWN) as OwnPicture[];
 
 /** Its top left corner on the sheet, and how big a square it has. */
-export function ownAt(name: OwnPicture): { u: number; v: number; size: number } {
+export function ownAt(name: OwnPicture): {
+  u: number;
+  v: number;
+  size: number;
+} {
   const i = NAMES.indexOf(name);
   return { u: (i % 3) / 3, v: Math.floor(i / 3) / 3, size: 1 / 3 };
 }

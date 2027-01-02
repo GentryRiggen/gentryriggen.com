@@ -1,3 +1,4 @@
+import { type BufferAttribute, DynamicDrawUsage } from "three";
 import {
   ball,
   block,
@@ -14,6 +15,8 @@ import {
   turned,
   type Stuff,
 } from "../../craft/mesh";
+import type { Kit, Live, Now } from "./live";
+import { lampion } from "./joinery";
 
 /** One lamp to a room, each hung from a hook so that it can swing. */
 
@@ -28,16 +31,16 @@ interface Hung {
 }
 
 export const LAMPS: Readonly<Record<string, Hung>> = {
-  bunks: { x: 4.35, drop: 0.42, color: "#ffb26a" },
+  bunks: { x: 3.3, drop: 0.34, color: "#ffb26a" },
   washroom: { x: 7.05, drop: 0.36, color: "#ffeac6" },
   galley: { x: 11.45, drop: 0.52, color: "#ffc27a" },
   stores: { x: 14.75, drop: 0.46, color: "#ff9f52" },
-  captain: { x: 1.55, drop: 0.5, color: "#ffad62" },
-  foyer: { x: 5.1, drop: 0.36, color: "#ffc07c" },
-  saloon: { x: 11.65, drop: 0.5, color: "#ffb56c" },
+  captain: { x: 1.4, drop: 0.36, color: "#ffad62" },
+  foyer: { x: 5.5, drop: 0.3, color: "#ffc07c" },
+  saloon: { x: 11.65, drop: 0.34, color: "#ffb56c" },
   sundeck: { x: 16.4, drop: 0.38, color: "#ffc58c" },
   wheelhouse: { x: 5.35, drop: 0.46, color: "#ffb26a" },
-  chartroom: { x: 11.35, drop: 0.66, color: "#ffc88c" },
+  chartroom: { x: 11.35, drop: 0.46, color: "#ffc88c" },
 };
 
 /** And what else is always alight. */
@@ -47,12 +50,13 @@ export const LANTERNS: Readonly<
     { x: number; y: number; z: number; color: string; much: number }
   >
 > = {
-  saloon: { x: 13.02, y: 2.8 + 1.62, z: -0.95, color: "#ffb04a", much: 0.55 },
-  captain: { x: 3.3, y: 2.8 + 1.95, z: -0.95, color: "#ffb066", much: 0.5 },
+  saloon: { x: 13.0, y: 2.8 + 1.5, z: -0.95, color: "#ffb04a", much: 0.55 },
+  captain: { x: 3.72, y: 2.8 + 1.74, z: -0.95, color: "#ffb066", much: 0.5 },
   stores: { x: 16.75, y: 1.5, z: -0.9, color: "#8fe0b0", much: 0.4 },
   sundeck: { x: 14.6, y: 2.8 + 1.9, z: -0.9, color: "#ff9a62", much: 0.5 },
-  wheelhouse: { x: 7.9, y: 5.6 + 1.9, z: -0.8, color: "#ffb870", much: 0.35 },
-  bunks: { x: 1.75, y: 1.7, z: -0.9, color: "#ffb870", much: 0.35 },
+  wheelhouse: { x: 7.94, y: 5.6 + 2.2, z: -0.8, color: "#ffb870", much: 0.4 },
+  foyer: { x: 7.7, y: 2.8 + 2.12, z: -0.8, color: "#ffcf94", much: 0.5 },
+  bunks: { x: 1.96, y: 1.72, z: -0.9, color: "#ffb870", much: 0.35 },
 };
 
 /** A ship's lamp in a cage of brass. */
@@ -87,7 +91,7 @@ function caged(c: Craft, y: number, glass: string, glow = 1.9): void {
 }
 
 /** Hung from 0, 0, 0. */
-export function buildLamp(room: string): Craft {
+function buildLamp(room: string): Craft {
   const c = new Craft();
   const { drop } = LAMPS[room];
   c.add(rod(0.05, 0.03, 0.03, 10), GILT, brass, { at: [0, -0.03, 0] });
@@ -135,13 +139,19 @@ export function buildLamp(room: string): Craft {
     });
   };
   if (room === "galley") shade("#c9482f", gloss, 0.32, 0.18);
-  else if (room === "captain") shade("#2f6b56", { ...china, rough: 0.14 }, 0.3, 0.17);
+  else if (room === "captain")
+    shade("#2f6b56", { ...china, rough: 0.14 }, 0.3, 0.17);
   else if (room === "chartroom") {
     // Low over the charts, and as wide as they are.
-    c.add(block(0.9, 0.05, 0.26, 0.02), "#2f6b56", { ...china, rough: 0.14 }, {
-      at: [0, y - 0.05, 0],
-      glow: 0.1,
-    });
+    c.add(
+      block(0.9, 0.05, 0.26, 0.02),
+      "#2f6b56",
+      { ...china, rough: 0.14 },
+      {
+        at: [0, y - 0.05, 0],
+        glow: 0.1,
+      }
+    );
     c.add(block(0.84, 0.03, 0.2, 0.01), "#ffe6b0", paper, {
       at: [0, y - 0.075, 0],
       glow: 2,
@@ -171,16 +181,7 @@ export function buildLamp(room: string): Craft {
     }
     c.add(rod(0.02, 0.05, 0.1, 9), GILT, brass, { at: [0, y - 0.02, 0] });
   } else if (room === "sundeck") {
-    // A paper lantern.
-    for (let i = 0; i < 7; i += 1) {
-      const a = ((i + 0.5) / 7) * PI;
-      const r = 0.07 + Math.sin(a) * 0.13;
-      c.add(rod(r, r, 0.046, 16), i % 2 ? "#ff9a5a" : "#ffb870", paper, {
-        at: [0, y - 0.36 + i * 0.05, 0],
-        glow: 1.15,
-      });
-    }
-    c.add(rod(0.008, 0.02, 0.1, 6), "#c8402e", cloth, { at: [0, y - 0.47, 0] });
+    lampion(c, [0, y - 0.16, 0], 0.21, "#ffb060", 1.2);
   } else if (room === "bunks") {
     // A tin star, with holes in it.
     for (let i = 0; i < 6; i += 1) {
@@ -192,10 +193,88 @@ export function buildLamp(room: string): Craft {
         size: [1, 1, 0.8],
       });
     }
-    c.add(ball(0.09, 12), "#ffe0a4", paper, { at: [0, y - 0.16, 0.02], glow: 1.7 });
+    c.add(ball(0.09, 12), "#ffe0a4", paper, {
+      at: [0, y - 0.16, 0.02],
+      glow: 1.7,
+    });
   } else if (room === "stores") {
     caged(c, y, "#ffb25a");
     c.add(rod(0.24, 0.05, 0.08, 16), "#2f4a44", iron, { at: [0, y + 0.06, 0] });
   } else caged(c, y, room === "washroom" ? "#fff2d4" : "#ffd086");
   return c;
+}
+
+interface Swing {
+  x: number;
+  y: number;
+  drop: number;
+  seed: number;
+  /** Its own part of the one mesh. */
+  from: number;
+  to: number;
+  turn: number;
+}
+
+/**
+ * All of them in one mesh, which is one draw: each is turned about its own
+ * hook here, twelve times a second, as everything that moves by hand is.
+ */
+export function hangLamps(
+  kit: Kit,
+  hook: (room: string) => number
+): Pick<Live, "step" | "swung"> & { mesh: ReturnType<Kit["piece"]> } {
+  const all = new Craft();
+  const swings = new Map<string, Swing>();
+  let n = 0;
+  Object.keys(LAMPS).forEach((id, i) => {
+    const { x, drop } = LAMPS[id];
+    const y = hook(id);
+    const lamp = buildLamp(id);
+    const many = lamp.count;
+    all.take(lamp, { at: [x, y, 0.1] });
+    swings.set(id, {
+      x,
+      y,
+      drop,
+      seed: i * 1.7,
+      from: n,
+      to: n + many,
+      turn: 0,
+    });
+    n += many;
+  });
+  const mesh = kit.piece(all);
+  mesh.castShadow = false;
+  const at = mesh.geometry.getAttribute("position") as BufferAttribute;
+  at.setUsage(DynamicDrawUsage);
+  const now = at.array as Float32Array;
+  const was = now.slice();
+  let since = 1;
+  return {
+    mesh,
+    swung: (id) => {
+      const o = swings.get(id);
+      return o ? Math.sin(o.turn) * (o.drop + 0.25) : 0;
+    },
+    step({ time, dt, lean, isCalm }: Now) {
+      const k = 1 - Math.exp(-dt * 3.2);
+      for (const o of swings.values()) {
+        // Straight down is where the sea says it is, and each comes to it late.
+        const late = Math.sin(time * (2.6 - o.drop) + o.seed) * 0.25;
+        o.turn += (lean * (isCalm ? 0.9 : 3 + late * 2) - o.turn) * k;
+      }
+      since += dt;
+      if (since < 1 / 12) return;
+      since = 0;
+      for (const o of swings.values()) {
+        const [c, s] = [Math.cos(o.turn), Math.sin(o.turn)];
+        for (let i = o.from * 3; i < o.to * 3; i += 3) {
+          const [dx, dy] = [was[i] - o.x, was[i + 1] - o.y];
+          now[i] = o.x + dx * c - dy * s;
+          now[i + 1] = o.y + dx * s + dy * c;
+        }
+      }
+      at.needsUpdate = true;
+    },
+  };
 }
