@@ -317,7 +317,8 @@ class RealLook implements Look {
     this.isOpen = OUTER.some((name) => gone.has(name));
     for (const [part, list] of this.parts)
       for (const o of list)
-        o.visible = part === "outside" ? this.isOpen : !away.has(part);
+        o.visible =
+          !away.has(part) && (this.isOpen || !part.startsWith("outside"));
     for (const o of this.views) o.visible = !this.isOpen;
     this.air.open(gone);
   }

@@ -51,7 +51,7 @@ def on(part, o):
     return o
 
 
-PARTS = ["room", "ceiling", "wall_n", "wall_e", "wall_s", "wall_w", "outside"]
+PARTS = ["room", "ceiling", "wall_n", "wall_e", "wall_s", "wall_w", "outside", "outside_e"]
 NEAR = ("ceiling", "wall_s")
 PLAIN = "iron"
 GRID = dict(lo=(0.14, 0.08, 0.14), hi=(9.46, 3.2, 6.26), n=(36, 12, 24))
@@ -76,6 +76,8 @@ def materials():
     material("blue", color=(0.03, 0.07, 0.24), rough=0.92)
     material("gold", color=(0.62, 0.36, 0.07), rough=0.85)
     material("wax", color=(0.75, 0.62, 0.42), rough=0.6)
+    for name, c in (("sky", (0.02, 0.05, 0.16)), ("star", (0.8, 0.9, 1)), ("lead", (0.002, 0.003, 0.004))):
+        material(name, color=(0, 0, 0), emit=1, emit_color=c)
     material("night", color=(0, 0, 0), emit=1, emit_color=(0.2, 0.36, 0.9))
     material("ember", color=(0.02, 0.01, 0.01), rough=1, emit=1, emit_color=(1, 0.3, 0.06))
     material("wick", color=(0, 0, 0), emit=1, emit_color=(1, 0.6, 0.26))
@@ -486,7 +488,7 @@ START = (5.75, 4.9)
 T = 0.3
 wall = lambda i, x, y, z: dict(id=i, x=x, y=y, z=z, isWall=True)
 RULES = dict(
-    shell=("floor", "ceiling", "n", "s", "w", "e", "splay", "quoin", "lintel", "ledge", "night", "arch", "arch_end", "voussoir", "beam", "jamb", "leaf", "strap", "stud", "knocker", "bracket", "hanging", "rod", "torch", "ember", "wheel", "candle", "wick", "halberd", "plinth", "cut"),
+    shell=("floor", "ceiling", "n", "s", "w", "e", "splay", "quoin", "lintel", "ledge", "night", "sky", "star", "lead", "arch", "arch_end", "voussoir", "beam", "jamb", "leaf", "strap", "stud", "knocker", "bracket", "hanging", "rod", "torch", "ember", "wheel", "candle", "wick", "halberd", "plinth", "cut"),
     planks=("shaft", "bench", "table", "board", "rack"),
     boxes=[
         dict(id="plinth-north", x=(0, W), y=(0, 0.235), z=(0, 0.07)),
@@ -579,6 +581,37 @@ def cut_faces():
     slab("room", (-T, W + THICK), (-0.28, -e), (-T, D + T))
 
 
+def skies():
+    """The night itself in each window, for whoever looks down from outside: from
+    there you would only see the thickness of the wall. Not in the light."""
+    a, b = SLIT
+    half, X = 0.36, W + 0.05
+    rnd = random.Random(8)
+
+    def put(o):
+        glow(o)["sheer"] = True
+        on("outside_e", o)
+
+    def flat(name, mat, pts, x):
+        bm = bmesh.new()
+        bm.faces.new([bm.verts.new(B(x, y, z)) for y, z in pts])
+        put(new_object(name, bm, mat))
+
+    disc = lambda y, z, r, n: [(y + r * math.cos(math.tau * i / n), z + r * math.sin(math.tau * i / n)) for i in range(n)]
+    for i, z in enumerate(SLITS):
+        flat("sky", "sky", [(a, z - half), (b, z - half), (b, z + half), (a, z + half)], X)
+        for k in range(9):
+            y = a + 0.25 + (b - a - 0.35) * (k + rnd.random() * 0.8) / 9
+            flat("star", "star", disc(y, z + (rnd.random() - 0.5) * 1.2 * half, 0.007 + 0.008 * rnd.random() ** 2, 5), X - 0.004)
+        if i == 1:
+            flat("star", "star", disc(b - 0.5, z - 0.08, 0.13, 28), X - 0.006)
+        bar = lambda y, zz: put(box("lead", (X - 0.03, X - 0.012), y, zz, "lead", 0))
+        bar((a, b), (z - 0.012, z + 0.012))
+        for k in range(1, 4):
+            y = a + (b - a) * k / 4
+            bar((y - 0.01, y + 0.01), (z - half, z + half))
+
+
 # -------------------------------------------------------------------- light
 
 EMIT = {"night": 1.6, "ember": 26, "wick": 30}
@@ -645,12 +678,15 @@ def build():
     torches()
     wheel()
     cut_faces()
+    skies()
     things()
     lights()
     for o in VTX:
         finer(o, 0.17)
     for o in GLOW:
         o.visible_shadow = o.name.split(".")[0] not in SHEER
+        if o.get("sheer"):
+            o.visible_shadow = o.visible_camera = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
     for o in LM + VTX + GLOW:
         bake_transform(o)
     for o in LM + VTX + GLOW:

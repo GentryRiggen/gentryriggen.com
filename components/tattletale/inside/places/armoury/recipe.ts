@@ -63,6 +63,7 @@ const STUFF: Recipe["stuff"] = {
     map: "stone_color",
     normal: "stone_normal",
     orm: "stone_orm",
+    color: [0.84, 0.94, 1.1],
     bump: 1.2,
     matte: true,
   },
@@ -80,7 +81,7 @@ const STUFF: Recipe["stuff"] = {
     roughMul: 0.9,
   },
   ashlar: {
-    color: [0.225, 0.2, 0.165],
+    color: [0.2, 0.195, 0.18],
     normal: "grit_normal",
     rough: 0.82,
     matte: true,
@@ -139,6 +140,10 @@ export const ARMOURY_RECIPE: Recipe = {
   stuff: STUFF,
   glows: {
     night: { color: [0.2, 0.36, 0.9], power: 1.6 },
+    // For whoever looks down from outside.
+    sky: { color: [0.02, 0.05, 0.16], power: 1 },
+    star: { color: [0.8, 0.9, 1], power: 1.5 },
+    lead: { color: [0.002, 0.003, 0.004], power: 1 },
     wick: { color: [1, 0.6, 0.26], power: 9 },
   },
   lamps: LAMPS,
@@ -174,7 +179,7 @@ export const ARMOURY_RECIPE: Recipe = {
     far: ["wall_n"],
     near: ["wall_s"],
     west: ["wall_w"],
-    east: ["wall_e"],
+    east: ["wall_e", "outside_e"],
     ceiling: ["ceiling"],
   },
   exposure: 3.7,

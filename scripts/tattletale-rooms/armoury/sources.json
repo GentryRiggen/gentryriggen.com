@@ -1,21 +1,5 @@
 {
-  "models": {
-    "large_castle_door": {
-      "size": 1024
-    },
-    "wooden_bucket_01": {
-      "size": 512
-    },
-    "ornate_medieval_mace": {
-      "size": 512
-    },
-    "wooden_axe_03": {
-      "size": 512
-    },
-    "wooden_candlestick": {
-      "size": 256
-    }
-  },
+  "models": {},
   "kinds": {
     "wine_barrel_01": {},
     "brass_goblets": {},

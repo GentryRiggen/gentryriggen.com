@@ -21,6 +21,8 @@ export interface Box {
   z1: number;
   /** A wall: taken away when it is between you and the camera. */
   isWall?: boolean;
+  /** Part of the outer wall on that side, and taken away with it. */
+  side?: "far" | "near" | "west" | "east";
   /** What it is, for a plain drawing of it: see components/.../rooms. */
   look?: string;
 }

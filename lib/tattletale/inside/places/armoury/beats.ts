@@ -35,6 +35,21 @@ const isOpen = ({ x, z }: { x: number; z: number }): boolean => {
   );
 };
 
+/** In one of the three stripes of moon, at his feet or up to his chest: seen
+ * from outside there is no telling bright steel from a bright floor. */
+const SLITS = [1.55, 3.2, 4.85];
+const isMoonlit = ({ x, z }: { x: number; z: number }): boolean =>
+  [0, 0.6, 1.2].some((y) => {
+    const t = 10.22 - x;
+    const up = y + 0.58 * t;
+    return (
+      up > 1.3 &&
+      up < 3 &&
+      SLITS.some((s) => Math.abs(z - 0.16 * t - s) < 0.22 + 0.022 * t)
+    );
+  });
+const ALONG = [0, 0.25, 0.5, 0.75, 1] as const;
+
 function beatsOf(): Beat[] {
   const out: Beat[] = [];
   const left = [...RANKS];
@@ -52,12 +67,11 @@ function beatsOf(): Beat[] {
     const ranks = above < 0 ? [r] : [r, ...left.splice(above, 1)];
     const a = r.from + IN;
     const b = r.from + (r.slots - 1) * r.pitch - IN;
-    const off =
-      STAND.find((o) =>
-        [0, 0.25, 0.5, 0.75, 1].every((k) =>
-          isOpen(spotOf(r, a + (b - a) * k, o))
-        )
-      ) ?? 0.8;
+    const lit = (o: number) =>
+      ALONG.filter((k) => isMoonlit(spotOf(r, a + (b - a) * k, o))).length;
+    const [off = 0.8] = STAND.filter((o) =>
+      ALONG.every((k) => isOpen(spotOf(r, a + (b - a) * k, o)))
+    ).sort((o, p) => lit(o) - lit(p));
     const ends = [spotOf(r, a, off), spotOf(r, b, off)];
     // Every other one from the far end: a march, and not a walk back.
     if (out.length % 2) ends.reverse();

@@ -2,7 +2,7 @@ import { between, next, shuffled, type Rng } from "../../../rng";
 import { settle } from "../../place";
 import { othersOf } from "../../solid";
 import type { Hid } from "../../seeking";
-import type { KindId, Pose, Room, State, Thing } from "../../types";
+import type { Box, KindId, Pose, Room, State, Thing } from "../../types";
 import type { Place } from "../types";
 import { STOPS } from "./beats";
 import { MOST_SHARP, senseOfRows, sharpOf, think } from "./clank";
@@ -16,8 +16,18 @@ import { ARMOURY } from "./room";
  * that nothing in them is out of line.
  */
 
+/** The pillars and the foot of a wall are seen no more than the wall is. */
+function onWall(s: Box): Box {
+  const { z0, z1 } = ARMOURY.bounds;
+  if (!/^(shaft|plinth)/.test(s.id)) return s;
+  if (s.z0 > z1 - 0.4) return { ...s, side: "near" };
+  if (s.z1 < z0 + 0.4) return { ...s, side: "far" };
+  return { ...s, side: s.x1 < 1 ? "west" : "east" };
+}
+
 const ROOM: Room = {
   ...ARMOURY,
+  solids: ARMOURY.solids.map(onWall),
   stops: STOPS,
   // A little longer than Gran's: all of it, with both ends in the picture.
   view: { at: [4.8, 0.95, 2.9], far: 11.5, turn: -0.1, tilt: 0.62, most: 12 },
@@ -148,7 +158,7 @@ const isExtra = (v: unknown): boolean => {
 export const ARMOURY_PLACE: Place = {
   id: "armoury",
   title: "The armoury",
-  whole: "armoury",
+  whole: "hall",
   room: ROOM,
   kinds: ARMOURY_KINDS,
   seeker: {

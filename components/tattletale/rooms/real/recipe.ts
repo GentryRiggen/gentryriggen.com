@@ -53,7 +53,8 @@ export interface Recipe {
   flicker?: number;
   /**
    * Which parts of the bake go with each wall the rules know: "far", "near",
-   * "west", "east", "ceiling" and any wall's own id.
+   * "west", "east", "ceiling" and any wall's own id. A part whose name begins
+   * with "outside" is only there for whoever looks in from there.
    */
   walls: Readonly<Record<string, readonly string[]>>;
   /** Parts that are flat pictures of outside: gone when a wall is. */
