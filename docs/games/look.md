@@ -102,4 +102,30 @@ fix the light before adding detail.
 - **Show it with and without.** One camera, one change, two pictures. If nobody can
   tell them apart, take it out.
 - **One bad dot spreads.** A single broken pixel (NaN) grows into a black hole in
-  bloom and blur: clamp what goes in.
+  bloom and blur: clamp what goes in. Ours came from `pow` of a number just below 0.
+
+## A room baked in Blender
+
+What Gran's real living room taught us (`scripts/tattletale-rooms/real/`,
+`components/tattletale/rooms/real/`).
+
+- **Bake the bounce, keep the lamps live.** What can move (a player, and every
+  thing that could be one) is never in the bake. It takes bounced light from a grid
+  of probes and the lamps themselves from live lights, all of it, so what just
+  arrived looks the same as what was always there. Prove it by swapping one for the
+  other and comparing photos dot by dot (`proof.mjs`).
+- **A live lamp must reach all that its baked self does.** Its shadow camera sees
+  only so wide. Past that the walls are lit and tall things aren't, which looks like
+  a dull material and isn't.
+- **A mirror needs a flat normal map.** One number all over the glass, and a fair
+  bit of roughness. Compression leaves steps in a scanned one, and each step tears
+  the reflection. Carry it on a little under the frame, or the edge is a staircase.
+- **Normal maps at a third of the size:** x in the color, y in the alpha, as ETC1S,
+  and work z out in the shader. Nobody could tell it from UASTC.
+- **Feel where things stand from the mesh that is drawn.** Let a script write the
+  rules' shelves and boxes (`rules.py`), and press seats level, or things float.
+- **Name the files by what's in them** (`?v=`, written by `pack.mjs`). Browsers keep
+  them, and an old mesh under new light is a broken room.
+- **Two three.js traps.** The clear color is converted for whatever target is bound
+  when you set it. And a look that was thrown away must not touch the renderer
+  again when its files arrive late.

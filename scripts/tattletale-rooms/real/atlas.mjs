@@ -7,8 +7,9 @@ import { createRequire } from "node:module";
 
 const sharp = createRequire(import.meta.url)("sharp");
 const WORK = process.env.ROOM_WORK;
+// ROOM: another place's folder beside this one.
 if (!WORK) throw new Error("Set ROOM_WORK to a folder outside the repo");
-const here = import.meta.dirname;
+const here = path.join(import.meta.dirname, "..", process.env.ROOM ?? "real");
 const { models, surfaces } = JSON.parse(
   fs.readFileSync(path.join(here, "sources.json"))
 );
@@ -42,6 +43,7 @@ for (const [id, m] of Object.entries(models)) {
       metal: pbr.metallicFactor ?? 1,
       mul: m.mul,
       light: m.light,
+      mirror: m.mirror,
     };
     if (m.cutout?.[mat.name]) {
       t.alpha = path.join(dir, "textures", m.cutout[mat.name]);
@@ -103,6 +105,35 @@ async function tint(buf, t, inner) {
   }
   return sharp(out, { raw: { width: inner, height: inner, channels: 3 } });
 }
+// A mirror has to be flat: the least step in its bumps tears what it shows.
+const GLASS = {
+  color: [216, 217, 217],
+  normal: [128, 128, 255],
+  orm: [255, 46, 255],
+};
+async function polish(img, t, kind, inner) {
+  const arm = await sharp(t.orm).resize(inner, inner).raw().toBuffer();
+  const o = await img.raw().toBuffer();
+  const isGlass = (i) =>
+    arm[i * 3] > 215 && arm[i * 3 + 1] < 70 && arm[i * 3 + 2] > 215;
+  // And a little way under its frame, or the edge would be a flight of steps.
+  const more = Math.round(inner / 90);
+  for (let y = 0; y < inner; y++)
+    for (let x = 0; x < inner; x++) {
+      let is = false;
+      for (let v = -more; v <= more && !is; v++)
+        for (let u = -more; u <= more && !is; u++)
+          is =
+            x + u >= 0 &&
+            x + u < inner &&
+            y + v >= 0 &&
+            y + v < inner &&
+            isGlass((y + v) * inner + x + u);
+      if (is)
+        for (let c = 0; c < 3; c++) o[(y * inner + x) * 3 + c] = GLASS[kind][c];
+    }
+  return sharp(o, { raw: { width: inner, height: inner, channels: 3 } });
+}
 const pad = (img, g) =>
   img
     .extend({ top: g, bottom: g, left: g, right: g, extendWith: "copy" })
@@ -144,6 +175,7 @@ async function sheet(kind, list, size, scale, file, base, tall = size) {
       }
       img = sharp(o, { raw: { width: inner, height: inner, channels: 3 } });
     }
+    if (t.mirror) img = await polish(img, t, kind, inner);
     comps.push({
       input: await pad(img, g),
       left: t.x * scale,
