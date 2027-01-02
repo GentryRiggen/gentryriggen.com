@@ -41,7 +41,7 @@ test("she never cheats: what she hasn't seen changes nothing she does", () => {
 });
 
 test("a seeker is told only of what those eyes have seen, as they saw it", () => {
-  const s = begin("plant", 9);
+  const s = begin("plant", 10);
   const me = s.players[0] as Hider;
   const room = roomOf(s.room);
   const saw = new Map<number, string>();
