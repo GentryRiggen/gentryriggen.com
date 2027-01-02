@@ -37,7 +37,7 @@ const DEST = path.resolve(
 const CACHE = path.join(WORK, "ktx");
 fs.mkdirSync(DEST, { recursive: true });
 fs.mkdirSync(CACHE, { recursive: true });
-const only = process.argv[2];
+const [only, one] = process.argv.slice(2);
 
 const imageDecoder = async (b) => {
   const { data, info } = await sharp(Buffer.from(b))
@@ -65,35 +65,57 @@ const DATA = {
   isSetKTX2SRGBTransferFunc: false,
   generateMipmap: true,
 };
+// A bump as two slices, its x in the colour and its y in the alpha: a third of
+// the size of the finer kind, and the shader works out the third number.
+const BUMPS = { ...SMALL, ...DATA, qualityLevel: 245, isXY: true };
 const list = [
   // The encoder stops at 12 megapixels a picture.
   ["atlas_color", { ...SMALL, ...COLOR, qualityLevel: 230 }],
   ["kinds_color", { ...SMALL, ...COLOR, qualityLevel: 235 }],
-  ["kinds_normal", { ...FINE, ...DATA, rdoQualityLevel: 3 }, 2048],
+  ["kinds_normal", BUMPS, 2048],
   ["kinds_orm", { ...SMALL, ...DATA }, 2048],
-  ["atlas_normal", { ...FINE, ...DATA, rdoQualityLevel: 4 }],
+  ["atlas_normal", BUMPS],
   ["atlas_orm", { ...SMALL, ...DATA }],
   ["cutout_color", { ...SMALL, ...COLOR }],
   ["floor_color", { ...SMALL, ...COLOR, qualityLevel: 230 }],
-  ["floor_normal", { ...FINE, ...DATA, rdoQualityLevel: 2 }],
+  ["floor_normal", BUMPS],
   ["floor_orm", { ...SMALL, ...DATA }],
   ["walnut_color", { ...SMALL, ...COLOR }],
   ["walnut_orm", { ...SMALL, ...DATA }, 512],
   ["brick_color", { ...SMALL, ...COLOR }],
-  ["brick_normal", { ...FINE, ...DATA, rdoQualityLevel: 3 }],
-  ["plaster_normal", { ...FINE, ...DATA, rdoQualityLevel: 3 }],
-  ["carpet_normal", { ...FINE, ...DATA, rdoQualityLevel: 3 }],
-  ["velvet_normal", { ...FINE, ...DATA, rdoQualityLevel: 3 }],
-  ["linen_normal", { ...FINE, ...DATA, rdoQualityLevel: 3 }],
+  ["brick_normal", BUMPS],
+  ["plaster_normal", BUMPS],
+  ["carpet_normal", BUMPS],
+  ["velvet_normal", BUMPS],
+  ["linen_normal", BUMPS],
   ["rug_color", { ...SMALL, ...COLOR, qualityLevel: 230 }],
   ["wallpaper_color", { ...SMALL, ...COLOR }],
   ["books_color", { ...SMALL, ...COLOR }],
   ["garden_color", { ...SMALL, ...COLOR }],
   ["granny_color", { ...SMALL, ...COLOR, qualityLevel: 210 }],
-  ["granny_normal", { ...FINE, ...DATA, rdoQualityLevel: 3 }, 512],
+  ["granny_normal", BUMPS, 512],
 ];
 
-async function picture(png, name, opts) {
+async function slices(png) {
+  const { data, info } = await sharp(png)
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const n = info.width * info.height;
+  const out = Buffer.alloc(n * 4);
+  for (let i = 0; i < n; i++) {
+    out.fill(data[i * 3], i * 4, i * 4 + 3);
+    out[i * 4 + 3] = data[i * 3 + 1];
+  }
+  return sharp(out, {
+    raw: { width: info.width, height: info.height, channels: 4 },
+  })
+    .png()
+    .toBuffer();
+}
+
+async function picture(png, name, { isXY, ...opts }) {
+  if (isXY) png = await slices(png);
   const key = crypto
     .createHash("md5")
     .update(png)
@@ -112,6 +134,7 @@ async function picture(png, name, opts) {
 
 if (!only || only === "tex")
   for (const [name, opts, size] of list) {
+    if (one && !name.startsWith(one)) continue;
     const file = path.join(WORK, "tex", `${name}.png`);
     const png = size
       ? await sharp(file)
@@ -175,6 +198,9 @@ if (!only || only === "room") {
     path.join(DEST, "probes.bin")
   );
   fs.writeFileSync(path.join(DEST, "room.json"), JSON.stringify(meta));
+}
+
+if (!only || only === "room" || only === "mesh") {
   await MeshoptEncoder.ready;
   const io = new NodeIO()
     .registerExtensions(ALL_EXTENSIONS)
@@ -182,8 +208,8 @@ if (!only || only === "room") {
       "meshopt.encoder": MeshoptEncoder,
       "meshopt.decoder": MeshoptDecoder,
     });
-  fs.rmSync(path.join(DEST, "things.glb"), { force: true });
   for (const n of ["room", "kinds"]) {
+    if (one && n !== one) continue;
     const doc = await io.read(path.join(WORK, "out", `${n}.glb`));
     await doc.transform(
       F.dedup({ propertyTypes: ["Accessor", "Mesh"] }),

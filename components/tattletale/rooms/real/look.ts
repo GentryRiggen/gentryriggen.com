@@ -44,7 +44,7 @@ import { STRINGS } from "./shaders";
  * What may not change: nothing that somebody can be has any light of its own
  * made ahead. Theirs and the room's go through the same material, the same
  * air, and the same sheet of shadows, or Gran's photo would tell them apart
- * (`__tests__` and /tattletale/look-a?proof hold it to that).
+ * (scripts/tattletale-rooms/real/proof.mjs holds it to that).
  */
 
 /** What comes away to look in from outside, as named in room.py. */
