@@ -8,7 +8,7 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
-    version: "0.18.0",
+    version: "0.20.0",
     date: "2027-01-02",
     title: "Just so",
     highlights: [

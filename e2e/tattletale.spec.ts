@@ -465,7 +465,7 @@ test("in a room you are put by hand: further back, and turned", async ({
   await page.evaluate(() => {
     const { game } = window.__tattletale!;
     const { kind } = game.round.pocket[0];
-    game.hands.be(kind, { f: 1, x: 6.5, y: 0 });
+    game.hands.be(kind, { f: 1, x: 5.1, y: 0 });
   });
   await expect.poll(async () => (await round(page)).as, SLOW).not.toBeNull();
   await page.evaluate(() => window.__tattletale!.game.goIn());
