@@ -64,8 +64,7 @@ function bunks({ solid: c, soft }: Bench): void {
   for (const x of [x0, x1])
     for (const z of [-1.46, -0.6]) {
       c.add(block(0.07, 2.06, 0.07, 0.018), VARNISH, oiled, { at: [x, 0, z] });
-      if (z > -1)
-        c.add(ball(0.05, 10), GILT, brass, { at: [x, 2.1, z] });
+      if (z > -1) c.add(ball(0.05, 10), GILT, brass, { at: [x, 2.1, z] });
     }
   for (const [y, isUp] of [
     [0.62, false],
@@ -81,10 +80,15 @@ function bunks({ solid: c, soft }: Bench): void {
       at: [mid, y - 0.09, -1.04],
     });
     // A quilt, turned down at the pillow end.
-    c.add(block(w * 0.7, 0.075, 0.9, 0.034), isUp ? "#b8402f" : "#ffffff", felt, {
-      at: [mid + 0.14, y - 0.05, -1.01],
-      ...(isUp ? {} : { print: -1 }),
-    });
+    c.add(
+      block(w * 0.7, 0.075, 0.9, 0.034),
+      isUp ? "#b8402f" : "#ffffff",
+      felt,
+      {
+        at: [mid + 0.14, y - 0.05, -1.01],
+        ...(isUp ? {} : { print: -1 }),
+      }
+    );
     const front = sheet(w * 0.7, isUp ? 0.17 : 0.13, 1.1, 1.1);
     c.add(front, "#ffffff", cloth, {
       at: [mid + 0.14, y - (isUp ? 0.16 : 0.12), -0.545],
@@ -165,7 +169,15 @@ function bunks({ solid: c, soft }: Bench): void {
       );
   }
   // Pinned over the bunk: a long way from home.
-  hangOwn(c, { x: 4.42, y: 1.06, w: 0.3, h: 0.3, of: "edge", frame: "none", tilt: 0.05 });
+  hangOwn(c, {
+    x: 4.42,
+    y: 1.06,
+    w: 0.3,
+    h: 0.3,
+    of: "edge",
+    frame: "none",
+    tilt: 0.05,
+  });
   // The dog has one of its own.
   hooks(c, [1.38, 1.62, 1.86], 1.02);
   const vest = new Craft();
@@ -175,7 +187,9 @@ function bunks({ solid: c, soft }: Bench): void {
       turn: [0, 0, s * 0.06],
     });
   for (const y of [-0.2, -0.1])
-    vest.add(block(0.27, 0.025, 0.085, 0.008), "#f6ead0", cloth, { at: [0, y, 0] });
+    vest.add(block(0.27, 0.025, 0.085, 0.008), "#f6ead0", cloth, {
+      at: [0, y, 0],
+    });
   vest.add(ring(0.045, 0.012), "#ee8a34", cloth, { at: [0, 0.0, 0] });
   // Cut out of felt: one bone.
   for (const s of [-1, 1])
@@ -205,10 +219,15 @@ function washroom({ solid: c, soft }: Bench): void {
     sculpt(
       (px, py, pz) => {
         const flare = (py - 0.3) * (0.16 + 0.1 * Math.abs(px));
-        const r = Math.hypot(Math.max(0, Math.abs(px) - 0.36), pz * 1.02) - flare;
+        const r =
+          Math.hypot(Math.max(0, Math.abs(px) - 0.36), pz * 1.02) - flare;
         return (
-          Math.max(r - 0.27, 0.08 - py, py - 0.56, -Math.max(r - 0.225, 0.14 - py)) *
-          0.85
+          Math.max(
+            r - 0.27,
+            0.08 - py,
+            py - 0.56,
+            -Math.max(r - 0.225, 0.14 - py)
+          ) * 0.85
         );
       },
       [-0.76, 0.04, -0.42, 0.76, 0.62, 0.42],
@@ -315,7 +334,9 @@ function washroom({ solid: c, soft }: Bench): void {
       { at: [5.94, 0.63 + i * 0.14, WALL + 0.06] }
     );
   // A mat.
-  c.add(block(0.94, 0.03, 0.42, 0.014), "#e8785a", felt, { at: [6.75, 0, -0.1] });
+  c.add(block(0.94, 0.03, 0.42, 0.014), "#e8785a", felt, {
+    at: [6.75, 0, -0.1],
+  });
   for (let i = 0; i < 9; i += 1)
     for (const s of [-1, 1])
       c.add(ball(0.022, 6), "#f6d9b0", felt, {
@@ -369,16 +390,25 @@ function galley({ solid: c, soft }: Bench): void {
     at: [mid, 0.855, Z_WALL + 0.34],
   });
   for (const x of [x0 + 0.02, x1 - 0.02])
-    c.add(block(0.05, 0.84, 0.6, 0.012), SEA_GREEN, gloss, { at: [x, 0, Z_WALL] });
+    c.add(block(0.05, 0.84, 0.6, 0.012), SEA_GREEN, gloss, {
+      at: [x, 0, Z_WALL],
+    });
   for (const y of [0.05, 0.42])
-    c.add(block(0.76, 0.03, 0.56, 0.008), SEA_GREEN, gloss, { at: [mid, y, Z_WALL] });
+    c.add(block(0.76, 0.03, 0.56, 0.008), SEA_GREEN, gloss, {
+      at: [mid, y, Z_WALL],
+    });
   for (const [x, r, h, color] of [
     [12.34, 0.13, 0.19, "#d9753c"],
     [12.68, 0.15, 0.13, "#3f5f86"],
   ] as const) {
-    c.add(rod(r, r, h, 20), color, { ...brass, rough: 0.24 }, {
-      at: [x, 0.45, Z_WALL + 0.06],
-    });
+    c.add(
+      rod(r, r, h, 20),
+      color,
+      { ...brass, rough: 0.24 },
+      {
+        at: [x, 0.45, Z_WALL + 0.06],
+      }
+    );
     c.add(rod(r * 1.05, r * 0.95, 0.02, 20), color, brass, {
       at: [x, 0.45 + h, Z_WALL + 0.06],
     });
@@ -502,20 +532,39 @@ function galley({ solid: c, soft }: Bench): void {
       { ...china, rough: 0.24 }
     );
     for (const s of [-1, 1])
-      f.add(rod(0.022, 0.004, 0.05, 4), i === 4 ? "#c8503a" : "#6f8ea2", paint, {
-        at: [0, -0.03, 0],
-        turn: [0, 0, s * 0.5],
-        size: [1, 1, 0.3],
-      });
+      f.add(
+        rod(0.022, 0.004, 0.05, 4),
+        i === 4 ? "#c8503a" : "#6f8ea2",
+        paint,
+        {
+          at: [0, -0.03, 0],
+          turn: [0, 0, s * 0.5],
+          size: [1, 1, 0.3],
+        }
+      );
     f.add(ball(0.011, 7), "#fbf4ea", china, { at: [0.008, -0.175, 0.022] });
     f.add(ball(0.006, 6), "#1c1a18", china, { at: [0.008, -0.177, 0.031] });
     soft.take(f, { at: [x, y, -1.19], turn: [0, 0, Math.sin(i * 2) * 0.08] });
   }
-  hangOwn(c, { x: 10.84, y: 1.98, w: 0.26, h: 0.26, of: "cakes", frame: "wood" });
+  hangOwn(c, {
+    x: 10.84,
+    y: 1.98,
+    w: 0.26,
+    h: 0.26,
+    of: "cakes",
+    frame: "wood",
+  });
 }
 
 /** A ball of green glass in a net. */
-function float(c: Craft, x: number, y: number, z: number, r: number, glow: number): void {
+function float(
+  c: Craft,
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  glow: number
+): void {
   c.add(ball(r, 16), "#5fc09a", glass, { at: [x, y, z], glow });
   for (const t of [-0.9, 0, 0.9])
     c.add(ring(r * 1.02, 0.008), "#e6d2a0", felt, {
@@ -553,16 +602,31 @@ function stores({ solid: c, soft }: Bench): void {
     for (let i = 0; i < 7 - j * 2; i += 1) {
       const x = 14.4 + i * 0.12 + j * 0.12 + Math.sin(i * 3 + j) * 0.006;
       const y = 1.42 + j * 0.125;
-      c.add(rod(0.05, 0.05, 0.12, 14), "#d9d2c2", iron, { at: [x, y, WALL + 0.1] });
-      c.add(rod(0.0515, 0.0515, 0.085, 14), i === 4 && !j ? "#4f8f95" : "#e0913c", paper, {
-        at: [x, y + 0.017, WALL + 0.1],
+      c.add(rod(0.05, 0.05, 0.12, 14), "#d9d2c2", iron, {
+        at: [x, y, WALL + 0.1],
       });
+      c.add(
+        rod(0.0515, 0.0515, 0.085, 14),
+        i === 4 && !j ? "#4f8f95" : "#e0913c",
+        paper,
+        {
+          at: [x, y + 0.017, WALL + 0.1],
+        }
+      );
       c.add(ball(0.019, 8), "#fbf0d9", paper, {
         at: [x, y + 0.06, WALL + 0.15],
         size: [1.35, 0.75, 0.3],
       });
     }
-  hangOwn(c, { x: 14.76, y: 1.02, w: 0.3, h: 0.3, of: "catch", frame: "none", tilt: -0.04 });
+  hangOwn(c, {
+    x: 14.76,
+    y: 1.02,
+    w: 0.3,
+    h: 0.3,
+    of: "catch",
+    frame: "none",
+    tilt: -0.04,
+  });
   // Oars, and a net over them, with what it caught: a boot and a star.
   for (const s of [-1, 1]) {
     const o = new Craft();

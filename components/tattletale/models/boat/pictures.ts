@@ -1,4 +1,4 @@
-import { BufferAttribute } from "three";
+import { BufferAttribute, CircleGeometry } from "three";
 import {
   ball,
   block,
@@ -15,13 +15,20 @@ import { BACK } from "../../engine/layout";
 import { ownAt, OWN_SHEET, type OwnPicture } from "./prints";
 
 /** The printed part, cut from the middle of its square; its foot at y 0. */
-export function ownPicture(name: OwnPicture, w: number, h: number): Craft {
+export function ownPicture(
+  name: OwnPicture,
+  w: number,
+  h: number,
+  isRound = false
+): Craft {
   const { u, v, size } = ownAt(name);
   const k = Math.max(w, h);
-  const g = sheet(w, h, 1, 1);
-  const uv = new Float32Array(8);
+  const g = isRound
+    ? new CircleGeometry(w / 2, 30).translate(0, h / 2, 0)
+    : sheet(w, h, 1, 1);
   const p = g.getAttribute("position");
-  for (let i = 0; i < 4; i += 1) {
+  const uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i += 1) {
     uv[i * 2] = u + size * (0.5 + (p.getX(i) / k) * 0.97);
     uv[i * 2 + 1] = v + size * (0.5 - ((p.getY(i) - h / 2) / k) * 0.97);
   }
@@ -81,9 +88,11 @@ export function hangOwn(onto: Craft, p: Hung): void {
       sy * (p.h / 2 + (wide ? wide / 2 : -0.03)),
       0.03,
     ] as const;
-    if (p.frame === "rope")
-      c.add(ring(0.035, 0.014), color, stuff, { at });
-    else c.add(ball(0.014, 7), wide ? "#8a5a2a" : color, wide ? brass : stuff, { at });
+    if (p.frame === "rope") c.add(ring(0.035, 0.014), color, stuff, { at });
+    else
+      c.add(ball(0.014, 7), wide ? "#8a5a2a" : color, wide ? brass : stuff, {
+        at,
+      });
   }
   onto.take(c, { at: [p.x, p.y, BACK + 0.045], turn: [0, 0, p.tilt ?? 0] });
 }

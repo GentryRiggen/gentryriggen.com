@@ -92,7 +92,9 @@ function wheelhouse({ solid: c }: Bench): void {
       turn: [PI / 2, 0, 0],
       glow: 0.3,
     });
-    c.add(ring(0.084, 0.014), GILT, brass, { at: [x, Y + 0.48, Z_WALL + 0.27] });
+    c.add(ring(0.084, 0.014), GILT, brass, {
+      at: [x, Y + 0.48, Z_WALL + 0.27],
+    });
     c.add(block(0.01, 0.062, 0.006, 0.002), "#a8281e", paper, {
       at: [x, Y + 0.48, Z_WALL + 0.278],
       turn: [0, 0, [0.7, -0.5, -1.4][i]],
@@ -125,21 +127,26 @@ function wheelhouse({ solid: c }: Bench): void {
     at: [t[0], t[1] + 1.05, t[2] - 0.065],
     turn: [PI / 2, 0, 0],
   });
-  c.take(ownPicture("telegraph", 0.29, 0.29), {
-    at: [t[0], t[1] + 0.9, t[2] + 0.07],
+  c.take(ownPicture("telegraph", 0.4, 0.4, true), {
+    at: [t[0], t[1] + 0.85, t[2] + 0.07],
   });
-  c.add(ring(0.2, 0.024), GILT, brass, { at: [t[0], t[1] + 1.05, t[2] + 0.07] });
-  for (const s of [-1, 1]) {
-    c.add(rod(0.011, 0.011, 0.34, 7), GILT, brass, {
-      at: [t[0] + s * 0.235, t[1] + 1.05, t[2]],
-      turn: [0, 0, -s * 0.3],
-    });
-    c.add(rod(0.022, 0.022, 0.1, 9), RED, gloss, {
-      at: [t[0] + s * 0.33, t[1] + 1.36, t[2]],
-      turn: [0, 0, -s * 0.3],
-    });
-  }
-  sconce(c, 7.9, Y + 1.92, "#ffd08a", 0.34);
+  c.add(ring(0.2, 0.024), GILT, brass, {
+    at: [t[0], t[1] + 1.05, t[2] + 0.07],
+  });
+  // Its handle.
+  c.add(rod(0.03, 0.03, 0.05, 12), GILT, brass, {
+    at: [t[0], t[1] + 1.05, t[2] + 0.07],
+    turn: [PI / 2, 0, 0],
+  });
+  c.add(rod(0.012, 0.01, 0.34, 7), GILT, brass, {
+    at: [t[0], t[1] + 1.05, t[2] + 0.11],
+    turn: [0, 0, -0.62],
+  });
+  c.add(rod(0.02, 0.024, 0.11, 9), RED, gloss, {
+    at: [t[0] + 0.19, t[1] + 1.315, t[2] + 0.11],
+    turn: [0, 0, -0.62],
+  });
+  sconce(c, 7.94, Y + 2.24, "#ffd08a", 0.3);
   rug(c, 5.45, Y, 1.24, 1.24, "compass", "#d9b878", 0.36, true);
 }
 
@@ -213,7 +220,14 @@ function chartroom({ solid: c, soft }: Bench): void {
     paper
   );
   // Where to dig. It is a picnic.
-  hangOwn(c, { x: 11.35, y: Y + 1.5, w: 0.86, h: 0.66, of: "treasure", frame: "rope" });
+  hangOwn(c, {
+    x: 11.35,
+    y: Y + 1.43,
+    w: 0.86,
+    h: 0.66,
+    of: "treasure",
+    frame: "rope",
+  });
   // Charts, rolled: each in a hole of its own.
   const [x0, x1] = [12.25, 12.75];
   const mid = (x0 + x1) / 2;
@@ -281,11 +295,11 @@ function chartroom({ solid: c, soft }: Bench): void {
     );
     if (i % 2)
       arch.add(ball(0.026, 8), "#ffdc9a", china, {
-        at: [Math.cos(a) * 0.42, 1.8 + Math.sin(a) * 0.42, 0.02],
+        at: [Math.cos(a) * 0.34, 1.8 + Math.sin(a) * 0.34, 0.05],
         glow: 1.8,
       });
   }
-  c.take(arch, { at: [13.42, Y, -0.62], size: [0.92, 1, 1] });
+  c.take(arch, { at: [13.44, Y, -0.66], size: [0.92, 1, 1] });
   rug(c, 11.35, Y, 2.0, 0.84, "checks", "#8fa4c0", 0.34);
   bunting(
     soft,

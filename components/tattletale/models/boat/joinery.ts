@@ -13,6 +13,7 @@ import {
   rod,
   sheet,
   tube,
+  turned,
   wood,
   type Stuff,
 } from "../../craft/mesh";
@@ -59,7 +60,11 @@ export function table(
   });
   for (const s of [-1, 1])
     for (const z of [-1, 1]) {
-      const at = [mid + s * (w / 2 - 0.05), y, Z_WALL + z * (deep / 2 - 0.08)] as const;
+      const at = [
+        mid + s * (w / 2 - 0.05),
+        y,
+        Z_WALL + z * (deep / 2 - 0.08),
+      ] as const;
       c.add(
         curvy(
           [
@@ -77,8 +82,7 @@ export function table(
         oiled,
         { at }
       );
-      if (z > 0)
-        c.add(rod(0.05, 0.042, 0.05, 10), GILT, brass, { at });
+      if (z > 0) c.add(rod(0.05, 0.042, 0.05, 10), GILT, brass, { at });
     }
 }
 
@@ -309,3 +313,29 @@ export function bunting(
 export const hoop = (c: Craft, x: number, y: number, r: number): void => {
   c.add(ring(r, 0.013), GILT, brass, { at: [x, y, WALL + 0.03] });
 };
+
+/** A lantern of paper, over hoops. */
+export function lampion(
+  c: Craft,
+  [x, y, z]: V3,
+  r: number,
+  color: string,
+  glow: number
+): void {
+  const n = 7;
+  const line: [number, number][] = [];
+  for (let i = 0; i <= n * 4; i += 1) {
+    const t = i / (n * 4);
+    const a = 0.34 + t * (PI - 0.68);
+    const rib = 1 - 0.055 * Math.pow(Math.abs(Math.cos(t * n * PI)), 6);
+    line.push([Math.sin(a) * r * rib, -Math.cos(a) * r * 0.86]);
+  }
+  c.add(turned(line, 20), color, paper, { at: [x, y, z], glow });
+  for (const s of [-1, 1])
+    c.add(rod(r * 0.36, r * 0.36, r * 0.12, 14), "#5a2c22", oiled, {
+      at: [x, y + s * r * 0.82 - r * 0.06, z],
+    });
+  c.add(rod(0.004, r * 0.1, r * 0.55, 6), "#c8402e", felt, {
+    at: [x, y - r * 1.42, z],
+  });
+}

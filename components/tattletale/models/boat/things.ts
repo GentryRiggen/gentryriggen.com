@@ -86,7 +86,18 @@ const lifebelt = (): Model => {
         0.02,
       ] as const;
     c.add(
-      tube([on(0, 0.335), on(0.25, 0.35), on(0.5, 0.342), on(0.75, 0.35), on(1, 0.335)], 0.011, 14, 6),
+      tube(
+        [
+          on(0, 0.335),
+          on(0.25, 0.35),
+          on(0.5, 0.342),
+          on(0.75, 0.35),
+          on(1, 0.335),
+        ],
+        0.011,
+        14,
+        6
+      ),
       "#e9cf94",
       felt
     );
@@ -263,7 +274,15 @@ const deckchair = (): Model => {
     [0.375, 0.19],
     [0.45, 0.276],
   ] as const;
-  const STRIPES = ["#f6ead0", "#e9a23c", "#f6ead0", "#2f7a8a", "#f6ead0", "#e9a23c", "#f6ead0"];
+  const STRIPES = [
+    "#f6ead0",
+    "#e9a23c",
+    "#f6ead0",
+    "#2f7a8a",
+    "#f6ead0",
+    "#e9a23c",
+    "#f6ead0",
+  ];
   STRIPES.forEach((color, i) => {
     const w = 0.5 / STRIPES.length;
     const g = new BufferGeometry();
@@ -313,7 +332,11 @@ const deckchair = (): Model => {
   c.add(
     sculpt(
       (x, y, z) =>
-        Math.hypot(Math.max(0, Math.abs(x) - 0.15), y * 0.9, z * 1.5) - 0.072,
+        Math.hypot(
+          Math.max(0, Math.abs(x) - 0.17),
+          Math.max(0, Math.abs(y) - 0.02),
+          z * 1.3
+        ) - 0.046,
       [-0.25, -0.1, -0.08, 0.25, 0.1, 0.08],
       0.022
     ),
@@ -352,7 +375,10 @@ const hat = (): Model => {
         const top = 0.475 + z * 0.05 - r * 0.06;
         return (
           Math.max(
-            Math.hypot(Math.max(0, r - 0.13), Math.max(0, Math.abs(y - top + 0.045) - 0.01)) - 0.055,
+            Math.hypot(
+              Math.max(0, r - 0.13),
+              Math.max(0, Math.abs(y - top + 0.045) - 0.01)
+            ) - 0.055,
             0.36 - y
           ) * 0.8
         );
@@ -473,7 +499,9 @@ const pelican = (): Model => {
       turn: [-0.5 - i * 0.12, 0, (1.5 - i) * 0.3],
     });
   for (const s of [-1, 1]) {
-    c.add(rod(0.02, 0.022, 0.15, 8), "#e88a34", gloss, { at: [s * 0.1, 0.01, 0.02] });
+    c.add(rod(0.02, 0.022, 0.15, 8), "#e88a34", gloss, {
+      at: [s * 0.1, 0.01, 0.02],
+    });
     c.add(
       sculpt(
         (x, y, z) =>
@@ -554,11 +582,21 @@ const spyglass = (): Model => {
     GILT,
     brass
   );
-  g.add(rod(0.062, 0.075, 0.34, 22), "#7a2f2a", { ...leather, rough: 0.5 }, {
-    at: [0, -0.165, 0],
-  });
+  g.add(
+    rod(0.062, 0.075, 0.34, 22),
+    "#7a2f2a",
+    { ...leather, rough: 0.5 },
+    {
+      at: [0, -0.165, 0],
+    }
+  );
   for (const y of [-0.165, 0.0, 0.16])
-    g.add(rod(0.072 + (y + 0.165) * 0.04, 0.074 + (y + 0.165) * 0.04, 0.03, 22), GILT, brass, { at: [0, y, 0] });
+    g.add(
+      rod(0.072 + (y + 0.165) * 0.04, 0.074 + (y + 0.165) * 0.04, 0.03, 22),
+      GILT,
+      brass,
+      { at: [0, y, 0] }
+    );
   g.add(
     turned(
       [
@@ -575,10 +613,15 @@ const spyglass = (): Model => {
     GILT,
     brass
   );
-  g.add(rod(0.084, 0.084, 0.006, 22), "#9fd0dc", { ...china, rough: 0.05 }, {
-    at: [0, 0.345, 0],
-    glow: 0.12,
-  });
+  g.add(
+    rod(0.084, 0.084, 0.006, 22),
+    "#9fd0dc",
+    { ...china, rough: 0.05 },
+    {
+      at: [0, 0.345, 0],
+      glow: 0.12,
+    }
+  );
   c.take(g, { at: [top[0], 1.235, top[2] + 0.02], turn: [0.25, 0, -1.12] });
   return { craft: c, eyes: [1.245, 0.1, 0.052], lid: "#7a2f2a" };
 };
@@ -591,11 +634,16 @@ const accordion = (): Model => {
   for (let i = 0; i < n; i += 1) {
     const x = (i / (n - 1) - 0.5) * 0.25;
     const arc = (1 - Math.pow((i / (n - 1) - 0.5) * 2, 2)) * 0.018;
-    c.add(block(0.026, 0.36, 0.2, 0.012), i % 2 ? "#f2e6c8" : "#2b3a5e", i % 2 ? cloth : leather, {
-      at: [x, 0.03 + arc, 0],
-      size: i % 2 ? [0.5, 1.03, 1.06] : 1,
-      turn: [0, 0, -(i / (n - 1) - 0.5) * 0.24],
-    });
+    c.add(
+      block(0.026, 0.36, 0.2, 0.012),
+      i % 2 ? "#f2e6c8" : "#2b3a5e",
+      i % 2 ? cloth : leather,
+      {
+        at: [x, 0.03 + arc, 0],
+        size: i % 2 ? [0.5, 1.03, 1.06] : 1,
+        turn: [0, 0, -(i / (n - 1) - 0.5) * 0.24],
+      }
+    );
   }
   for (const s of [-1, 1]) {
     c.add(block(0.115, 0.42, 0.235, 0.03), red, gloss, {

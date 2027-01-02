@@ -98,12 +98,15 @@ const VEILS: Partial<
         c.add(drape(0.865, 0.022, 6, 0.046), "#e5bd68", felt, {
           at: [0, y, 0.006],
         });
-      c.add(block(0.98, 0.16, 0.14, 0.03), "#a33036", felt, { at: [0, 1.98, 0] });
-      for (let i = 0; i < 7; i += 1)
-        c.add(ball(0.062, 9), "#e5bd68", felt, {
-          at: [(i - 3) * 0.145, 1.97, 0.06],
-          size: [1, 1.1, 0.35],
-        });
+      c.add(block(0.98, 0.16, 0.14, 0.03), "#a33036", felt, {
+        at: [0, 1.98, 0],
+      });
+      c.add(drape(0.97, 0.07, 20, 0.008), "#e5bd68", felt, {
+        at: [0, 1.925, 0.066],
+      });
+      c.add(block(0.98, 0.022, 0.012, 0.004), "#e5bd68", felt, {
+        at: [0, 1.99, 0.072],
+      });
     },
     [0, 0.04, -1.14],
   ],
@@ -145,7 +148,7 @@ const VEILS: Partial<
     },
     [-0.02, 0.26, -0.6],
   ],
-  // Oilskins, and a sou'wester over each: three, and all yellow.
+  // Oilskins: three, and all yellow.
   coats: [
     (c) => {
       for (const [x, size, color] of [
@@ -193,22 +196,17 @@ const VEILS: Partial<
           o.add(block(0.055, 0.016, 0.014, 0.005), "#5a3a22", oiled, {
             at: [0, 0.4 + i * 0.22, 0.125],
           });
-        o.add(
-          curvy(
-            [
-              [0.19, -0.07],
-              [0.13, 0.0],
-              [0.11, 0.08],
-              [0.03, 0.125],
-              [0.002, 0.125],
-            ],
-            12,
-            16
-          ),
-          color,
-          { ...paint, rough: 0.26 },
-          { at: [0, 1.42, 0.02], turn: [0.24, 0, x] }
-        );
+        // A wide collar, and the loop it hangs by: nobody is in it.
+        for (const s of [-1, 1])
+          o.add(block(0.15, 0.2, 0.03, 0.012), "#5a3a22", cloth, {
+            at: [s * 0.055, 1.17, 0.075],
+            turn: [-0.3, 0, s * 0.5],
+          });
+        o.add(ring(0.03, 0.008), "#5a3a22", felt, { at: [0, 1.4, 0] });
+        for (const s of [-1, 1])
+          o.add(block(0.1, 0.11, 0.016, 0.006), color, cloth, {
+            at: [s * 0.09, 0.5, 0.128],
+          });
         c.take(o, { at: [x, 0, x === 0.02 ? 0.03 : 0], size });
       }
     },
@@ -225,19 +223,15 @@ const VEILS: Partial<
         p.add(block(0.36, 0.56 + i * 0.14, 0.008, 0.003), "#5f9a9c", paper, {
           at: [0, 0.08, 0.014],
         });
-        p.add(
-          sculpt(
-            (x, y) =>
-              Math.hypot(x * 0.9, y) -
-              0.1 -
-              Math.sin(Math.atan2(y, x) * 3 + i * 2) * 0.03,
-            [-0.17, -0.17, -0.012, 0.17, 0.17, 0.012],
-            0.012
-          ),
-          ["#b9a45c", "#c98f54", "#8f9f5a"][i],
-          felt,
-          { at: [(i - 1) * 0.04, 0.44 + i * 0.1, 0.016] }
-        );
+        for (const [dx, dy, r] of [
+          [0, 0, 0.1],
+          [0.07, 0.05, 0.07],
+          [-0.06, 0.06, 0.06],
+        ])
+          p.add(ball(r, 14), ["#c9b36a", "#c98f54", "#9aa85e"][i], felt, {
+            at: [(i - 1) * 0.04 + dx, 0.44 + i * 0.1 + dy, 0.02],
+            size: [1, 0.8, 0.06],
+          });
         p.add(
           tube(
             [
@@ -364,7 +358,9 @@ const VEILS: Partial<
           at: [s * 0.37, 0.52, 0.295],
           turn: [PI / 2, 0, 0],
         });
-        c.add(rod(0.025, 0.04, 0.1, 9), GILT, brass, { at: [s * 0.3, 0, 0.22] });
+        c.add(rod(0.025, 0.04, 0.1, 9), GILT, brass, {
+          at: [s * 0.3, 0, 0.22],
+        });
       }
     },
     [0, 0, -0.8],
@@ -421,6 +417,13 @@ const VEILS: Partial<
           turn: [0, -Math.cos(a) * 0.5, turn],
         });
       }
+      for (const [y, h] of [
+        [0.1, 0.16],
+        [1.56, 0.1],
+      ])
+        c.add(drape(0.864, h, 3, 0.053), "#b8442f", cloth, {
+          at: [0, y, 0.008],
+        });
       for (const y of [0.9, 1.5])
         c.add(drape(0.862, 0.014, 3, 0.052), "#c9a468", felt, {
           at: [0, y, 0.006],
@@ -444,24 +447,33 @@ const VEILS: Partial<
           const z = 0.026;
           if (how === "x")
             for (const t of [0.72, -0.72])
-              o.add(block(0.4, 0.07, 0.008, 0.003), b, felt, {
+              o.add(block(0.4, 0.07, 0.008, 0.003), b, cloth, {
                 at: [0, 0.135, z],
                 turn: [0, 0, t],
               });
           else if (how === "o")
-            o.add(block(0.15, 0.15, 0.01, 0.003), b, felt, { at: [0, 0.095, z] });
+            o.add(block(0.15, 0.15, 0.01, 0.003), b, cloth, {
+              at: [0, 0.095, z],
+            });
           else if (how === "+") {
-            o.add(block(0.36, 0.08, 0.008, 0.003), b, felt, { at: [0, 0.13, z] });
-            o.add(block(0.08, 0.33, 0.008, 0.003), b, felt, { at: [0, 0.005, z] });
+            o.add(block(0.36, 0.08, 0.008, 0.003), b, cloth, {
+              at: [0, 0.13, z],
+            });
+            o.add(block(0.08, 0.33, 0.008, 0.003), b, cloth, {
+              at: [0, 0.005, z],
+            });
           } else if (how === "|")
-            o.add(block(0.18, 0.335, 0.012, 0.003), b, felt, {
+            o.add(block(0.18, 0.335, 0.012, 0.003), b, cloth, {
               at: [0.09, 0.003, z - 0.006],
             });
           else
-            o.add(block(0.365, 0.16, 0.012, 0.003), b, felt, {
+            o.add(block(0.365, 0.16, 0.012, 0.003), b, cloth, {
               at: [0, 0.003, z - 0.004],
             });
-          c.take(o, { at: [x, y, 0], turn: [0, 0, Math.sin(i * 2 + x * 9) * 0.03] });
+          c.take(o, {
+            at: [x, y, 0],
+            turn: [0, 0, Math.sin(i * 2 + x * 9) * 0.03],
+          });
         });
         c.add(rod(0.008, 0.008, 2.0, 5), "#e6d2a0", felt, {
           at: [x - 0.19, 0.06, 0],
@@ -502,7 +514,9 @@ const TOP = 2.02;
 export function buildHome(): readonly HomePart[] {
   const body = new Craft();
   body.add(block(0.64, 0.1, 0.4, 0.02), VARNISH, oiled);
-  body.add(block(0.54, 0.84, 0.32, 0.016), "#28466f", gloss, { at: [0, 0.1, 0] });
+  body.add(block(0.54, 0.84, 0.32, 0.016), "#28466f", gloss, {
+    at: [0, 0.1, 0],
+  });
   for (const s of [-1, 1]) {
     body.add(rod(0.035, 0.035, 0.84, 12), GILT, brass, {
       at: [s * 0.265, 0.1, 0.15],
@@ -534,41 +548,55 @@ export function buildHome(): readonly HomePart[] {
       }
     );
   }
-  // Two dolphins, nose to nose, hold up what the bell hangs from.
+  // Two turned posts, and a round top for it to hang from.
   for (const s of [-1, 1]) {
     body.add(
-      tube(
+      turned(
         [
-          [s * 0.2, 1.0, 0],
-          [s * 0.33, 1.2, 0],
-          [s * 0.33, 1.52, 0],
-          [s * 0.2, 1.83, 0],
-          [s * 0.1, 1.97, 0],
+          [0.055, 0],
+          [0.055, 0.05],
+          [0.03, 0.08],
+          [0.045, 0.2],
+          [0.045, 0.3],
+          [0.026, 0.42],
+          [0.04, 0.56],
+          [0.05, 0.6],
+          [0.05, 0.66],
         ],
-        [0.03, 0.055, 0.08, 0.075, 0.032],
-        26,
-        12
+        14
       ),
-      GILT,
-      brass
+      VARNISH,
+      oiled,
+      { at: [s * 0.25, 0.98, 0] }
     );
-    for (const t of [-1, 1])
-      body.add(rod(0.05, 0.006, 0.14, 4), GILT, brass, {
-        at: [s * 0.21, 1.02, 0],
-        turn: [0, 0, -s * 0.9 + t * 0.62 + PI * 0.06],
-        size: [1, 1, 0.3],
+    for (const y of [1.02, 1.58])
+      body.add(rod(0.058, 0.058, 0.025, 14), GILT, brass, {
+        at: [s * 0.25, y, 0],
       });
-    body.add(rod(0.05, 0.008, 0.14, 4), GILT, brass, {
-      at: [s * 0.38, 1.47, 0],
-      turn: [0, 0, -s * 1.9],
-      size: [1, 1, 0.3],
-    });
-    body.add(ball(0.017, 8), "#1c1a18", china, { at: [s * 0.185, 1.84, 0.068] });
   }
-  body.add(ball(0.06, 14), GILT, brass, { at: [0, TOP, 0] });
-  body.add(rod(0.05, 0.002, 0.2, 12), RED, gloss, { at: [0, TOP + 0.04, 0] });
-  for (const s of [-1, 1])
-    body.add(ball(0.03, 9), GILT, brass, { at: [s * 0.06, TOP + 0.01, 0.0] });
+  body.add(
+    tube(
+      Array.from({ length: 13 }, (_, i) => {
+        const a = (i / 12) * PI;
+        return [Math.cos(a) * 0.25, 1.66 + Math.sin(a) * 0.36, 0] as const;
+      }),
+      0.046,
+      30,
+      12
+    ),
+    VARNISH,
+    oiled
+  );
+  body.add(ball(0.066, 14), GILT, brass, { at: [0, TOP + 0.05, 0] });
+  // A gilt sun on top, looking pleased.
+  for (let i = 0; i < 9; i += 1) {
+    const a = ((i + 0.5) / 9) * PI;
+    body.add(rod(0.022, 0.003, i % 2 ? 0.1 : 0.14, 5), GILT, brass, {
+      at: [Math.cos(a) * 0.06, TOP + 0.05 + Math.sin(a) * 0.06, 0],
+      turn: [0, 0, a - PI / 2],
+      size: [1, 1, 0.5],
+    });
+  }
 
   // The bell itself, and a cord to ring it by.
   const bell = new Craft();
@@ -628,7 +656,10 @@ export function buildHome(): readonly HomePart[] {
       at: [0, long - 0.04, 0.004],
       size: [1, 1, 0.3],
     });
-    c.add(ball(0.018, 9), GILT, brass, { at: [0, 0, 0.006], size: [1, 1, 0.6] });
+    c.add(ball(0.018, 9), GILT, brass, {
+      at: [0, 0, 0.006],
+      size: [1, 1, 0.6],
+    });
     return c;
   };
   const z = -1.24;
@@ -636,6 +667,6 @@ export function buildHome(): readonly HomePart[] {
     { craft: body, at: [0, 0, z], as: "body" },
     { craft: hand(0.1, 0.022), at: [0, 0.54, z + 0.212], as: "hour" },
     { craft: hand(0.155, 0.014), at: [0, 0.54, z + 0.222], as: "minute" },
-    { craft: bell, at: [0, TOP - 0.03, z], as: "bob" },
+    { craft: bell, at: [0, TOP - 0.02, z], as: "bob" },
   ];
 }

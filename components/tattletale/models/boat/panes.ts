@@ -31,9 +31,8 @@ export const PANES: readonly Pane[] = [
   { f: 1, x: 0.78, y: 1.92, r: 0.17 },
   { f: 1, x: 9.84, y: 1.5, r: 0.2 },
   { f: 1, x: 10.46, y: 1.5, r: 0.2 },
-  { f: 2, x: 6.46, y: 1.66, r: 0.2 },
-  { f: 2, x: 6.98, y: 1.66, r: 0.2 },
-  { f: 2, x: 7.48, y: 1.66, r: 0.16 },
+  { f: 2, x: 6.5, y: 1.66, r: 0.21 },
+  { f: 2, x: 7.1, y: 1.66, r: 0.21 },
   { f: 2, x: 12.5, y: 1.72, r: 0.18 },
 ];
 
@@ -44,7 +43,9 @@ export function buildRims(): Craft {
   const c = new Craft();
   for (const { f, x, y, r } of PANES) {
     const at = [x, floorY(f) + y, Z] as const;
-    c.add(ring(r + 0.02, 0.036), "#d8a94e", brass, { at: [at[0], at[1], Z + 0.02] });
+    c.add(ring(r + 0.02, 0.036), "#d8a94e", brass, {
+      at: [at[0], at[1], Z + 0.02],
+    });
     c.add(ring(r - 0.014, 0.012), "#f0c878", brass, {
       at: [at[0], at[1], Z + 0.05],
     });
@@ -159,7 +160,10 @@ export function buildPanes(
   );
   g.instanceCount = PANES.length;
   const lean: IUniform<number> = { value: 0 };
-  const stuff = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG });
+  const stuff = new ShaderMaterial({
+    vertexShader: VERT,
+    fragmentShader: FRAG,
+  });
   Object.assign(stuff.uniforms, kit.air, own, {
     uDeep: kit.set.uDeep,
     uLean: lean,

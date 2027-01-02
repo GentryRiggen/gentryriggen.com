@@ -163,10 +163,10 @@ export interface Sea {
 
 export const SEAS: readonly Sea[] = [
   {
-    deep: "#1d4a66",
-    light: "#4f8f95",
-    glass: "#8fc4a4",
-    foam: "#ffe9c6",
+    deep: "#1b4778",
+    light: "#4a90b0",
+    glass: "#86c6cc",
+    foam: "#ffe6cc",
     high: 0.5,
     sun: 1,
     blush: "#ffae5c",

@@ -379,12 +379,9 @@ function farAway(): Craft {
   // A little wood on the headland, all leaning one way.
   const roll = dice(6);
   for (let i = 0; i < 9; i += 1)
-    c.add(
-      egg3(0.34 + roll() * 0.3),
-      i % 2 ? "#4f5578" : "#5a5a80",
-      felt,
-      { at: [-7.2 - i * 1.15 - roll() * 0.6, 4.1 - i * 0.05, -18.9] }
-    );
+    c.add(egg3(0.34 + roll() * 0.3), i % 2 ? "#4f5578" : "#5a5a80", felt, {
+      at: [-7.2 - i * 1.15 - roll() * 0.6, 4.1 - i * 0.05, -18.9],
+    });
   c.add(rod(0.06, 0.05, 1.2, 6), "#3a3448", bare, { at: [-7, 3.8, -18.9] });
   return c;
 }
@@ -502,11 +499,7 @@ void main(){
 }
 
 /** Rain behind her and before her, and spray off the bow: never indoors. */
-function wet(
-  many: number,
-  kit: Kit,
-  own: Record<string, IUniform>
-): Points {
+function wet(many: number, kit: Kit, own: Record<string, IUniform>): Points {
   const roll = dice(17);
   const a = new Float32Array(many * 3);
   const b = new Float32Array(many * 4);
@@ -519,7 +512,10 @@ function wet(
       : i % 3
         ? -12 + roll() * 9.4
         : 2 + roll() * 7;
-    b.set([roll(), 0.6 + roll() * 0.8, (i + 0.5) / many, isSpray ? 1 : 0], i * 4);
+    b.set(
+      [roll(), 0.6 + roll() * 0.8, (i + 0.5) / many, isSpray ? 1 : 0],
+      i * 4
+    );
   }
   const g = new BufferGeometry();
   g.setAttribute("position", new BufferAttribute(a, 3));
@@ -659,6 +655,7 @@ export function buildSea(kit: Kit): Live & { own: Record<string, IUniform> } {
       own.uSpray.value = now.isCalm ? 0 : is.spray;
       own.uRain.value = is.rain * (now.isCalm ? 0.4 : 1);
       own.uSpark.value = is.spark;
+      rain.visible = is.rain + is.spray > 0.02;
       // The rails go round on twos, as everything here does.
       own.uGo.value += now.dt * (0.8 + is.high * 0.5) * calm;
       beamOn += (is.beam - beamOn) * k;
@@ -667,8 +664,7 @@ export function buildSea(kit: Kit): Live & { own: Record<string, IUniform> } {
       uBeam.value = beamOn;
       group.rotation.z = now.lean;
       group.position.y =
-        CUT.water +
-        Math.sin(now.time * 0.62) * 0.07 * is.high * calm;
+        CUT.water + Math.sin(now.time * 0.62) * 0.07 * is.high * calm;
     },
   };
 }

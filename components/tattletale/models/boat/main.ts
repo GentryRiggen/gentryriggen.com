@@ -4,7 +4,9 @@ import {
   brass,
   china,
   Craft,
+  cloth,
   curvy,
+  drape,
   felt,
   paint,
   paper,
@@ -23,6 +25,7 @@ import {
   glass,
   gloss,
   hooks,
+  lampion,
   oiled,
   PI,
   rug,
@@ -54,7 +57,11 @@ function bottled(c: Craft, x: number, y: number, z: number): void {
     ),
     "#a8cfc8",
     glass,
-    { at: [x - 0.24, y + 0.135, z - 0.05], turn: [0, 0, -PI / 2], size: [1, 1, 0.5] }
+    {
+      at: [x - 0.24, y + 0.135, z - 0.05],
+      turn: [0, 0, -PI / 2],
+      size: [1, 1, 0.5],
+    }
   );
   c.add(rod(0.036, 0.042, 0.05, 10), "#c99a62", felt, {
     at: [x + 0.23, y + 0.135, z - 0.05],
@@ -143,7 +150,14 @@ function captain({ solid: c }: Bench): void {
       size: [0.8, 1, 1],
     });
   // Himself, under a light of his own.
-  hangOwn(c, { x: 1.98, y: Y + 1.72, w: 0.66, h: 0.66, of: "captain", frame: "gilt" });
+  hangOwn(c, {
+    x: 1.98,
+    y: Y + 1.72,
+    w: 0.66,
+    h: 0.66,
+    of: "captain",
+    frame: "gilt",
+  });
   c.add(
     tube(
       [
@@ -166,7 +180,15 @@ function captain({ solid: c }: Bench): void {
     at: [1.98, Y + 2.15, WALL + 0.25],
     glow: 2,
   });
-  hangOwn(c, { x: 2.86, y: Y + 1.86, w: 0.46, h: 0.46, of: "knots", frame: "rope", tilt: 0.02 });
+  hangOwn(c, {
+    x: 2.86,
+    y: Y + 1.86,
+    w: 0.46,
+    h: 0.46,
+    of: "knots",
+    frame: "rope",
+    tilt: 0.02,
+  });
   // The one that didn't get away, dressed for dinner.
   const f = new Craft();
   f.add(
@@ -234,7 +256,7 @@ function foyer({ solid: c, soft }: Bench): void {
     ["#c8503a", "#f2e6c8", "#3f7d86", "#e9a23c"],
     0.12
   );
-  hangOwn(c, { x: 7.7, y: Y + 2.14, w: 0.34, h: 0.34, of: "treasure", frame: "wood", tilt: -0.02 });
+  sconce(c, 7.7, Y + 2.16, "#ffdca0", 0.3);
   rug(c, 5.5, Y, 1.02, 1.02, "compass", "#e2c38a", 0.38, true);
 }
 
@@ -273,7 +295,9 @@ function saloon({ solid: c, soft }: Bench): void {
       });
   s.add(block(1.3, 0.2, 0.6, 0.05), "#a33036", felt, { at: [0, 0.14, 0.02] });
   for (const x of [-0.31, 0.31])
-    s.add(block(0.62, 0.17, 0.56, 0.07), "#c64a48", felt, { at: [x, 0.33, 0.06] });
+    s.add(block(0.62, 0.17, 0.56, 0.07), "#c64a48", felt, {
+      at: [x, 0.33, 0.06],
+    });
   for (const x of [-1, 1]) {
     s.add(
       sculpt(
@@ -295,13 +319,19 @@ function saloon({ solid: c, soft }: Bench): void {
     });
     s.add(rod(0.03, 0.045, 0.11, 10), GILT, brass, { at: [x * 0.64, 0, 0.26] });
   }
-  for (let i = 0; i < 24; i += 1)
-    s.add(rod(0.008, 0.013, 0.07, 5), "#e2b45c", felt, {
-      at: [-0.62 + i * 0.054, 0.09, 0.325],
-    });
+  s.add(drape(1.28, 0.08, 26, 0.008), "#e2b45c", felt, {
+    at: [0, 0.08, 0.325],
+  });
   c.take(s, { at: [11.65, Y, -0.86] });
   // Something very large, painted by somebody who was there.
-  hangOwn(c, { x: 11.66, y: Y + 1.5, w: 0.92, h: 0.72, of: "kraken", frame: "gilt" });
+  hangOwn(c, {
+    x: 11.66,
+    y: Y + 1.5,
+    w: 0.92,
+    h: 0.72,
+    of: "kraken",
+    frame: "gilt",
+  });
   // Curtains for two portholes, no bigger than napkins.
   for (const x of [9.84, 10.46]) {
     c.add(
@@ -317,17 +347,29 @@ function saloon({ solid: c, soft }: Bench): void {
       GILT,
       brass
     );
-    for (const k of [-1, 1]) {
-      const way: [number, number, number][] = [
-        [x + k * 0.26, Y + 1.79, WALL + 0.06],
-        [x + k * 0.27, Y + 1.5, WALL + 0.07],
-        [x + k * 0.3, Y + 1.24, WALL + 0.05],
-      ];
-      soft.add(tube(way, [0.05, 0.03, 0.055], 10, 8), plush, felt);
-      soft.add(rod(0.036, 0.036, 0.02, 10), GILT, brass, {
-        at: [x + k * 0.271, Y + 1.47, WALL + 0.07],
+    for (const k of [-1, 1])
+      for (const [up, h, from, to] of [
+        [0.3, 0.3, 0.13, 0.05],
+        [0, 0.3, 0.05, 0.12],
+      ]) {
+        // Gathered at the waist, by hand.
+        const g = drape(1, h, 2, 0.018);
+        const p = g.getAttribute("position");
+        for (let i = 0; i < p.count; i += 1) {
+          const t = Math.max(0, Math.min(1, p.getY(i) / h));
+          const w = to + (from - to) * Math.pow(up ? t : 1 - t, 0.7);
+          const wide = up ? w : 0.05 + (0.12 - 0.05) * Math.pow(1 - t, 0.7);
+          p.setX(i, k * (0.3 - (0.5 - p.getX(i) * k) * wide));
+        }
+        g.computeVertexNormals();
+        soft.add(g, plush, cloth, {
+          at: [x, Y + 1.2 + up, WALL + 0.07],
+        });
+      }
+    for (const k of [-1, 1])
+      soft.add(block(0.06, 0.02, 0.05, 0.008), "#e2b45c", felt, {
+        at: [x + k * 0.276, Y + 1.49, WALL + 0.07],
       });
-    }
   }
   // Behind the bar: cordials, all colours, with a lamp at the back of them.
   c.add(block(0.8, 0.5, 0.012, 0.004), "#ffd084", paper, {
@@ -335,7 +377,14 @@ function saloon({ solid: c, soft }: Bench): void {
     glow: 0.85,
   });
   shelf(c, 12.58, 13.4, Y + 1.32, 0.2);
-  const drinks = ["#c8402e", "#e9962e", "#4f9a6a", "#3f7db0", "#a8487a", "#e0c040"];
+  const drinks = [
+    "#c8402e",
+    "#e9962e",
+    "#4f9a6a",
+    "#3f7db0",
+    "#a8487a",
+    "#e0c040",
+  ];
   drinks.forEach((color, i) =>
     bottle(
       c,
@@ -412,9 +461,14 @@ function gull(c: Craft, x: number, y: number, z: number): void {
 function sundeck({ solid: c, soft }: Bench): void {
   // A slatted seat against the side.
   for (let i = 0; i < 4; i += 1)
-    c.add(block(0.68, 0.035, 0.12, 0.012), i % 2 ? "#e0a860" : "#cf9450", oiled, {
-      at: [15.45, Y + 0.465, Z_WALL - 0.22 + i * 0.145],
-    });
+    c.add(
+      block(0.68, 0.035, 0.12, 0.012),
+      i % 2 ? "#e0a860" : "#cf9450",
+      oiled,
+      {
+        at: [15.45, Y + 0.465, Z_WALL - 0.22 + i * 0.145],
+      }
+    );
   for (const s of [-1, 1]) {
     c.add(block(0.05, 0.47, 0.5, 0.014), "#2f7a8a", gloss, {
       at: [15.45 + s * 0.28, Y, Z_WALL],
@@ -423,14 +477,16 @@ function sundeck({ solid: c, soft }: Bench): void {
       at: [15.45 + s * 0.28, Y + 0.24, Z_WALL + 0.265],
     });
   }
-  gull(c, 16.75, Y + 0.96, BACK + 0.06);
+  gull(c, 16.75, Y + 1.36, BACK + 0.04);
   // Where the sail is hung: a boom of its own.
   c.add(rod(0.028, 0.022, 1.0, 9).translate(0, -0.5, 0), "#c98a4c", oiled, {
     at: [17.68, Y + 2.02, -1.0],
     turn: [0, 0, PI / 2],
   });
   for (const s of [-1, 1]) {
-    c.add(ball(0.035, 9), GILT, brass, { at: [17.68 + s * 0.5, Y + 2.02, -1.0] });
+    c.add(ball(0.035, 9), GILT, brass, {
+      at: [17.68 + s * 0.5, Y + 2.02, -1.0],
+    });
     c.add(rod(0.008, 0.008, 0.42, 5), "#e6d2a0", felt, {
       at: [17.68 + s * 0.42, Y + 2.03, -1.0],
     });
@@ -441,13 +497,7 @@ function sundeck({ solid: c, soft }: Bench): void {
     [16.15, "#f2c45a", 1.84],
     [17.0, "#e8785a", 1.96],
   ] as const) {
-    for (let i = 0; i < 5; i += 1) {
-      const r = 0.05 + Math.sin(((i + 0.5) / 5) * PI) * 0.06;
-      soft.add(rod(r, r, 0.04, 12), color, paper, {
-        at: [x, Y + h - 0.1 + i * 0.041, -1.2],
-        glow: 1.05,
-      });
-    }
+    lampion(soft, [x, Y + h, -1.2], 0.12, color, 1.05);
     soft.add(rod(0.005, 0.005, 2.5 - h, 4), "#e6d2a0", felt, {
       at: [x, Y + h + 0.1, -1.2],
     });
