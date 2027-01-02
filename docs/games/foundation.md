@@ -225,6 +225,13 @@ what we left out, and why, is in `learnings.md`.
 
 Write timings in milliseconds, not frames: newer iPads draw 120 a second.
 
+## Look rules
+
+What makes a 3D game look real: twelve techniques, the order to do them in, which
+ones matter for water, rooms, outdoors and speed, and what each costs on the boys'
+iPad. In `look.md`. In one line: surfaces, then light, then air and lens; when it
+looks cheap, fix the light before adding detail.
+
 ## Design language: one menu, every game its own
 
 Every game keeps its world; what is around the game is the same everywhere,
