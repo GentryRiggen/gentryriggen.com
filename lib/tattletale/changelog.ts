@@ -8,6 +8,14 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.13.1",
+    date: "2027-01-01",
+    title: "Out of the corner",
+    highlights: [
+      "When you look close up, Gran's counting doesn't land on top of Leave anymore",
+    ],
+  },
+  {
     version: "0.13.0",
     date: "2027-01-01",
     title: "Just what it looks like",
