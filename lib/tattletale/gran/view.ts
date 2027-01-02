@@ -1,6 +1,7 @@
 import { roomAt, roomOf } from "../house/space";
 import { isHid, kidRoom } from "../kid";
 import { KINDS } from "../kinds";
+import { driftSince, isSliding } from "../swell";
 import type {
   Door,
   House,
@@ -11,6 +12,8 @@ import type {
   Print,
   Round,
   RoomId,
+  SpotId,
+  SpotKind,
 } from "../types";
 
 /**
@@ -31,6 +34,10 @@ export interface GranView {
   openDoors: readonly Door[];
   prints: readonly Print[];
   dog: { x: number; isWagging: boolean } | null;
+  /** How far the sea may have taken things since she last saw this room. */
+  drift: readonly [number, number];
+  /** Under a curtain that swung out just now: somebody's feet. */
+  feet: SpotId | null;
   mind: Mind;
 }
 
@@ -86,8 +93,32 @@ export function granView(r: Round, room?: RoomId): GranView {
       r.dog && !r.dog.at.link && isHere(r.dog.at)
         ? { x: r.dog.at.x, isWagging: r.dog.isWagging }
         : null,
+    drift: driftSince(r.sea?.rolls ?? [], gran.mind.looked[here] ?? -1),
+    feet: feetIn(r),
     mind: gran.mind,
   };
+}
+
+/** These hang, and swing out from the wall in a roll. */
+const HANGS: ReadonlySet<SpotKind> = new Set([
+  "curtain",
+  "coats",
+  "sail",
+  "flags",
+  "bath",
+]);
+const FEET = 3.4;
+
+/** As yourself behind a curtain, in a roll, and she is looking that way. */
+function feetIn(r: Round): SpotId | null {
+  const { kid, gran, house, night } = r;
+  if (!night.hasFeet || kid.as || !kid.spot || !isSliding(r)) return null;
+  const spot = house.spots.find((s) => s.id === kid.spot)!;
+  return HANGS.has(spot.kind) &&
+    Math.abs(kid.at.x - gran.at.x) < FEET &&
+    inSight(r)
+    ? spot.id
+    : null;
 }
 
 /** In front of her, in her room. Behind her back anything goes. */
@@ -105,7 +136,23 @@ export const seesKid = (r: Round): boolean =>
 
 /** She sees a thing move that shouldn't. */
 export const seesStir = (r: Round): boolean =>
-  r.kid.as !== null && r.kid.fold === 0 && r.kid.isMoving && inSight(r);
+  r.kid.as !== null &&
+  r.kid.fold === 0 &&
+  r.kid.isMoving &&
+  inSight(r) &&
+  !isBySea(r);
+
+/** You shuffle the way that everything slides: who could tell? */
+const isBySea = (r: Round): boolean =>
+  isSliding(r) && r.sea!.roll!.way === r.kid.at.face;
+
+/** She is looking at you, and blames the sea. */
+export const blamesSea = (r: Round): boolean =>
+  r.kid.as !== null &&
+  r.kid.fold === 0 &&
+  r.kid.isMoving &&
+  isBySea(r) &&
+  inSight(r);
 
 /** How far off she is from where you hide. */
 export function gapTo(r: Round): number {

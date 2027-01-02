@@ -29,6 +29,7 @@ module.exports = [
   "lib/hardpoint/draft/__tests__/draft.sim.test.ts",
   "lib/hardpoint/watch/__tests__/hadIt.sim.test.ts",
   "lib/plane-builder/balance/__tests__/balance.test.ts",
+  "lib/tattletale/__tests__/boat.sim.test.ts",
   "lib/tattletale/__tests__/nights.sim.test.ts",
   "lib/tides-out/__tests__/clumsy.sim.test.ts",
   "lib/tides-out/__tests__/road.sim.test.ts",

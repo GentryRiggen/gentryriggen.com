@@ -7,11 +7,16 @@ import { buildOf } from "@/lib/account/cloudSave";
 import { type Common, decide } from "@/lib/account/decide";
 import { TATTLETALE_CLOUD as game } from "../cloudSave";
 import { newMemory } from "../memory";
-import { newSave, parseSave, type Save, SAVE_KEY } from "../save";
+import { newSave, parseSave, type Save, SAVE_KEY, type Stay } from "../save";
 
-const bundle = (patch: Partial<Save> = {}): Bundle => ({
-  [SAVE_KEY]: JSON.stringify({ ...newSave(), ...patch }),
-});
+/** A game with that in it at Gran's, and something won on the boat. */
+const bundle = (gran: Partial<Stay> = {}, boat: Partial<Stay> = {}): Bundle => {
+  const s: Save = newSave();
+  Object.assign(s.houses.gran, gran);
+  Object.assign(s.houses.boat, boat);
+  s.rounds = s.houses.gran.rounds + s.houses.boat.rounds;
+  return { [SAVE_KEY]: JSON.stringify(s) };
+};
 const hid = { never: true, fooled: false, home: false };
 const fooled = { never: false, fooled: true, home: false };
 const here = bundle({
@@ -54,14 +59,14 @@ it("keeps every mark won on either device, whichever way round", () => {
     const joined = parseSave(
       (next as { merged: Bundle }).merged[SAVE_KEY] ?? null
     )!;
-    expect(joined).toMatchObject({
+    expect(joined.houses.gran).toMatchObject({
       reached: 4,
       rounds: 9,
       marks: { 1: { never: true, fooled: true, home: false }, 3: hid },
     });
     // The Gran who has played more with you, and all either knew for good.
-    expect(joined.memory).toEqual({
-      ...parseSave(there[SAVE_KEY])!.memory,
+    expect(joined.houses.gran.memory).toEqual({
+      ...parseSave(there[SAVE_KEY])!.houses.gran.memory,
       knowsSecret: true,
     });
   }
@@ -78,8 +83,8 @@ it("a save damaged here and played on from nothing forgets nothing", () => {
   const joined = parseSave(
     (next as { merged: Bundle }).merged[SAVE_KEY] ?? null
   )!;
-  expect(Object.keys(joined.marks)).toEqual(["1", "2", "3"]);
-  expect(joined.memory.been).toEqual({ chair: 1 });
+  expect(Object.keys(joined.houses.gran.marks)).toEqual(["1", "2", "3"]);
+  expect(joined.houses.gran.memory.been).toEqual({ chair: 1 });
 });
 
 it("knows an untouched game, a lost round, an unreadable one and a newer one", () => {
@@ -96,6 +101,17 @@ it("knows an untouched game, a lost round, an unreadable one and a newer one", (
   expect(game.isNewer!(here)).toBe(false);
   expect(game.merge!(newer, here)).toBeNull();
   expect(decide(game, here, cloud(newer), first)).toEqual({ to: "update" });
+});
+
+it("joins what was won on the boat with what was won at Gran's", () => {
+  const [a, b] = [
+    bundle({ marks: { 2: hid } }),
+    bundle({}, { marks: { 1: fooled } }),
+  ];
+  const joined = parseSave(game.merge!(a, b)![SAVE_KEY] ?? null)!;
+  expect(joined.houses.gran.marks).toEqual({ 2: hid });
+  expect(joined.houses.boat.marks).toEqual({ 1: fooled });
+  expect(game.progressOf!(b)).toBeGreaterThan(0);
 });
 
 it("gets further with marks and nights", () => {

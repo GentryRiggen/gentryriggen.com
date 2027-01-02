@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
+import { HOUSE_WORDS } from "@/lib/tattletale/voice/aboard";
 import { type HouseCue, SCRIPT } from "@/lib/tattletale/voice/script";
 import { KINDS } from "@/lib/tattletale/kinds";
 import { BALL } from "@/lib/tattletale/kid";
@@ -29,9 +30,9 @@ export function cueFor(hit: Hit, r: Round): HouseCue | null {
     }
     case "link": {
       const l = r.house.links.find((o) => o.id === hit.id)!;
-      if (l.kind === "secret") return "what-draught";
+      if (l.kind === "secret") return HOUSE_WORDS[r.house.id].secret;
       if (l.kind === "slide") return "what-slide";
-      return l.isLoud ? "what-creaky" : "what-stairs";
+      return l.isLoud ? HOUSE_WORDS[r.house.id].creaky : "what-stairs";
     }
     case "pocket":
       return `what-${hit.kind}`;
@@ -48,7 +49,7 @@ export function cueFor(hit: Hit, r: Round): HouseCue | null {
     case "spill":
       return `what-${hit.kind}`;
     case "clock":
-      return "what-home";
+      return HOUSE_WORDS[r.house.id].home;
     default:
       return null;
   }

@@ -2,7 +2,7 @@ import { KINDS } from "@/lib/tattletale/kinds";
 import { BALL, isHid } from "@/lib/tattletale/kid";
 import { coverAt } from "@/lib/tattletale/seat";
 import { linkOf } from "@/lib/tattletale/house/space";
-import type { Command, Link, Own, Round } from "@/lib/tattletale/types";
+import type { Command, Link, Own, Round, Spill } from "@/lib/tattletale/types";
 import type { Eye } from "./eye";
 import {
   bodyPoint,
@@ -31,7 +31,7 @@ export type Hit =
   | { on: "link"; id: string }
   | { on: "clock" }
   | { on: "toy" }
-  | { on: "spill"; kind: "mud" | "flour" }
+  | { on: "spill"; kind: Spill["kind"] }
   | { on: "floor"; f: number; x: number };
 
 /** Looking: a tap only tells you what it is. Hiding: a tap does something. */

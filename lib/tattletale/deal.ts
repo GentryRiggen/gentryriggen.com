@@ -1,6 +1,6 @@
 import { judge } from "./eye";
 import { roomAt } from "./house/space";
-import { KIND_IDS, KINDS, suits } from "./kinds";
+import { KINDS, kindsIn, suits } from "./kinds";
 import { between, next, shuffled, type Rng } from "./rng";
 import type { Anchor, House, KindId, Round, Thing } from "./types";
 
@@ -72,13 +72,17 @@ const HAND = { small: 4, middle: 3, big: 3 } as const;
 const SAME = 4;
 
 /** Ten things to be, out of all there are, and not last time's. */
-export function dealPocket(rng: Rng, last: readonly KindId[]): Round["pocket"] {
+export function dealPocket(
+  house: House,
+  rng: Rng,
+  last: readonly KindId[]
+): Round["pocket"] {
   const out: KindId[] = [];
   let same = 0;
   for (const size of ["small", "middle", "big"] as const) {
     const all = shuffled(
       rng,
-      KIND_IDS.filter((k) => KINDS[k].size === size)
+      kindsIn(house).filter((k) => KINDS[k].size === size)
     );
     const fresh = all.filter((k) => !last.includes(k));
     const old = all.filter((k) => last.includes(k));

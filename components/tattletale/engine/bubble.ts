@@ -121,6 +121,7 @@ const ICON: Partial<Record<Bubble["clue"], string>> = {
   prints: "prints",
   dog: "dog",
   door: "door",
+  feet: "prints",
 };
 
 export class ThoughtCloud {
@@ -245,6 +246,8 @@ export class ThoughtCloud {
       oops: "…",
       huh: "?",
       lost: "?",
+      feet: "!",
+      sea: "≈?",
       stir: "!",
       doubt: b.thing ? "" : "×",
     };
@@ -260,6 +263,11 @@ export class ThoughtCloud {
     }
     this.wide = Math.max(0.74, (all + 0.28) / 1.14);
     this.cloud.scale.set(this.wide, 1, 1);
+  }
+
+  /** Half as wide as the paper is now, for what has to go behind it. */
+  get half(): number {
+    return 0.64 * this.wide * this.size;
   }
 
   /** Each picture; `side` is where the dots lead. */

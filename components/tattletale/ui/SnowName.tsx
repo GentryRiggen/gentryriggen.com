@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 /**
  * The game's name, as lamplit letters that it has snowed on. The snow is found
  * from the letters themselves: wherever there is a top, there is some on it.
+ * Away from the winter they are only lamplit.
  */
 
 const NAME = "Tattletale";
@@ -16,7 +17,12 @@ function sheet(w: number, h: number): CanvasRenderingContext2D {
   return c.getContext("2d")!;
 }
 
-function draw(into: HTMLCanvasElement, size: number, family: string): void {
+function draw(
+  into: HTMLCanvasElement,
+  size: number,
+  family: string,
+  isSnowy: boolean
+): void {
   const k = Math.min(3, window.devicePixelRatio || 1);
   const s = size * k;
   const font = `900 ${s}px ${family}`;
@@ -84,6 +90,7 @@ function draw(into: HTMLCanvasElement, size: number, family: string): void {
   for (let i = 4; i > 0; i -= 1)
     g.drawImage(side.canvas, 0, (s * 0.03 * i) / 4);
   g.drawImage(letters.canvas, 0, 0);
+  if (!isSnowy) return;
   // The snow's own shadow stays on the letters.
   const shade = sheet(w, h);
   shade.drawImage(under.canvas, 0, s * 0.014);
@@ -94,10 +101,11 @@ function draw(into: HTMLCanvasElement, size: number, family: string): void {
 }
 
 interface SnowNameProps {
+  isSnowy: boolean;
   className: string;
 }
 
-export default function SnowName({ className }: SnowNameProps) {
+export default function SnowName({ isSnowy, className }: SnowNameProps) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -105,7 +113,7 @@ export default function SnowName({ className }: SnowNameProps) {
     const go = () => {
       if (isGone || !box.current || !canvas.current) return;
       const look = getComputedStyle(box.current);
-      draw(canvas.current, parseFloat(look.fontSize), look.fontFamily);
+      draw(canvas.current, parseFloat(look.fontSize), look.fontFamily, isSnowy);
     };
     const look = getComputedStyle(box.current!);
     void document.fonts.load(`900 40px ${look.fontFamily}`, NAME).then(go, go);
@@ -114,7 +122,7 @@ export default function SnowName({ className }: SnowNameProps) {
       isGone = true;
       window.removeEventListener("resize", go);
     };
-  }, []);
+  }, [isSnowy]);
   return (
     <div ref={box} aria-hidden="true" className={className}>
       <canvas ref={canvas} className="inline-block" />

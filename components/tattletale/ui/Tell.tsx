@@ -2,6 +2,8 @@
 
 import type { Beat } from "@/lib/tattletale/story";
 import { KINDS } from "@/lib/tattletale/kinds";
+import type { HouseId } from "@/lib/tattletale/types";
+import { HOUSE_WORDS } from "@/lib/tattletale/voice/aboard";
 import { type HouseCue, SCRIPT } from "@/lib/tattletale/voice/script";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { DISPLAY, FOCUS, QUIET, SHADE } from "./style";
@@ -25,6 +27,7 @@ export function cueOf(b: Beat): HouseCue {
 }
 
 interface TellProps {
+  house: HouseId;
   beats: readonly Beat[];
   index: number;
   isHeld: boolean;
@@ -34,6 +37,7 @@ interface TellProps {
 
 /** The round again, as an old film: a tap goes on, Skip ends it. */
 export default function Tell({
+  house,
   beats,
   index,
   isHeld,
@@ -56,7 +60,7 @@ export default function Tell({
         <p
           className={`pt-2 text-2xl text-[#f5e3bd] short:text-xl ${DISPLAY} ${SHADE}`}
         >
-          The house tells
+          {HOUSE_WORDS[house].tells}
         </p>
         <button
           type="button"

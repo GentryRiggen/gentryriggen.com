@@ -77,6 +77,11 @@ const MANNER: Record<string, Manner> = {
   "aside-8": "fond",
   "hurry-1": "stern",
   "hurry-3": "glad",
+  // Aboard the boat.
+  "clue-feet": "stern",
+  whee: "glad",
+  "use-try": "glad",
+  "use-feed": "fond",
   ready: "glad",
   call: "calling",
   fooled: "fond",
@@ -170,6 +175,7 @@ const SAME: readonly [RegExp, string][] = [
   [/\b0\b/g, "zero"],
   [/\btheatre\b/g, "theater"],
   [/\bwhe+\b/g, "whee"],
+  [/\b(aye|i),? (aye|i)\b/g, "aye aye"],
 ];
 /** As letters only, and numbers as words: how it is spelled doesn't matter. */
 export const letters = (text: string) =>

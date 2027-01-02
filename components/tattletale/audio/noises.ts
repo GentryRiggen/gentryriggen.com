@@ -188,6 +188,33 @@ const bow = (
 };
 
 const USES: Record<UseId, Recipe> = {
+  roll: (e, t) => {
+    swish(e, t + 0.3, 1.3, 240, 420, 0.3);
+    [0.4, 0.8, 1.3].forEach((d) => knock(e, t + d, 190, 0.16));
+  },
+  coil: (e, t) =>
+    [0.3, 0.7, 1.1, 1.5].forEach((d) => swish(e, t + d, 0.24, 700, 1500, 0.16)),
+  try: (e, t) => {
+    swish(e, t + 0.3, 0.3, 500, 1400, 0.18);
+    knock(e, t + 0.75, 240, 0.16);
+  },
+  feed: (e, t) => [0.5, 0.64, 0.95].forEach((d) => knock(e, t + d, 620, 0.24)),
+  peer: (e, t) => {
+    for (let i = 0; i < 9; i += 1) click(e, t + 0.4 + i * 0.13, 1500, 0.22);
+  },
+  squeeze: (e, t) =>
+    [392, 329.6, 349.2, 293.7, 329.6, 261.6].forEach((f, i) => {
+      for (const d of [0, 3])
+        tone(e, {
+          type: "sawtooth",
+          start: t + 0.5 + i * 0.28,
+          duration: 0.26,
+          freq: f + d,
+          gain: 0.07,
+          attack: 0.05,
+          filter: { type: "lowpass", freq: 1500, q: 0.7 },
+        });
+    }),
   sit: (e, t) => {
     creak(e, t + 0.35, 170, 0.5, 0.12);
     noise(e, {
@@ -352,6 +379,16 @@ const ONES = {
     click(e, t + 0.18, 1700, 0.35);
   },
   creak: (e, t) => creak(e, t, 150, 0.6, 0.45),
+  // The whole boat, as it leans.
+  heel: (e, t) => {
+    creak(e, t, 84, 1, 0.3);
+    creak(e, t + 0.25, 118, 0.7, 0.16);
+    swish(e, t, 1.6, 180, 420, 0.22);
+  },
+  scrape: (e, t) => {
+    swish(e, t, 0.9, 420, 200, 0.3);
+    knock(e, t + 0.95, 150, 0.22);
+  },
   splat: (e, t) => {
     noise(e, {
       buffer: e.white,

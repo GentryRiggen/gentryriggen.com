@@ -14,6 +14,9 @@ export interface Shot {
 }
 
 export class Eye {
+  /** What there is to see: the house, and a little round it. */
+  view: typeof HOUSE = HOUSE;
+
   readonly camera = new PerspectiveCamera(FOV, 1, 5, 120);
   private readonly now: Shot = { x: 9.1, y: 4.6, tall: 11 };
   private w = 1;
@@ -21,6 +24,8 @@ export class Eye {
   /** What the phone keeps for itself at the bottom of the screen. */
   private bar = 0;
   shake = 0;
+  /** How far the picture leans, in radians: on a boat, in a swell. */
+  lean = 0;
   /** Did the picture move, the last time it was put somewhere? */
   isMoving = false;
   private readonly was = { x: 0, y: 0, tall: 1 };
@@ -49,11 +54,11 @@ export class Eye {
 
   /** The widest shot there is a use for. */
   get whole(): Shot {
-    const wide = HOUSE.x1 - HOUSE.x0;
-    const high = HOUSE.y1 - HOUSE.y0;
+    const wide = this.view.x1 - this.view.x0;
+    const high = this.view.y1 - this.view.y0;
     return {
-      x: wide / 2 + HOUSE.x0,
-      y: high / 2 + HOUSE.y0,
+      x: wide / 2 + this.view.x0,
+      y: high / 2 + this.view.y0,
       tall: Math.max(high, wide / this.aspect),
     };
   }
@@ -61,7 +66,7 @@ export class Eye {
   /** In play: everything if it can be seen well, or as much as helps. */
   play(x: number, y: number, close: number): Shot {
     const { whole } = this;
-    const high = HOUSE.y1 - HOUSE.y0;
+    const high = this.view.y1 - this.view.y0;
     // A phone held upright sees all three floors, and about a room and a half.
     const most =
       this.aspect < 1
@@ -79,7 +84,7 @@ export class Eye {
     // is still more of it, half goes above.
     if (tall > high)
       shot.y =
-        HOUSE.y1 + 0.1 - tall / 2 + Math.max(0, tall - high - under) * 0.6;
+        this.view.y1 + 0.1 - tall / 2 + Math.max(0, tall - high - under) * 0.6;
     if (y < 1) shot.y = Math.min(shot.y, tall / 2 - under);
     return shot;
   }
@@ -91,7 +96,7 @@ export class Eye {
 
   /** As tall as that, with so many pixels of garden under the house. */
   over(tall: number, px: number): { y: number; tall: number } {
-    return { y: HOUSE.y0 + tall / 2 - (px * tall) / this.h, tall };
+    return { y: this.view.y0 + tall / 2 - (px * tall) / this.h, tall };
   }
 
   /** To look round: closer in than that, about there. */
@@ -105,7 +110,7 @@ export class Eye {
 
   /** Where a hand may put the picture: anywhere that has some house in it. */
   free(s: Shot): Shot {
-    const most = Math.max(this.whole.tall, HOUSE.y1 - HOUSE.y0) * 1.03;
+    const most = Math.max(this.whole.tall, this.view.y1 - this.view.y0) * 1.03;
     const tall = Math.max(3.2, Math.min(most, s.tall));
     // A little night at the edges, so the end of the house can be felt.
     const keep = (v: number, a: number, b: number, half: number) => {
@@ -113,8 +118,13 @@ export class Eye {
       return Math.max(a + inset, Math.min(b - inset, v));
     };
     return {
-      x: keep(s.x, HOUSE.x0, HOUSE.x1, (tall * this.aspect) / 2),
-      y: keep(s.y, HOUSE.y0 - (this.sill * tall) / this.h, HOUSE.y1, tall / 2),
+      x: keep(s.x, this.view.x0, this.view.x1, (tall * this.aspect) / 2),
+      y: keep(
+        s.y,
+        this.view.y0 - (this.sill * tall) / this.h,
+        this.view.y1,
+        tall / 2
+      ),
       tall,
     };
   }
@@ -127,8 +137,8 @@ export class Eye {
         ? (a + b) / 2
         : Math.max(a + half, Math.min(b - half, v));
     return {
-      x: fit(s.x, HOUSE.x0, HOUSE.x1, halfW),
-      y: fit(s.y, HOUSE.y0, HOUSE.y1, halfH),
+      x: fit(s.x, this.view.x0, this.view.x1, halfW),
+      y: fit(s.y, this.view.y0, this.view.y1, halfH),
       tall: s.tall,
     };
   }
@@ -164,6 +174,7 @@ export class Eye {
       y + d * 0.06,
       d + 1.15 - d * 0.004
     );
+    this.camera.up.set(-Math.sin(this.lean), Math.cos(this.lean), 0);
     this.camera.lookAt(x, y, 0.2);
     this.camera.updateMatrixWorld();
   }

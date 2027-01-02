@@ -1,4 +1,5 @@
 import type { ClueKind, Odd, RoomId, SpotKind, UseId } from "../types";
+import { ABOARD } from "./aboard";
 import { WHAT } from "./what";
 
 /**
@@ -13,8 +14,11 @@ import { WHAT } from "./what";
  */
 export type Speaker = "gran" | "house";
 
+/** Only done to things on the boat: aboard.ts. */
+type AboardUse = "roll" | "coil" | "try" | "feed" | "peer" | "squeeze";
+
 /** What she says when a clue sends her off. */
-const CLUES: Record<`clue-${ClueKind}`, readonly string[]> = {
+const CLUES: Record<`clue-${Exclude<ClueKind, "feet">}`, readonly string[]> = {
   "clue-wrong": [
     "That doesn't live there, dear.",
     "Now, who put that there?",
@@ -70,7 +74,7 @@ const CLUES: Record<`clue-${ClueKind}`, readonly string[]> = {
 };
 
 /** What she says to her things, and perhaps to you. */
-const USES: Record<`use-${UseId}`, readonly string[]> = {
+const USES: Record<`use-${Exclude<UseId, AboardUse>}`, readonly string[]> = {
   "use-sit": ["Oh, my knees.", "I'll just sit down a moment."],
   "use-switch": ["Let's have some light.", "On. Off. On. There."],
   "use-pour": ["A little tea.", "Cold. That's odd."],
@@ -96,6 +100,7 @@ const USES: Record<`use-${UseId}`, readonly string[]> = {
 const GRAN = {
   ...CLUES,
   ...USES,
+  ...ABOARD.gran,
   hello: [
     "No peeking. That goes for me, too.",
     "Off you go, dear. I'm not looking.",
@@ -159,7 +164,7 @@ const GRAN = {
 
 /** What gave you away. */
 const TOLD: Record<
-  `told-${Exclude<ClueKind, "place"> | Odd | "saw" | "spot"}`,
+  `told-${Exclude<ClueKind, "place" | "feet"> | Odd | "saw" | "spot"}`,
   readonly string[]
 > = {
   "told-wrong": ["That doesn't live there. She knows her own house."],
@@ -182,7 +187,10 @@ const TOLD: Record<
 };
 
 /** What you made the house say. */
-const LIED: Record<`lied-${ClueKind | "any"}`, readonly string[]> = {
+const LIED: Record<
+  `lied-${Exclude<ClueKind, "feet"> | "any"}`,
+  readonly string[]
+> = {
   "lied-wrong": ["You put that there. She went for it."],
   "lied-many": ["One too many, and she picked the real one."],
   "lied-moved": ["You moved it, and she blamed it."],
@@ -200,7 +208,7 @@ const LIED: Record<`lied-${ClueKind | "any"}`, readonly string[]> = {
 };
 
 /** What she did to you, and never knew. */
-const USED: Record<`used-${UseId}`, readonly string[]> = {
+const USED: Record<`used-${Exclude<UseId, AboardUse>}`, readonly string[]> = {
   "used-sit": ["She sat on you. She never knew."],
   "used-switch": ["She tried to switch you on."],
   "used-pour": ["She poured you. You had no tea."],
@@ -228,6 +236,7 @@ const HOUSE = {
   ...LIED,
   ...USED,
   ...WHAT,
+  ...ABOARD.house,
   "tell-doubted": ["It was you. She wouldn't believe it."],
   "tell-never": ["She was this close. She never noticed."],
   "tell-swap": ["You took its place. She never noticed."],
@@ -320,6 +329,7 @@ export const NOTES: Record<ClueKind, string> = {
   stir: "My eyes play tricks.",
   giggle: "Things giggle. Apparently.",
   lost: "Things come and go.",
+  feet: "Curtains swing. Feet don't.",
 };
 
 export const SPOT_NAMES: Record<SpotKind, string> = {
@@ -334,6 +344,10 @@ export const SPOT_NAMES: Record<SpotKind, string> = {
   armchair: "Behind the armchair",
   den: "In the blanket fort",
   theatre: "Behind the puppet theater",
+  bunk: "Under the bunk",
+  counter: "Behind the counter",
+  sail: "Behind the sail",
+  flags: "Behind the flags",
 };
 
 export const ROOM_NAMES: Record<RoomId, string> = {
@@ -346,4 +360,14 @@ export const ROOM_NAMES: Record<RoomId, string> = {
   bedroom: "In my bedroom",
   children: "In the children's room",
   attic: "In the attic",
+  bunks: "In the bunk room",
+  washroom: "In the washroom",
+  galley: "In the ship's kitchen",
+  stores: "In the storeroom",
+  captain: "In the captain's cabin",
+  foyer: "By the bell",
+  saloon: "In the lounge",
+  sundeck: "On the sun deck",
+  wheelhouse: "In the wheelhouse",
+  chartroom: "In the map room",
 };

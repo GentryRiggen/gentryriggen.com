@@ -167,6 +167,19 @@ export class Ear {
             this.play(r, "wag", e.at);
           }
           break;
+        case "heel":
+          this.play(r, "heel", r.kid.at, FLOORBOARDS);
+          break;
+        case "slid":
+          this.play(r, "scrape", r.kid.at, 1.4);
+          break;
+        case "sea":
+          say("sea");
+          break;
+        case "whee":
+          this.play(r, "slide", e.at);
+          say("whee", true);
+          break;
         case "chime":
           sound.noise("chime", this.from(r, e.at)[0], 0.8);
           break;

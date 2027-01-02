@@ -156,6 +156,20 @@ export default function Hud({ frames }: HudProps) {
         reading.current!.style.width = `${Math.max(0, q.x - p.x).toFixed(1)}px`;
         (reading.current!.children[1] as HTMLElement).style.transform =
           `scaleX(${read.toFixed(3)})`;
+        // Behind what she is thinking, never across it.
+        const { cloud } = g.look;
+        const c = cloud.group.position;
+        const isOver =
+          cloud.group.visible && Math.abs(c.y - y) < 0.44 * cloud.size;
+        const [from, to] = [-cloud.half, cloud.half].map((d) =>
+          Math.max(
+            0,
+            Math.min(q.x - p.x, eye.toScreen(c.x + d, c.y, c.z).x - p.x)
+          ).toFixed(1)
+        );
+        reading.current!.style.clipPath = isOver
+          ? `polygon(0 0, ${from}px 0, ${from}px 100%, ${to}px 100%, ${to}px 0, 100% 0, 100% 101%, 0 101%)`
+          : "none";
       }
       const target = isPlay && r.phase === "hunt" ? aimOf(r) : null;
       const isAimed = target !== null && topOf(r, target, v);
