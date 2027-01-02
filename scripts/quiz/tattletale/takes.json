@@ -2546,5 +2546,61 @@
     "pitch": 135.6,
     "alike": 0.97,
     "heard": "Tap your room to go in."
+  },
+  "bones-lost-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|bones-lost-1|Bones lost his bone. Bring it back to him!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 133.7,
+    "alike": 0.97,
+    "heard": "Bones lost his bone. Bring it back to him."
+  },
+  "bones-still-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|bones-still-1|He only sees things that move.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 139.9,
+    "alike": 0.98,
+    "heard": "He only sees things that move."
+  },
+  "bones-night-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|bones-night-1|Good night, Bones.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 128.3,
+    "alike": 0.94,
+    "heard": "Good night, Bones."
+  },
+  "bones-keeps-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|bones-keeps-1|Bones is keeping you!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 150,
+    "alike": 0.92,
+    "heard": "Bones is keeping you."
+  },
+  "bones-day-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|bones-day-1|Look, it's morning!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 137.9,
+    "alike": 0.95,
+    "heard": "Look, it's morning."
+  },
+  "bones-you-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|bones-you-1|You are Bones. Somebody wants your bone!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 141.2,
+    "alike": 0.99,
+    "heard": "You are bones. Somebody wants your bone."
+  },
+  "bones-gone-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|bones-gone-1|Your bone is gone!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 145.5,
+    "alike": 0.97,
+    "heard": "Your bone is gone."
+  },
+  "bones-back-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|bones-back-1|Your bone is back! Who was it?|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 143.7,
+    "alike": 0.97,
+    "heard": "Your bone is back. Who was it?"
   }
 }

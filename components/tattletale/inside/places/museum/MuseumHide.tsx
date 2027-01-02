@@ -10,6 +10,7 @@ import {
 } from "@/lib/tattletale/inside/places/museum/sneak";
 import { thingOf } from "@/lib/tattletale/inside/session";
 import type { Hider, KindId, Seen } from "@/lib/tattletale/inside/types";
+import { BONES } from "@/lib/tattletale/voice/bones";
 import { useCaption, useTattleSound } from "../../../audio/useTattleSound";
 import { DISPLAY, KEY_WORD, MAIN, QUIET, SHADE, TEXT } from "../../../ui/style";
 import { earsOf } from "../../ears";
@@ -218,15 +219,28 @@ export default function MuseumHide({
 
       if (now.phase !== o.phase) {
         o.phase = now.phase;
-        if (now.phase === "hide") sound.play("plan");
-        if (now.phase === "count") sound.play("count");
+        // Once he has his bone back you know how it goes.
+        const isNew = (say?.level ?? 0) === 0;
+        if (now.phase === "hide") {
+          sound.play("plan");
+          if (isNew) sound.say("bones-lost", true);
+        }
+        if (now.phase === "count") {
+          sound.play("count");
+          if (isNew) sound.say("bones-still", true);
+        }
         if (now.phase === "seek") sound.play("hunt");
         if (now.phase === "over") {
           const isWon = say?.isHome === true;
-          levelAfter(isWon);
+          const isHeld = (say?.caught ?? 0) >= LIVES;
+          // Nobody gets better or worse for running out of night.
+          if (isWon || isHeld) levelAfter(isWon);
+          sound.say(
+            isWon ? "bones-night" : isHeld ? "bones-keeps" : "bones-day",
+            true
+          );
           sound.play(isWon ? "won" : "lost");
           // Close by: he goes to bed with it, or he won't let go of you.
-          const isHeld = (say?.caught ?? 0) >= LIVES;
           if (isWon) {
             const bed = (y: number) =>
               s.show({ ...MID, y }, { turn: -0.1, tilt: 0.5, far: 5.4 });
@@ -257,6 +271,8 @@ export default function MuseumHide({
 
   const isWon = told?.isHome === true;
   const caught = told?.caught ?? 0;
+  const isHeld = caught >= LIVES;
+  const end = isWon ? "bones-night" : isHeld ? "bones-keeps" : "bones-day";
   return (
     <div data-phase={phase} data-testid="museum" className="contents">
       {phase === "hide" && (
@@ -264,7 +280,7 @@ export default function MuseumHide({
           <p
             className={`pointer-events-none absolute inset-x-0 top-0 px-24 pt-[max(1.1rem,env(safe-area-inset-top))] text-center text-2xl text-balance short:text-lg ${TEXT} ${SHADE}`}
           >
-            Bones has lost his bone. Bring it back to him!
+            {BONES["bones-lost"][0]}
           </p>
           <div
             className={`pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-4 short:gap-2 ${SAFE_BOTTOM} ${SAFE_SIDES}`}
@@ -331,14 +347,16 @@ export default function MuseumHide({
           <h2
             className={`text-5xl max-sm:text-4xl short:text-3xl ${DISPLAY} ${SHADE}`}
           >
-            {isWon ? "Good night, Bones." : "Bones is keeping you!"}
+            {BONES[end][0]}
           </h2>
           <p className={`text-xl short:text-base ${TEXT} ${SHADE}`}>
             {isWon
               ? caught === 0
                 ? "He never knew it was you."
                 : "He has his bone back."
-              : "He likes you best of all."}
+              : isHeld
+                ? "He likes you best of all."
+                : "Bones is still looking for his bone."}
           </p>
           {ending}
           <div className="flex flex-wrap items-center justify-center gap-x-4">
@@ -367,7 +385,7 @@ export default function MuseumHide({
         aria-live="polite"
         className={`pointer-events-none absolute inset-x-0 bottom-0 pb-[max(1.75rem,env(safe-area-inset-bottom))] text-center text-xl ${KEY_WORD}`}
       >
-        {phase === "seek" ? caption : null}
+        {phase === "seek" || phase === "count" ? caption : null}
       </p>
     </div>
   );

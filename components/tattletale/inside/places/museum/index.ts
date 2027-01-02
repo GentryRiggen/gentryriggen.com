@@ -1,3 +1,4 @@
+import { BONES } from "@/lib/tattletale/voice/bones";
 import type { Told } from "@/lib/tattletale/inside/places/museum/sneak";
 import { makeLook, type RealLook } from "../../../rooms/real/look";
 import type { PlaceLook } from "../types";
@@ -30,6 +31,6 @@ export const MUSEUM_LOOK: PlaceLook = {
   // He has his bone back either way; only, who was it?
   tale: ({ extra }) =>
     (extra as Told | undefined)?.isHome
-      ? { title: "Your bone is back! Who was it?", photo: "This one!" }
+      ? { title: BONES["bones-back"][0], photo: "This one!", say: "bones-back" }
       : null,
 };

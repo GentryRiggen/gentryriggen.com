@@ -82,6 +82,7 @@ def materials():
     material("globe", color=(0.7, 0.55, 0.36), rough=0.3, emit=1, emit_color=(1.0, 0.66, 0.34))
     material("bulb", color=(0, 0, 0), emit=1, emit_color=(1, 0.62, 0.3))
     material("cut", color=(0.02, 0.018, 0.016))
+    material("stub", tex="marble_color.png", rough=0.5)
 
 
 # ------------------------------------------------------------------ masonry
@@ -513,8 +514,8 @@ def cut_faces():
     """What you see where the house has been cut: thick dark slabs."""
     t, e = 0.2, 0.004
 
-    def slab(part, x, y, z):
-        o = glow(box("cut", x, y, z, "cut", 0), part)
+    def slab(part, x, y, z, mat="cut"):
+        glow(box("cut", x, y, z, mat, 0), part)
 
     slab("room", (-t, W + t), (-0.3, -e), (-t, D + t * 0.2))
     slab("back", (-t, W + t), (0, TOP), (-t, -e))
@@ -529,7 +530,7 @@ def cut_faces():
             s = max(abs(a - zc), abs(b - zc)) / hw
             slab(p, X, (TOP, SPRING + (RISE + 0.05) * math.sqrt(max(0, 1 - s * s))), (a, b))
     for x in PX:
-        slab("outside", (x - 0.262, x + 0.262), (STUMP - 0.001, STUMP + 0.004), (NEAR_Z - 0.262, NEAR_Z + 0.262))
+        slab("outside", (x - 0.262, x + 0.262), (STUMP - 0.001, STUMP + 0.004), (NEAR_Z - 0.262, NEAR_Z + 0.262), "stub")
 
 
 # -------------------------------------------------------------------- light
@@ -573,7 +574,7 @@ def lights():
         extra(x, 5.3, 0.9, 6)
         extra(x, 5.3, D - 0.9, 4)
     for c in CX:  # inside the cases
-        extra(c, 1.84, 0.5, 2.6, (1, 0.8, 0.55), 0.05)
+        extra(c, 1.84, 0.5, 4.2, (1, 0.8, 0.55), 0.05)
     for name, v in EMIT.items():
         MATS[name].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = v
 

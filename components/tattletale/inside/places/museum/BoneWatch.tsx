@@ -17,9 +17,13 @@ export function BoneWatch({ seen }: OverProps) {
   const isHere = Boolean((seen.extra as Told | undefined)?.bone);
   const was = useRef(isHere);
   useEffect(() => {
-    if (was.current && !isHere) sound.noise(NOISES.RATTLE, 0, 1);
+    if (was.current && !isHere) {
+      sound.noise(NOISES.RATTLE, 0, 1);
+      sound.say("bones-gone", true);
+    }
     was.current = isHere;
   }, [isHere, sound]);
+  useEffect(() => sound.say("bones-you", true), [sound]);
   return (
     <div
       role="status"

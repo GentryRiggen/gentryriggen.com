@@ -132,6 +132,8 @@ export const MUSEUM: Recipe = {
     sky: { color: [0.75, 0.9, 1.1], power: 0.34, map: "sky_color" },
     globe: { color: [1, 0.66, 0.34], power: 2.2 },
     bulb: { color: [1, 0.62, 0.3], power: 6 },
+    // What is left of the near pillars, cut off to look in.
+    stub: { color: [1, 0.72, 0.45], power: 0.13, map: "marble_color" },
   },
   lamps: LAMPS,
   isNear: (lamp, x, radius) =>

@@ -107,6 +107,8 @@ export default function SeekRound({
         if (now.phase === "seek") sound.play("hunt");
         if (now.phase === "over") {
           sound.play(foundAll(now) ? "won" : "lost");
+          const tale = made.current?.tale?.(now);
+          if (tale) sound.say(tale.say, true);
           if (booth.current) {
             const it = now.hiders.find((h) => !h.isFound) ?? now.hiders[0];
             const thing = thingOf(now, it.key);
@@ -115,7 +117,7 @@ export default function SeekRound({
                 id: "them",
                 photo: booth.current.of(thing),
                 words:
-                  made.current?.tale?.(now)?.photo ??
+                  tale?.photo ??
                   (it.isFound ? "Right here!" : "Right here, all along!"),
               },
             ];

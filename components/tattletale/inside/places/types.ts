@@ -84,7 +84,7 @@ export interface PlaceLook {
   /** The whole screen for whoever hides, where hiding is another thing. */
   Hide?: ComponentType<HideRoundProps>;
   /** How it ended for whoever looked, in few words, if it isn't the usual. */
-  tale?(seen: Seen): { title: string; photo: string } | null;
+  tale?(seen: Seen): { title: string; photo: string; say: Cue } | null;
   /** Buttons, while you are looked for, or look: on both sides' screens. */
   Over?: ComponentType<OverProps>;
 }
