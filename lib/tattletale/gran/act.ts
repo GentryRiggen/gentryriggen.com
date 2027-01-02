@@ -1,19 +1,22 @@
 import { advance, linkOf, roomAt, route } from "../house/space";
 import { KINDS } from "../kinds";
 import { DT, isHid, kidRoom, putDown, unfold, type Say } from "../kid";
-import { next } from "../rng";
+import { looksOf } from "../eye";
+import { between, next } from "../rng";
 import type {
   Clue,
   ClueKind,
   Found,
   Intent,
+  KindId,
   Link,
+  Looks,
   Place,
   Round,
   SpotId,
   Target,
 } from "../types";
-import { adrift, hunch, stock, type Draft } from "./clues";
+import { adrift, hunch, stock, weigh, wonders, type Draft } from "./clues";
 import { decide, doubts, isEnough, isOff } from "./decide";
 import {
   blamesSea,
@@ -122,11 +125,21 @@ function reach(r: Round, at: Place, arm: number): Place {
   return { f: at.f, x: isIn ? x : at.x + (isLeft ? arm : -arm) };
 }
 
+/** From here she looks at something; and as long as that. */
+const GLANCE = 1.15;
+const GLANCES = 1.25;
+/** Off she goes, then. But no: back she turns, and looks again, closer. */
+const AGAIN = 0.4;
+export const CLOSER = 1.2;
+
 function begin(r: Round, intent: Intent): void {
   if (intent.go === "room") set(r, intent.at, intent);
   else if (intent.go === "spot") set(r, reach(r, intent.at, 0.3), intent);
   else if (intent.go === "target") set(r, reach(r, intent.at, ARM), intent);
-  else {
+  else if (intent.go === "eye") {
+    const isNear = Math.abs(intent.at.x - r.gran.at.x) < GLANCE + 0.3;
+    set(r, isNear ? r.gran.at : reach(r, intent.at, GLANCE), intent);
+  } else {
     const t = looksLike(r).find((o) => o.key === intent.key);
     const use = t ? KINDS[t.kind].use : "sit";
     const arm =
@@ -184,7 +197,10 @@ function bySea(r: Round, at: Place, isKid: boolean, say: Say): void {
 /** She has looked round: what does the room tell her? */
 function takeStock(r: Round, say: Say): void {
   const { gran } = r;
+  gran.mind.care = between(r.rng, 0.88, 1.12);
   const v = granView(r);
+  // Before she gets used to how it is in here.
+  const wants = wonders(v);
   for (const draft of stock(v)) {
     const clue = notice(r, draft, say);
     if (clue?.kind === "prints")
@@ -214,6 +230,36 @@ function takeStock(r: Round, say: Say): void {
     ...v.things,
   ];
   gran.mind.looked[v.room] = now(r);
+  gran.mind.wonders = wants;
+}
+
+/** What she looked at, and let be, she has no eye for a while. */
+const EYED = 32;
+
+/** She has had her look at it. */
+function eyed(r: Round, key: number, isTwice: boolean, say: Say): void {
+  const { mind } = r.gran;
+  mind.wonders = mind.wonders.filter((w) => w.key !== key);
+  const draft = isTwice ? weigh(granView(r), key, r.rng) : null;
+  if (draft) {
+    notice(r, draft, say);
+    return;
+  }
+  mind.cleared.push({ target: key, at: now(r) - 60 + EYED });
+  if (key === r.things.length && r.kid.as) passes(r, isTwice, say);
+}
+
+/** Right at you she looked, and saw a thing. */
+function passes(r: Round, isTwice: boolean, say: Say): void {
+  r.fooledHer = true;
+  const { f, x } = r.kid.at;
+  say({ is: "pass", at: { f, x }, isTwice, ...looksNow(r) });
+}
+
+/** What is to be said of your place, for the telling: no business of hers. */
+function looksNow(r: Round): { looks?: Looks } {
+  const j = r.kid.as && looksOf(r.house, looksLike(r), r.things.length);
+  return j ? { looks: { good: j.good, bad: j.bad } } : {};
 }
 
 /** Is this what gave it away true, or something you made up? */
@@ -230,9 +276,19 @@ export function isLie(
     return Boolean(thing && (thing.isTouched || r.kid.as === thing.kind));
   if (kind === "wrong" || kind === "moved" || kind === "place")
     return Boolean(thing?.isTouched);
-  if (kind === "hunch") return false;
+  // She was that close, and it was the one beside you.
+  if (kind === "hunch") return isBeside(r, target);
   if (kind === "dog") return Boolean(r.ball && r.dog?.hasBall);
   return kind === "prints" || kind === "again" || kind === "feet";
+}
+
+const BESIDE = 1.15;
+function isBeside(r: Round, target: Target): boolean {
+  const { kid } = r;
+  const t = r.things.find((o) => o.key === target);
+  return Boolean(
+    t && kid.as && t.f === kid.at.f && Math.abs(t.x - kid.at.x) < BESIDE
+  );
 }
 
 const isYou = (r: Round, target: Target): boolean =>
@@ -251,8 +307,12 @@ function whereIs(r: Round, target: Target): Place | null {
   return t ? { f: t.f, x: t.x } : null;
 }
 
+const kindAt = (r: Round, key: number): KindId | undefined =>
+  looksLike(r).find((o) => o.key === key)?.kind;
+
 export function gasp(r: Round, how: Found, say: Say): void {
   const { gran, kid } = r;
+  const seen = looksNow(r);
   kid.stick = null;
   if (kid.carrying !== null) putDown(r, null, () => {});
   if (!kid.at.link) kid.legs = [];
@@ -270,7 +330,7 @@ export function gasp(r: Round, how: Found, say: Say): void {
   gran.doing = { do: "gasp", left: r.night.gasp };
   gran.isHumming = false;
   bubble(r, "aha", 1.4);
-  say({ is: "gasp", at: { f: kid.at.f, x: kid.at.x }, how });
+  say({ is: "gasp", at: { f: kid.at.f, x: kid.at.x }, how, ...seen });
   const { trust } = gran.mind.memory;
   if (how !== "saw" && how !== "spot")
     trust[how] = Math.min(1.15, trust[how] + 0.25);
@@ -290,7 +350,7 @@ function fooled(
   const lie = isLie(r, kind, target);
   if (lie) r.fooledHer = true;
   // You made a fool of her: for a while she doubts what is true.
-  if (lie) mind.doubt = now(r) + 40;
+  if (lie && kind !== "hunch") mind.doubt = now(r) + 40;
   // "Not that one. Then THAT one": what you have been, she looks at in turn.
   mind.clues = mind.clues
     .filter(
@@ -323,7 +383,7 @@ function arrive(r: Round, intent: Intent, say: Say): void {
     r,
     intent.go === "target"
       ? intent.target
-      : intent.go === "use"
+      : intent.go === "use" || intent.go === "eye"
         ? intent.key
         : ""
   );
@@ -339,6 +399,15 @@ function arrive(r: Round, intent: Intent, say: Say): void {
       target: intent.target,
       clue: intent.clue,
     };
+  } else if (intent.go === "eye") {
+    const { key, isTwice } = intent;
+    if (!at || at.f !== gran.at.f) {
+      look(r);
+      return;
+    }
+    const secs = GLANCES + (isTwice ? AGAIN + CLOSER : 0);
+    gran.doing = { do: "eye", left: secs, total: secs, key, isTwice };
+    say({ is: "eye", key, at });
   } else if (intent.go === "spot") {
     peer(r, intent.spot, 1.15, say);
   } else {
@@ -597,12 +666,12 @@ export function hearTitter(r: Round, say: Say): void {
   gran.keen = Math.max(gran.keen, now(r) + WONDERS);
   gran.hasPoked = false;
   // What she is in the middle of she sees through: no titter calls her off.
-  if (d.do === "look" || d.do === "check") {
+  if (d.do === "look" || d.do === "check" || d.do === "eye") {
     bubble(r, "huh", 1.1);
     return;
   }
   if (d.do !== "go" || gran.at.link) return;
-  if (d.intent.go === "target" || d.intent.go === "spot") return;
+  if (d.intent.go !== "room" && d.intent.go !== "use") return;
   gran.doing = { do: "stare", left: 1.1, key: -9 };
   bubble(r, "huh", 1.1);
 }
@@ -788,6 +857,19 @@ export function stepGran(r: Round, say: Say): void {
       d.left -= DT;
       if (d.left <= 0) plan(r, say);
       return;
+    case "eye": {
+      const at = whereIs(r, d.key);
+      d.left -= DT;
+      if (d.isTwice && at && d.left <= CLOSER && d.left + DT > CLOSER) {
+        bubble(r, "huh", CLOSER, { thing: kindAt(r, d.key) });
+        say({ is: "twice", key: d.key, at });
+      }
+      if (d.left > 0) return;
+      if (at) eyed(r, d.key, d.isTwice, say);
+      gran.hasPoked = true;
+      plan(r, say);
+      return;
+    }
     case "lean": {
       d.left -= DT;
       const at = whereIs(r, d.target);
@@ -836,12 +918,17 @@ export function stepGran(r: Round, say: Say): void {
         gasp(r, "spot", say);
         return;
       }
-      // What stands there is for her eyes, like everything else.
-      if (kid.as && kid.spot === d.spot)
-        say({ is: "pass", at: { f: kid.at.f, x: kid.at.x } });
       gran.mind.cleared.push({ target: d.spot, at: now(r) });
       takeStock(r, say);
       gran.hasPoked = true;
+      // What stands there is for her eyes, like everything else.
+      if (
+        kid.as &&
+        kid.spot === d.spot &&
+        !gran.mind.wonders.some((w) => w.key === you) &&
+        !gran.mind.clues.some((c) => c.targets.some((t) => t.target === you))
+      )
+        passes(r, false, say);
       plan(r, say);
       return;
     case "use":

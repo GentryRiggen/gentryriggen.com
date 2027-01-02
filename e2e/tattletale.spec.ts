@@ -116,7 +116,7 @@ test("one of the ten, dragged to a good place, and she walks past", async ({
   // The same house and the same ten every time.
   await page.evaluate(() => {
     const real = Math.random;
-    Math.random = () => 0.7;
+    Math.random = () => 0.45;
     setTimeout(() => (Math.random = real), 1500);
   });
   await play(page);

@@ -1,3 +1,4 @@
+import { CLOSER } from "./act";
 import type { Round, Target } from "../types";
 
 /**
@@ -17,6 +18,8 @@ export function aimOf(r: Round): Target | null {
           : null;
   if (d.do === "lean" || d.do === "poke") return d.target;
   if (d.do === "check") return d.spot;
+  // Only once she has turned back to it: the first look is nothing yet.
+  if (d.do === "eye") return d.isTwice && d.left < CLOSER ? d.key : null;
   if (d.do === "use" || d.do === "stare") return d.key < 0 ? null : d.key;
   return null;
 }

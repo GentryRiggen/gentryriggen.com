@@ -1,9 +1,17 @@
 import { roomAt, roomBy } from "../house/space";
-import { hasKin, judge, oftenAt } from "../eye";
+import { judge, oftenAt } from "../eye";
 import { KINDS, suits } from "../kinds";
 import { next, type Rng } from "../rng";
 import { beyondSea } from "../swell";
-import type { Clue, ClueKind, KindId, Known, Place, Target } from "../types";
+import type {
+  Clue,
+  ClueKind,
+  KindId,
+  Known,
+  Place,
+  Target,
+  Wonder,
+} from "../types";
 import type { GranView } from "./view";
 
 /**
@@ -80,21 +88,25 @@ const wrong: Row = (v) =>
       thing: t.kind,
     }));
 
+/** How much it stands out to her, looking as sharply as she does just now. */
+const standsOut = (v: GranView, t: Known): number =>
+  judge(v.house, v.things, t).stands * v.mind.care;
+
 /** A teapot on the floor, a cello in the doorway. */
 const place: Row = (v) =>
   strange(v).flatMap((t) => {
-    const { isWrong, odd, score } = judge(v.house, v.things, t);
-    // Behind something she minds less.
-    if (isWrong || !odd || score < v.night.eye) return [];
+    const { isWrong, odd } = judge(v.house, v.things, t);
+    const much = standsOut(v, t);
+    if (isWrong || much < v.night.eye) return [];
     return [
       {
         kind: "place" as const,
         at: { f: t.f, x: t.x },
         room: v.room,
         targets: [{ target: t.key, weight: 1 }],
-        strength: 0.55 + score * 0.3,
+        strength: Math.min(0.85, 0.5 + much * 0.3),
         thing: t.kind,
-        odd,
+        ...(odd ? { odd } : {}),
       },
     ];
   });
@@ -245,47 +257,99 @@ export const stock = (v: GranView): Draft[] =>
     v.night.clues.includes(kind) ? ROWS[kind]!(v) : []
   );
 
-/** What nothing in the room is worth, so that she may just go on. */
-const SHRUG = 0.4;
-/** What she doesn't remember seeing there. */
-const NEW = 1.5;
+/**
+ * What is new in here and may well have always been: she gives each a look of
+ * its own, the nearest first. Where one doesn't quite go with the rest she
+ * looks twice.
+ */
+export const wonders = (v: GranView): Wonder[] =>
+  strange(v)
+    .filter((t) => suits(t.kind, v.room))
+    .map((t) => ({ t, much: standsOut(v, t) }))
+    .filter(({ much }) => much < v.night.eye)
+    .sort((a, b) => Math.abs(a.t.x - v.at.x) - Math.abs(b.t.x - v.at.x))
+    .map(({ t, much }) => ({ key: t.key, isTwice: much >= v.night.twice }))
+    .slice(0, 2);
+
+/** What stands as most things do. */
+const USUAL = 0.36;
+/** The same again, in a crowd of them: this odd, it takes most of her eye. */
+const pull = (v: GranView, t: Known): number =>
+  Math.min(8, Math.pow(standsOut(v, t) / USUAL, 2.2));
+
+const guess = (v: GranView, t: Known): Draft => ({
+  kind: "hunch",
+  at: { f: t.f, x: t.x },
+  room: v.room,
+  targets: [{ target: t.key, weight: 1 }],
+  strength: 0.75,
+  thing: t.kind,
+});
+
+function drawn(
+  of: readonly { t: Known; w: number }[],
+  dice: number,
+  none = 0
+): Known | null {
+  let left = dice * of.reduce((sum, o) => sum + o.w, none);
+  for (const { t, w } of of) {
+    left -= w;
+    if (left <= 0) return t;
+  }
+  return null;
+}
+
+/** So near to each other, one look takes in all of them. */
+const BUNCH = 1.15;
 
 /**
- * No reason at all: she pokes at something because she feels like it. Sooner
- * at what looks a little odd or new, or where you have been before; hardly at
- * one of a pair, and behind a curtain only from close by.
+ * She has looked twice. Something about there isn't right, and she pokes at
+ * what looks the least right: that one, or the one beside it. Or it was
+ * nothing.
+ */
+export function weigh(v: GranView, key: number, rng: Rng): Draft | null {
+  const it = v.things.find((t) => t.key === key);
+  const dice = next(rng);
+  if (!it || standsOut(v, it) < (v.night.twice * 2 + v.night.eye) / 3)
+    return null;
+  const t = drawn(
+    v.things
+      .filter((o) => Math.abs(o.x - it.x) < BUNCH && !isCleared(v, o.key))
+      .map((o) => ({ t: o, w: pull(v, o) })),
+    dice
+  );
+  return t && guess(v, t);
+}
+
+/** What she doesn't remember seeing there draws her a little, however good. */
+const NEW = 1;
+/** What nothing in the room is worth, so that she may just go on. */
+const SHRUG = 1.5;
+
+/**
+ * No reason she could name: she pokes at what looks the least right in here,
+ * most of the time, or what she can't remember, or where you have been before.
+ * What stands just as it should she hardly ever does.
  */
 export function hunch(v: GranView, rng: Rng, isKeen: boolean): Draft | null {
   const chance = isKeen ? 1 : v.night.hunch;
   const roll = next(rng);
-  const pick = next(rng);
+  const dice = next(rng);
   if (roll > chance) return null;
-  const all = v.things
-    .filter((t) => canSee(v, t) && !isCleared(v, t.key))
-    .map((t) => ({
-      t,
-      w:
-        (isHome(v, t)
-          ? 0.26 * (1 - v.night.recall)
-          : 0.3 + NEW * v.night.recall + judge(v.house, v.things, t).score) *
-        (t.spot === null ? 1 : 0.4) *
-        (hasKin(v.house, v.things, t) ? 0.5 : 1) *
-        (1 + 1.3 * oftenAt(v.mind.memory.hid, t)),
-    }));
-  let left = pick * all.reduce((sum, o) => sum + o.w, isKeen ? 0 : SHRUG);
-  for (const { t, w } of all) {
-    left -= w;
-    if (left > 0) continue;
-    return {
-      kind: "hunch",
-      at: { f: t.f, x: t.x },
-      room: v.room,
-      targets: [{ target: t.key, weight: 1 }],
-      strength: 0.75,
-      thing: t.kind,
-    };
-  }
-  return null;
+  const t = drawn(
+    v.things
+      .filter((o) => canSee(v, o) && !isCleared(v, o.key))
+      .map((o) => ({
+        t: o,
+        w:
+          (pull(v, o) +
+            (v.mind.odd.includes(o.key) ? NEW * v.night.recall : 0)) *
+          (1 + 1.3 * oftenAt(v.mind.memory.hid, o)),
+      })),
+    dice,
+    isKeen ? 0 : SHRUG
+  );
+  return t && guess(v, t);
 }
 
 /** What the sea may have moved, or somebody: something of hers, not in place. */
