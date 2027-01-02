@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { REAL } from "@/lib/tattletale/inside/rooms/real";
 import type { KindId } from "@/lib/tattletale/types";
 import { asScreen } from "../../inside/engine/portraits";
+import { standing, type GranPose } from "../../puppets/gran";
+import type { RealGran } from "./gran";
 import { makeReal, REAL_LOOK, type RealLook } from "./look";
 import { Walk } from "./walk";
 
@@ -35,6 +37,7 @@ export class Stage {
   readonly walk: Walk;
   readonly look: RealLook;
   readonly things: THREE.Mesh[] = [];
+  gran: RealGran | null = null;
   private raf = 0;
   private last = 0;
   private frames: number[] = [];
@@ -73,6 +76,18 @@ export class Stage {
     if (this.isGone) return;
     this.resize();
     this.goTo("doorway");
+  }
+
+  /** Gran, standing there, to look at. */
+  stand(x: number, z: number, turn: number, how: Partial<GranPose> = {}): void {
+    if (!this.gran) {
+      this.gran = this.look.gran();
+      this.gran.root.scale.setScalar(1.45 / 1.155);
+      this.scene.add(this.gran.root);
+    }
+    this.gran.root.position.set(x, 0, z);
+    this.gran.root.rotation.y = turn;
+    this.gran.pose({ ...standing(), yaw: 0, ...how });
   }
 
   goTo(name: CameraName): void {
@@ -189,6 +204,7 @@ export class Stage {
     this.stop();
     this.walk.dispose();
     for (const m of this.things) (m.material as THREE.Material).dispose();
+    this.gran?.dispose();
     this.look.dispose();
     this.gl.dispose();
   }

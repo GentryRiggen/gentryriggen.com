@@ -26,6 +26,8 @@ export interface RoomAssets {
   room: THREE.Group;
   /** Every thing there is to be, once. */
   kinds: THREE.Group;
+  /** Gran, standing with her arms down. */
+  gran: THREE.Group;
   tex: Record<string, THREE.Texture>;
   light: THREE.Texture;
   /** Off the walls: red, green, blue and the fire. And then all light there is. */
@@ -64,6 +66,9 @@ const PICTURES = [
   "kinds_color",
   "kinds_normal",
   "kinds_orm",
+  "gran_color",
+  "gran_normal",
+  "gran_orm",
   "light",
 ];
 
@@ -144,7 +149,7 @@ export async function loadRoom(
     .detectSupport(renderer);
   const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   let done = 0;
-  const jobs = PICTURES.length + 5;
+  const jobs = PICTURES.length + 6;
   const step = <T>(p: Promise<T>) =>
     p.then((v) => {
       onProgress(++done / jobs);
@@ -152,16 +157,17 @@ export async function loadRoom(
     });
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const tex: Record<string, THREE.Texture> = {};
-  const [info, room, kinds, hdr, airRaw] = await Promise.all([
+  const [info, room, kinds, gran, hdr, airRaw] = await Promise.all([
     step(fetch(`${BASE}room.json`).then((r) => r.json() as Promise<RoomInfo>)),
     step(gltf.loadAsync(`${BASE}room.glb`)),
     step(gltf.loadAsync(`${BASE}kinds.glb`)),
+    step(gltf.loadAsync(`${BASE}gran.glb`)),
     step(reflections()),
     step(fetch(`${BASE}probes.bin`).then((r) => r.arrayBuffer())),
     ...PICTURES.map((n) =>
       step(
         ktx.loadAsync(`${BASE}${n}.ktx2`).then((t) => {
-          const flat = /^(light|atlas|cutout|kinds)/.test(n);
+          const flat = /^(light|atlas|cutout|kinds|gran_)/.test(n);
           t.wrapS = t.wrapT = flat
             ? THREE.ClampToEdgeWrapping
             : THREE.RepeatWrapping;
@@ -222,6 +228,7 @@ export async function loadRoom(
     info,
     room: room.scene,
     kinds: kinds.scene,
+    gran: gran.scene,
     tex,
     light: tex.light,
     air,

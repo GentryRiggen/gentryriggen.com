@@ -31,6 +31,10 @@ interface Stuff {
   oneSided?: boolean;
   /** Too rough to mirror anything: cheaper to draw. */
   matte?: boolean;
+  /** Gran: some of her is skin, and one bit of her is a light. */
+  person?: boolean;
+  /** Only what it mirrors. */
+  glass?: boolean;
 }
 
 /** What each surface is made of. Names come from room.py. */
@@ -48,6 +52,14 @@ const STUFF: Record<string, Stuff> = {
     orm: "kinds_orm",
     oneSided: true,
   },
+  gran: {
+    map: "gran_color",
+    normal: "gran_normal",
+    orm: "gran_orm",
+    double: true,
+    person: true,
+  },
+  lens: { color: [0, 0, 0], rough: 0.03, glass: true },
   cutout: { map: "cutout_color", rough: 0.5, cutout: true, double: true },
   floor: {
     map: "floor_color",
@@ -276,7 +288,16 @@ export class Materials {
     if (k.matte) defines.MATTE = "";
     if (k.cutout) defines.CUTOUT = "";
     if (k.oneSided) defines.ONE_SIDED = "";
+    if (k.person) defines.PERSON = "";
+    if (k.glass) defines.GLASS = "";
     return new THREE.ShaderMaterial({
+      ...(k.glass && {
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneFactor,
+      }),
       toneMapped: false,
       name,
       defines,

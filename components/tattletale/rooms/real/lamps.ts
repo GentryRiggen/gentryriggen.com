@@ -181,13 +181,22 @@ export class Shadows {
     for (const m of things) {
       gone.delete(m);
       const was = this.stands.get(m);
-      if (was?.shape === m.geometry && was.at.equals(m.matrixWorld)) continue;
+      const bent = (
+        m.geometry.getAttribute("position") as THREE.BufferAttribute
+      ).version;
+      if (
+        was?.shape === m.geometry &&
+        was.bent === bent &&
+        was.at.equals(m.matrixWorld)
+      )
+        continue;
       if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
       const b = m.geometry.boundingSphere!.clone().applyMatrix4(m.matrixWorld);
       if (was) moved.push(was.ball);
       moved.push(b);
       this.stands.set(m, {
         shape: m.geometry,
+        bent,
         at: m.matrixWorld.clone(),
         ball: b,
       });
@@ -256,6 +265,8 @@ type Ball = THREE.Sphere;
 /** How something stood when its shadow was drawn. */
 interface Stand {
   shape: THREE.BufferGeometry;
+  /** How often its shape has changed. */
+  bent: number;
   at: THREE.Matrix4;
   ball: Ball;
 }

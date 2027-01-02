@@ -59,7 +59,14 @@ export const vertex = /* glsl */ `
     varying vec3 vColor, vOwn, vOwnNormal;
     varying vec4 vStuff;
   #endif
+  #ifdef PERSON
+    attribute float matter;
+    varying float vMatter;
+  #endif
   void main() {
+    #ifdef PERSON
+      vMatter = matter;
+    #endif
     #ifdef CRAFT
       vColor = color;
       vStuff = stuff;
@@ -130,6 +137,9 @@ export const fragment = /* glsl */ `
     varying vec3 vColor, vOwn, vOwnNormal;
     varying vec4 vStuff;
   #endif
+  #ifdef PERSON
+    varying float vMatter; // 0 cloth, 1 skin, 2 a light
+  #endif
 
   vec3 bump(vec3 n) {
     #ifdef HAS_NORMAL
@@ -138,6 +148,9 @@ export const fragment = /* glsl */ `
       vec3 t = vec3(texture2D(uNormal, uv).ga * 2.0 - 1.0, 0.0);
       t.z = sqrt(max(1.0 - dot(t.xy, t.xy), 0.02));
       t.xy *= uBump;
+      #ifdef PERSON
+        if (vMatter > 0.5) t.xy *= 0.6;
+      #endif
       vec3 q0 = dFdx(vP), q1 = dFdy(vP);
       vec2 s0 = dFdx(uv), s1 = dFdy(uv);
       vec3 q1p = cross(q1, n), q0p = cross(n, q0);
@@ -172,8 +185,8 @@ export const fragment = /* glsl */ `
     return true;
   }
 
-  /** What falls on a surface here from that lamp, if nothing is in the way. */
-  float falls(int i, vec3 p, vec3 n, out vec3 l, out float far) {
+  /** What of that lamp gets here, if nothing is in the way. */
+  float gets(int i, vec3 p, out vec3 l, out float far) {
     vec4 at = uShadowAt[i];
     float kind = uShadowPower[i].w;
     bool isSun = kind > 0.5 && kind < 1.5;
@@ -181,9 +194,14 @@ export const fragment = /* glsl */ `
     float d2 = dot(L, L);
     far = sqrt(d2);
     l = L / far;
-    float e = saturate(dot(n, l)) / (isSun ? 1.0 : d2);
+    float e = 1.0 / (isSun ? 1.0 : d2);
     if (!isSun && at.w > 0.0) e *= smoothstep(at.w - 0.12, at.w + 0.08, l.y);
     return e;
+  }
+  /** And what falls on a surface that is turned this way. */
+  float falls(int i, vec3 p, vec3 n, out vec3 l, out float far) {
+    float e = gets(i, p, l, far);
+    return e * saturate(dot(n, l));
   }
 
   #ifndef LIT_AIR
@@ -287,12 +305,21 @@ export const fragment = /* glsl */ `
       // The air has only what comes off the walls: this is straight from each
       // lamp, past whatever stands in the way. Yours and the room's alike.
       vec3 glint = vec3(0.0);
+      #ifdef PERSON
+        float skin = saturate(vMatter * 2.0 - 1.0) * saturate(3.0 - vMatter * 2.0);
+      #endif
       for (int i = 0; i < ${LIGHTS}; i++) {
         vec3 l, s;
         vec4 tile;
         float far;
         float e = falls(i, vP, n, l, far);
         vec3 c = uShadowPower[i].rgb * e;
+        #ifdef PERSON
+          // Light goes a little way into skin, and comes out redder.
+          float nl = dot(normalize(n + ng), l);
+          vec3 into = max((nl + vec3(0.36, 0.14, 0.08)) / vec3(1.36, 1.14, 1.08), 0.0);
+          if (skin > 0.0) c = mix(c, uShadowPower[i].rgb * gets(i, vP, l, far) * into, skin);
+        #endif
         if (lum(c) < 0.004 || dot(ng, l) < -0.1) continue;
         if (!onSheet(i, vP, far, ng, s, tile)) continue;
         float lit = soft(uStill, s, tile);
@@ -374,6 +401,14 @@ export const fragment = /* glsl */ `
     #endif
     #ifdef CRAFT
       color += vColor * vStuff.w;
+    #endif
+    #ifdef PERSON
+      color += base.rgb * saturate(vMatter - 1.0) * 1.6;
+    #endif
+    #ifdef GLASS
+      // Nothing to see of glass but what it mirrors.
+      gl_FragColor = vec4(min(spec * uGain, vec3(6.0)), 0.0);
+      return;
     #endif
     gl_FragColor = vec4(min(color * uGain, vec3(24.0)), 1.0);
   }

@@ -2,6 +2,7 @@
 
   blender -b -P gran.py -- look [front|side|face|back ...] [width] [samples]
   blender -b -P gran.py -- room [width] [samples]     her in the living room
+  blender -b -P gran.py -- game                       what the game draws
 
 Game coordinates: metres, y up, +z is the way she faces, her left is +x. She
 is made standing with her arms hanging, and posed afterwards by the same bones
@@ -148,8 +149,24 @@ def srgb(h):
 PARTS = []
 
 
+def outwards(p, f):
+    """Turns a closed shape's faces to look out: its volume says which way."""
+    p = np.asarray(p) - np.mean(p, 0)
+    a, b, c, d = (p[f[:, i]] for i in range(4))
+    v = np.einsum("ij,ij->i", a, np.cross(b, c)).sum() + np.einsum("ij,ij->i", a, np.cross(c, d)).sum()
+    return f if v > 0 else f[:, ::-1]
+
+
 def part(name, pts, faces, mat, bone, col=None, uv=None, weights=None):
     """pts in her own metres. bone: a name, or `weights` {name: array}."""
+    faces = np.asarray(faces)
+    if name in ("collar", "lidL"):  # open ones: up, and away from her eye
+        c = V(0, 1.1, 0) if name == "collar" else EYE + HEAD
+        a, b, d = (np.asarray(pts)[faces[:, i]] for i in (0, 1, 2))
+        if np.einsum("ij,ij->i", np.cross(b - a, d - a), a - c).sum() < 0:
+            faces = faces[:, ::-1]
+    elif name != "lens":
+        faces = outwards(pts, faces)
     PARTS.append(
         dict(name=name, pts=np.asarray(pts), faces=faces, mat=mat, col=col, uv=uv,
              weights=weights or {bone: np.ones(len(pts))})
@@ -609,8 +626,8 @@ def apron(p):
     # A pocket, with something in it.
     px, py = x - 0.052, y - 0.72
     pk = np.maximum(np.abs(px) - 0.043 + 0.12 * np.maximum(-py - 0.02, 0), np.abs(py) - 0.045)
-    bulge = 0.011 * np.exp(-((px / 0.03) ** 2) - ((py / 0.03) ** 2))
-    d = np.minimum(d, both(np.abs(r - flat - 0.006 - bulge) - 0.0022, pk, 0.003))
+    bulge = 0.004 * np.exp(-((px / 0.03) ** 2) - ((py / 0.03) ** 2))
+    d = np.minimum(d, both(np.abs(r - flat - 0.0045 - bulge) - 0.002, pk, 0.003))
     return d
 
 
@@ -719,6 +736,8 @@ def make_body():
     say("torso")
     # A lace collar: two rounds, scalloped.
     n, m = 220, 26
+    # It lies on her shoulders, over the edges of what is beneath and not in them.
+    under = lambda q: join(torso(q) - 0.0085, limb(q, (0, 1.2, -0.012), (0, 1.258, -0.004), 0.074, 0.062), 0.03)
     a = np.linspace(-math.pi + 0.0, math.pi, n)
     ms, uvs = [], []
     for s in (1, -1):
@@ -733,9 +752,9 @@ def make_body():
         pts = np.stack([x, y, z], -1).reshape(-1, 3)
         # Laid on whatever is under it.
         for _ in range(8):
-            d = np.minimum(cardigan(pts.astype(np.float32)), blouse(pts.astype(np.float32))) - 0.0035
+            d = under(pts.astype(np.float32))
             e = 0.002
-            gr = np.stack([np.minimum(cardigan((pts + np.eye(3)[i] * e).astype(np.float32)), blouse((pts + np.eye(3)[i] * e).astype(np.float32))) - 0.0035 - d for i in range(3)], -1) / e
+            gr = np.stack([under((pts + np.eye(3)[i] * e).astype(np.float32)) - d for i in range(3)], -1) / e
             gr /= np.linalg.norm(gr, axis=1, keepdims=True) + 1e-6
             edge = RR.reshape(-1) ** 0.5
             pts = pts - gr * np.where(d < 0, d, np.clip(d, 0, 0.004) * 0.8 * edge)[:, None]
@@ -744,7 +763,20 @@ def make_body():
         ms.append((pts, f if s > 0 else f[:, ::-1]))
         uvs.append(np.stack([AA.reshape(-1) * 8 / math.pi, RR.reshape(-1)], -1))
     p, f = merge(*ms)
-    part("collar", p, f, "lace", "chest", uv=np.vstack(uvs))
+    q = part("collar", p, f, "lace", "chest", uv=np.vstack(uvs))
+    ni, mi = list(range(0, n, 4)), [0, 5, 10, 15, 20, 23, 25]
+    ids = [[k * n * m + i * m + j for j in mi] for k in range(2) for i in ni]
+    a_ = len(ni)
+    low = [(k * a_ + i, k * a_ + i + 1, j) for k in range(2) for i in range(a_ - 1) for j in range(len(mi) - 1)]
+    flip = np.cross(p[ids[0][1]] - p[ids[0][0]], p[ids[1][0]] - p[ids[0][0]])[1]
+    fs = []
+    for i, i2, j in low:
+        g = (i * 7 + j, i2 * 7 + j, i2 * 7 + j + 1, i * 7 + j + 1)
+        a, b, d = (p[ids[v // 7][v % 7]] for v in g[:3])
+        fs.append(g if np.cross(b - a, d - a)[1] > 0 else g[::-1])
+    flat = np.stack([q["uv"][:, 0] * math.pi / 8 * 0.1 + np.repeat([0, 1], n * m), q["uv"][:, 1] * 0.06], -1)
+    ids = np.array(ids).ravel()
+    q["low"], q["flat"] = (p[ids], np.array(fs)), flat[ids]
     # Brooch, buttons.
     def on(x, y, out):
         z = np.linspace(0.2, 0.02, 400)
@@ -804,16 +836,6 @@ def make_body():
     # A wedding ring, worn thin.
     p, f = ringtube((0.158 + 0.0025 - 0.001, 1.195 - UPPER - LOWER - 0.094, -0.012 - 0.0085), 0.0088, 0.0011, 30, 8, (math.pi / 2, 0))
     part("ring", p, f, "brass", "handL")
-    # The apron strings and a bow behind.
-    a = np.linspace(0.62, 2 * math.pi - 0.62, 120)
-    y = 0.945
-    r = np.array([skirtr(V(math.sin(t), y, math.cos(t))) for t in a]) + 0.004
-    ribbon = []
-    for dy in (-0.011, 0.011):
-        ribbon.append(np.stack([np.sin(a) * r * 1.08, np.full(120, y + dy), np.cos(a) * r], -1))
-    p = np.vstack(ribbon)
-    f = np.array([(i, i + 1, i + 121, i + 120) for i in range(119)])
-    part("strings", p, f, "apron", "hips", uv=np.stack([np.tile(a * 0.17, 2), np.repeat([0, 0.022], 120)], -1))
 
 
 def bend(P, low, high, y0, y1):
@@ -1041,6 +1063,8 @@ def materials():
     t.inputs["Scale"].default_value = 900
     t.inputs["Detail"].default_value = 3
     bump(nt, b, t.outputs[0], 0.0004)
+    m, nt, b = new("lips", Roughness=0.35, Specular_IOR_Level=0.5)
+    vcol(nt, b)
     m, nt, b = new("hair", Roughness=0.42, Sheen_Weight=0.3, Specular_IOR_Level=0.5)
     vcol(nt, b)
     m, nt, b = new("eye", Roughness=0.04, Coat_Weight=1.0, Coat_Roughness=0.02)
@@ -1196,6 +1220,485 @@ def sculpt():
     say("sculpted", sum(len(p["faces"]) for p in PARTS), "quads")
 
 
+# ------------------------------------------------------------ for the game
+# One skin of about 16,000 triangles and one sheet of pictures, taken off the
+# sculpture. The game bends it itself (rooms/real/gran.ts), so each corner
+# carries two bones, how much of the second, and what it is: 0 cloth, 1 skin,
+# 2 a light.
+
+BONES = ["hips", "chest", "head", "upperL", "upperR", "lowerL", "lowerR", "handL", "handR", "footL", "footR",
+         "eyeL", "eyeR", "browL", "browR", "lidL", "lidR", "mouth", "gripR", "pointR", "glassR"]
+# Triangles, and how much bigger than life on the sheet.
+LOW = {
+    "face": (3000, 2.3), "hair": (2300, 1.5), "specs": (760, 1.2), "needle": (60, 1.2), "pearl": (40, 1),
+    "cardigan": (1700, 1.05), "blouse": (240, 0.9), "collar": (1100, 1.5), "brooch": (90, 2.2), "rim": (120, 2),
+    "buttons": (240, 2.2), "skirt": (1500, 0.85), "apron": (800, 1.15), "sleeveL": (950, 1.05),
+    "handLopen": (900, 1.7), "handRgrip": (900, 1.7), "handRpoint": (900, 1.7), "slipperL": (300, 1.2),
+    "soleL": (70, 0.5), "legL": (180, 0.8), "ring": (60, 1), "handle": (110, 1.3), "hoop": (420, 1.1),
+    "cord": (40, 0.6), "lantern": (620, 1.2), "flame": (60, 0.6), "eyeL": (260, 2.6), "lidL": (90, 1.6), "mouth": (330, 2.4),
+}
+TWINS = ("sleeve", "slipper", "sole", "leg", "eye", "lid")
+RAW = ("browL", "browR", "wisps", "bobbleL", "bobbleR")
+# What is all one colour needs no picture, only a spot of it: colour, how
+# rough, how much a metal.
+SPOTS = {
+    "specs": ("#c8963e", 0.26, 1), "needle": ("#a8332c", 0.25, 0), "pearl": ("#efe6da", 0.2, 0),
+    "brooch": ("#256069", 0.16, 0), "rim": ("#c8963e", 0.28, 1), "buttons": ("#5a3620", 0.3, 0),
+    "ring": ("#c8963e", 0.25, 1), "handle": ("#4a2716", 0.3, 0), "hoop": ("#c8963e", 0.26, 1),
+    "cord": ("#d9ccb0", 0.9, 0), "lantern": ("#b98a3a", 0.33, 1), "flame": ("#ff9a3c", 0.9, 0),
+    "soleL": ("#43352b", 0.9, 0), "lidL": ("#d9957b", 0.5, 0), "needle2": ("#256069", 0.25, 0),
+}
+# Wound round her, so that they come off in one piece: about where, and how big.
+WOUND = {"skirt": (0, 0, 0.26), "apron": (0, 0, 0.26), "sleeveL": (0.158, -0.012, 0.05), "legL": (0.085, -0.02, 0.045)}
+PX = 2048
+STRIP = 0.02
+
+
+def make_moving():
+    """What only the game needs: her upper lids, and a mouth to open."""
+    n, m = 9, 20
+    t = np.linspace(0, math.pi / 2, n)
+    a = np.linspace(0, 2 * math.pi, m, endpoint=False)
+    T, A = np.meshgrid(t, a, indexing="ij")
+    R = EYE_R + 0.0014
+    p = np.stack([np.sin(T) * np.cos(A), np.cos(T), np.sin(T) * np.sin(A)], -1).reshape(-1, 3) * R
+    f = np.array([(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(n - 1) for j in range(m)])
+    part("lidL", p + EYE + HEAD, f, "skin", "lidL", col=np.tile(srgb("#d9957b"), (len(p), 1)))
+    # The mouth, open about as far as for an "ah"; the game makes it others.
+    W, H = 0.0165, 0.0115
+    face_ = lambda x, y: np.stack([x, y, -(x**2) / 0.05 - (y**2) / 0.06], -1)
+    ms, col = [], []
+    k = 28
+    a = np.linspace(0, 2 * math.pi, k, endpoint=False)
+    rs = [0, 0.35, 0.7, 0.93]
+    p = np.concatenate([face_(np.cos(a) * W * r, np.sin(a) * H * r) + V(0, 0, -0.0035 * (1 - r * r)) for r in rs])
+    f = np.array([(i * k + j, (i + 1) * k + j, (i + 1) * k + (j + 1) % k, i * k + (j + 1) % k) for i in range(3) for j in range(k)])
+    c = np.tile(srgb("#3a100f"), (len(p), 1))
+    tongue = np.exp(-((p[:, 0] / 0.009) ** 2) - ((p[:, 1] + 0.0075) / 0.0045) ** 2)[:, None]
+    c = c * (1 - tongue) + srgb("#b5524c") * tongue
+    ms.append((p, f)); col.append(c)
+    # Lips round it.
+    q = 8
+    b = np.linspace(0, 2 * math.pi, q, endpoint=False)
+    A, Bb = np.meshgrid(a, b, indexing="ij")
+    w = 0.0036
+    out = face_(np.cos(A) * (W + w * np.cos(Bb) * 0.9), np.sin(A) * (H + w * np.cos(Bb)))
+    out[..., 2] += w * 0.75 * np.sin(Bb) - 0.0004
+    f = np.array([(i * q + j, ((i + 1) % k) * q + j, ((i + 1) % k) * q + (j + 1) % q, i * q + (j + 1) % q) for i in range(k) for j in range(q)])
+    ms.append((out.reshape(-1, 3), f)); col.append(np.tile(srgb("#bd5f52"), (k * q, 1)))
+    # Her own teeth, most of them.
+    u = np.linspace(-0.72, 0.72, 13)
+    top = face_(u * W, np.sqrt(1 - u**2) * H * 0.95)
+    low = top - V(0, 1, 0) * (0.0034 * (1 - 0.35 * u[:, None] ** 2))
+    p = np.concatenate([top, low]) - V(0, 0, 0.0012)
+    f = np.array([(i + 13, i + 14, i + 1, i) for i in range(12)])
+    ms.append((p, f)); col.append(np.tile(srgb("#e9dfc9"), (26, 1)))
+    p, f = merge(*ms)
+    part("mouth", p + MOUTH + HEAD, f, "lips", "mouth", col=np.vstack(col))
+
+
+MOUTH = V(0, -0.066, 0.1005)
+
+
+def hairs(name):
+    """Single hairs as thin blades: points, triangles and which way they face."""
+    g = np.random.default_rng(len(name) * 7 + ord(name[-1]))
+    P, N, Fs = [], [], []
+
+    def blade(path, w, n):
+        t = path[-1] - path[0]
+        s = np.cross(t, n)
+        s /= np.linalg.norm(s) + 1e-9
+        k = len(P)
+        for i, at in enumerate(path[:-1]):
+            f = 1 - i / (len(path) - 1)
+            P.extend([at - s * w * f, at + s * w * f])
+        P.append(path[-1])
+        N.extend([n] * (len(path) * 2 - 1))
+        for i in range(len(path) - 2):
+            a = k + i * 2
+            Fs.extend([(a, a + 1, a + 3), (a, a + 3, a + 2)])
+        a = k + (len(path) - 2) * 2
+        Fs.append((a, a + 1, a + 2))
+
+    if name.startswith("brow"):
+        s = 1 if name[-1] == "L" else -1
+        p = curve([(s * 0.0155, 0.0325, 0.1005), (s * 0.031, 0.0405, 0.0975), (s * 0.046, 0.041, 0.0875), (s * 0.06, 0.0345, 0.073)], 60)
+        for _ in range(150):
+            i = int(g.random() * 58)
+            at = p[i] + g.normal(0, 0.002, 3) * V(0.6, 1, 0.3)
+            way = p[i + 1] - p[i]
+            way = way / np.linalg.norm(way) + V(0, g.normal(0.25, 0.25), g.normal(0.08, 0.06))
+            n = p[i] * V(1, 0.6, 1)
+            blade(np.array([at - V(0, 0, 0.001), at + way * 0.0125 * g.uniform(0.6, 1.15)]), 0.0011, n / np.linalg.norm(n))
+        return np.array(P) + HEAD, np.array(Fs), np.array(N), "#e9e2d6"
+    if name == "wisps":
+        q = next(q for q in PARTS if q["name"] == "wisps")
+        for i in range(0, len(q["pts"]), 28):
+            path = q["pts"][i : i + 28].reshape(7, 4, 3).mean(1)[::2]
+            n = path[0] - (HEAD + V(0, 0.04, -0.03))
+            blade(path, 0.0007, n / np.linalg.norm(n))
+        return np.array(P), np.array(Fs), np.array(N), "#eae4da"
+    s = 1 if name[-1] == "L" else -1
+    c = rot(0, s * 0.16) @ V(0, 0.083, 0.095) + V(s * 0.085, 0, 0.015)
+    for _ in range(330):
+        d = g.normal(0, 1, 3)
+        d /= np.linalg.norm(d)
+        side = np.cross(d, g.normal(0, 1, 3)) * 0.35
+        blade(np.array([c + d * 0.006, c + (d + side) * 0.0235 * g.uniform(0.85, 1.1)]), 0.0026, d)
+    return np.array(P), np.array(Fs), np.array(N), "#ece2cb"
+
+
+def matter(name, mat):
+    return 2 if mat == "lamp" else 1 if mat in ("skin", "lips") else 0
+
+
+def game():
+    import bmesh
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    import kinds  # its way of reading a material's numbers
+
+    make_moving()
+    raws = [hairs(r) for r in RAW]
+    for q in PARTS:
+        n = q["name"]
+        g = {"handRgrip": "gripR", "handRpoint": "pointR", "handle": "glassR", "hoop": "glassR", "magnifier": "glassR"}.get(n)
+        if g:
+            q["weights"] = {g: np.ones(len(q["pts"]))}
+    byname = {}
+    for q in PARTS:
+        byname.setdefault(q["name"], []).append(q)
+    # One object for each part, high and low, each in a place of its own so
+    # that none is taken for its neighbour.
+    keep = [n for n in LOW]
+    PARTS[:] = [q for n in keep for q in byname[n]]
+    zero = {b: np.eye(4) for b in BONES}
+    global pose
+    pose = lambda p: zero
+    high = build(None)
+    lows, where = [], []
+    body = []
+    for q, h in zip(PARTS, high):
+        name = q["name"]
+        want, big = LOW[name]
+        o = h.copy()
+        o.data = h.data.copy()
+        if "low" in q:
+            v, fs = q["low"]
+            o.data = bpy.data.meshes.new(name)
+            o.data.from_pydata(np.stack([v[:, 0], -v[:, 2], v[:, 1]], -1).tolist(), [], fs.tolist())
+            want = 9e9
+        bpy.context.scene.collection.objects.link(o)
+        me = o.data
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        if name in ("skirt", "apron"):
+            # Nobody sees the inside.
+            gone = [f for f in bm.faces if (lambda c, n: c.x * n.x + c.y * n.y)(f.calc_center_median(), f.normal) < 0 and f.calc_center_median().z > (0.34 if name == "skirt" else 0.456)]
+            bmesh.ops.delete(bm, geom=gone, context="FACES")
+        if name == "cardigan":
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < -0.8 and f.calc_center_median().z < 0.83], context="FACES")
+        if name in ("face", "hair", "cardigan", "blouse", "skirt"):
+            # Nor what lies deep under something else.
+            cover = {"face": ("hair", "blouse"), "hair": ("face",), "cardigan": ("skirt", "blouse"), "blouse": ("cardigan", "collar"), "skirt": ("cardigan", "apron")}[name]
+            for other in cover:
+                t = BVHTree.FromObject(next(k for k, z in zip(high, PARTS) if z["name"] == other), bpy.context.evaluated_depsgraph_get())
+                gone = []
+                for f in bm.faces:
+                    c = f.calc_center_median()
+                    at, n, _, d = t.find_nearest(c)
+                    if at is not None and (c - at).dot(n) < 0 and d > 0.012:
+                        gone.append(f)
+                bmesh.ops.delete(bm, geom=gone, context="FACES")
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+        bmesh.ops.triangulate(bm, faces=bm.faces)
+        bm.to_mesh(me)
+        bm.free()
+        # A seam is no reason for a hole.
+        n1 = len(me.polygons)
+        if n1 > want:
+            md = o.modifiers.new("d", "DECIMATE")
+            md.ratio = want / n1
+            if name == "face":
+                g = o.vertex_groups.new(name="keep")
+                c = np.empty(len(me.vertices) * 3)
+                me.vertices.foreach_get("co", c)
+                c = np.stack([c[0::3], c[2::3], -c[1::3]], -1) - HEAD
+                w = np.exp(-(np.linalg.norm((c - V(0, -0.045, 0.1)) / V(0.05, 0.05, 0.05), axis=1) ** 2))
+                w = np.maximum(w, np.exp(-(np.linalg.norm((np.abs(c) * V(1, 0, 1) + c * V(0, 1, 0) - V(0.037, 0.004, 0.09)) / V(0.028, 0.024, 0.04), axis=1) ** 2)))
+                for lv in range(1, 9):
+                    idx = np.nonzero((w > lv / 9) & (w <= (lv + 1) / 9))[0]
+                    g.add(idx.tolist(), lv / 8, "REPLACE")
+                md.vertex_group = "keep"
+                md.invert_vertex_group = True
+                md.vertex_group_factor = 1.2
+            dg = bpy.context.evaluated_depsgraph_get()
+            done = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+            o.modifiers.clear()
+            o.data = done
+            me = done
+        for k in [a.name for a in me.color_attributes]:
+            me.color_attributes.remove(me.color_attributes[k])
+        while me.uv_layers:
+            me.uv_layers.remove(me.uv_layers[0])
+        me.uv_layers.new(name="UVMap")
+        me.materials.clear()
+        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+        if name in ("lantern", "buttons", "handle", "hoop", "flame", "specs"):
+            me.set_sharp_from_angle(angle=math.radians(48))
+        c = np.empty(len(me.vertices) * 3)
+        me.vertices.foreach_get("co", c)
+        y = c[2::3]
+        b = np.zeros((len(me.vertices), 4), np.float32)
+        ws = list(q["weights"])
+        b[:, 0] = b[:, 1] = BONES.index(ws[0])
+        if len(ws) > 1:
+            b[:, 1] = BONES.index(ws[1])
+            b[:, 2] = sstep(0.88, 1.0, y) if name != "sleeveL" else sstep(SHOULDER[1] - UPPER + 0.045, SHOULDER[1] - UPPER - 0.045, y)
+        b[:, 3] = matter(name, q["mat"])
+        me.attributes.new("_BONE", "FLOAT_COLOR", "POINT").data.foreach_set("color", b.ravel())
+        # Skins are cut apart by hand-sized pieces.
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        bpy.context.view_layer.update()
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=math.radians(80), island_margin=0, correct_aspect=False, scale_to_bounds=False)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        if name in WOUND:
+            vi = np.empty(len(me.loops), np.int64)
+            me.loops.foreach_get("vertex_index", vi)
+            x0, z0, r0 = WOUND[name]
+            a = np.arctan2(c[0::3] - x0, -c[1::3] - z0)[vi].reshape(-1, 3)
+            a = np.where(a.max(1, keepdims=True) - a > math.pi, a + 2 * math.pi, a).ravel()
+            me.uv_layers[0].data.foreach_set("uv", np.stack([a * r0, y[vi]], -1).astype(np.float32).ravel())
+        if name == "collar":
+            l = o.data.uv_layers[0].data
+            flat = q["flat"]
+            vi = np.empty(len(me.loops), np.int64)
+            me.loops.foreach_get("vertex_index", vi)
+            l.foreach_set("uv", flat[vi].astype(np.float32).ravel())
+        lows.append(o)
+        where.append(big)
+        seen = sum(1 for z in lows if z.name.split(".")[0] == name) if name == "needle" else 1
+        spot = name if seen < 2 else "needle2"
+        o["spot"] = list(SPOTS).index(spot) if spot in SPOTS else -1
+        say(name, n1, "->", len(me.polygons))
+    plain = bpy.data.materials.new("x gran")
+    plain.use_nodes = True
+    for o in lows:
+        o.data.materials.append(plain)
+        o.data.attributes.new("part", "INT", "FACE").data.foreach_set("value", [lows.index(o)] * len(o.data.polygons))
+    step = lambda i: Vector(((i % 6) * 1.0, (i // 6) * 1.0, 0))
+    def spread(objs, sign):
+        for i, o in enumerate(objs):
+            d = step(i) * sign
+            o.data.transform(__import__("mathutils").Matrix.Translation(d))
+    spread(high, 1)
+    spread(lows, 1)
+    def joined(objs, name):
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in objs:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = objs[0]
+        bpy.ops.object.join()
+        objs[0].name = name
+        return objs[0]
+    # Which parts need no picture: they go in later, each on its spot.
+    plain_ = [i for i, o in enumerate(lows) if o["spot"] >= 0]
+    for i in plain_:
+        o = lows[i]
+        o.data.uv_layers[0].data.foreach_set("uv", np.tile(((len(RAW) + o["spot"] + 0.5) * STRIP, STRIP * 0.45), len(o.data.loops)).astype(np.float32))
+    H, L = joined(high, "high"), joined([o for i, o in enumerate(lows) if i not in plain_], "low")
+    bpy.ops.object.select_all(action="DESELECT")
+    L.select_set(True)
+    bpy.context.view_layer.objects.active = L
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.average_islands_scale()
+    bpy.ops.object.mode_set(mode="OBJECT")
+    me = L.data
+    nl = len(me.loops)
+    fp = np.empty(len(me.polygons), np.int32)
+    me.attributes["part"].data.foreach_get("value", fp)
+    lp = np.repeat(fp, 3)
+    uv = np.empty(nl * 2, np.float32)
+    me.uv_layers[0].data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 2) * np.array(where, np.float32)[lp][:, None]
+    me.uv_layers[0].data.foreach_set("uv", uv.ravel())
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(rotate=True, rotate_method="ANY", scale=True, margin_method="FRACTION", margin=0.0022, shape_method="CONCAVE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    me.uv_layers[0].data.foreach_get("uv", uv.ravel())
+    u2 = np.empty(nl * 2, np.float32)
+    me.uv_layers[0].data.foreach_get("uv", u2)
+    u2 = u2.reshape(-1, 2) * (1 - STRIP) + (0, STRIP)
+    me.uv_layers[0].data.foreach_set("uv", u2.astype(np.float32).ravel())
+    say("unwrapped")
+
+    kinds.cycles(16)
+    s = bpy.context.scene
+    b = s.render.bake
+    b.margin = 8
+    b.margin_type = "EXTEND"
+    nt = plain.node_tree
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    nt.nodes.active = tex
+    maps = {}
+    def read(im):
+        a = np.empty(PX * PX * 4, np.float32)
+        im.pixels.foreach_get(a)
+        return a.reshape(PX, PX, 4)[:, :, :3].copy()
+    for m in H.data.materials:
+        # Lace: holes are the dark of what is behind it.
+        n = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        if n.inputs["Alpha"].links:
+            a = n.inputs["Alpha"].links[0].from_socket
+            c = n.inputs["Base Color"].links[0].from_socket
+            mx = m.node_tree.nodes.new("ShaderNodeMix")
+            mx.data_type = "RGBA"
+            m.node_tree.links.new(a, mx.inputs[0])
+            mx.inputs[6].default_value = (*srgb("#45182f") * 0.8, 1)
+            m.node_tree.links.new(c, mx.inputs[7])
+            m.node_tree.links.new(mx.outputs[2], n.inputs["Base Color"])
+            m.node_tree.links.remove(n.inputs["Alpha"].links[0])
+    for what, how, k in (("color", "EMIT", 8), ("arm", "EMIT", 4), ("normal", "NORMAL", 12)):
+        im = bpy.data.images.new(what, PX, PX, float_buffer=True, alpha=True)
+        im.colorspace_settings.name = "Non-Color"
+        tex.image = im
+        for m in H.data.materials:
+            kinds.show(m, what)
+        s.cycles.samples = k
+        bpy.ops.object.select_all(action="DESELECT")
+        H.select_set(True)
+        L.select_set(True)
+        bpy.context.view_layer.objects.active = L
+        bpy.ops.object.bake(type=how, use_clear=True, use_selected_to_active=True, cage_extrusion=0.008, max_ray_distance=0.02, normal_space="TANGENT", margin=8)
+        maps[what] = read(im)
+        say("baked", what)
+    # Put together again, arms held out: what each fold hides from the room.
+    vp = np.zeros(len(me.vertices), np.int32)
+    li = np.empty(nl, np.int32)
+    me.loops.foreach_get("vertex_index", li)
+    vp[li] = lp
+    co = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    back = np.array([step(i) for i in range(len(where))], np.float32)
+    co -= back[vp]
+    names = [q["name"] for q in PARTS]
+    off = np.array([(0.5 if n in ("sleeveL", "handLopen", "ring") else -0.5 if n in ("handRgrip", "handle", "hoop") else -0.9 if n == "handRpoint" else 1.4 if n in ("mouth", "lidL") else -1.6 if n == "eyeL" else 0, 0, 0) for n in names], np.float32)
+    me.vertices.foreach_set("co", (co + off[vp]).ravel())
+    me.update()
+    H.hide_render = True
+    g = bpy.data.objects.new("g", bpy.data.meshes.new("g"))
+    g.data.from_pydata([(-3, -3, 0), (3, -3, 0), (3, 3, 0), (-3, 3, 0)], [], [(0, 1, 2, 3)])
+    s.collection.objects.link(g)
+    s.world = bpy.data.worlds.new("w")
+    s.world.light_settings.distance = 0.16
+    im = bpy.data.images.new("ao", PX, PX, float_buffer=True, alpha=True)
+    im.colorspace_settings.name = "Non-Color"
+    tex.image = im
+    s.cycles.samples = 96
+    bpy.ops.object.select_all(action="DESELECT")
+    L.select_set(True)
+    bpy.context.view_layer.objects.active = L
+    bpy.ops.object.bake(type="AO", use_clear=True, use_selected_to_active=False, margin=8)
+    maps["arm"][:, :, 0] = read(im)[:, :, 0] ** 0.8
+    for i in plain_:
+        lows[i].data.transform(__import__("mathutils").Matrix.Translation(-step(i)))
+    me.vertices.foreach_set("co", co.ravel())
+    me.update()
+    say("baked ao")
+
+    # The patches her single hairs are coloured from, along the bottom.
+    n = int(PX * STRIP)
+    cols = [r[3] for r in raws]
+    spots = [(c, 0.5 if i < 3 else 0.95, 0) for i, c in enumerate(cols)] + list(SPOTS.values())
+    for i, (c, rough, metal) in enumerate(spots):
+        maps["color"][: n - 4, i * n : (i + 1) * n] = srgb(c)
+        maps["arm"][: n - 4, i * n : (i + 1) * n] = (1, rough, metal)
+        maps["normal"][: n - 4, i * n : (i + 1) * n] = (0.5, 0.5, 1)
+    nm = maps["normal"] * 2 - 1
+    nm /= np.maximum(1e-4, np.linalg.norm(nm, axis=2, keepdims=True))
+    kinds.save(kinds.srgb(maps["color"]), "gran_color")
+    kinds.save(nm * 0.5 + 0.5, "gran_normal")
+    kinds.save(maps["arm"], "gran_orm")
+
+    # Her other side.
+    L = joined([L] + [lows[i] for i in plain_], "low")
+    me = L.data
+    fp = np.empty(len(me.polygons), np.int32)
+    me.attributes["part"].data.foreach_get("value", fp)
+    vp = np.zeros(len(me.vertices), np.int32)
+    li = np.empty(len(me.loops), np.int32)
+    me.loops.foreach_get("vertex_index", li)
+    vp[li] = np.repeat(fp, 3)
+    me.attributes.remove(me.attributes["part"])
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    lay = bm.verts.layers.float_color["_BONE"]
+    bm.verts.ensure_lookup_table()
+    left = {names.index(t + "L") for t in TWINS}
+    fs = [f for f in bm.faces if int(vp[f.verts[0].index]) in left]
+    d = bmesh.ops.duplicate(bm, geom=list({v for f in fs for v in f.verts}) + list({e for f in fs for e in f.edges}) + fs)["geom"]
+    for v in d:
+        if isinstance(v, bmesh.types.BMVert):
+            v.co.x = -v.co.x
+            a = v[lay]
+            # Every left bone's twin is the next one.
+            v[lay] = (a[0] + 1, a[1] + 1, a[2], a[3])
+    bmesh.ops.reverse_faces(bm, faces=[f for f in d if isinstance(f, bmesh.types.BMFace)])
+    bm.to_mesh(me)
+    bm.free()
+    objs = [L]
+    for i, (r, (p, f, nr, _)) in enumerate(zip(RAW, raws)):
+        m = bpy.data.meshes.new(r)
+        m.from_pydata(np.stack([p[:, 0], -p[:, 2], p[:, 1]], -1).tolist(), [], f.tolist())
+        m.polygons.foreach_set("use_smooth", [True] * len(m.polygons))
+        m.uv_layers.new(name="UVMap").data.foreach_set("uv", np.tile(((i + 0.5) * STRIP, STRIP * 0.45), len(m.loops)).astype(np.float32))
+        k = BONES.index({"browL": "browL", "browR": "browR", "wisps": "head", "bobbleL": "footL", "bobbleR": "footR"}[r])
+        m.attributes.new("_BONE", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.tile((k, k, 0, 0), len(m.vertices)).astype(np.float32))
+        m.normals_split_custom_set_from_vertices(np.stack([nr[:, 0], -nr[:, 2], nr[:, 1]], -1).tolist())
+        m.materials.append(plain)
+        o = bpy.data.objects.new(r, m)
+        s.collection.objects.link(o)
+        objs.append(o)
+    gran = joined(objs, "gran")
+    # Her lenses: only what they mirror is drawn.
+    gl = []
+    for q in byname["lens"] + byname["magnifier"]:
+        m = bpy.data.meshes.new("l")
+        v = q["pts"]
+        m.from_pydata(np.stack([v[:, 0], -v[:, 2], v[:, 1]], -1).tolist(), [], q["faces"].tolist())
+        k = BONES.index(next(iter(q["weights"])))
+        m.attributes.new("_BONE", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.tile((k, k, 0, 0), len(v)).astype(np.float32))
+        m.polygons.foreach_set("use_smooth", [True] * len(m.polygons))
+        m.uv_layers.new(name="UVMap")
+        m.materials.append(plain)
+        o = bpy.data.objects.new("l", m)
+        s.collection.objects.link(o)
+        gl.append(o)
+    lens = joined(gl, "lens")
+    for o in (gran, lens):
+        o.data.name = o.name
+        while len(o.data.materials) > 1:
+            o.data.materials.pop()
+        say(o.name, len(o.data.polygons), "faces", len(o.data.vertices), "points")
+    bpy.ops.object.select_all(action="DESELECT")
+    gran.select_set(True)
+    lens.select_set(True)
+    plain.node_tree.nodes.remove(tex)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(WORK, "out", "gran.glb"), use_selection=True, export_format="GLB", export_normals=True, export_tangents=False, export_texcoords=True, export_vertex_color="NONE", export_attributes=True, export_yup=True, export_animations=False)
+    say("written")
+
+
 # --------------------------------------------------------------------- looks
 
 
@@ -1288,6 +1791,9 @@ if __name__ == "__main__":
             tall = n in ("front", "three", "side", "back")
             cycles(samples, w, round(w * 1.5) if tall else w)
             shoot(n, *VIEWS[n])
+    if args[0] == "game":
+        sculpt()
+        game()
     if args[0] == "room":
         # Her, in the living room, by the light that is there.
         import room

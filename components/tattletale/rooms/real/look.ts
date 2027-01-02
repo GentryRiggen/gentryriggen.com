@@ -9,6 +9,7 @@ import {
 } from "../../inside/engine/look";
 import { Air } from "./air";
 import { loadRoom, type RoomAssets } from "./assets";
+import { RealGran, type GranShape } from "./gran";
 import { LAMPS, MOON, Shadows } from "./lamps";
 import { Materials, type Uniforms } from "./materials";
 import { Post, type Lens } from "./post";
@@ -26,8 +27,11 @@ import { STRINGS } from "./shaders";
  *            or turn it, or hide it, any time: its light and its shadow are
  *            worked out from where it is in the next picture. It can be made
  *            before `ready`; it has no shape until then.
+ * Gran:      const g = look.gran(); scene.add(g.root); g.pose(a GranPose); the
+ *            same calls and the same measures as the puppet's, so scale her
+ *            root the same way. g.dispose() when she goes.
  * Craft:     anything from craft/mesh with look.stuff() is in the same light,
- *            and throws a shadow (Gran does).
+ *            and throws a shadow.
  * Walls:     look.open(new Set(["near", "ceiling"])): "far", "near", "west",
  *            "east", "ceiling", and "wall-back"/"wall-front"/"wall-over" for
  *            the one between the rooms. What hangs on a wall goes with it.
@@ -123,6 +127,8 @@ class RealLook implements Look {
   private isOpen = false;
   private opened = 0;
   private casts: THREE.Mesh[] = [];
+  private granny: GranShape | null = null;
+  private readonly grans: RealGran[] = [];
 
   constructor(
     private readonly gl: THREE.WebGLRenderer,
@@ -217,6 +223,12 @@ class RealLook implements Look {
     this.materials.fill(a.tex);
     this.furnish(a.room);
     for (const o of a.kinds.children) this.fit(o as THREE.Mesh);
+    const [skin, lens] = ["gran", "lens"].map((name) => {
+      const m = a.gran.getObjectByName(name) as THREE.Mesh;
+      return plain(m, ["position", "normal", "uv", "_bone"]);
+    });
+    this.granny = { skin, lens };
+    for (const g of this.grans) g.fill(this.granny);
     this.shadows.keep(this.gl, this.solid());
   }
 
@@ -254,25 +266,13 @@ class RealLook implements Look {
 
   /** One thing's shape, in metres, into the one that may be in use already. */
   private fit(from: THREE.Mesh): void {
-    from.updateMatrix();
-    const g = from.geometry;
+    const g = plain(from, ["position", "normal", "uv"]);
     const to = this.shape(from.name);
-    const plain = (name: string, n: number) => {
-      const a = g.getAttribute(name);
-      const out = new Float32Array(a.count * n);
-      for (let i = 0; i < a.count; i++)
-        for (let c = 0; c < n; c++) out[i * n + c] = a.getComponent(i, c);
-      return new THREE.BufferAttribute(out, n);
-    };
     to.setIndex(g.index);
-    to.setAttribute("position", plain("position", 3));
-    to.setAttribute("normal", plain("normal", 3));
-    to.setAttribute("uv", plain("uv", 2));
-    to.applyMatrix4(from.matrix);
+    for (const [name, a] of Object.entries(g.attributes))
+      to.setAttribute(name, a);
     to.computeBoundingSphere();
     to.computeBoundingBox();
-    g.dispose();
-    (from.material as THREE.Material).dispose();
   }
 
   private shape(kind: string): THREE.BufferGeometry {
@@ -308,6 +308,17 @@ class RealLook implements Look {
       this.shape(kind),
       this.materials.make("kinds", "AIR")
     );
+  }
+
+  /** Gran herself, for this room. She has no shape until `ready`. */
+  gran(): RealGran {
+    const g = new RealGran(
+      this.materials.make("gran", "AIR"),
+      this.materials.make("lens", "AIR")
+    );
+    this.grans.push(g);
+    if (this.granny) g.fill(this.granny);
+    return g;
   }
 
   picture(kind: KindId): string {
@@ -455,6 +466,29 @@ class RealLook implements Look {
     this.post.dispose();
     this.shadows.dispose();
   }
+}
+
+/** A loaded shape in plain numbers and in metres, whatever it was packed in. */
+function plain(
+  from: THREE.Mesh,
+  names: readonly string[]
+): THREE.BufferGeometry {
+  from.updateMatrix();
+  const g = from.geometry;
+  const to = new THREE.BufferGeometry();
+  to.setIndex(g.index);
+  for (const name of names) {
+    const a = g.getAttribute(name);
+    const n = a.itemSize;
+    const out = new Float32Array(a.count * n);
+    for (let i = 0; i < a.count; i++)
+      for (let c = 0; c < n; c++) out[i * n + c] = a.getComponent(i, c);
+    to.setAttribute(name, new THREE.BufferAttribute(out, n));
+  }
+  to.applyMatrix4(from.matrix);
+  g.dispose();
+  (from.material as THREE.Material).dispose();
+  return to;
 }
 
 const was = new THREE.Color();

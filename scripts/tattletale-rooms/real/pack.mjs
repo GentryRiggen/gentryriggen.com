@@ -74,6 +74,9 @@ const list = [
   ["kinds_color", { ...SMALL, ...COLOR, qualityLevel: 235 }],
   ["kinds_normal", BUMPS, 2048],
   ["kinds_orm", { ...SMALL, ...DATA }, 2048],
+  ["gran_color", { ...SMALL, ...COLOR, qualityLevel: 225 }],
+  ["gran_normal", BUMPS],
+  ["gran_orm", { ...SMALL, ...DATA }, 1024],
   ["atlas_normal", BUMPS],
   ["atlas_orm", { ...SMALL, ...DATA }],
   ["cutout_color", { ...SMALL, ...COLOR }],
@@ -208,7 +211,7 @@ if (!only || only === "room" || only === "mesh") {
       "meshopt.encoder": MeshoptEncoder,
       "meshopt.decoder": MeshoptDecoder,
     });
-  for (const n of ["room", "kinds"]) {
+  for (const n of ["room", "kinds", "gran"]) {
     if (one && n !== one) continue;
     const doc = await io.read(path.join(WORK, "out", `${n}.glb`));
     await doc.transform(
