@@ -311,6 +311,14 @@ test("two find each other by a number, play, swap and go home", async ({
     id
   );
   await shoot("06-found-you", a, b);
+  // Another thing may stand between them, and would be poked instead.
+  await a.evaluate(() => {
+    const { maker } = window.__together!.table as unknown as {
+      maker: { state: ToyState };
+    };
+    maker.state.things = [];
+  });
+  await expect.poll(async () => (await view(b))!.things.length).toBe(1);
   await b.getByTestId("act").click();
   await expect(a.getByTestId("over")).toBeVisible({ timeout: 5_000 });
   await expect(b.getByTestId("over")).toBeVisible();
@@ -318,7 +326,9 @@ test("two find each other by a number, play, swap and go home", async ({
   await shoot("07-found", a, b);
   await b.getByTestId("again").click();
   await expect(a.getByTestId("count")).toBeVisible();
-  expect(await room(b)).toMatchObject({ seeker: 0, round: 2 });
+  await expect
+    .poll(() => room(b))
+    .toMatchObject({ seeker: 0, round: 2, loading: [] });
   // The house has told both what to do, in words they needn't read.
   for (const p of [a, b])
     expect(

@@ -1069,7 +1069,8 @@ service cloud.firestore {
       return v is string && v.matches('^[A-Za-z0-9_-]{87}$');
     }
 
-    // Real ones are about 1,000 to 3,500 (seal.ts, MOST_WORDS).
+    // Chrome's are about 1,100 with two addresses in them, and each address more
+    // is some 200. This is what MOST_WORDS in seal.ts comes to, sealed.
     function ttSealed(v) {
       return v is string && v.size() <= 6800 && v.matches('^[A-Za-z0-9_-]{100,}$');
     }

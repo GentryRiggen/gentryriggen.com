@@ -17,65 +17,137 @@ no chat. Unlisted at `/tattletale/together` until the real rooms are in it.
 | From the first screen to a round and back | `together.ts`                                                |
 | The practice round, and the real rooms    | `toy.ts`, `inside.ts`                                        |
 | The screens                               | `components/tattletale/net/`                                 |
+| What the narrator says, and when          | `lib/tattletale/voice/together.ts`, `useTelling.ts`          |
 
 **Putting the real rooms in**: `new Together(insideGame())` in place of
 `new Together(TOY)`, a `Shared` (`components/tattletale/net/Shared.ts`) for each
 round, its `take` given to `table.frame`, and the inside screens drawn from it.
+Two things the screens must do:
+
+- **Call `drawn()` once the room is really on the screen**, every round. The
+  clock waits for everybody to have said so (40 seconds at most, and never
+  without the maker). Never called, every round starts 40 seconds late, or not
+  at all if it is the maker's screen that forgets.
+- **Keep `merge` right** (`Netted`, in `types.ts`): when one player's steps come
+  in late and all at once, two are made into one to catch up, and it must say no
+  (`null`) to any pair in which something done would be lost.
+
 Where somebody looks from is never sent: the wire carries `seenBy(state,
 player)` and nothing else, and what a seeker remembers stays in `state` on the
-maker's iPad.
+maker's iPad. So whatever `seenBy` gives away, the seeker's iPad knows.
 
 ## The number
 
 Six digits, 1 to 9, never the same twice running: 294,912 of them. No nought to
 call "oh", nothing to double, and a key tapped twice by mistake counts once.
 Numbers are big on both screens, keys are wider than a child's finger, and it
-is looked for by itself at the last digit. It works for nine
-minutes, and stops when the round starts.
+is looked for by itself at the last digit. No digit is shown until the number
+works.
 
-Measured on one Mac with two separate browsers, the real rules and a real
-WebRTC wire: the number is up in 2 to 3 seconds (part of that is the test's
-database warming up), and they are in about 0.8 seconds after the last digit. Live Firestore and real Wi-Fi add to that;
-nobody has measured how much.
+A number works for nine minutes, and stops when the round starts. One that runs
+out is replaced by another, and the screen and the narrator say so; after three
+the game goes back to the first screen and says why. Whoever comes after Start
+is told that nobody is there and to ask for a new number, which the maker can
+hang up after the round (New number). A maker left alone is offered the same.
+
+Measured on one Mac with two separate browsers, the emulator and a real WebRTC
+wire: the number is up in about 2 seconds (part of that is the test's database
+warming up), and they are in about 0.8 seconds after the last digit. Live
+Firestore and real Wi-Fi add to that; nobody has measured how much.
+
+## Two releases
+
+The first word on a wire carries the game's version. If the two differ, both
+screens say that one of them has an older game and to close it and open it
+again. The first screen offers an update as the other games do, and the page is
+never kept in a cache (`firebase.json`).
 
 ## When somebody drops out
 
-The round stands still, and both screens say who is missing. A page that is
-loaded again or a wire that breaks finds its own way back (1.4 and 1.3 seconds
-in the test) through a door with a 64-digit name that only that player was
-told. After 45 seconds, or at Stop waiting, the others go on, or the round is
-over if there is nobody left to look or to find. If the maker goes, the game is
-over for all: everything was on that iPad.
+In a round, everything stands still and both screens say who is missing. A page
+that is loaded again or a wire that breaks finds its own way back (1.3 seconds
+each in the test) through a door with a 64-digit name that only that player was
+told. After 45 seconds, or at Stop waiting (on the maker's screen, or on the
+others' when it is the maker who is missing), the others go on, or the round is
+over if there is nobody left to look or to find. If the maker goes home, the
+game is over for all: everything was on that iPad.
+
+Before the round nobody is waited for: the hat goes at once, and comes back by
+itself if that iPad does.
+
+A page being put away never ends the game, because iOS says the same thing when
+another app is only looked at: the maker's says it is away, a guest's says it
+is gone and keeps its way back, and if it was for good the others stop waiting
+by themselves.
 
 ## What a stranger could do
 
-| They                      | They get                                                                                                                                                                             |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Look at the database      | Nothing: nothing can be listed, by anybody.                                                                                                                                          |
-| Steal a copy of all of it | Public keys, random account names, and sealed boxes that only the two iPads can open.                                                                                                |
-| Guess numbers             | 20 looks for each anonymous account, and Firebase makes at most 100 accounts an hour for one address: 2,000 an hour.                                                                 |
-| Guess one of ours         | A hat in the lobby before Start, and the house's public internet address (as any website gets). A hat that nobody knows is the sign: go back and make a new one.                     |
-| Get in and misbehave      | They can move about in a toy house. No words, names, pictures, sound or camera pass over the wire. What they send is checked and clamped, and cannot be drawn as anything but moves. |
-| Knock on and on           | Three seats a game, two minutes each: they can keep a game full. Make another.                                                                                                       |
+| They                 | They get                                                                                                                                                                                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Look at the database | Nothing can be listed, by anybody. A page is only given to somebody who names it exactly.                                                                                                                                                                            |
+| Steal a copy of it   | Public keys, random account names, the last number each account tried, and sealed boxes that only the two iPads can open.                                                                                                                                            |
+| Guess numbers        | 20 tries for each anonymous account, which is good for an hour; Firebase makes at most 100 accounts an hour for one address. So 2,000 tries an hour. One try is one number for half a minute, and one knock.                                                         |
+| Guess the right one  | **The house's public internet address, with nobody having tapped anything**: the maker's iPad answers every knock by itself. They need not say hello, and then no hat ever shows. If they do say hello, they are a hat in the lobby before Start, like anybody else. |
+| Get in and play      | They see and move about in a made-up house. No words, names, pictures, sound or camera pass over the wire. What they send is checked and clamped, and can't be drawn as anything but moves. There is no way to send one hat home: leave, and make a new game.        |
+| Get in and shout     | A wire that says more than about 100 things a second is cut, one that says nothing for 5 seconds is shut, and all that haven't said hello are shut at Start.                                                                                                         |
+| Knock on and on      | They can spoil a game they have guessed: three seats, two minutes each, and twelve knocks use a number up. Another takes its place, three in all. Nothing is lost but the wait.                                                                                      |
 
-**The odds.** At the top rate, one address tries about 17 numbers in the
-30 seconds that a number is usually up: 1 in 17,000 for a given game. Somebody
-who saves up a whole hour's accounts and spends them at once: 2,000 in
-294,912, or 0.7%. Somebody with many addresses does better in proportion. So
-the number is not a lock: it is good enough because there is nothing behind it
-worth having. Don't ever put anything behind it that is (a name, a voice, a
-photograph, something typed).
+**The odds**, for one address at its top rate, against one particular game:
+
+- up for half a minute, which is usual: about 33 tries can touch it, or **1 in
+  8,800**;
+- up for the whole nine minutes: about 317, or **1 in 930**;
+- somebody who saves up an hour's accounts and spends every try in the half
+  minute the number is up: 2,000 in 294,912, or **0.7%** (1 in 150).
+
+Somebody with many addresses does better in proportion, and with enough of them
+it stops being unlikely. Somebody who doesn't mind whose game it is has those
+odds against each game that is up. These are sums, not measurements, and two
+things under them are Google's and not ours: the 100 accounts an hour, and how
+live Firestore treats a connection that is held open. (In the emulator it goes
+on counting the time from when it was opened, which would let each account
+watch its latest number for longer than half a minute: about 1 in 2,500 and 1 in
+740 in place of the first two.)
+
+So the number is not a lock. It is good enough only because there is little
+behind it: a made-up house, and a public address, which every website a family
+opens is given too. **Don't ever put anything behind it that is worth having**
+(a name, a voice, a photograph, something typed). If the address is too much,
+what would close it is a tap on the maker's iPad before a knock is answered, or
+a relay, which hides both addresses.
 
 **What goes where.** Google (Firestore, App Check, anonymous sign-in) sees
 that two addresses met. Cloudflare's and Google's STUN servers are asked "what
 is my address?". The address of each iPad goes to the other, sealed on the way.
-Nothing is recorded or counted. The account is made for the visit, kept in
-memory, and deleted afterwards (when the page is just closed it may be left
-behind, empty).
+The game counts and records nothing of its own.
 
-**Left as they are, knowingly**: way-back documents are not rationed (they
-can't be guessed), so somebody could fill the collection with empty ones, as
-with any collection that anybody may write to; the TTL below clears them.
+**What is kept, and for how long**
+
+| What                                                             | Normally gone                                     | If a page is closed too soon                                                                       |
+| ---------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| The number (`ttMeet`): a public key and a random account name    | When the round starts, or the maker leaves        | No use after 9½ minutes, then cleared                                                              |
+| A seat (`seats`): a public key and the sealed addresses          | When they are connected, or it has failed         | No use after 100 seconds (the rules allow two minutes), then cleared                               |
+| The ration (`ttTries`): the last number tried, how many and when | Never by the game, or a player could have 20 more | The same: due to be cleared after a day                                                            |
+| The anonymous account                                            | 5 seconds after nobody is being looked for        | It may be left behind, if the page is closed while somebody is being looked for. Nothing clears it |
+| The way back, on the device                                      | On leaving the game, and with the tab             | No use after 45 seconds                                                                            |
+
+"Cleared" is Firestore's own clearing of what has run out (TTL). It is switched
+on by `firestore.indexes.json` and not by the rules, in a step of its own after
+them that can fail without stopping the site. Google says it usually takes up
+to a day after the time is up, and it can be more. The rules treat what has run
+out as gone from the second it does.
+
+**App Check** keeps out scripts only if Firestore is set to Enforce in the
+Firebase console. Until then it is sent and not needed: when it can't be had the
+game goes on without it, and so can anybody else. Nothing above counts on it.
+
+**Left as they are, knowingly**
+
+- Way-back documents are not rationed (they can't be guessed), so anybody could
+  fill the collection with empty ones, as with any collection that anybody may
+  write to. They run out after ten minutes and are cleared as above.
+- One try is one knock, but somebody with twelve tries and the right number can
+  use it up. The rules can't tell a knock from a nuisance.
 
 ## When it can't connect
 
@@ -111,10 +183,11 @@ anybody counts on it.
 1. The security review of `firestore.rules` (`ttMeet`, `ttTries`).
 2. Deploy the rules, before or with the page: without them it says "No
    internet just now."
-3. Deploy `firestore.indexes.json` with them (CI does): it has the TTL that
-   clears what is left behind in `ttMeet`, `seats` and `ttTries`. The rules
-   already treat what has run out as gone.
-4. Anonymous sign-in is on already (the leaderboards use it).
+3. Deploy `firestore.indexes.json` (CI does, in a later step that may fail by
+   itself: look that it passed, and in the console that the TTL on `ttMeet`,
+   `seats` and `ttTries` is on). Nothing left behind is cleared without it.
+4. Anonymous sign-in is on already (the leaderboards use it). Look that the
+   limit on new accounts is still 100 an hour: the odds above hang on it.
 5. Two real iPads: same Wi-Fi, then one on a phone's hotspot; the home-screen
    app and Safari; one locked for ten seconds in the middle of a round.
 
@@ -128,6 +201,9 @@ npx next dev -p 3475   # then, in another window (it starts its own emulator):
 TOGETHER=1 PLAYWRIGHT_TEST_BASE_URL=http://localhost:3475 PLAYWRIGHT_PORT=3475 \
   npx playwright test e2e/tattletale-together --project=chromium --workers=1
 ```
+
+After changing a line in `lib/tattletale/voice/together.ts`: `npm run
+voices:tattletale -- --check`, and commit the clips.
 
 Dev and tests never reach the live service: outside a real browser on the real
 site there is no server at all until `window.__together.setMeetingServer` names

@@ -2135,11 +2135,11 @@
     "heard": "Somebody went home."
   },
   "net-nobody-1": {
-    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|net-nobody-1|Nobody is there. Try the number again.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
-    "take": 5,
-    "pitch": 136.4,
-    "alike": 0.98,
-    "heard": "Nobody is there. Try the number again."
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|net-nobody-1|Nobody is there. Try the number again, or ask for a new one.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 142,
+    "alike": 0.99,
+    "heard": "Nobody is there. Try the number again, or ask for a new one."
   },
   "net-offline-1": {
     "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|net-offline-1|No internet just now. Try again in a little bit.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
