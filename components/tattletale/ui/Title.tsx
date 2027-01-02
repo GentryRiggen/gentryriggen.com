@@ -13,7 +13,7 @@ import {
   SIDES,
 } from "./fronts";
 import SnowName from "./SnowName";
-import { DISPLAY, FOCUS, SHADE, TEXT } from "./style";
+import { DISPLAY, FOCUS, SHADE, TEXT, THREAD } from "./style";
 
 interface TitleProps {
   front: Front;
@@ -85,12 +85,14 @@ export default function Title({
                 width={640}
                 height={400}
                 draggable={false}
-                className={`h-auto rounded-xl ${PICTURE} ${isOn ? ON : `brightness-90 group-hover:brightness-105 ${OFF}`}`}
+                className={`h-auto rounded-xl ${PICTURE} ${isOn ? ON : `scale-90 brightness-90 group-hover:brightness-105 ${OFF}`}`}
               />
               <span
-                className={`text-center text-lg leading-tight text-balance max-sm:text-[0.9375rem] short:text-sm short:whitespace-nowrap ${isOn ? "text-[#ffdc98]" : "text-[#fbf0d9]/90"} ${TEXT} ${SHADE}`}
+                className={`relative pb-1.5 text-center text-lg leading-tight text-balance max-sm:text-[0.9375rem] short:text-sm short:whitespace-nowrap ${isOn ? "text-[#ffdc98]" : "text-[#fbf0d9]/90"} ${TEXT} ${SHADE}`}
               >
                 {f.name}
+                {/* Not by its color alone. */}
+                {isOn && <span className={THREAD} />}
               </span>
             </button>
           );
