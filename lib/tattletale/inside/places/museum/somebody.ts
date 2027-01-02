@@ -18,22 +18,22 @@ const WEST = 7;
 export function prowl(dice: Rng, level: number): Act {
   const k = (level - 1) / (LEVELS - 1);
   const c = newCreeper({
-    stops: 0.75 - 0.55 * k,
+    stops: 1.8 - 1.55 * k,
     starts: 0.9 - 0.5 * k,
-    pace: 1 - (1 - QUIET * 0.95) * Math.min(1, k * 1.3),
+    pace: 0.78 - (0.78 - QUIET * 0.95) * Math.min(1, k * 1.3),
     shy: 1.1,
     lane: next(dice) < 0.5 ? 0 : 1,
   });
-  const calm = 4.5 - 2.7 * k;
+  const calm = 8 - 5.4 * k;
   let isBold = false;
-  let turn = between(dice, 2, 2 + calm);
+  let turn = between(dice, 2, 3.5);
   return (seen, dt) => {
     if (seen.phase !== "seek") return {};
     // It loses its nerve now and then, and stands a while.
     turn -= dt;
     if (turn < 0) {
       isBold = !isBold;
-      turn = isBold ? between(dice, 2.2, 4.2) : between(dice, 1, calm);
+      turn = isBold ? between(dice, 2.2, 4.2) : between(dice, 1.5, calm);
     }
     const input = creep(seen, c, dt);
     return isBold ? input : { walk: [0, 0] };

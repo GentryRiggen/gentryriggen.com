@@ -154,6 +154,25 @@ export const MUSEUM: Recipe = {
   fire: [0, 0, 0],
   walls: WALLS,
   exposure: 2.1,
+  // In among it all, and with his eyes, more of it is lamplight than moon.
+  lens: {
+    eyes: {
+      focus: 3,
+      blur: 0.14,
+      near: 0.2,
+      grain: 0.03,
+      corners: 0.45,
+      light: 1.7,
+    },
+    place: {
+      focus: 3,
+      blur: 0.3,
+      near: 0.6,
+      grain: 0.03,
+      corners: 0.6,
+      light: 1.25,
+    },
+  },
   lampsAtOnce: 2,
   extras: ["bones"],
 };
