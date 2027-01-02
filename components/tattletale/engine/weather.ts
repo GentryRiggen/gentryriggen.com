@@ -188,8 +188,8 @@ const LEVELS = [
 type Hue = (typeof HUES)[number];
 type Level = (typeof LEVELS)[number];
 
-const skyOf = (n: number): Sky =>
-  SKIES[Math.max(0, Math.min(SKIES.length - 1, Math.round(n) - 1))];
+const skyOf = (skies: readonly Sky[], n: number): Sky =>
+  skies[Math.max(0, Math.min(skies.length - 1, Math.round(n) - 1))];
 
 const hue = new Color();
 
@@ -204,6 +204,8 @@ export class Weather {
   /** Seconds to the next flicker behind the hills, or shooting star. */
   private next = 5;
   private since = 99;
+  /** It changed at once, just now. */
+  isNew = true;
   private pile = 0;
   /** A lamp on a windy night is never quite steady. */
   flicker = 1;
@@ -239,8 +241,11 @@ export class Weather {
     uPile: { value: 0 },
   };
 
-  constructor(n = 1) {
-    this.to = skyOf(n);
+  constructor(
+    private readonly skies: readonly Sky[] = SKIES,
+    public night = 1
+  ) {
+    this.to = skyOf(skies, night);
     for (const h of HUES) this.hues[h] = new Color(this.to[h]);
     for (const l of LEVELS) this.is[l] = this.to[l];
     this.moon.set(...this.to.moon);
@@ -253,7 +258,9 @@ export class Weather {
 
   /** The weather of that night, by and by; or now. */
   set(n: number, isNow = false): void {
-    const to = skyOf(n);
+    const to = skyOf(this.skies, n);
+    this.night = n;
+    this.isNew = isNow;
     if (to === this.to) return;
     this.to = to;
     this.next = 2.5;

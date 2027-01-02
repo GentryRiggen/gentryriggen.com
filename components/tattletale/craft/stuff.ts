@@ -118,6 +118,8 @@ uniform float uWind;
 uniform float uAcross;
 uniform float uFlash;
 uniform vec4 uPools[POOLS];
+/** Where the saw went: x0, x1, y0, y1. */
+uniform vec4 uCut;
 uniform vec3 uMix;
 uniform float uMixAmount;
 uniform float uGlowUp;
@@ -340,7 +342,7 @@ void main() {
   }
   bool isNight = isOut || room < 0;
   // Where the saw went: the edge of every floor and wall, in the rooms' light.
-  bool isCut = vWorld.z > ${(FRONT - 0.085).toFixed(3)} && vWorld.z < ${(FRONT + 0.05).toFixed(3)} && vWorld.y > -0.24 && vWorld.y < 8.2 && vWorld.x > -0.34 && vWorld.x < 18.54;
+  bool isCut = vWorld.z > ${(FRONT - 0.085).toFixed(3)} && vWorld.z < ${(FRONT + 0.05).toFixed(3)} && vWorld.y > uCut.z && vWorld.y < uCut.w && vWorld.x > uCut.x && vWorld.x < uCut.y;
   vec3 keyColor = uKeyColor;
   if (isCut) {
     vec3 by = room >= 0 ? uBounce[room] : vec3(0.3, 0.2, 0.12);
@@ -500,7 +502,9 @@ export interface Set3 {
 export function makeSet(
   house: House,
   prints: DataArrayTexture,
-  weather: Readonly<Record<string, IUniform>>
+  weather: Readonly<Record<string, IUniform>>,
+  cut: readonly [number, number, number, number] = [-0.34, 18.54, -0.24, 8.2],
+  pools = POOLS
 ): Set3 {
   const n = house.rooms.length;
   return {
@@ -518,7 +522,8 @@ export function makeSet(
       uAir: { value: 0 },
       uHers: { value: new Vector4(0, 0, 0, 0) },
       uHersRoom: { value: -1 },
-      uPools: { value: POOLS.map((p) => new Vector4(...p)) },
+      uPools: { value: pools.map((p) => new Vector4(...p)) },
+      uCut: { value: new Vector4(...cut) },
       uDetail: { value: detailTexture() },
       uPrints: { value: prints },
       uRooms: {
