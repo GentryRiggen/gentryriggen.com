@@ -116,7 +116,7 @@ test("one of the ten, dragged to a good place, and she walks past", async ({
   // The same house and the same ten every time.
   await page.evaluate(() => {
     const real = Math.random;
-    Math.random = () => 0.42;
+    Math.random = () => 0.7;
     setTimeout(() => (Math.random = real), 1500);
   });
   await play(page);
@@ -237,6 +237,38 @@ test("a tap on the coats, and you are behind them as yourself", async ({
   expect((await round(page)).as).toBeNull();
   await page.getByTestId("hop-out").click();
   await expect.poll(spot, SLOW).toBeNull();
+});
+
+test("just hiding: only you in the strip, and again is the same", async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByTestId("play-hiding").click();
+  await isOn(page, "play");
+  await expect(page.locator('[data-testid^="own-"]')).toHaveCount(1);
+  await ready(page);
+  const to = await page.evaluate(() => window.__tattletale!.spot("coats"));
+  await page.mouse.click(to.x, to.y);
+  await expect
+    .poll(
+      () => page.evaluate(() => window.__tattletale!.game.round.kid.spot),
+      SLOW
+    )
+    .toBe("coats");
+  // Somebody who giggles out loud is soon found.
+  await page.evaluate(() => {
+    const { game } = window.__tattletale!;
+    for (let n = 0; n < 1500 && game.mode === "play"; n += 1) {
+      if (game.round.kid.spot) game.hands.be("me");
+      game.skip(0.1);
+    }
+  });
+  await toResult(page);
+  await page.getByTestId("again").click();
+  await isOn(page, "play");
+  expect(await page.evaluate(() => window.__tattletale!.game.round.sort)).toBe(
+    "hiding"
+  );
 });
 
 test("one held over the house stays in hand while you become another", async ({
