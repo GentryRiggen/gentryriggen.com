@@ -260,13 +260,13 @@ export class Booth {
   }
 
   /** What they saw, those eyes: for the nearest that anybody came. */
-  from(eye: Gaze): Exposure {
+  from(eye: Gaze, who?: Thing): Exposure {
     const { camera } = this;
     camera.fov = fovFor(WIDE / TALL);
     camera.aspect = WIDE / TALL;
     // Turned to you a little, if they only saw you out of a corner.
     const { stage } = this;
-    const me = stage.nowThings().find((t) => t.key === stage.key)!;
+    const me = who ?? stage.nowThings().find((t) => t.key === stage.key)!;
     const off = offGaze(eye, middleOf(stage.room, me));
     this.far = off.gap;
     const over = (v: number, most: number) =>
@@ -276,8 +276,10 @@ export class Booth {
       turn: eye.turn + over(off.across, 0.28),
       tilt: eye.tilt + over(off.up, 0.16),
     });
+    this.it = who?.key ?? null;
     const { shot, ...rest } = this.expose();
     void shot;
+    this.it = null;
     return rest;
   }
 

@@ -12,12 +12,16 @@ export interface Does {
   /** Two have gone so far since the last time, and this much apart. */
   turn(dx: number, dy: number, twist: number, times: number): void;
   wheel(times: number): void;
+  /** Does a quick touch mean something now? A small hand slips as it taps. */
+  canTap(): boolean;
   /** One finger that went nowhere: it points at something. */
   tap(x: number, y: number): void;
 }
 
 /** A first finger that has gone no further was on its way to being two. */
 const SLOP = 14;
+/** No longer than this, and no further than that slop, is still a tap. */
+const TAP_MS = 280;
 /** Nothing stays quite still under a finger that only rests. */
 const STILL = 3;
 
@@ -28,7 +32,8 @@ interface Finger {
 
 export function watchFingers(el: HTMLElement, does: Does): () => void {
   const down = new Map<number, Finger>();
-  let first: (Finger & { id: number; isMoved: boolean }) | null = null;
+  let first: (Finger & { id: number; isMoved: boolean; since: number }) | null =
+    null;
   let isTwo = false;
   let isTurning = false;
 
@@ -55,7 +60,13 @@ export function watchFingers(el: HTMLElement, does: Does): () => void {
       return;
     }
     if (down.size === 1)
-      first = { id: e.pointerId, x: e.clientX, y: e.clientY, isMoved: false };
+      first = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        isMoved: false,
+        since: e.timeStamp,
+      };
     else if (first) {
       const f = down.get(first.id);
       const gone = f ? Math.hypot(f.x - first.x, f.y - first.y) : 0;
@@ -110,8 +121,14 @@ export function watchFingers(el: HTMLElement, does: Does): () => void {
   const onUp = (e: PointerEvent) => {
     if (!down.delete(e.pointerId)) return;
     if (first?.id === e.pointerId) {
-      if (first.isMoved) does.drop(false);
-      else if (e.type === "pointerup") {
+      const isUp = e.type === "pointerup";
+      const isSlip =
+        isUp &&
+        does.canTap() &&
+        e.timeStamp - first.since < TAP_MS &&
+        Math.hypot(e.clientX - first.x, e.clientY - first.y) < SLOP;
+      if (first.isMoved) does.drop(isSlip);
+      if (isUp && (isSlip || !first.isMoved)) {
         const on = el.getBoundingClientRect();
         does.tap(first.x - on.left, first.y - on.top);
       }

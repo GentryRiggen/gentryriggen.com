@@ -1,5 +1,6 @@
 import type { Fit, FitAbout } from "../belong";
 import type { Mind } from "../brain";
+import type { Hid } from "../seeking";
 import type { Spot } from "../way";
 import type { Rng } from "../../rng";
 import type {
@@ -93,6 +94,8 @@ export interface Place {
   id: PlaceId;
   /** On the title: "The museum". */
   title: string;
+  /** All of it, in one word for the sign that takes you out: "museum". */
+  whole: string;
   room: Room;
   kinds: Readonly<Record<string, Kind>>;
   seeker: PlaceSeeker;
@@ -104,15 +107,17 @@ export interface Place {
   // A rule of its own. What it keeps is `State.extra`: plain JSON.
 
   /**
-   * As a round is made. `level` is 0 the first time and a little more each
-   * time you win on this device (3 at most): harder, and nobody says so.
+   * As a round is made. `level` is 0 the first time, a little more when you
+   * win on this device and less when you don't (3 at most; ../hiding.ts).
    */
   begin?: (s: State, level: number) => void;
-  /** Where the game hides when you seek, if not by `tuckIn` in ../tuck.ts. */
+  /** Where the game hides when you seek, if not by `hideAway` in ../tuck.ts. */
   tuck?: (
     s: State,
     key: number,
-    dice: Rng
+    dice: Rng,
+    /** What it was last time and on what: not the same again. */
+    last: Hid | null
   ) => { be: KindId; stand: Pose } | null;
   /** In every step, after everybody has done what they do. True: it is over. */
   turn?: (
@@ -127,4 +132,10 @@ export interface Place {
    * never say who is who: the same names in the same order, numbers rounded.
    */
   tell?: (s: State, to: PlayerId) => unknown;
+  /**
+   * What `tell` gives is like this, whole and in bounds. It comes off the wire
+   * from a stranger's iPad, maybe: a view with any other is thrown away, and
+   * so is one with an `extra` at all where nobody says what it should be.
+   */
+  isExtra?: (v: unknown) => boolean;
 }

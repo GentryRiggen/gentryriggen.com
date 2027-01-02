@@ -26,6 +26,7 @@ Nothing else in the game names one: everything asks `placeOf(room or place id)`.
   changes, and does nothing unless your `turn` moves them (`settle` in ../place.ts; set `isStirring`). `caught` true:
   found, and still in it. On somebody else's iPad a step is guessed ahead with no `extra`: cope with that.
 - On the screen: `extras` is what you draw in the room for it, `Over` the buttons (`play.send({ walk })`).
+- A place that `tell`s says what a good one looks like: `isExtra`. Without it, no friend's iPad will take it.
 - **`tell` goes to the seeker too.** Whatever it gives must never say which thing is somebody: every name written out
   in one fixed order, numbers rounded as `plainOf` in session.ts does, nothing that is there only for somebody.
 

@@ -275,6 +275,9 @@ describe("the real rooms, over the wire", () => {
       { seekers: [{ id: 0 }] },
       { hand: ["lava"] },
       { happened: null },
+      // Nobody at Gran's has anything more to say.
+      { extra: { at: 1 } },
+      { extra: null },
     ])
       expect(GAME.isView({ ...good, ...change })).toBe(false);
   });

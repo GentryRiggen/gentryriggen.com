@@ -15,6 +15,9 @@ const HIGH = 1.45;
 const HOUSE = 5;
 /** All of Gran's living room and hall. */
 const HOME = { far: 8.6, turn: -0.3, tilt: 0.66 };
+/** How quickly it goes where a hand sends it, and how it swoops in or out. */
+const QUICK = 16;
+const SWOOP = 5.5;
 /** How it looks for a way over what it is behind. */
 const RISE = 0.09;
 
@@ -35,6 +38,7 @@ export class Orbit {
   /** Where it is on its way to. */
   private to = { turn: -0.12, tilt: 0.42, far: 3.4 };
   private least = NEAREST;
+  private fast = QUICK;
   isMoving = false;
   /** Is there something between you and there? */
   isBehind: (from: Vector3) => boolean = () => false;
@@ -66,7 +70,13 @@ export class Orbit {
     this.least = NEAREST + half;
   }
 
+  /** Where it will be, once it is there. */
+  get wanted(): { turn: number; tilt: number; far: number } {
+    return { ...this.to };
+  }
+
   by(turn: number, tilt: number): void {
+    this.fast = QUICK;
     this.to.turn += turn;
     this.to.tilt = Math.max(LOW, Math.min(HIGH, this.to.tilt + tilt));
   }
@@ -78,6 +88,7 @@ export class Orbit {
   }
   go(to: Partial<Orbit["to"]>, isNow = false): void {
     Object.assign(this.to, to);
+    this.fast = SWOOP;
     if (isNow) Object.assign(this, this.to);
   }
 
@@ -104,7 +115,7 @@ export class Orbit {
    * being moved it doesn't look for a better place: your finger is on it.
    */
   update(dt: number, isHeld = false): boolean {
-    const k = 1 - Math.exp(-dt * 16);
+    const k = 1 - Math.exp(-dt * this.fast);
     const { to } = this;
     const gap =
       Math.abs(to.turn - this.turn) +
@@ -127,6 +138,7 @@ export class Orbit {
     camera.updateProjectionMatrix();
     camera.lookAt(this.at);
     camera.updateMatrixWorld();
+    if (gap < 0.02) this.fast = QUICK;
     this.isMoving = gap > 0.0006;
     return this.isMoving;
   }

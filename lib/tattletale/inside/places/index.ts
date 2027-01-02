@@ -1,3 +1,4 @@
+import { hasOwn } from "@/lib/game-kit/compat";
 import type { Room } from "../types";
 import { ARMOURY_PLACE } from "./armoury";
 import { GRAN } from "./gran";
@@ -23,7 +24,6 @@ export const isPlace = (id: string): boolean => byName.has(id);
 export const placeOf = (id: string): Place => byName.get(id) ?? GRAN;
 export const roomOf = (id: string): Room => placeOf(id).room;
 
-const kinds = new Set(all.flatMap((p) => Object.keys(p.kinds)));
-/** Something that somebody can be, somewhere. */
-export const isKindAnywhere = (v: unknown): v is string =>
-  typeof v === "string" && kinds.has(v);
+/** Something that somebody can be there. */
+export const isKindIn = (where: string, v: unknown): v is string =>
+  typeof v === "string" && hasOwn(placeOf(where).kinds, v);

@@ -1,6 +1,7 @@
 import { between, next, shuffled, type Rng } from "../../../rng";
 import { settle } from "../../place";
 import { othersOf } from "../../solid";
+import type { Hid } from "../../seeking";
 import type { KindId, Pose, Room, State, Thing } from "../../types";
 import type { Place } from "../types";
 import { STOPS } from "./beats";
@@ -110,11 +111,12 @@ function begin(s: State, level: number): void {
 function tuck(
   s: State,
   key: number,
-  dice: Rng
+  dice: Rng,
+  last: Hid | null
 ): { be: KindId; stand: Pose } | null {
   const sharp = sharpOf(s.extra);
   for (const r of shuffled(dice, RANKS)) {
-    if (!s.hand.includes(r.kind)) continue;
+    if (!s.hand.includes(r.kind) || r.kind === last?.be) continue;
     const taken = s.things
       .filter((t: Thing) => t.key !== key && rowAt(t.pose) === r)
       .map((t) => Math.round((alongOf(r, t.pose) - r.from) / r.pitch));
@@ -130,9 +132,23 @@ function tuck(
   return null;
 }
 
+/** How finely he looks, and nothing else. */
+const isExtra = (v: unknown): boolean => {
+  if (typeof v !== "object" || v === null) return false;
+  const { sharp, ...rest } = v as { sharp?: unknown };
+  return (
+    typeof sharp === "number" &&
+    Number.isInteger(sharp) &&
+    sharp >= 0 &&
+    sharp <= MOST_SHARP &&
+    Object.keys(rest).length === 0
+  );
+};
+
 export const ARMOURY_PLACE: Place = {
   id: "armoury",
   title: "The armoury",
+  whole: "armoury",
   room: ROOM,
   kinds: ARMOURY_KINDS,
   seeker: {
@@ -150,4 +166,5 @@ export const ARMOURY_PLACE: Place = {
   begin,
   tuck,
   tell: (s) => ({ sharp: sharpOf(s.extra) }),
+  isExtra,
 };

@@ -1,3 +1,4 @@
+import { sameRoom } from "./place";
 import { middleOf, shownFrom } from "./sight";
 import { partsOf } from "./solid";
 import type { KindId, Pose, Room, Spy } from "./types";
@@ -17,12 +18,10 @@ export function spiesFor(
   const others = things.flatMap((t) =>
     t.key === key ? [] : partsOf(room, t.kind, t.pose)
   );
-  const side = Math.sign(mid.x);
   return room.spies
     .filter(
       (s) =>
-        (!room.isSplit || Math.sign(s.x) === side) &&
-        Math.hypot(s.x - mid.x, s.z - mid.z) > NEAR
+        sameRoom(room, s, mid) && Math.hypot(s.x - mid.x, s.z - mid.z) > NEAR
     )
     .map((spy) => ({
       spy,

@@ -14,6 +14,8 @@ interface RoundProps {
   play: Play;
   /** Another one, once this is over. */
   onAgain: () => void;
+  /** The same place again, the other way round: then the end has both. */
+  onOther?: () => void;
   /** The way out, if it is this screen that has one. */
   onLeave?: () => void;
   /** Said at the end, beside Again!: who looks next, if there are more of you. */
@@ -29,6 +31,7 @@ interface RoundProps {
 export default function Round({
   play,
   onAgain,
+  onOther,
   onLeave,
   ending,
   onBroken,
@@ -77,6 +80,7 @@ export default function Round({
           play={play}
           staged={staged}
           onAgain={onAgain}
+          onOther={onOther}
           ending={ending}
         />
       )}
