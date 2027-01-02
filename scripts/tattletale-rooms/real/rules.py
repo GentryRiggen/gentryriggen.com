@@ -306,7 +306,7 @@ export const REAL: Room = {{
 }};
 
 /**
- * How much room each of the real models takes up, as in ../bodies.json: a few
+ * How much room each of the real models takes up, felt from it by kinds.py: a few
  * boxes, one on top of the other. Bottom, top, then from and to in x and in z.
  */
 export const REAL_BODIES: Readonly<Record<Indoor, readonly number[][]>> = {{

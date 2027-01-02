@@ -1,5 +1,6 @@
 import { thingOf } from "../../inside/session";
 import { roomOf } from "../../inside/rooms";
+import { inSight } from "../../inside/sight";
 import { tuckIn } from "../../inside/tuck";
 import type { Hider, Input, Pose, Seeker, Thing } from "../../inside/types";
 import { insideGame, type InsideState } from "../inside";
@@ -127,9 +128,12 @@ function round({ seed, nth, isAnybody, acts, eyes }: Setup) {
     const at = eyes ? eyes(n, hid.pose) : views[n >> 2];
     if (!at) break;
     Object.assign(eye, at);
-    const { lit } = s.players[1] as Seeker;
-    for (const key of lit) wasLit.add(key);
-    go(isAnybody && acts ? acts(n, lit.includes(hid.key)) : {});
+    for (const key of (s.players[1] as Seeker).lit) wasLit.add(key);
+    // As those eyes are now: who turns while they come round is seen turning.
+    const isLit = inSight(room, s.things, eye).some(
+      ({ thing }) => thing.key === hid.key
+    );
+    go(isAnybody && acts ? acts(n, isLit) : {});
   }
   return { words: looks.words, hid, wasLit, s, maker };
 }

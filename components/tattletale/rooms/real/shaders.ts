@@ -134,7 +134,9 @@ export const fragment = /* glsl */ `
   vec3 bump(vec3 n) {
     #ifdef HAS_NORMAL
       vec2 uv = vUv * uBumpRepeat;
-      vec3 t = texture2D(uNormal, uv).xyz * 2.0 - 1.0;
+      // Its x is in the colours and its y in the alpha (pack.mjs).
+      vec3 t = vec3(texture2D(uNormal, uv).ga * 2.0 - 1.0, 0.0);
+      t.z = sqrt(max(1.0 - dot(t.xy, t.xy), 0.02));
       t.xy *= uBump;
       vec3 q0 = dFdx(vP), q1 = dFdy(vP);
       vec2 s0 = dFdx(uv), s1 = dFdy(uv);

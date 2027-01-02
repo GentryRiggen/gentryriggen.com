@@ -704,8 +704,7 @@ def furniture():
     sconce(3.75, 1.86, 0.36)
     # On the mantelpiece.
     M = 1.245
-    vx(prop("brass_candleholders", 2.5, M, 0.47, 0, 0.72, only="holder_01", recentre=True, keep=0.5))
-    vx(prop("brass_candleholders", 3.74, M, 0.46, 30, 0.72, only="holder_01", recentre=True, keep=0.5))
+    vx(prop("brass_candleholders", 3.735, M, 0.46, 30, 0.72, only="holder_01", recentre=True, keep=0.5))
 
     # By the lamp, the round table and the low table.
     T = 0.75 * 0.82
@@ -768,9 +767,11 @@ FAIRY = 0.22  # watts, each
 # How high the boards of the two bookcases are.
 SL = [0.12, 0.53, 0.94, 1.35, 1.74]
 SR = [0.12, 0.46, 0.76, 1.16, 1.58, 1.92]
-# What stands for good on each board, as books from x to x.
-ROWS_L = [(0, 1.05, 1.44), (1, 1.62, 2.1), (2, 1.05, 1.34), (2, 1.88, 2.1), (3, 1.05, 1.48), (4, 1.42, 2.1)]
-ROWS_R = [(0, 4.09, 4.58), (1, 4.09, 5.2), (2, 4.09, 4.44), (3, 4.09, 4.4), (3, 5.07, 5.2), (4, 4.44, 5.2), (5, 4.09, 5.2)]
+# What stands for good on each board, as books from x to x. It leaves room for
+# another of each thing beside the one that lives there: that is the best place
+# there is to be one (real.test.ts holds it to that).
+ROWS_L = [(0, 1.05, 1.44), (1, 1.77, 2.1), (2, 1.05, 1.34), (2, 1.88, 2.1), (3, 1.05, 1.48), (4, 1.42, 2.1)]
+ROWS_R = [(0, 4.09, 4.58), (1, 4.09, 5.2), (2, 4.09, 4.25), (3, 5.11, 5.2), (4, 4.44, 5.2), (5, 4.09, 5.2)]
 
 
 def left(S):
@@ -864,16 +865,16 @@ LEVELS += [
 # None of it is in the room's light: it is all drawn the way a player's is.
 THINGS = [
     ("books", "left-0", 1.84, 0.185, 0.05),
-    ("teddy", "left-1", 1.32, 0.16, 0.12),
-    ("vase", "left-2", 1.6, 0.18, 0.3),
+    ("teddy", "left-1", 1.205, 0.16, 0.12),
+    ("vase", "left-2", 1.45, 0.18, 0),
     ("clock", "left-3", 1.79, 0.19, -0.04),
     ("wool", "right-0", 4.92, 0.208, 0.2),
-    ("duck", "right-2", 4.62, 0.185, 0.35),
-    ("books", "right-2", 5.0, 0.185, -0.06),
-    ("teapot", "right-3", 4.59, 0.215, 0.3),
-    ("vase", "right-3", 4.94, 0.19, 1.2),
-    ("clock", "mantel", 3.1, 0.47, 0),
-    ("vase", "mantel", 3.482, 0.497, 2.0),
+    ("duck", "right-2", 4.375, 0.185, 0.35),
+    ("books", "right-2", 5.04, 0.185, -0.06),
+    ("teapot", "right-3", 4.29, 0.205, 0.15),
+    ("vase", "right-3", 4.995, 0.19, QUARTER),
+    ("clock", "mantel", 3.435, 0.47, 0),
+    ("vase", "mantel", 2.54, 0.49, QUARTER),
     ("books", "round", 4.68, 1.26, 0.5),
     ("teapot", "low", 2.58, 2.72, 0.5),
     ("gramophone", "chest", 0.32, 4.26, QUARTER),
@@ -895,8 +896,8 @@ THINGS = [
     ("hatstand", "floor", -2.66, 0.36, 0.3),
     ("umbrellas", "floor", -0.43, 1.73, 0.4),
     ("boots", "floor", -2.7, 2.94, QUARTER),
-    ("vase", "hall", -1.42, 0.2, 0.7),
-    ("clock", "hall", -1.88, 0.2, 0.05),
+    ("vase", "chest", 0.3, 3.76, 0.7),
+    ("clock", "hall", -1.97, 0.2, 0.05),
     ("cushion", "bench", -2.82, 4.3, QUARTER),
     ("chair", "floor", -2.66, 2.3, QUARTER),
     ("pumpkin", "floor", -2.74, 1.0, 0.2),
