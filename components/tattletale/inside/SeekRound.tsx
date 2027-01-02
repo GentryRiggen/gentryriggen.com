@@ -12,7 +12,9 @@ import type { Exposure } from "./engine/booth";
 import type { Play } from "./engine/play";
 import type { Moment, Stage, View } from "./engine/Stage";
 import Circled from "./ui/Circled";
+import Hint from "./ui/Hint";
 import Poker from "./ui/Poker";
+import { useAlbum } from "./useAlbum";
 import { useKeys } from "./useKeys";
 import { useStage } from "./useStage";
 import { useView } from "./useView";
@@ -31,6 +33,7 @@ export default function SeekRound({ play, onAgain }: SeekRoundProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const sound = useTattleSound();
   const caption = useCaption();
+  const { album, learn } = useAlbum();
   const [view, setView] = useView("seek");
   const [canPoke, setCanPoke] = useState(false);
   const [end, setEnd] = useState<Exposure | null>(null);
@@ -52,7 +55,9 @@ export default function SeekRound({ play, onAgain }: SeekRoundProps) {
   };
   const poke = () => {
     const t = stage.current?.aimed;
-    if (t) play.send({ poke: t.key });
+    if (!t) return;
+    play.send({ poke: t.key });
+    learn("poke");
   };
   const keys = useKeys(stage, {
     peek: () => look(view === "out" ? "eyes" : "out"),
@@ -76,7 +81,10 @@ export default function SeekRound({ play, onAgain }: SeekRoundProps) {
 
   useEffect(() => {
     moment.current = (m) => {
-      if (m.what === "go") sound.noise(m.isOk ? "tap" : "clack", 0, 0.35);
+      if (m.what === "look") learn("turn");
+      if (m.what !== "go") return;
+      sound.noise(m.isOk ? "tap" : "clack", 0, 0.35);
+      if (m.isOk) learn("go");
     };
     frame.current = (s, dt) => {
       const now = play.seen;
@@ -138,6 +146,13 @@ export default function SeekRound({ play, onAgain }: SeekRoundProps) {
         className="absolute inset-0 size-full touch-none outline-none"
       />
       {isBroken && <p>This device can&apos;t draw the room.</p>}
+      {seen.phase === "seek" && !caption && (
+        <Hint
+          of={canPoke ? ["go", "turn", "poke"] : ["go", "turn"]}
+          known={album.known}
+          className="bottom-24 max-md:bottom-32 short:bottom-16"
+        />
+      )}
       {seen.phase !== "over" && (
         <Poker
           seen={seen}

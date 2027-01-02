@@ -12,6 +12,7 @@ import type { Exposure, Photo } from "./engine/booth";
 import { Solo } from "./engine/play";
 import type { Moment, Stage, View } from "./engine/Stage";
 import AlbumBook from "./ui/AlbumBook";
+import Hint from "./ui/Hint";
 import Hunt from "./ui/Hunt";
 import Placing from "./ui/Placing";
 import Print, { type Beat } from "./ui/Print";
@@ -58,7 +59,7 @@ export default function HideRound() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const sound = useTattleSound();
   const caption = useCaption();
-  const { album, offer } = useAlbum();
+  const { album, offer, learn } = useAlbum();
   const [view, setView] = useView("hide");
   const [as, setAs] = useState<KindId>(() => kindNow(play.seen));
   const moment = useRef<(m: Moment) => void>(() => undefined);
@@ -85,11 +86,13 @@ export default function HideRound() {
     let slid = 0;
     moment.current = (m: Moment) => {
       if (m.what === "land") sound.noise("put", 0, 0.35 + m.hard * 0.5);
+      if (m.what === "look" && seen.phase === "hide") learn("look");
       if (m.what === "click") sound.noise("tap", 0, 0.25);
       if (m.what === "slide" && performance.now() - slid > 130) {
         slid = performance.now();
         setIsRowOpen(false);
         sound.noise("shuffle", 0, Math.min(0.5, 0.1 + m.speed * 0.25));
+        learn("drag");
       }
     };
     if (!isReady) return;
@@ -98,7 +101,7 @@ export default function HideRound() {
       stage: stage.current,
       booth: booth.current,
     });
-  }, [booth, isReady, play, sound, stage]);
+  }, [booth, isReady, learn, play, seen.phase, sound, stage]);
 
   const { phase } = seen;
   const isPlacing =
@@ -125,6 +128,7 @@ export default function HideRound() {
   const click = () => {
     if (!isPlacing || !booth.current) return;
     setFlash("on");
+    learn("click");
     setIsPeeking(false);
     setIsRowOpen(false);
     sound.noise("clack", 0, 1);
@@ -232,6 +236,13 @@ export default function HideRound() {
         className="absolute inset-0 size-full touch-none outline-none"
       />
       {isBroken && <p>This device can&apos;t draw the room.</p>}
+      {isPlacing && isReady && (
+        <Hint
+          of={["drag", "look", "click"]}
+          known={album.known}
+          className="bottom-36 max-md:bottom-auto max-md:top-[22%] short:bottom-24"
+        />
+      )}
       {isPlacing && (
         <Placing
           last={photos[0]?.photo ?? null}

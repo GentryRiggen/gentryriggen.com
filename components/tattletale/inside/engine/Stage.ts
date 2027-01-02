@@ -59,6 +59,8 @@ export type Moment =
   | { what: "slide"; speed: number }
   | { what: "click" }
   | { what: "stuck" }
+  /** You look round. */
+  | { what: "look" }
   /** Somebody who seeks is off to there, or can't get there. */
   | { what: "go"; isOk: boolean };
 
@@ -401,6 +403,8 @@ export class Stage {
   // ---- The camera
 
   look2(dx: number, dy: number, twist: number, times: number): void {
+    if (Math.abs(dx) + Math.abs(dy) > 1 || Math.abs(times - 1) > 0.01)
+      this.onMoment({ what: "look" });
     if (this.mode === "peek") {
       if (this.peekAt)
         this.peekAt.zoom = Math.max(
