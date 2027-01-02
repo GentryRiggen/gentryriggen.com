@@ -9,7 +9,7 @@ const WORK = process.env.ROOM_WORK;
 if (!WORK) throw new Error("Set ROOM_WORK to a folder outside the repo");
 const ROOT = path.join(WORK, "dl");
 const HEAD = { "User-Agent": "generic-client" };
-const { models, surfaces } = JSON.parse(
+const { models, kinds, surfaces } = JSON.parse(
   fs.readFileSync(path.join(import.meta.dirname, "sources.json"))
 );
 
@@ -82,7 +82,7 @@ async function surface({ from }) {
 }
 
 const jobs = [
-  ...Object.entries(models).map(([id, m]) => [id, () => model(id, m)]),
+  ...Object.entries({ ...kinds, ...models }).map(([id, m]) => [id, () => model(id, m)]),
   ...Object.values(surfaces).map((s) => [s.from, () => surface(s)]),
 ];
 await Promise.all(
