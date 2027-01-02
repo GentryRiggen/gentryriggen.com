@@ -2,6 +2,7 @@ import { roomAt, roomBy } from "../house/space";
 import { hasKin, judge, oftenAt } from "../eye";
 import { KINDS, suits } from "../kinds";
 import { next, type Rng } from "../rng";
+import { beyondSea } from "../swell";
 import type { Clue, ClueKind, KindId, Known, Place, Target } from "../types";
 import type { GranView } from "./view";
 
@@ -20,11 +21,11 @@ const isCleared = (v: GranView, target: Target): boolean =>
 const inRoom = (v: GranView, known: readonly Known[], kind: KindId) =>
   known.filter((k) => k.kind === kind && roomAt(v.house, k).id === v.room);
 
-/** How far a thing stands from where one of its kind should. */
+/** How far a thing stands from where one of its kind should, sea and all. */
 function off(v: GranView, thing: Known): number {
   let least = Infinity;
   for (const k of inRoom(v, v.mind.known, thing.kind))
-    least = Math.min(least, Math.abs(k.x - thing.x));
+    least = Math.min(least, beyondSea(k, thing, v.drift));
   return least;
 }
 
@@ -53,7 +54,7 @@ function nearest(v: GranView, at: Place, within: number): Target | null {
 /** Where she left one of those: she knows her own house. */
 const isHome = (v: GranView, t: Known): boolean =>
   v.mind.known.some(
-    (k) => k.kind === t.kind && k.f === t.f && Math.abs(k.x - t.x) < 0.4
+    (k) => k.kind === t.kind && k.f === t.f && beyondSea(k, t, v.drift) < 0.4
   );
 
 /** What is tucked behind a curtain she only sees from close by. */
@@ -286,3 +287,13 @@ export function hunch(v: GranView, rng: Rng, isKeen: boolean): Draft | null {
   }
   return null;
 }
+
+/** What the sea may have moved, or somebody: something of hers, not in place. */
+export const adrift = (v: GranView): Known | null =>
+  v.things.find((t) => {
+    if (!canSee(v, t) || t.isUp || t.spot !== null) return false;
+    const gaps = inRoom(v, v.mind.known, t.kind).map((k) =>
+      Math.abs(k.x - t.x)
+    );
+    return Math.min(...gaps) > 0.4 && off(v, t) < 0.2;
+  }) ?? null;

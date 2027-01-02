@@ -7,6 +7,7 @@ import {
   parseSave,
   SAVE_KEY,
 } from "../save";
+import { HOUSE_IDS } from "../house";
 import { newMemory } from "../memory";
 
 beforeEach(() => localStorage.clear());
@@ -29,25 +30,33 @@ test("what can't be read is left out, and the rest is kept", () => {
       memory: { trust: { many: 99 }, been: { chair: 1, spaceship: 2 } },
     })
   )!;
-  expect(s.reached).toBe(6);
-  expect(s.marks).toEqual({ 2: won });
-  expect(s.memory.been).toEqual({ chair: 1 });
-  expect(s.memory.trust.many).toBe(1.2);
+  expect(s.houses.gran.reached).toBe(6);
+  expect(s.houses.gran.marks).toEqual({ 2: won });
+  expect(s.houses.gran.memory.been).toEqual({ chair: 1 });
+  expect(s.houses.gran.memory.trust.many).toBe(1.2);
 });
 
 test("a win opens the next night, a loss keeps what you have", () => {
-  const a = afterRound(newSave(), 1, won, true, newMemory());
-  expect(a.save.reached).toBe(2);
+  const a = afterRound(newSave(), "boat", 1, won, true, newMemory());
+  expect(a.save.houses.boat.reached).toBe(2);
+  expect(a.save).toMatchObject({ house: "boat", rounds: 1 });
+  // And nothing of it in the other one.
+  expect(a.save.houses.gran).toEqual(newSave().houses.gran);
   expect(a.fresh.never).toBe(true);
   const b = afterRound(
     a.save,
+    "boat",
     1,
     { never: false, fooled: true, home: false },
     false,
     newMemory()
   );
-  expect(b.save.reached).toBe(2);
-  expect(b.save.marks[1]).toEqual({ never: true, fooled: true, home: false });
+  expect(b.save.houses.boat.reached).toBe(2);
+  expect(b.save.houses.boat.marks[1]).toEqual({
+    never: true,
+    fooled: true,
+    home: false,
+  });
   expect(b.fresh).toEqual({ never: false, fooled: true, home: false });
 });
 
@@ -59,14 +68,24 @@ test("an old page never writes over a later version's save", () => {
 });
 
 test("two tabs lose nothing", () => {
-  const a = { ...newSave(), reached: 3, marks: { 1: won } };
-  const b = { ...newSave(), reached: 2, marks: { 2: won } };
-  expect(join(a, b).marks).toEqual({ 1: won, 2: won });
-  keepSave(localStorage, a);
-  expect(keepSave(localStorage, b).reached).toBe(3);
+  const fresh = newSave();
+  for (const id of HOUSE_IDS) {
+    localStorage.clear();
+    const at = (reached: number, night: number) => ({
+      ...fresh,
+      houses: {
+        ...fresh.houses,
+        [id]: { ...fresh.houses[id], reached, marks: { [night]: won } },
+      },
+    });
+    const [a, b] = [at(3, 1), at(2, 2)];
+    expect(join(a, b).houses[id].marks).toEqual({ 1: won, 2: won });
+    keepSave(localStorage, a);
+    expect(keepSave(localStorage, b).houses[id].reached).toBe(3);
+  }
 });
 
-test("a save from before the ten things keeps every mark", () => {
+test("a save from before the boat keeps every mark, at Gran's", () => {
   const old = {
     v: 1,
     reached: 4,
@@ -80,9 +99,13 @@ test("a save from before the ten things keeps every mark", () => {
     rounds: 9,
   };
   const s = parseSave(JSON.stringify(old))!;
-  expect(s.marks).toEqual(old.marks);
-  expect(s).toMatchObject({ v: 1, reached: 4, rounds: 9 });
-  expect(s.memory).toMatchObject({
+  expect(s).toMatchObject({ v: 2, house: "gran", rounds: 9 });
+  expect(s.houses.boat).toEqual(newSave().houses.boat);
+  expect(s.houses.gran).toMatchObject({ reached: 4, rounds: 9 });
+  expect(s.houses.gran.marks).toEqual(old.marks);
+  // And once more, as it is written now.
+  expect(parseSave(JSON.stringify(s))).toEqual(s);
+  expect(s.houses.gran.memory).toMatchObject({
     been: { lamp: 2 },
     // Where she looks is kept by place now, and the ten come fresh.
     hid: {},

@@ -12,12 +12,14 @@ import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import { SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
 import { TATTLETALE_CLOUD } from "@/lib/tattletale/cloudSave";
+import { HOUSES } from "@/lib/tattletale/house";
 import { learn } from "@/lib/tattletale/memory";
 import { NIGHTS } from "@/lib/tattletale/nights";
 import { afterRound } from "@/lib/tattletale/save";
 import { marksWon } from "@/lib/tattletale/score";
 import { type Beat, isWon, marksOf } from "@/lib/tattletale/story";
 import type {
+  HouseId,
   KindId,
   Own,
   Round,
@@ -25,6 +27,7 @@ import type {
   Sort,
 } from "@/lib/tattletale/types";
 import { TATTLETALE_VERSION } from "@/lib/tattletale/version";
+import { HOUSE_WORDS, nightCue } from "@/lib/tattletale/voice/aboard";
 import { type HouseCue, SCRIPT } from "@/lib/tattletale/voice/script";
 import { Ear } from "./audio/ear";
 import { useCaption, useTattleSound } from "./audio/useTattleSound";
@@ -117,7 +120,13 @@ export default function Tattletale() {
   /** As this round began: whose game it was, and what Gran knew. */
   const began = useRef<{ owner: string | null; memory: string }>(null);
   const [frames] = useState<Frames>(() => new Set());
-  const night = picked ?? save?.reached ?? 1;
+  // A round stays in the house it began in, whatever arrives meanwhile.
+  const [at, setAt] = useState<HouseId | null>(null);
+  const house = at ?? save?.house ?? "gran";
+  /** The one the canvas has in it. */
+  const [shown, setShown] = useState<HouseId | null>(null);
+  const isThere = isReady && (shown === null || shown === house);
+  const night = picked ?? save?.houses[house].reached ?? 1;
 
   const { isUpdateReady, update } = useGameUpdate("tattletale", {
     saveNow: () => writeSave(readSave()),
@@ -175,31 +184,32 @@ export default function Tattletale() {
 
   const finish = (r: Round) => {
     const was = readSave();
+    const { id } = r.house;
+    const known = was.houses[id].memory;
     // The account's game arrived meanwhile: her notes in it are the ones to
     // keep, not what she made of a round begun without them.
     const memory =
-      JSON.stringify(was.memory) === began.current?.memory
-        ? learn(r)
-        : was.memory;
+      JSON.stringify(known) === began.current?.memory ? learn(r) : known;
     // Somebody else signed in while it was on: it isn't theirs to have won.
     const owner = began.current?.owner ?? null;
     const isTheirs = owner !== null && ownerHere("tattletale") !== owner;
     const won = marksOf(r);
     const { save: next, fresh } = afterRound(
       was,
+      id,
       r.night.n,
       won,
       isWon(r),
       memory
     );
     if (!isTheirs) writeSave(next);
-    const note = newNote(was.memory, memory);
+    const note = newNote(known, memory, id);
     setResult({
       words: endWords(r),
       isWin: isWon(r),
       won,
       fresh,
-      all: next.marks[r.night.n],
+      all: next.houses[id].marks[r.night.n],
       note: note && {
         words: note.words,
         picture: note.kind ? (game.current?.picture(note.kind) ?? null) : null,
@@ -272,15 +282,19 @@ export default function Tattletale() {
     setInk(`${family}, Georgia, serif`);
     let g: Game;
     try {
-      g = new Game(canvas.current!, {
-        onEvents: (e, r) => latest.current.onEvents(e, r),
-        onTold: (e, r) => ear.current?.hear(e, r, true),
-        onHeld: (b) => latest.current.onHeld(b),
-        onFrame: (now, dt) => latest.current.onFrame(now, dt),
-        onLook: (hit) => latest.current.onLook(hit),
-        onWay: (next) => latest.current.onWay(next),
-        onReady: () => latest.current.onReady(),
-      });
+      g = new Game(
+        canvas.current!,
+        {
+          onEvents: (e, r) => latest.current.onEvents(e, r),
+          onTold: (e, r) => ear.current?.hear(e, r, true),
+          onHeld: (b) => latest.current.onHeld(b),
+          onFrame: (now, dt) => latest.current.onFrame(now, dt),
+          onLook: (hit) => latest.current.onLook(hit),
+          onWay: (next) => latest.current.onWay(next),
+          onReady: () => latest.current.onReady(),
+        },
+        HOUSES[readSave().house]
+      );
     } catch {
       // No 3D on this device: say so, rather than a black page.
       const late = window.setTimeout(() => setIsBroken(true));
@@ -344,10 +358,23 @@ export default function Tattletale() {
     else if (g.isPlaying)
       (document.activeElement as HTMLElement | null)?.blur();
   }, [isPaused, isCalm, isReady]);
+  // Only ever behind the title: a round stays where it is.
+  useEffect(() => {
+    if (!isReady || screen !== "title" || shown === house) return;
+    // Building it takes a moment: the old one is gone first, out of sight.
+    const id = window.setTimeout(
+      () => {
+        game.current?.setHouse(HOUSES[house]);
+        setShown(house);
+      },
+      shown ? 220 : 0
+    );
+    return () => window.clearTimeout(id);
+  }, [house, shown, screen, isReady]);
   // Each night has its own weather, and the title shows the one you choose.
   useEffect(() => {
     game.current?.night(night, !isReady);
-  }, [night, isReady]);
+  }, [night, house, isReady]);
   useEffect(() => {
     if (screen === "title") sound.play("title");
   }, [screen, sound]);
@@ -359,6 +386,7 @@ export default function Tattletale() {
     sound.hush();
     sound.noise("tap");
     setPicked(n);
+    setAt(house);
     setSort(as);
     setResult(null);
     setScreen("play");
@@ -368,13 +396,15 @@ export default function Tattletale() {
     setWay("look");
     setIsPlanning(true);
     setLooked(null);
-    const { memory } = readSave();
+    const { memory } = readSave().houses[house];
     began.current = {
       owner: ownerHere("tattletale"),
       memory: JSON.stringify(memory),
     };
     const g = game.current;
     if (!g) return;
+    g.setHouse(HOUSES[house]);
+    setShown(house);
     g.start(n, Math.floor(Math.random() * 2 ** 31), memory, as);
     const { pocket, gran, things } = g.round;
     const all: Own[] = ["me", ...pocket.map((o) => o.kind)];
@@ -397,6 +427,7 @@ export default function Tattletale() {
     setPage(null);
     setResult(null);
     setPicked(null);
+    setAt(null);
     setScreen("title");
     game.current?.title();
   };
@@ -415,7 +446,7 @@ export default function Tattletale() {
         ? {
             id: "night",
             name: `Night ${night}`,
-            line: SCRIPT[`night-${night}` as HouseCue][0],
+            line: SCRIPT[nightCue(house, night)][0],
           }
         : null;
 
@@ -434,8 +465,8 @@ export default function Tattletale() {
           <h1 className="sr-only">Tattletale</h1>
           <canvas
             ref={canvas}
-            aria-label="Gran's house, cut open at the side"
-            className={`absolute inset-0 size-full touch-none scroll-mb-[env(safe-area-inset-bottom)] transition-opacity duration-700 ${isReady ? "opacity-100" : "opacity-0"}`}
+            aria-label={HOUSE_WORDS[house].seen}
+            className={`absolute inset-0 size-full touch-none scroll-mb-[env(safe-area-inset-bottom)] transition-opacity ${isThere ? "opacity-100 duration-700" : "opacity-0 duration-200"}`}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
               game.current?.hands.press(...pointer(e), e.pointerType);
@@ -504,11 +535,18 @@ export default function Tattletale() {
             <div className="tattle-in">
               <Title
                 save={save}
+                house={house}
+                onHouse={(id) => {
+                  if (id === house) return;
+                  setPicked(null);
+                  sound.noise("tap");
+                  writeSave({ ...readSave(), house: id });
+                }}
                 night={night}
                 onNight={(n) => {
                   setPicked(n);
                   sound.noise("tap");
-                  sound.say(`night-${n}` as HouseCue, true);
+                  sound.say(nightCue(house, n), true);
                 }}
                 onPlay={(as) => begin(night, as)}
               />
@@ -516,6 +554,7 @@ export default function Tattletale() {
           )}
           {screen === "tell" && (
             <Tell
+              house={house}
               beats={beats}
               index={beat}
               isHeld={isHeld}
@@ -555,7 +594,7 @@ export default function Tattletale() {
           </div>
           {page === "notebook" && save && (
             <Notebook
-              notes={notesOf(save.memory)}
+              notes={notesOf(save.houses[house].memory, house)}
               picture={(kind: KindId) => game.current?.picture(kind) ?? null}
               onClose={() => setPage(null)}
             />

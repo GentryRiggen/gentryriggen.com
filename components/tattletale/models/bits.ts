@@ -20,6 +20,7 @@ import {
   wood,
 } from "../craft/mesh";
 import { egg, melt, sculpt } from "../craft/sculpt";
+import type { Spill } from "@/lib/tattletale/types";
 import type { PropId, Spray } from "../puppets/acts";
 import { MODELS } from "./things";
 
@@ -260,8 +261,14 @@ export const buildBall = (): Craft =>
   );
 
 /** A wet sock's print, or a floury one. */
-export const buildPrint = (kind: "mud" | "flour"): Craft => {
-  const color = kind === "mud" ? "#3d2415" : "#f5f0e6";
+const SPILT: Readonly<Record<Spill["kind"], string>> = {
+  mud: "#3d2415",
+  flour: "#f5f0e6",
+  water: "#8fb7c9",
+};
+
+export const buildPrint = (kind: Spill["kind"]): Craft => {
+  const color = SPILT[kind];
   return new Craft()
     .add(
       sculpt(
@@ -286,7 +293,14 @@ export const buildPrint = (kind: "mud" | "flour"): Craft => {
     });
 };
 
-export const buildSpill = (kind: "mud" | "flour"): Craft => {
+export const buildSpill = (kind: Spill["kind"]): Craft => {
+  const color = SPILT[kind];
+  const stuff =
+    kind === "flour"
+      ? paper
+      : kind === "mud"
+        ? { ...clay, rough: 0.25 }
+        : { ...china, rough: 0.05 };
   const edge = (x: number, z: number) =>
     0.27 +
     Math.sin(Math.atan2(x, z) * 5) * 0.03 +
@@ -297,21 +311,21 @@ export const buildSpill = (kind: "mud" | "flour"): Craft => {
         Math.max(
           (Math.hypot(x, z * 1.25) - edge(x, z)) * 0.7,
           Math.abs(y) -
-            (kind === "mud"
+            (kind !== "flour"
               ? 0.012
               : 0.02 + 0.03 * Math.exp(-(x * x + z * z) * 30))
         ) * 0.8,
       [-0.36, -0.06, -0.3, 0.36, 0.08, 0.3],
       0.021
     ),
-    kind === "mud" ? "#3d2415" : "#f5f0e6",
-    kind === "mud" ? { ...clay, rough: 0.25 } : paper
+    color,
+    stuff
   );
   for (let i = 0; i < 7; i += 1)
     c.add(
       ball(0.03 + (i % 3) * 0.012, 7),
-      kind === "mud" ? "#3d2415" : "#f5f0e6",
-      kind === "mud" ? clay : paper,
+      color,
+      kind === "mud" ? clay : stuff,
       {
         at: [Math.sin(i * 2.1) * 0.37, 0, Math.cos(i * 2.1) * 0.24],
         size: [1, 0.3, 1],

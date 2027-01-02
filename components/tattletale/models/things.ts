@@ -23,6 +23,7 @@ import {
   wood,
 } from "../craft/mesh";
 import { egg, limb, melt, press, sculpt } from "../craft/sculpt";
+import { BOAT_MODELS } from "./boat/things";
 
 /**
  * The twenty-four things you can be. Each stands on y 0, faces you, and has a
@@ -1162,7 +1163,8 @@ const hatstand = (): Model => {
     ),
     "#33302f",
     felt,
-    { at: [0.2, 0.06, 0.08], turn: [0, 0, -0.14] }
+    // The turn is about its foot, and carries it out to the peg.
+    { at: [-0.04, 0.045, 0.12], turn: [0, 0, -0.14] }
   );
   c.add(
     tube(
@@ -1736,6 +1738,7 @@ const broom = (): Model => {
 };
 
 export const MODELS: Readonly<Record<KindId, () => Model>> = {
+  ...BOAT_MODELS,
   chair,
   lamp,
   teapot,

@@ -109,6 +109,7 @@ const LOW: Partial<Record<SpotKind, readonly [number, number]>> = {
   sacks: [-0.3, 0.04],
   den: [-0.34, -0.2],
   theatre: [-0.42, 0.02],
+  counter: [-0.3, 0.04],
 };
 
 export class Cast {
@@ -464,7 +465,7 @@ export class Cast {
       Math.sign(r.gran.at.x - r.kid.at.x) * 0.9,
       r.gran.at.f - r.kid.at.f,
     ];
-    if (kind === "table") {
+    if (kind === "table" || kind === "bunk") {
       // On your hands and knees, more or less.
       p.sink = -0.47;
       p.headPitch = 0.1;

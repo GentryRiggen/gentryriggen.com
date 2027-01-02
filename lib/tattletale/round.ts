@@ -11,8 +11,9 @@ import {
 } from "./gran/act";
 import { dogIn, stepDog } from "./dog";
 import { command, DT, isHid, stepGiggle, stepKid, type Say } from "./kid";
-import { KIND_IDS } from "./kinds";
+import { kindsIn } from "./kinds";
 import { nightOf } from "./nights";
+import { isSliding, newSea, stepSwell } from "./swell";
 import { between, pick, shuffled, type Rng } from "./rng";
 import type {
   Command,
@@ -37,7 +38,7 @@ export function newRound(
   sort: Sort = "things"
 ): Round {
   const isHiding = sort === "hiding";
-  const night = nightOf(n);
+  const night = nightOf(house, n);
   const rng: Rng = { s: seed | 0 };
   const things = deal(house, rng);
   const known = things.map(({ key, kind, f, x, isLit, isUp, spot }) => ({
@@ -58,14 +59,14 @@ export function newRound(
     rng,
     spare.filter((p) => p !== toy)
   );
-  const pocket = isHiding ? [] : dealPocket(rng, memory.pocket);
+  const pocket = isHiding ? [] : dealPocket(house, rng, memory.pocket);
   // Some of what you have, and some that she only says she has counted.
   const counted = shuffled(rng, [
     ...shuffled(
       rng,
       pocket.map((o) => o.kind)
     ).slice(0, Math.ceil(night.counts / 2)),
-    ...shuffled(rng, KIND_IDS),
+    ...shuffled(rng, kindsIn(house)),
   ])
     .filter((k, i, all) => all.indexOf(k) === i)
     .slice(0, isHiding ? 0 : night.counts);
@@ -73,6 +74,7 @@ export function newRound(
     sort,
     house,
     night,
+    sea: night.sea ? newSea(seed) : null,
     seed,
     rng,
     tick: 0,
@@ -204,6 +206,8 @@ const KEEP: ReadonlySet<RoundEvent["is"]> = new Set([
   "chime",
   "close",
   "peep",
+  "sea",
+  "whee",
   "over",
 ]);
 
@@ -216,8 +220,9 @@ function ears(r: Round, event: RoundEvent, say: Say): void {
   if (!("at" in event)) return;
   const gap = gapBetween(event.at, gran.at);
   if (event.is === "step" && event.who === "kid" && event.gait === "run") {
-    // She can't peek while she counts, but she can listen.
-    if (gap < (r.phase === "count" ? 9 : 5.2))
+    // She can't peek while she counts, but she can listen. Not while the
+    // whole boat creaks.
+    if (!isSliding(r) && gap < (r.phase === "count" ? 9 : 5.2))
       hear(r, event.at, 0.62, "noise", say);
   } else if (
     (event.is === "step" && event.who === "kid" && event.gait === "carry") ||
@@ -307,6 +312,7 @@ export function step(r: Round, commands: readonly Command[] = []): void {
   const wasHome = kid.errand.do === "home";
   stepKid(r, say);
   stepDog(r, say);
+  stepSwell(r, say);
 
   count(r);
   if (r.phase === "count" && r.toCount <= 0) {

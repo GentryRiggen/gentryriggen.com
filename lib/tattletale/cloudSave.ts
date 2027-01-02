@@ -4,8 +4,8 @@
  * change here. Two devices that both played are joined the way two tabs are
  * (`join`). Pure.
  *
- * What is the game: the nights, the marks, the rounds played, and what Gran
- * knows about you. Her notebook is half of the fun, so she must know you on
+ * What is the game: the nights and the marks in each house, the rounds played,
+ * and what Gran knows about you there. Her notebook is half of the fun, so she must know you on
  * the other iPad too. Two of her can't be added up (what she remembers fades
  * round by round), so a join keeps the one who has played more rounds with you:
  * one round on a new iPad must not make her forget a hundred.
@@ -17,6 +17,7 @@
  */
 import type { Bundle, CloudGame } from "@/lib/account/cloudGame";
 import { buildOf } from "@/lib/account/cloudSave";
+import { HOUSE_IDS } from "./house";
 import { isNewerSave, join, parseSave, type Save, SAVE_KEY } from "./save";
 import { marksWon } from "./score";
 import { TATTLETALE_VERSION } from "./version";
@@ -31,7 +32,12 @@ const isNewer = (bundle: Bundle): boolean =>
 /** Marks and nights only ever grow. */
 function progressOf(bundle: Bundle): number {
   const save = saveIn(bundle);
-  return save ? marksWon(save) + save.reached - 1 : 0;
+  return save
+    ? Object.values(save.houses).reduce(
+        (n, { reached }) => n + reached - 1,
+        marksWon(save)
+      )
+    : 0;
 }
 
 /** Every mark won on either is kept, and the Gran who knows you best. */
@@ -40,14 +46,15 @@ function merge(mine: Bundle, theirs: Bundle): Bundle | null {
   const here = saveIn(mine);
   const there = saveIn(theirs);
   if (!here || !there) return null;
-  const wiser = there.rounds > here.rounds ? there.memory : here.memory;
-  const joined: Save = {
-    ...join(here, there),
-    memory: {
+  const joined = join(here, there);
+  for (const id of HOUSE_IDS) {
+    const [a, b] = [here.houses[id], there.houses[id]];
+    const wiser = b.rounds > a.rounds ? b.memory : a.memory;
+    joined.houses[id].memory = {
       ...wiser,
-      knowsSecret: here.memory.knowsSecret || there.memory.knowsSecret,
-    },
-  };
+      knowsSecret: a.memory.knowsSecret || b.memory.knowsSecret,
+    };
+  }
   return { [SAVE_KEY]: JSON.stringify(joined) };
 }
 

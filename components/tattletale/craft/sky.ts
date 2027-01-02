@@ -332,7 +332,7 @@ export function buildHalo(color: Color, size: number): Mesh {
     ...SHINE,
     uniforms: { uColor: { value: color }, uPower: { value: 1 } },
     vertexShader: SKY_VERT,
-    fragmentShader: `varying vec2 vUv; uniform vec3 uColor; uniform float uPower; void main(){ float r = length(vUv-0.5)*2.0; float a = pow(max(0.0,1.0-r),2.4); gl_FragColor = vec4(uColor*a*uPower, a); }`,
+    fragmentShader: `varying vec2 vUv; uniform vec3 uColor; uniform float uPower; void main(){ float r = length(vUv-0.5)*2.0; float a = pow(max(0.0,1.0-r),2.4); gl_FragColor = vec4(uColor*a*uPower, a*0.25); }`,
   });
   return new Mesh(new PlaneGeometry(size, size), mat);
 }

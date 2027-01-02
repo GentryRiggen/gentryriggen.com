@@ -155,7 +155,43 @@ test("one of the ten, dragged to a good place, and she walks past", async ({
   await expect(page.getByTestId("play")).toBeVisible(SLOW);
   const save = await page.evaluate(() => window.__tattletale!.save());
   expect(save.rounds).toBe(1);
-  expect(save.reached).toBe(2);
+  expect(save.houses.gran.reached).toBe(2);
+});
+
+test("the boat is another house: its own nights, kept apart, and a sea", async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByTestId("house-boat").click();
+  await expect(page.getByTestId("house-boat")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  await play(page, 2);
+  const r = await page.evaluate(() => {
+    const { game } = window.__tattletale!;
+    return { id: game.round.house.id, night: game.round.night.n };
+  });
+  expect(r).toEqual({ id: "boat", night: 2 });
+  await page.getByTestId("ready").click();
+  // A long roll comes, whatever you do.
+  await page.evaluate(() => window.__tattletale!.game.skip(12));
+  expect(
+    await page.evaluate(() => window.__tattletale!.game.round.sea!.rolls.length)
+  ).toBeGreaterThan(0);
+
+  // And where you were last is where you are next time.
+  await page.reload();
+  await expect(page.getByTestId("house-boat")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+    SLOW
+  );
+  await page.getByTestId("house-gran").click();
+  await play(page);
+  expect(
+    await page.evaluate(() => window.__tattletale!.game.round.house.id)
+  ).toBe("gran");
 });
 
 test("looking moves the picture and never you, and nobody counts", async ({
@@ -411,7 +447,7 @@ test("marks follow the account, and another player's stay their own", async ({
   };
   const nights = (page: Page) => async () =>
     page.evaluate(() =>
-      Object.keys(window.__tattletale?.save().marks ?? {}).join()
+      Object.keys(window.__tattletale?.save().houses.gran.marks ?? {}).join()
     );
 
   const tablet = await device(1);
@@ -422,6 +458,9 @@ test("marks follow the account, and another player's stay their own", async ({
       SLOW
     )
     .toContain('"never":true');
+
+  // Two of these drawn in software at once is more than one machine can do.
+  await tablet.context().close();
 
   // Played on a second device before signing in there: joined.
   const phone = await device(4);
@@ -443,7 +482,6 @@ test("marks follow the account, and another player's stay their own", async ({
   await expect(phone.getByTestId("play")).toBeVisible(SLOW);
   await phone.waitForTimeout(3000);
   expect(server.keysOf("bob@example.com", "tattletale")).toBeNull();
-  await tablet.context().close();
   await phone.context().close();
 });
 

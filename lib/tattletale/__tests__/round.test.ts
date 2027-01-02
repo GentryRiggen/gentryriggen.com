@@ -1,7 +1,8 @@
 import { deal } from "../deal";
+import { HOUSE_IDS, HOUSES } from "../house";
 import { GRANS_HOUSE } from "../house/gran";
 import { roomAt, route, TIPTOE } from "../house/space";
-import { KIND_IDS, KINDS, suits } from "../kinds";
+import { KIND_IDS, KINDS, kindsIn, suits } from "../kinds";
 import { learn, newMemory } from "../memory";
 import { newRound, step } from "../round";
 import { looksLike, seesKid } from "../gran/view";
@@ -16,7 +17,7 @@ import {
   play,
   swapper,
 } from "../testing/bots";
-import type { Command, KindId, Round } from "../types";
+import type { Command, KindId, Link, Round } from "../types";
 
 const open = (night = 2, seed = 5) =>
   newRound(GRANS_HOUSE, night, seed, newMemory());
@@ -27,39 +28,44 @@ function run(r: Round, secs: number, ...first: Command[]): Round {
   return r;
 }
 
-test("every thing there is stands somewhere it belongs, in every deal", () => {
-  for (let seed = 0; seed < 60; seed += 1) {
-    const things = deal(GRANS_HOUSE, { s: seed });
-    for (const kind of KIND_IDS)
-      expect(things.some((t) => t.kind === kind)).toBe(true);
-    for (const t of things)
-      expect(suits(t.kind, roomAt(GRANS_HOUSE, t).id)).toBe(true);
+test.each(HOUSE_IDS)(
+  "%s: every thing there is stands somewhere it belongs, in every deal",
+  (id) => {
+    const house = HOUSES[id];
+    for (let seed = 0; seed < 60; seed += 1) {
+      const things = deal(house, { s: seed });
+      for (const kind of kindsIn(house))
+        expect(things.some((t) => t.kind === kind)).toBe(true);
+      for (const t of things)
+        expect(suits(t.kind, roomAt(house, t).id)).toBe(true);
+    }
   }
-});
+);
 
 test("nothing a child shouldn't climb into can be copied or hidden in", () => {
   const no =
-    /fridge|freezer|oven|washer|washing|dryer|chest|trunk|chute|dumb|window|roof|balcony|bag|rug/i;
+    /fridge|freezer|oven|washer|washing|dryer|locker|hatch|lifeboat|porthole|rail|engine|chest|trunk|chute|dumb|window|roof|balcony|bag|rug/i;
   for (const k of KIND_IDS) expect(k).not.toMatch(no);
-  for (const s of GRANS_HOUSE.spots)
-    expect(`${s.id} ${s.kind}`).not.toMatch(no);
-  for (const l of GRANS_HOUSE.links)
-    expect(`${l.id} ${l.kind}`).not.toMatch(no);
+  for (const { spots, links } of Object.values(HOUSES))
+    for (const o of [...spots, ...links])
+      expect(`${o.id} ${o.kind}`).not.toMatch(no);
 });
 
-test("every room can be left two ways", () => {
-  const from = { f: 2, x: 4, link: null, t: 0, face: 1 as const };
-  for (const shut of GRANS_HOUSE.links.filter((l) => l.kind !== "secret"))
-    for (const room of GRANS_HOUSE.rooms)
-      expect(
-        route(
-          GRANS_HOUSE,
-          from,
-          { f: room.f, x: (room.x0 + room.x1) / 2 },
-          (l) => l !== shut && l.kind !== "secret",
-          TIPTOE
-        )
-      ).not.toBeNull();
+test.each(HOUSE_IDS)("%s: every room can be left two ways", (id) => {
+  const house = HOUSES[id];
+  const isOpen = (shut: unknown) => (l: Link) =>
+    l !== shut && l.kind !== "secret";
+  for (const shut of house.links.filter((l) => l.kind !== "secret"))
+    for (const room of house.rooms) {
+      const from = { f: room.f, x: (room.x0 + room.x1) / 2 };
+      const at = { ...from, link: null, t: 0, face: 1 as const };
+      const out = route(house, at, house.clock, isOpen(shut), TIPTOE);
+      expect([shut.id, room.id, out !== null]).toEqual([
+        shut.id,
+        room.id,
+        true,
+      ]);
+    }
 });
 
 /** Something in the pocket of that size. */

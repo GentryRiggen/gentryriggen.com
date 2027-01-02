@@ -11,6 +11,7 @@ const HALF_LIFE = 34;
 /** What she saw or heard for herself she never doubts. */
 const isSure = (c: Clue): boolean =>
   c.kind === "stir" ||
+  c.kind === "feet" ||
   c.kind === "giggle" ||
   c.kind === "again" ||
   c.kind === "hunch";
@@ -83,7 +84,8 @@ const secsTo = (v: GranView, at: Place): number => {
     from,
     at,
     (l) =>
-      l.kind !== "slide" && (l.kind !== "secret" || v.mind.memory.knowsSecret),
+      (l.kind !== "slide" || Boolean(v.night.isSlider)) &&
+      (l.kind !== "secret" || v.mind.memory.knowsSecret),
     v.night.walk
   );
   return legs ? routeSecs(v.house, from, legs, v.night.walk) : 99;

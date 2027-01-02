@@ -1,6 +1,6 @@
 import { newMemory } from "../../memory";
 import { GRANS_HOUSE } from "../../house/gran";
-import { NIGHTS } from "../../nights";
+import { BOAT_NIGHTS, GRANS_NIGHTS } from "../../nights";
 import { next } from "../../rng";
 import { newRound, step } from "../../round";
 import { type Call, Counting, GAP } from "../counting";
@@ -31,7 +31,7 @@ const seeds = Array.from({ length: 40 }, (_, i) => i + 1);
 
 describe("Gran, counting", () => {
   it("speaks seldom: an opening, a remark or two, and the last five", () => {
-    for (const { count } of NIGHTS)
+    for (const { count } of [...GRANS_NIGHTS, ...BOAT_NIGHTS])
       for (const seed of seeds) {
         const said = listen(count, seed);
         const words = said.filter(({ call }) => typeof call === "string");
