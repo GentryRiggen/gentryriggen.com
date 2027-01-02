@@ -11,6 +11,7 @@ import type { Game } from "../engine/Game";
 import type { Way } from "../engine/hands";
 import { bodyPoint, floorY, thingPoint } from "../engine/layout";
 import {
+  DoorwayGlyph,
   FastGlyph,
   GlassesGlyph,
   HandGlyph,
@@ -22,6 +23,7 @@ import {
   StepGlyph,
   WholeGlyph,
 } from "./Glyphs";
+import Dial from "../inside/ui/Dial";
 import { at, type Frames } from "./Hud";
 import KeepQuiet from "./KeepQuiet";
 import { FOCUS, GLOW, KEY, KEY_WORD, MAIN, THREAD } from "./style";
@@ -83,6 +85,8 @@ export default function Controls({
   const fast = useRef<HTMLButtonElement>(null);
   const find = useRef<HTMLButtonElement>(null);
   const out = useRef<HTMLButtonElement>(null);
+  const dial = useRef<HTMLDivElement>(null);
+  const eyes = useRef<HTMLButtonElement>(null);
   const gran = useRef<HTMLButtonElement>(null);
 
   useLayoutEffect(() => {
@@ -142,6 +146,10 @@ export default function Controls({
       // Out again: there as long as you are in a room, and in one place.
       there(out.current, g.isIn);
 
+      // In there you can be turned, and seen as she would from the door.
+      there(dial.current, g.hands.canPlace && !kid.quiet);
+      there(eyes.current, isHide && g.canPeek);
+
       // Back to you.
       bodyPoint(r.house, kid.at, v);
       const me = eye.toScreen(v.x, v.y + 0.5, v.z);
@@ -164,7 +172,9 @@ export default function Controls({
       const isOut = a.x < -8 || a.x > w + 8 || a.y < -8 || a.y > h + 8;
       if (there(gran.current, g.isPlaying && isOut && !r.ending)) {
         const x = Math.max(40, Math.min(w - 40, a.x));
-        const y = Math.max(96, Math.min(h - 176, a.y));
+        // In a room there are more signs in that corner.
+        const low = g.isIn && x < 130 ? 292 : 176;
+        const y = Math.max(96, Math.min(Math.max(96, h - low), a.y));
         at(gran.current!, x - 26, y - 26);
         (gran.current!.lastElementChild as HTMLElement).style.transform =
           `rotate(${Math.atan2(a.y - y, a.x - x).toFixed(2)}rad) translateX(27px)`;
@@ -261,6 +271,16 @@ export default function Controls({
           >
             <StepGlyph className="size-8 -scale-x-100" />
           </button>
+          <div
+            ref={dial}
+            hidden
+            className="absolute -bottom-1 left-38 w-max origin-left max-lg:scale-75 max-sm:bottom-30 max-sm:left-0 max-sm:origin-center max-sm:-translate-x-1/2 max-sm:scale-100 short:left-36 short:scale-90"
+          >
+            <Dial
+              onGrip={(isOn) => hands()?.holdDial(isOn)}
+              onTurn={(by) => hands()?.turnBy(by)}
+            />
+          </div>
           <button
             type="button"
             data-testid="hop-out"
@@ -296,6 +316,18 @@ export default function Controls({
       <div
         className={`absolute bottom-2 left-1 flex flex-col items-start gap-2 ${SAFE_INSETS}`}
       >
+        <button
+          ref={eyes}
+          type="button"
+          hidden
+          data-testid="from-the-door"
+          aria-label="Hold to see what Gran would see from the door"
+          className={`${KEY} w-auto! min-w-15 touch-none px-1`}
+          {...hold((isOn) => game.current?.peek(isOn))}
+        >
+          <DoorwayGlyph className="size-7" />
+          <span className={KEY_WORD}>From the door</span>
+        </button>
         <button
           ref={out}
           type="button"

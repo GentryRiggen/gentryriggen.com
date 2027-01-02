@@ -13,7 +13,15 @@ import {
 } from "./house/space";
 import { KINDS, SIZES } from "./kinds";
 import { newQuiet, stepQuiet } from "./quiet";
-import { keepIn, limitOf, seatAt, settle, surfaceAt } from "./seat";
+import {
+  deepest,
+  keepIn,
+  limitOf,
+  seatAt,
+  settle,
+  standsAlong,
+  surfaceAt,
+} from "./seat";
 import type {
   Command,
   Errand,
@@ -65,6 +73,7 @@ function stop(r: Round): void {
   const { kid } = r;
   kid.stick = null;
   kid.push = null;
+  kid.aim = null;
   kid.errand = { do: "stand" };
   // On the stairs you can't stand about: the legs you are on stay.
   kid.legs = kid.at.link && kid.legs[0] ? [kid.legs[0]] : [];
@@ -129,6 +138,14 @@ export const isHid = ({ kid }: Round): boolean =>
 export const mayBe = (r: Round, kind: KindId): boolean =>
   r.pocket.some((o) => o.kind === kind && !o.isUsed);
 
+/** No further back than anybody would put it, and facing the room. */
+function asItComes({ kid }: Round): void {
+  kid.back = 0;
+  kid.turn = 0;
+  kid.fit = 0;
+  kid.aim = null;
+}
+
 export function unfold(r: Round, say: Say): void {
   const { kid } = r;
   if (!isHid(r)) return;
@@ -136,6 +153,7 @@ export function unfold(r: Round, say: Say): void {
   kid.as = null;
   kid.isUp = false;
   kid.spot = null;
+  asItComes(r);
   kid.fold = FOLD * 0.6;
   say({ is: "fold", kind: null, at: { f: kid.at.f, x: kid.at.x, isUp, spot } });
 }
@@ -174,6 +192,15 @@ export function command(r: Round, c: Command, say: Say): void {
     if (!kid.at.link) kid.legs = [];
     return;
   }
+  if (c.do === "fit") {
+    // On your way somewhere, or up to something else: not now.
+    if (!kid.as || kid.at.link || kid.legs.length > 0) return;
+    kid.stick = null;
+    kid.push = null;
+    kid.aim = { x: c.x, back: c.back, turn: c.turn };
+    return;
+  }
+  kid.aim = null;
   if (c.do === "self") {
     stop(r);
     unfold(r, say);
@@ -390,13 +417,7 @@ function shuffle(
   const k = Math.max(0, Math.min(1, (push.secs - SLOWLY) / (SPED - SLOWLY)));
   push.secs += DT;
   const was = kid.at.x;
-  const at = {
-    f: kid.at.f,
-    x: was,
-    isUp: kid.isUp,
-    spot: kid.spot,
-  };
-  const end = limitOf(r.house, r.things, kid.as!, at, way);
+  const end = limitOf(r.house, r.things, kid.as!, seatNow(r), way);
   const fast = INCH + (speed - INCH) * k;
   let moved = 0;
   if (!end || (end.x - was) * way > fast * DT) {
@@ -411,6 +432,69 @@ function shuffle(
   }
   if (push.isLetGo && push.secs >= NUDGE - 1e-6) stop(r);
   return moved;
+}
+
+/** As a thing: where you stand, and how. */
+export const seatNow = ({ kid }: Round): Seat => ({
+  f: kid.at.f,
+  x: kid.at.x,
+  isUp: kid.isUp,
+  spot: kid.spot,
+  back: kid.back,
+  turn: kid.turn,
+  fit: kid.fit,
+});
+
+/** Turning, in radians a second; and back or forward, in steps a second. */
+const SPIN = 3.4;
+const INWARDS = 0.9;
+/** This far, or turned by this much, and you are where your hand put you. */
+const MINE = { far: 0.16, turn: 0.4 };
+
+const towards = (from: number, to: number, most: number): number =>
+  Math.max(-most, Math.min(most, to - from));
+
+/**
+ * After your finger, from in the room: along, further back or nearer, and
+ * round. Never through the next one, unless you are well behind it or before.
+ */
+function fit(r: Round, say: Say): number {
+  const { kid, house } = r;
+  const aim = kid.aim!;
+  const { as } = kid;
+  const seat = seatNow(r);
+  const { f, x } = kid.at;
+  const wide = standsAlong(house, as!, seat);
+  let to = Math.max(wide[0], Math.min(wide[1], aim.x));
+  const way = to < x ? -1 : 1;
+  const end = limitOf(house, r.things, as!, seat, way);
+  if (end && (to - end.x) * way > 0) to = end.x;
+  let along = towards(x, to, Math.max(speedOf(r), 0.8) * DT);
+  const deep = deepest(house, as!, { ...seat, x: x + along });
+  // Before a table, come forward first.
+  if (kid.back > deep[1] + 0.03 && deep[1] < deepest(house, as!, seat)[1])
+    along = 0;
+  const back = towards(
+    kid.back,
+    Math.max(deep[0], Math.min(deep[1], aim.back)),
+    INWARDS * DT
+  );
+  const turn = towards(kid.turn, aim.turn, SPIN * DT);
+  const gone = Math.hypot(along, back);
+  if (gone + Math.abs(turn) < 1e-4) {
+    kid.aim = null;
+    return 0;
+  }
+  kid.back += back;
+  kid.turn += turn;
+  kid.fit = Math.min(1, kid.fit + gone / MINE.far + Math.abs(turn) / MINE.turn);
+  if (along) {
+    kid.at.x = x + along;
+    kid.at.face = along > 0 ? 1 : -1;
+    const door = crossed(house, f, x, kid.at.x);
+    if (door !== null) throughDoor(r, door, false, say);
+  }
+  return gone + Math.abs(turn) * 0.2;
 }
 
 function walk(r: Round, way: number, speed: number, say: Say): number {
@@ -524,6 +608,7 @@ export function stepKid(r: Round, say: Say): void {
     if (out.took) onLink(r, out.took, say);
     if (out.isThere) arrive(r, say);
   } else if (kid.stick) moved = byStick(r, say);
+  else if (kid.aim && kid.as) moved = fit(r, say);
   if (moved > 1e-5) {
     if (kid.as) hopDown(r);
     gait =
@@ -549,6 +634,7 @@ function become(r: Round, kind: KindId, seat: Seat, say: Say): void {
   kid.as = kind;
   kid.isUp = seat.isUp;
   kid.spot = seat.spot;
+  asItComes(r);
   kid.fold = FOLD;
   say({ is: "fold", kind, at: seat });
 }

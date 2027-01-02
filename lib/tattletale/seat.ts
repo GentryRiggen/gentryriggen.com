@@ -81,6 +81,57 @@ interface Standing extends Seat {
   kind: KindId;
 }
 
+/** How far back, and how far forward, there is floor to stand on. */
+const DEEP = { back: 0.55, front: -0.25 };
+/** With a table, a bed or a curtain behind it there is less. */
+const BEFORE = 0.18;
+const ON_TOP = 0.16;
+/** Two of them this far behind each other don't touch. */
+const CLEAR = { floor: [0.16, 0.4], top: [0.1, 0.24] } as const;
+
+/** From the nearest to the farthest back it may stand there. */
+export function deepest(
+  house: House,
+  kind: KindId,
+  at: Seat
+): readonly [number, number] {
+  if (at.spot) return [0, 0];
+  if (at.isUp) return [-ON_TOP, ON_TOP];
+  const { half } = KINDS[kind];
+  const isBlocked =
+    house.surfaces.some(
+      (s) => s.f === at.f && at.x + half > s.x0 && at.x - half < s.x1
+    ) ||
+    house.spots.some(
+      (s) => s.f === at.f && Math.abs(s.x - at.x) < s.half + half
+    );
+  return [DEEP.front, isBlocked ? BEFORE : DEEP.back];
+}
+
+/** From where to where it may be put, without leaving the table or the room. */
+export function standsAlong(
+  house: House,
+  kind: KindId,
+  at: Seat
+): readonly [number, number] {
+  const { half } = KINDS[kind];
+  const top = at.isUp && surfaceAt(house, at.f, at.x);
+  if (top) return [top.x0 + half * 0.5, top.x1 - half * 0.5];
+  const room = roomAt(house, at);
+  return [room.x0 + half + 0.02, room.x1 - half - 0.02];
+}
+
+/**
+ * How far one of them stands behind the other, for somebody who was put just
+ * so: 0 side by side, 1 well clear of it. Below 0 it is the nearer one.
+ */
+export function behind(t: Seat, o: Seat): number {
+  const gap = (t.back ?? 0) - (o.back ?? 0);
+  const [a, b] = t.isUp ? CLEAR.top : CLEAR.floor;
+  const k = Math.max(0, Math.min(1, (Math.abs(gap) - a) / (b - a)));
+  return Math.sign(gap) * k * k * (3 - 2 * k) * (t.fit ?? 0);
+}
+
 /** Behind a curtain this much of it shows, at the very least: of a half. */
 const SHOWS = 0.5;
 
@@ -110,7 +161,8 @@ export function limitOf(
     if (
       o.f === at.f &&
       o.isUp === at.isUp &&
-      (o.spot === null) === (at.spot === null)
+      (o.spot === null) === (at.spot === null) &&
+      Math.abs(behind(at, o)) < 0.6
     )
       stop(o.x - way * (KINDS[o.kind].half + half));
   if (at.isUp) {

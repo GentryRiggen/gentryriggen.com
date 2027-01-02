@@ -1,4 +1,4 @@
-import { deal, dealPocket } from "./deal";
+import { deal, dealPocket, knownOf, stood } from "./deal";
 import { roomBy, roomOf } from "./house/space";
 import { gapTo } from "./gran/view";
 import {
@@ -40,16 +40,8 @@ export function newRound(
   const isHiding = sort === "hiding";
   const night = nightOf(house, n);
   const rng: Rng = { s: seed | 0 };
-  const things = deal(house, rng);
-  const known = things.map(({ key, kind, f, x, isLit, isUp, spot }) => ({
-    key,
-    kind,
-    f,
-    x,
-    isUp,
-    spot,
-    isLit,
-  }));
+  const things = stood(house, deal(house, rng), seed);
+  const known = things.map(knownOf);
   const spare = house.toys.map((p) => ({
     ...p,
     x: p.x + between(rng, -0.25, 0.25),
@@ -102,6 +94,10 @@ export function newRound(
       as: null,
       isUp: false,
       spot: null,
+      back: 0,
+      turn: 0,
+      fit: 0,
+      aim: null,
       reach: 0,
       legs: [],
       isRunning: false,

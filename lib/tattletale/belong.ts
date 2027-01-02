@@ -132,3 +132,21 @@ export const goesOn = (kind: KindId, isBed: boolean): boolean =>
 
 export const isSameColor = (a: KindId, b: KindId): boolean =>
   HUES[a] === HUES[b];
+
+/** The same from every side: nobody can say which way it is turned. */
+const ROUND: ReadonlySet<KindId> = new Set<KindId>([
+  "lamp",
+  "plant",
+  "umbrellas",
+  "stool",
+  "bin",
+  "vase",
+  "pumpkin",
+  "hatstand",
+  "globe",
+  "wool",
+  "broom",
+  "lantern",
+  "rope",
+]);
+export const hasFront = (kind: KindId): boolean => !ROUND.has(kind);

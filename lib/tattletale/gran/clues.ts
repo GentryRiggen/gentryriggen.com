@@ -326,6 +326,10 @@ const NEW = 1;
 /** What nothing in the room is worth, so that she may just go on. */
 const SHRUG = 1.5;
 
+/** Put just so, she would swear that it had always been there. */
+const news = (v: GranView, t: Known): number =>
+  NEW * v.night.recall * (1 - judge(v.house, v.things, t).settled);
+
 /**
  * No reason she could name: she pokes at what looks the least right in here,
  * most of the time, or what she can't remember, or where you have been before.
@@ -342,8 +346,7 @@ export function hunch(v: GranView, rng: Rng, isKeen: boolean): Draft | null {
       .map((o) => ({
         t: o,
         w:
-          (pull(v, o) +
-            (v.mind.odd.includes(o.key) ? NEW * v.night.recall : 0)) *
+          (pull(v, o) + (v.mind.odd.includes(o.key) ? news(v, o) : 0)) *
           (1 + 1.3 * oftenAt(v.mind.memory.hid, o)),
       })),
     dice,

@@ -1,6 +1,6 @@
 import { Group, Mesh, type BufferGeometry, type ShaderMaterial } from "three";
 import { KINDS } from "@/lib/tattletale/kinds";
-import { FOLD } from "@/lib/tattletale/kid";
+import { FOLD, seatNow } from "@/lib/tattletale/kid";
 import type { House, KindId, Round, SpotKind } from "@/lib/tattletale/types";
 import { ball, Craft, felt, knit, paint, ring, rod } from "../craft/mesh";
 import { egg, melt, press, sculpt } from "../craft/sculpt";
@@ -276,7 +276,7 @@ export class Cast {
     if (typeof key === "number" && key >= 0) {
       const t = isKid
         ? kid.as
-          ? { kind: kid.as, ...kid.at, isUp: kid.isUp, spot: kid.spot }
+          ? { kind: kid.as, ...seatNow(r) }
           : null
         : (r.things.find((o) => o.key === key) ?? null);
       if (t) {
@@ -314,16 +314,18 @@ export class Cast {
     this.hold(act.prop, act.propAt);
 
     // What she does to it.
-    for (const m of this.shop.things.values()) {
-      m.rotation.set(0, 0, 0);
+    for (const t of r.things) {
+      const m = this.shop.things.get(t.key)!;
+      m.rotation.set(0, t.turn ?? 0, 0);
       m.scale.setScalar(1);
     }
-    this.guise.rotation.set(0, 0, 0);
+    this.guise.rotation.set(0, kid.turn, 0);
     this.guise.scale.setScalar(1);
     if (mesh && act.thing) {
       const t = act.thing;
       mesh.position.set(v.x + t.at[0], v.y + t.at[1], v.z + t.at[2]);
-      mesh.rotation.set(...t.turn);
+      const [x, y, z] = t.turn;
+      mesh.rotation.set(x, y + mesh.rotation.y, z);
       mesh.scale.set(...t.size);
     }
     if (
