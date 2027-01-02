@@ -1,4 +1,3 @@
-import type { KindId } from "../types";
 import {
   aim,
   faceFor,
@@ -10,7 +9,7 @@ import {
   wrap,
 } from "./place";
 import type { Ray, Turned } from "./solid";
-import type { Pose, Room } from "./types";
+import type { KindId, Pose, Room } from "./types";
 
 /**
  * Your hands on the thing that you are. A finger drags it along whatever is

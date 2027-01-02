@@ -286,6 +286,26 @@ export class Hands {
           { on: "link", id: a.link },
           0.5
         );
+    // Stood before the stairs, a tap on you is you: every round begins there.
+    const does = gran.doing.do;
+    if (
+      (best as Hit).on === "link" &&
+      !isLook &&
+      !kid.isMoving &&
+      does !== "gasp" &&
+      does !== "chase"
+    ) {
+      kidPoint(r, v);
+      const a = eye.toScreen(v.x, v.y, v.z);
+      const k = eye.scaleAt(v);
+      const tall = kid.as ? KINDS[kid.as].tall : 0.86;
+      if (
+        Math.abs(px - a.x) < Math.max(18, 0.24 * k) &&
+        py < a.y + 10 &&
+        py > a.y - tall * k
+      )
+        best = { on: "self" };
+    }
     return best;
   }
 

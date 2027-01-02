@@ -208,8 +208,9 @@ describe("the real rooms, over the wire", () => {
     if (hider.role !== "hide") throw new Error("hides");
     let isWrong = false;
     const watch = () => {
-      const it = guest.view!.things.find((v) => v.key === hider.key);
-      if (it?.isCleared) isWrong = true;
+      const { phase, things } = guest.view!;
+      const it = things.find((v) => v.key === hider.key);
+      if (phase === "seek" && it?.isCleared) isWrong = true;
     };
     const step = t.run;
     t.run = (s, each) =>

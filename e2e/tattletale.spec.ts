@@ -345,7 +345,10 @@ test("a tap on yourself goes into the room, and the sign goes out", async ({
   const isIn = () => page.evaluate(() => window.__tattletale!.game.isIn);
   const settled = (into: number) =>
     expect
-      .poll(() => page.evaluate(() => window.__tattletale!.game.into), SLOW)
+      .poll(
+        () => page.evaluate(() => window.__tattletale!.game.eye.depth),
+        SLOW
+      )
       .toBe(into);
   const you = () =>
     page.evaluate(() => {

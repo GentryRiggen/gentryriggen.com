@@ -2,7 +2,7 @@
 
 Two to four iPads, one game of hide and seek. One makes a game and hangs up a
 six-digit number; the others type it. No sign-in, no names, no list of games,
-no chat. Unlisted at `/tattletale/together` until the real rooms are in it.
+no chat. At `/tattletale/together`, in Gran's real living room since 0.14.2.
 
 ## Where things are
 
@@ -15,13 +15,20 @@ no chat. Unlisted at `/tattletale/together` until the real rooms are in it.
 | Whoever made it runs the round            | `maker.ts`                                                   |
 | Everybody else                            | `guest.ts`                                                   |
 | From the first screen to a round and back | `together.ts`                                                |
-| The practice round, and the real rooms    | `toy.ts`, `inside.ts`                                        |
+| The round itself, in the real room        | `inside.ts` (`toy.ts` is a small round that only tests use)  |
+| Which house it is                         | `components/tattletale/net/place.ts`                         |
 | The screens                               | `components/tattletale/net/`                                 |
 | What the narrator says, and when          | `lib/tattletale/voice/together.ts`, `useTelling.ts`          |
 
-**Putting the real rooms in**: `new Together(insideGame())` in place of
-`new Together(TOY)`, a `Shared` (`components/tattletale/net/Shared.ts`) for each
-round, its `take` given to `table.frame`, and the inside screens drawn from it.
+**The way in**: `/tattletale/together`, or `?place=gran`; in code
+`<Together place="gran" />`. A place that isn't known is Gran's. A new house is
+a line in `place.ts`, once its room is one the rules know.
+
+Each round gets one `Shared` (`components/tattletale/net/Shared.ts`), which is
+the `Play` the inside screens (`components/tattletale/inside/Round.tsx`) draw
+from: the same screens as against Gran. An iPad that can't do WebRTC or WebGL 2
+says so in one line with Leave (`able.ts`, `Cannot.tsx`), before any number.
+
 Two things the screens must do:
 
 - **Call `drawn()` once the room is really on the screen**, every round. The
@@ -35,6 +42,25 @@ Two things the screens must do:
 Where somebody looks from is never sent: the wire carries `seenBy(state,
 player)` and nothing else, and what a seeker remembers stays in `state` on the
 maker's iPad. So whatever `seenBy` gives away, the seeker's iPad knows.
+
+**Nothing may tell a thing from a somebody**, and that is about the bytes, not
+only the meaning. `seenBy` (`lib/tattletale/inside/session.ts`) tells a seeker
+only of things they have had in sight, where each was when they last saw it;
+`copyOf` and `plainOf` there write every thing's fields in one fixed order (a
+hider's place used to be written x, y, z, on, turn and everything else's x, y,
+z, turn, on, which named the hider), round every place alike, and say the same
+`out` of all. `net/__tests__/detective.test.ts` swaps a hider for an ordinary
+thing, for all ten of tonight's kinds, and wants the same letters on the wire.
+Add a field to a `Thing` and it must go through both.
+
+**Nobody who hides moves while they are looked for** (`Rules.canTurn` is off
+together). A thing seen once, then moved while the seeker looked away, is drawn
+where it was until word comes, and then swings or jumps: no ordinary thing ever
+does. A place where hiders do move must make that part of its game.
+
+What isn't hidden: the room as it comes is public code. Somebody who changed
+their own copy of the game could work out which things weren't in the room to
+begin with, as a player who knows the room by heart does.
 
 ## The number
 

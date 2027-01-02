@@ -1,0 +1,27 @@
+import type { Room } from "../types";
+import { GRAN } from "./gran";
+import type { Place, PlaceId } from "./types";
+
+/** Everywhere there is, in the order of the title: one line each. */
+export const PLACES: Partial<Record<PlaceId, Place>> = {
+  gran: GRAN,
+};
+
+const all = Object.values(PLACES);
+/** By its own name, or by its room's. */
+const byName = new Map(
+  all.flatMap((p) => [
+    [p.id as string, p],
+    [p.room.id, p],
+  ])
+);
+
+export const isPlace = (id: string): boolean => byName.has(id);
+/** Anything that isn't one of them is Gran's. */
+export const placeOf = (id: string): Place => byName.get(id) ?? GRAN;
+export const roomOf = (id: string): Room => placeOf(id).room;
+
+const kinds = new Set(all.flatMap((p) => Object.keys(p.kinds)));
+/** Something that somebody can be, somewhere. */
+export const isKindAnywhere = (v: unknown): v is string =>
+  typeof v === "string" && kinds.has(v);

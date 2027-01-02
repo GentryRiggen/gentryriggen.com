@@ -1,25 +1,24 @@
-import type { KindId } from "../types";
-import { REAL_BODIES } from "./rooms/real";
-import type { Box, Pose, Room } from "./types";
+import { placeOf } from "./places";
+import type { Box, KindId, Pose, Room } from "./types";
 
 /** What is in the way of what: boxes, turned boxes, and lines through them. */
 
 type Slice = readonly number[];
-const BODIES: Readonly<Record<string, readonly Slice[]>> = REAL_BODIES;
-/** For a thing from some other house. */
+/** For a thing from some other place. */
 const PLAIN: readonly Slice[] = [[0, 0.4, -0.15, 0.15, -0.15, 0.15]];
 
-export const bodyOf = (kind: KindId): readonly Slice[] => BODIES[kind] ?? PLAIN;
+export const bodyOf = (room: Room, kind: KindId): readonly Slice[] =>
+  placeOf(room.id).kinds[kind]?.bodies ?? PLAIN;
 
-export const tallOf = (kind: KindId): number => {
-  const b = bodyOf(kind);
+export const tallOf = (room: Room, kind: KindId): number => {
+  const b = bodyOf(room, kind);
   return b[b.length - 1][1];
 };
 
 /** As far as any of it goes, from its middle, in x and in z (not turned). */
-export function reachOf(kind: KindId): { hx: number; hz: number } {
+export function reachOf(room: Room, kind: KindId): { hx: number; hz: number } {
   let [hx, hz] = [0, 0];
-  for (const [, , x0, x1, z0, z1] of bodyOf(kind)) {
+  for (const [, , x0, x1, z0, z1] of bodyOf(room, kind)) {
     hx = Math.max(hx, -x0, x1);
     hz = Math.max(hz, -z0, z1);
   }
@@ -39,10 +38,10 @@ export interface Turned {
 }
 
 /** The boxes that it takes up, standing there. */
-export function partsOf(kind: KindId, at: Pose): Turned[] {
+export function partsOf(room: Room, kind: KindId, at: Pose): Turned[] {
   const cos = Math.cos(at.turn);
   const sin = Math.sin(at.turn);
-  return bodyOf(kind).map(([y0, y1, x0, x1, z0, z1]) => {
+  return bodyOf(room, kind).map(([y0, y1, x0, x1, z0, z1]) => {
     const mx = (x0 + x1) / 2;
     const mz = (z0 + z1) / 2;
     return {
@@ -60,10 +59,11 @@ export function partsOf(kind: KindId, at: Pose): Turned[] {
 
 /** The boxes of everything but that. */
 export const othersOf = (
+  room: Room,
   things: readonly { key: number; kind: KindId; pose: Pose }[],
   key: number
 ): Turned[] =>
-  things.flatMap((t) => (t.key === key ? [] : partsOf(t.kind, t.pose)));
+  things.flatMap((t) => (t.key === key ? [] : partsOf(room, t.kind, t.pose)));
 
 export const asTurned = (b: Omit<Box, "id">): Turned => ({
   x: (b.x0 + b.x1) / 2,

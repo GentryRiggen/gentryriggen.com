@@ -12,12 +12,12 @@ const mark = (total: number): Mark => ({
 const JPG = "data:image/jpeg;base64,AAAA";
 
 test("only a better one goes in", () => {
-  const a = keep(newAlbum(), "teapot", mark(50), JPG);
+  const a = keep(newAlbum(), "real", "teapot", mark(50), JPG);
   expect(a.isBest).toBe(true);
-  expect(keep(a.album, "teapot", mark(50), JPG).isBest).toBe(false);
-  expect(keep(a.album, "teapot", mark(51), JPG).album.best.teapot?.total).toBe(
-    51
-  );
+  expect(keep(a.album, "real", "teapot", mark(50), JPG).isBest).toBe(false);
+  expect(
+    keep(a.album, "real", "teapot", mark(51), JPG).album.best.teapot?.total
+  ).toBe(51);
 });
 
 test("what can be read is kept, and nothing throws", () => {
@@ -41,9 +41,10 @@ test("what can be read is kept, and nothing throws", () => {
 });
 
 test("two tabs make one album", () => {
-  const a = keep(newAlbum(), "teapot", mark(50), JPG).album;
+  const a = keep(newAlbum(), "real", "teapot", mark(50), JPG).album;
   const b = keep(
-    keep(newAlbum(), "teapot", mark(70), JPG).album,
+    keep(newAlbum(), "real", "teapot", mark(70), JPG).album,
+    "real",
     "vase",
     mark(10),
     JPG

@@ -2,7 +2,7 @@ import type { VoiceEngine } from "@/components/game-audio/primitives";
 import type { Cue } from "@/lib/tattletale/voice/script";
 import { Band, type Mood } from "./band";
 import type { Cue as BandCue } from "./music/stings";
-import { type NoiseId, recipeOf } from "./noises";
+import { type Noise, recipeOf } from "./noises";
 import { createSpeaker, type Place2, throughWall } from "./speaker";
 
 /** The mixing desk: the house, the band, and two voices. */
@@ -179,7 +179,7 @@ export class TattleSound {
   }
 
   /** One sound, from over there. */
-  noise(id: NoiseId, pan = 0, gain = 1, after = 0, wall = 0): void {
+  noise(id: Noise, pan = 0, gain = 1, after = 0, wall = 0): void {
     const rig = this.isEffectsOn ? this.now() : null;
     // The clock goes fast when she is near: it mustn't take a footstep's place.
     const isClock = id === "tick" || id === "tock";

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Together from "@/components/tattletale/net/Together";
 import { TATTLETALE_THEME_COLOR } from "@/lib/theme/themeScript";
 
-/** Two iPads, one house. Not linked from anywhere yet, and not to be found. */
+/** The title leads here; the game itself is the page to find. */
 export const metadata: Metadata = {
   title: "Tattletale, together",
   robots: { index: false, follow: false },
