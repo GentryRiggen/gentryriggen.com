@@ -1,0 +1,21 @@
+{
+  "pictures": {
+    "kinds_color": ["color", 2048, 235],
+    "kinds_normal": ["normal", 2048],
+    "kinds_orm": ["data", 1024, 215],
+    "clank_color": ["color", 1024, 220],
+    "clank_normal": ["normal", 2048],
+    "clank_orm": ["data", 1024, 215],
+    "stone_color": ["color", 1024, 230],
+    "stone_normal": ["normal", 1024],
+    "stone_orm": ["data", 512],
+    "flags_color": ["color", 1024, 230],
+    "flags_normal": ["normal", 1024],
+    "flags_orm": ["data", 1024],
+    "oak_color": ["color", 1024],
+    "oak_normal": ["normal", 1024],
+    "oak_orm": ["data", 512],
+    "grit_normal": ["normal", 512]
+  },
+  "extras": ["clank"]
+}

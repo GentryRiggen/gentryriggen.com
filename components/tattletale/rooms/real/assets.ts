@@ -118,19 +118,22 @@ function meanAt({ grid }: RoomInfo, half: Uint16Array, at: Vec): number {
 }
 
 /** Fetched while there is time, so that it is near once it is wanted. */
-export const fetchRoom = (): Promise<unknown> =>
+export const fetchRoom = (recipe: Recipe): Promise<unknown> =>
   Promise.all(
     [
-      "room.json",
-      "room.glb",
-      "kinds.glb",
-      "env.webp",
-      "probes.bin",
-      "basis/basis_transcoder.js",
-      "basis/basis_transcoder.wasm",
-      ...PICTURES.map((n) => `${n}.ktx2`),
-    ].map((name) =>
-      fetch(BASE + name)
+      ...[
+        "room.json",
+        "room.glb",
+        "kinds.glb",
+        "env.webp",
+        "probes.bin",
+        ...(recipe.extras ?? []).map((n) => `${n}.glb`),
+        ...recipe.pictures.map((n) => `${n}.ktx2`),
+      ].map((name) => fileOf(recipe, name)),
+      `${BASIS}basis_transcoder.js`,
+      `${BASIS}basis_transcoder.wasm`,
+    ].map((url) =>
+      fetch(url)
         .then((r) => r.arrayBuffer())
         .catch(() => undefined)
     )

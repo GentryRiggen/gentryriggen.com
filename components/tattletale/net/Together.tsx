@@ -37,7 +37,10 @@ const Round = dynamic(loadRound, { ssr: false });
 /** All of it, while they find each other: then Start is not a long wait. */
 const fetchAhead = () => {
   void loadRound();
-  void import("../rooms/real/assets").then((m) => m.fetchRoom());
+  void Promise.all([
+    import("../rooms/real/assets"),
+    import("../rooms/real/gran"),
+  ]).then(([{ fetchRoom }, { GRAN }]) => fetchRoom(GRAN));
 };
 
 interface WakeLock {
