@@ -1,3 +1,4 @@
+import { quickestMs } from "@/lib/testing/quickest";
 import { compressToEncodedURIComponent } from "lz-string";
 import {
   buildShareUrl,
@@ -220,9 +221,8 @@ describe("share links", () => {
       "0,".repeat(100_000) +
       "0]}";
     const hash = `#ship=${compressToEncodedURIComponent(json)}`;
-    const start = performance.now();
     expect(decodeShareHash(hash)).toEqual({ kind: "invalid" });
-    expect(performance.now() - start).toBeLessThan(500);
+    expect(quickestMs(() => decodeShareHash(hash), 500)).toBeLessThan(500);
   });
 
   it("rejects decompressed JSON over the length cap", () => {

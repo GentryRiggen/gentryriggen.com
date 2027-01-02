@@ -17,6 +17,7 @@
     "type-check": "tsc --noEmit",
     "test": "JEST_LANE=fast jest",
     "shipwreck:thumbs": "node scripts/shipwreck-thumbs.mjs",
+    "test:changed": "node scripts/ci/changed.mjs test",
     "test:sims": "JEST_LANE=sims jest",
     "test:everything": "jest",
     "test:watch": "jest --watch",

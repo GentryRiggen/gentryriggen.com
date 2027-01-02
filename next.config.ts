@@ -37,6 +37,10 @@ const nextConfig: NextConfig = {
     process.env.NODE_ENV === "development"
       ? ["dev.tsx", "tsx", "ts", "jsx", "js"]
       : ["tsx", "ts", "jsx", "js"],
+  // `next build` checks every type again, about 40 s. CI's smoke test builds
+  // beside the job that checks them, so it alone leaves that out; the build
+  // that ships never does.
+  typescript: { ignoreBuildErrors: process.env.BUILD_SKIP_TYPES === "1" },
   images: {
     unoptimized: true,
   },
