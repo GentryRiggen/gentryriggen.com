@@ -7,7 +7,7 @@ interface Step {
   uses?: string;
   run?: string;
   if?: string;
-  with?: Record<string, string>;
+  with?: Record<string, string | number>;
   env?: Record<string, string>;
 }
 
@@ -171,7 +171,27 @@ describe("CI permissions", () => {
   });
 });
 
+describe("CI on a pull request", () => {
+  it("compares with main, and has main to compare with", () => {
+    for (const name of ["checks", "unit"]) {
+      const { steps } = workflow.jobs[name];
+      expect(steps[0].with?.["fetch-depth"]).toBe(2);
+      const checks = steps.filter((s) => s.run?.includes("scripts/ci/"));
+      expect(checks.map((s) => s.env?.CHECK_BASE)).toEqual(["HEAD^1"]);
+    }
+  });
+
+  it("checks every type, whatever changed", () => {
+    const runs = workflow.jobs.checks.steps.map((s) => s.run);
+    expect(runs).toContain("npm run type-check");
+  });
+});
+
 describe("CI build job", () => {
+  it("checks the types of what it ships", () => {
+    expect(JSON.stringify(build)).not.toContain("BUILD_SKIP_TYPES");
+  });
+
   it("pins every action the shipped build passes through", () => {
     const uses = build.steps.flatMap((s) =>
       s.uses && !s.uses.startsWith("./") ? [s.uses] : []

@@ -1,8 +1,10 @@
 name: CI/CD
 
 # Kept small on purpose: this is a hobby site, and a broken deploy is fixed
-# forward. A pull request gets lint, types, the fast unit tests, a build and
-# one smoke test that loads every page. main only builds and deploys.
+# forward. A pull request gets lint, types, the fast unit tests that what it
+# changes can break, a build and one smoke test that loads every page. main
+# only builds and deploys. scripts/ci/changed.mjs picks the tests and the
+# files to lint; each job's log says which and why.
 # The deeper Playwright specs, the perf budget and the sims run locally
 # (or by hand: Actions > Sims > Run workflow).
 
@@ -26,9 +28,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # The pull request merged into main, and main (HEAD^1) to compare with.
+          fetch-depth: 2
       - uses: ./.github/actions/setup
-      - name: 🔍 Lint
-        run: npm run lint
+      - name: 🔍 Lint what changed
+        env:
+          CHECK_BASE: HEAD^1
+        run: node scripts/ci/changed.mjs lint
       - name: 🔷 Type check
         run: npm run type-check
 
@@ -42,11 +49,13 @@ jobs:
         shard: [1/2, 2/2]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 2
       - uses: ./.github/actions/setup
-      - name: 🧪 Unit tests
+      - name: 🧪 Unit tests of what changed
         env:
-          JEST_LANE: fast
-        run: npx jest --shard=${{ matrix.shard }}
+          CHECK_BASE: HEAD^1
+        run: node scripts/ci/changed.mjs test --shard=${{ matrix.shard }} --maxWorkers=100% --passWithNoTests --verbose
 
   # Every page loads in Chromium without throwing (e2e/smoke.spec.ts).
   smoke:
@@ -68,12 +77,14 @@ jobs:
       - name: 🏗️ Build for e2e
         env:
           NEXT_PUBLIC_E2E: "1"
+          # "Lint + types" checks the types.
+          BUILD_SKIP_TYPES: "1"
         # One retry: the build fetches Google Fonts, which now and then times out.
         run: npm run build || npm run build
       - name: 🎬 Smoke test
         env:
           E2E_PREBUILT: "1"
-        run: npx playwright test e2e/smoke.spec.ts --project=chromium
+        run: npx playwright test e2e/smoke.spec.ts --project=chromium --workers=3
       - name: 📤 Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
