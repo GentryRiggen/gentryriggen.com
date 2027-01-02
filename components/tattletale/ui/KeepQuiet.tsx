@@ -34,8 +34,6 @@ const TIP = 46;
 const MOST = 6;
 /** You are under the thumb if you are as near to the corner as this. */
 const CLEAR = 250;
-/** And on a narrow screen, where it sits above the steps, this much more. */
-const ABOVE = 64;
 
 const spotOf = (b: { x: number; y: number }) => ({
   x: 34 + b.x * (SIZE - 68),
@@ -81,9 +79,13 @@ export default function KeepQuiet({ frames, game }: KeepQuietProps) {
         const { x, y } = g.eye.toScreen(v.x, v.y, v.z);
         const box = el.parentElement!;
         const all = box.parentElement!;
+        // On a phone held upright the whole house is above it (eye.ts).
+        const isUpright =
+          all.clientWidth < 640 && all.clientHeight > all.clientWidth;
         box.dataset.side =
+          !isUpright &&
           x > all.clientWidth - CLEAR &&
-          y > all.clientHeight - CLEAR - (all.clientWidth < 640 ? ABOVE : 0)
+          y > all.clientHeight - CLEAR
             ? "left"
             : "right";
       }
@@ -142,7 +144,7 @@ export default function KeepQuiet({ frames, game }: KeepQuietProps) {
   };
   return (
     <div
-      className={`pointer-events-none absolute right-0 bottom-0 max-sm:bottom-16 data-[side=left]:right-auto data-[side=left]:bottom-14 max-sm:data-[side=left]:bottom-16 data-[side=left]:left-0 ${SAFE_INSETS}`}
+      className={`pointer-events-none absolute right-0 bottom-0 max-sm:bottom-12 data-[side=left]:right-auto data-[side=left]:bottom-14 data-[side=left]:left-0 ${SAFE_INSETS}`}
     >
       <div
         ref={root}
@@ -151,7 +153,7 @@ export default function KeepQuiet({ frames, game }: KeepQuietProps) {
         role="button"
         tabIndex={-1}
         aria-label="Keep the giggle in."
-        className={`pointer-events-auto relative size-40 cursor-pointer touch-none select-none [-webkit-touch-callout:none] data-[game=idle]:pointer-events-none short:size-36 [&[hidden]]:hidden ${GLOW}`}
+        className={`pointer-events-auto relative size-40 cursor-pointer rounded-full touch-none select-none [-webkit-touch-callout:none] data-[game=idle]:pointer-events-none max-sm:size-36 short:size-36 [&[hidden]]:hidden ${GLOW}`}
         onPointerDown={(e) => {
           const q = quiet();
           // Any finger catches a titter, whatever the first one is doing.
@@ -192,7 +194,7 @@ export default function KeepQuiet({ frames, game }: KeepQuietProps) {
         <svg
           viewBox={`0 0 ${SIZE} ${SIZE}`}
           aria-hidden="true"
-          className="absolute inset-0 size-full overflow-visible"
+          className="pointer-events-none absolute inset-0 size-full overflow-visible"
         >
           <circle
             cx={MID}

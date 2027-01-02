@@ -101,6 +101,15 @@ export const isOff = (v: GranView): boolean =>
       v.t - c.born < 12
   );
 
+/** This many places in one room are more than one look is good for. */
+const MANY = 3;
+
+/** Behind one of them is enough in here; or she may want another look. */
+export const isEnough = (v: GranView): boolean =>
+  // The first nights she is easily content.
+  v.night.near >= 0.5 ||
+  v.house.spots.filter((s) => roomAt(v.house, s).id === v.room).length < MANY;
+
 /** What to do next, from what she can see and what she remembers. */
 export function decide(
   v: GranView,
@@ -133,7 +142,7 @@ export function decide(
       )
       .map((s) => ({
         s,
-        far: Math.abs(s.x - v.at.x) * 0.5 + between(rng, 0, 2.4),
+        far: Math.abs(s.x - v.at.x) * v.night.near + between(rng, 0, 2.4),
       }))
       .sort((a, b) => a.far - b.far)[0]?.s;
     if (

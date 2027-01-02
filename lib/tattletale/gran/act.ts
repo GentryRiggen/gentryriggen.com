@@ -14,7 +14,7 @@ import type {
   Target,
 } from "../types";
 import { adrift, hunch, stock, type Draft } from "./clues";
-import { decide, doubts, isOff } from "./decide";
+import { decide, doubts, isEnough, isOff } from "./decide";
 import {
   blamesSea,
   gapTo,
@@ -164,7 +164,7 @@ function plan(r: Round, say: Say): void {
     hasUsed: gran.hasUsed,
     sinceUse: now(r) - gran.lastUse,
   });
-  if (intent.go === "spot") gran.hasChecked = true;
+  if (intent.go === "spot") gran.hasChecked = isEnough(view);
   const isQuick = intent.go === "room" && !intent.clue;
   think(r, intent, (isQuick ? 0.3 : 0.95) * (r.night.n === 6 ? 0.8 : 1), say);
 }
