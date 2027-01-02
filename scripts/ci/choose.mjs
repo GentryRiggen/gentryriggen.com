@@ -75,8 +75,11 @@ export function unlistedSims(diff) {
   return paths("-").filter((path) => !listed.has(path));
 }
 
-/** The tests to run, and the words for the log. */
-export function sayTests({ changed, related, always, sims = [], total }) {
+/**
+ * The tests to run, and the words for the log.
+ * @param {{ changed: string[], related: string[], always: string[], sims: string[], total: number }} found
+ */
+export function sayTests({ changed, related, always, sims, total }) {
   const isRelated = new Set(related);
   const held = ONLY_WHEN.filter(
     ({ test, when }) =>
