@@ -12,17 +12,10 @@ import {
   PROTOCOL,
   type Room,
   SILENT_MS,
-  SNAP_TICKS,
+  snapEvery,
   WAIT_MS,
 } from "./room";
-import {
-  DT,
-  type Json,
-  type Netted,
-  PLAYER_IDS,
-  type PlayerId,
-  TICKS,
-} from "./types";
+import { type Json, type Netted, PLAYER_IDS, type PlayerId } from "./types";
 
 /**
  * The device that made the game runs it. The others send what they do; it
@@ -76,6 +69,10 @@ export class MakerRoom<State, Input, View> {
   private tick = 0;
   private over = 0;
   private at: number;
+  private readonly every: number;
+  /** What the maker sees: after the last step, and the one before. */
+  private last: View | null = null;
+  private was: View | null = null;
 
   constructor(
     private readonly game: Netted<State, Input, View>,
@@ -85,6 +82,7 @@ export class MakerRoom<State, Input, View> {
       crypto.getRandomValues(new Uint32Array(1))[0] | 0
   ) {
     this.at = now();
+    this.every = snapEvery(game.ticks);
   }
 
   // ---- Who is in
@@ -230,8 +228,10 @@ export class MakerRoom<State, Input, View> {
       for (const t of seat.told.keys()) if (t < seat.base) seat.told.delete(t);
     }
     // What was done in another round is over with.
-    if (word.n !== this.room.round || !Number.isInteger(word.i)) return;
-    let seq = word.i as number;
+    const { i: first } = word;
+    if (word.n !== this.room.round || typeof first !== "number") return;
+    if (!Number.isSafeInteger(first) || first < 0) return;
+    let seq = first;
     if (seat.next === null) seat.next = seq;
     for (const raw of inputsOf(word.r, KEEP)) {
       if (seq === seat.next + seat.queue.length && seat.queue.length < KEEP) {
@@ -241,7 +241,7 @@ export class MakerRoom<State, Input, View> {
       seq += 1;
     }
     // So late that what came between is lost for good.
-    if (word.i! > seat.next + seat.queue.length) {
+    if (first > seat.next + seat.queue.length) {
       seat.queue = [];
       seat.next = seq;
     }
@@ -275,7 +275,8 @@ export class MakerRoom<State, Input, View> {
     if (stage === "round" || players.length < 2 || missing.length) return;
     const looks = stage === "over" ? nextSeeker(players, seeker) : seeker;
     this.state = this.game.newState(players, looks, this.seed());
-    this.view = this.game.seenBy(this.state, MAKER);
+    this.was = null;
+    this.view = this.last = slim(this.game.seenBy(this.state, MAKER)) as View;
     for (const seat of this.seats.values())
       Object.assign(seat, {
         queue: [],
@@ -316,7 +317,7 @@ export class MakerRoom<State, Input, View> {
   private play(dt: number, take: () => Input): void {
     const { game, state } = this;
     if (state === null) return;
-    this.over = Math.min(this.over + dt * TICKS, MOST_STEPS);
+    this.over = Math.min(this.over + dt * game.ticks, MOST_STEPS);
     while (this.over >= 1) {
       this.over -= 1;
       this.tick += 1;
@@ -325,17 +326,24 @@ export class MakerRoom<State, Input, View> {
         const seat = this.seats.get(p);
         inputs[p] = p === MAKER ? take() : seat ? this.take(seat) : game.idle;
       }
-      game.step(state, inputs, DT);
-      if (this.tick % SNAP_TICKS === 0)
+      game.step(state, inputs, 1 / game.ticks);
+      if (this.tick % this.every === 0)
         for (const [p, seat] of this.seats) this.tell(p, seat, state);
-      this.view = game.seenBy(state, MAKER);
-      if (game.isOver(this.view)) {
+      this.was = this.last;
+      this.last = slim(game.seenBy(state, MAKER)) as View;
+      if (game.isOver(this.last)) {
+        this.view = this.last;
         this.over = 0;
         this.set({ stage: "over" });
         for (const p of this.seats.keys()) this.tellLast(p);
         return;
       }
     }
+    // Screens are quicker than steps: somewhere between the last two.
+    if (this.last)
+      this.view = this.was
+        ? game.blend(this.was, this.last, this.over)
+        : this.last;
   }
 
   private tell(player: PlayerId, seat: Seat<Input>, state: State): void {
@@ -355,7 +363,7 @@ export class MakerRoom<State, Input, View> {
     seat.saidAt = this.now();
     seat.told.set(this.tick, view);
     // It has said nothing for so long that it may have none of these.
-    if (seat.told.size > KEEP / SNAP_TICKS) {
+    if (seat.told.size > KEEP / 3) {
       seat.told.clear();
       seat.base = -1;
     }

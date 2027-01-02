@@ -26,6 +26,8 @@ export interface Netted<State, Input, View> extends Session<State, Input> {
   newState(players: readonly PlayerId[], seeker: PlayerId, seed: number): State;
   /** All that a player's device may be told. */
   seenBy(state: State, player: PlayerId): View;
+  /** Steps a second, on every device. */
+  readonly ticks: number;
   /** Nobody is touching anything. */
   readonly idle: Input;
   /** The same, standing still and doing nothing: for when no word has come. */
@@ -39,11 +41,7 @@ export interface Netted<State, Input, View> extends Session<State, Input> {
   /** How things were, `k` of the way from `a` to `b`. */
   blend(a: View, b: View, k: number): View;
   /** Puts `me` from one view in another, and answers how far apart they were. */
-  carry(from: View, into: View, me: PlayerId): void;
+  carry(from: View, into: View, me: PlayerId): number;
   /** Who won it, once it is over. */
   isOver(view: View): boolean;
 }
-
-/** Steps a second, on every device. */
-export const TICKS = 60;
-export const DT = 1 / TICKS;

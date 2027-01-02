@@ -20,8 +20,9 @@ export interface Room {
 
 export const MAKER: PlayerId = 0;
 
-/** A picture of it to the others, this many ticks apart: 20 a second. */
-export const SNAP_TICKS = 3;
+/** Steps between two pictures of it for the others: about 20 a second. */
+export const snapEvery = (ticks: number): number =>
+  Math.max(1, Math.round(ticks / 20));
 /** While nothing moves, a word now and then, to say it still works. */
 export const BEAT_MS = 400;
 /** Nothing heard for this long and it is broken. */

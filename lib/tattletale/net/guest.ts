@@ -12,15 +12,9 @@ import {
   readRoom,
   type Room,
   SILENT_MS,
+  snapEvery,
 } from "./room";
-import {
-  DT,
-  type Json,
-  type Netted,
-  PLAYER_IDS,
-  type PlayerId,
-  TICKS,
-} from "./types";
+import { type Json, type Netted, PLAYER_IDS, type PlayerId } from "./types";
 
 /**
  * Any other device: it sends what its player does, and draws what it is told.
@@ -39,10 +33,10 @@ export interface GuestHooks {
   onEnd(why: End): void;
 }
 
-/** Ticks behind what was last told that the others are drawn. */
-const LATE = 6;
+/** Seconds behind what was last told that the others are drawn, at least. */
+const LATE = 0.1;
 /** The most that a shaky network may add to that. */
-const LATER = 9;
+const LATER = 0.15;
 /** Farther from where the maker has us than this, and it is no slip. */
 const JUMP = 0.6;
 /** What is sent again until it is known to have come. */
@@ -73,6 +67,11 @@ export class GuestRoom<State, Input, View> {
   private sentAt = 0;
   private heardAt: number;
   private at: number;
+  /** The same two, in steps. */
+  private readonly behind: number;
+  private readonly most: number;
+  /** Where we were a step ago. */
+  private was: View | null = null;
 
   constructor(
     private readonly game: Netted<State, Input, View>,
@@ -82,6 +81,14 @@ export class GuestRoom<State, Input, View> {
   ) {
     this.back = back;
     this.at = this.heardAt = now();
+    const { ticks } = game;
+    this.behind = Math.max(LATE * ticks, snapEvery(ticks) * 1.7);
+    this.most = LATER * ticks;
+  }
+
+  /** The way in again after a drop, once there is one. */
+  get wayBack(): string | null {
+    return this.back;
   }
 
   /** A wire that is open, the first or a new one. */
@@ -99,7 +106,7 @@ export class GuestRoom<State, Input, View> {
 
   private forget(): void {
     this.snaps = [];
-    this.own = null;
+    this.own = this.was = null;
     this.done = [];
     this.acked = this.seq - 1;
   }
@@ -165,12 +172,12 @@ export class GuestRoom<State, Input, View> {
       return;
     }
     if (!this.game.isView(view)) return;
-    if (!newest) this.playing = tick - LATE;
+    if (!newest) this.playing = tick - this.behind;
     this.snaps.push({ tick, view });
     if (this.snaps.length > KEEP / 3) this.snaps.shift();
     // How far off it came from when it was due, a little at a time.
-    const off = Math.abs(tick - LATE - this.late - this.playing);
-    this.late += (Math.min(LATER, off) - this.late) * 0.05;
+    const off = Math.abs(tick - this.behind - this.late - this.playing);
+    this.late += (Math.min(this.most, off) - this.late) * 0.05;
     this.settle(view, acked);
   }
 
@@ -181,7 +188,8 @@ export class GuestRoom<State, Input, View> {
       this.acked += 1;
     }
     const right = slim(told) as View;
-    for (const input of this.done) this.game.predict(right, this.me, input, DT);
+    for (const input of this.done)
+      this.game.predict(right, this.me, input, 1 / this.game.ticks);
     if (this.own === null) {
       this.own = right;
       return;
@@ -221,7 +229,8 @@ export class GuestRoom<State, Input, View> {
   }
 
   private play(dt: number, take: () => Input): void {
-    this.over = Math.min(this.over + dt * TICKS, MOST_STEPS);
+    const { game } = this;
+    this.over = Math.min(this.over + dt * game.ticks, MOST_STEPS);
     while (this.over >= 1) {
       this.over -= 1;
       // So far behind that there is no use in running on.
@@ -229,16 +238,17 @@ export class GuestRoom<State, Input, View> {
       const input = slim(take()) as Input;
       this.done.push(input);
       this.seq += 1;
-      this.game.predict(this.own!, this.me, input, DT);
+      this.was = slim(this.own!) as View;
+      this.game.predict(this.own!, this.me, input, 1 / this.game.ticks);
     }
     const last = this.snaps[this.snaps.length - 1];
-    const due = last.tick - LATE - this.late;
+    const due = last.tick - this.behind - this.late;
     const off = due - this.playing;
     // A little faster or slower is never seen; a jump is for when it's hopeless.
-    if (Math.abs(off) > TICKS / 2) this.playing = due;
+    if (Math.abs(off) > game.ticks / 2) this.playing = due;
     else
       this.playing +=
-        dt * TICKS * (1 + Math.max(-0.12, Math.min(0.12, off * 0.04)));
+        dt * game.ticks * (1 + Math.max(-0.12, Math.min(0.12, off * 0.04)));
     let i = this.snaps.length - 1;
     while (i > 0 && this.snaps[i - 1].tick >= this.playing) i -= 1;
     const b = this.snaps[i];
@@ -246,7 +256,10 @@ export class GuestRoom<State, Input, View> {
     const k =
       a === b ? 1 : Math.max(0, (this.playing - a.tick) / (b.tick - a.tick));
     const view = this.game.blend(a.view, b.view, Math.min(1, k));
-    this.game.carry(this.own!, view, this.me);
+    const mine = this.was
+      ? game.blend(this.was, this.own!, this.over)
+      : this.own!;
+    game.carry(mine, view, this.me);
     this.view = view;
   }
 

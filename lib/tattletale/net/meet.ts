@@ -163,7 +163,7 @@ export class MeetingPlace {
     return `projects/${projectId}/databases/(default)/documents/${path}`;
   }
 
-  private at(ms: number): { timestampValue: string } {
+  private due(ms: number): { timestampValue: string } {
     return {
       timestampValue: new Date(Date.now() + this.ahead + ms).toISOString(),
     };
@@ -270,7 +270,7 @@ export class MeetingPlace {
       this.set(`ttMeet/${id}`, {
         host: { stringValue: session.uid },
         key: { stringValue: key },
-        expireAt: this.at(GAME_MS),
+        expireAt: this.due(GAME_MS),
       })
     );
     return status === 200 ? "ok" : status === 403 ? "taken" : "error";
@@ -336,7 +336,7 @@ export class MeetingPlace {
           guest: { stringValue: session.uid },
           key: { stringValue: key },
           offer: { stringValue: offer },
-          expireAt: this.at(SEAT_MS),
+          expireAt: this.due(SEAT_MS),
         })
       );
       if (status === 200) return seat;

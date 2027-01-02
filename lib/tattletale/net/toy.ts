@@ -1,6 +1,6 @@
 import { between, next, shuffled, type Rng } from "../rng";
 import { PICTURES, type Picture } from "./pictures";
-import { DT, type Json, type Netted, PLAYER_IDS, type PlayerId } from "./types";
+import { type Json, type Netted, PLAYER_IDS, type PlayerId } from "./types";
 
 /**
  * A small game to try the wire with, until the real rooms are there: two
@@ -199,6 +199,7 @@ const turn = (a: number, b: number, k: number) => {
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
 export const TOY: Netted<ToyState, ToyInput, ToyView> = {
+  ticks: 60,
   idle: { f: 0, s: 0, yaw: 0, pitch: 0, act: false },
   still: (i) => ({ ...i, f: 0, s: 0, act: false }),
 
@@ -396,6 +397,3 @@ export const TOY: Netted<ToyState, ToyInput, ToyView> = {
 
   isOver: (v) => v.phase === "over",
 };
-
-/** As long as a whole round can take, for whoever plays it without a screen. */
-export const LONGEST = (HIDE_S + SEEK_S) / DT;
