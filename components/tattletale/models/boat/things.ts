@@ -105,7 +105,11 @@ const lifebelt = (): Model => {
       at: [Math.cos(a) * 0.338, 0.35 + Math.sin(a) * 0.338, 0.02],
     });
   }
-  return { craft: c, eyes: [0.592, 0.083, 0.07], lid: "#dc4330" };
+  return {
+    craft: c.upright(wood.is),
+    eyes: [0.592, 0.083, 0.07],
+    lid: "#dc4330",
+  };
 };
 
 const lantern = (): Model => {
@@ -183,7 +187,7 @@ const lantern = (): Model => {
     "#8a5230",
     oiled
   );
-  return { craft: c, eyes: [0.2, 0.118, 0.052], lid: GILT };
+  return { craft: c.upright(wood.is), eyes: [0.2, 0.118, 0.052], lid: GILT };
 };
 
 const rope = (): Model => {
@@ -241,7 +245,11 @@ const rope = (): Model => {
     "#c8402e",
     felt
   );
-  return { craft: c, eyes: [0.2, 0.292, 0.06], lid: "#dcb878" };
+  return {
+    craft: c.upright(wood.is),
+    eyes: [0.2, 0.292, 0.06],
+    lid: "#dcb878",
+  };
 };
 
 const deckchair = (): Model => {
@@ -344,7 +352,11 @@ const deckchair = (): Model => {
     felt,
     { at: [0, 0.79, -0.165], turn: [-0.42, 0, 0] }
   );
-  return { craft: c, eyes: [0.795, -0.11, 0.07], lid: "#dc4b38" };
+  return {
+    craft: c.upright(wood.is),
+    eyes: [0.795, -0.11, 0.07],
+    lid: "#dc4b38",
+  };
 };
 
 const hat = (): Model => {
@@ -421,7 +433,7 @@ const hat = (): Model => {
         at: [s * (0.04 + i * 0.013), 0.41 + i * 0.016, z - 0.012 - i * 0.004],
         size: [1.4, 0.8, 0.5],
       });
-  return { craft: c, eyes: [0.335, 0.148, 0.056], lid: navy };
+  return { craft: c.upright(wood.is), eyes: [0.335, 0.148, 0.056], lid: navy };
 };
 
 const pelican = (): Model => {
@@ -517,7 +529,11 @@ const pelican = (): Model => {
       { at: [s * 0.11, 0, 0.03], turn: [0, s * 0.3, 0] }
     );
   }
-  return { craft: c, eyes: [0.845, 0.137, 0.058], lid: "#fff6e0" };
+  return {
+    craft: c.upright(wood.is),
+    eyes: [0.845, 0.137, 0.058],
+    lid: "#fff6e0",
+  };
 };
 
 const spyglass = (): Model => {
@@ -623,7 +639,11 @@ const spyglass = (): Model => {
     }
   );
   c.take(g, { at: [top[0], 1.235, top[2] + 0.02], turn: [0.25, 0, -1.12] });
-  return { craft: c, eyes: [1.245, 0.1, 0.052], lid: "#7a2f2a" };
+  return {
+    craft: c.upright(wood.is),
+    eyes: [1.245, 0.1, 0.052],
+    lid: "#7a2f2a",
+  };
 };
 
 const accordion = (): Model => {
@@ -697,7 +717,11 @@ const accordion = (): Model => {
     leather,
     { size: [1, 1, 1.6] }
   );
-  return { craft: c, eyes: [0.285, 0.112, 0.056], lid: "#2b3a5e" };
+  return {
+    craft: c.upright(wood.is),
+    eyes: [0.285, 0.112, 0.056],
+    lid: "#2b3a5e",
+  };
 };
 
 export const BOAT_MODELS: Readonly<Record<Aboard, () => Model>> = {
