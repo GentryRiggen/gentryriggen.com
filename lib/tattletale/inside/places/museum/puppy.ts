@@ -56,27 +56,35 @@ export interface Puppy {
   stirs: Record<number, number>;
   key: number;
   at: Spot;
+  /** So long has he been right by it. */
+  near: number;
+  /** It ran: for so long yet he thinks of nothing else. */
+  ran: number;
   noise: Spot | null;
   heard: number;
   stuck: number;
+  /** His nose is only down for a moment: a second look comes. */
+  isTwice: boolean;
   was: Spot;
 }
 
-const HIGHEST = 6;
+const HIGHEST = 5;
 const mix = (level: number, easy: number, hard: number) =>
   easy + (hard - easy) * Math.min(1, level / HIGHEST);
 
 /** What gets harder each time you win, and easier each time you don't. */
 export const hard = (level: number) => ({
   /** Seconds from his head coming up to his eyes being on you. */
-  perk: mix(level, 1.05, 0.5),
-  look: mix(level, 1.5, 2.3),
+  perk: mix(level, 1.05, 0.42),
+  look: mix(level, 1.5, 1.9),
   nose: mix(level, 3, 1.5),
   /** Seconds between one look and the next. */
-  every: mix(level, 4.2, 2),
+  every: mix(level, 4.2, 2.6),
   /** So long may you go on moving before it counts. */
-  grace: mix(level, 0.42, 0.2),
-  amble: mix(level, 0.3, 0.44),
+  grace: mix(level, 0.4, 0.16),
+  amble: mix(level, 0.23, 0.33),
+  /** How often he looks away, and then at once again. */
+  twice: mix(level, 0, 0.4),
   /** How often he goes by what he saw, and not by whim. */
   wits: mix(level, 0.3, 0.9),
 });
@@ -89,7 +97,8 @@ const QUICK = 3.6;
 /** As near as he comes for a sniff. */
 const CLOSE = 1.12;
 /** You may still be on your way to a stop as his nose arrives. */
-const SPARED = 0.45;
+const SPARED = 0.4;
+const BY = 1.5;
 
 const begun = (): Puppy => ({
   mood: "wake",
@@ -105,9 +114,12 @@ const begun = (): Puppy => ({
   stirs: {},
   key: -1,
   at: { x: 0, z: 0 },
+  near: 0,
+  ran: 0,
   noise: null,
   heard: 0,
   stuck: 0,
+  isTwice: false,
   was: { x: 0, z: 0 },
 });
 
@@ -122,6 +134,10 @@ function go(p: Puppy, mood: Mood, long: number): void {
   p.t = 0;
   p.long = long;
 }
+
+/** How far down he looks at something low, there. */
+const downTo = (eye: Gaze, at: Spot): number =>
+  Math.max(-0.95, -Math.atan2(eye.y - 0.4, Math.max(0.5, gapOf(eye, at))));
 
 /** Turns his head that way, no faster than that. */
 const turned = (eye: Gaze, to: number, by: number): number => {
@@ -253,6 +269,7 @@ export const think: Think = (seen, _glare, mind, dt): Input => {
     if (it) {
       p.key = it.key;
       p.at = { x: it.pose.x, z: it.pose.z };
+      p.near = 0;
       go(p, "hm", 0.65);
     }
   }
@@ -276,7 +293,12 @@ export const think: Think = (seen, _glare, mind, dt): Input => {
       return along(p, eye, ease.amble, SLOW, dt);
     }
     case "nose":
-      if (p.t > p.long) up(p, mind, eye, ease);
+      if (p.t > p.long) {
+        // The same way again: was anybody too quick?
+        if (p.isTwice) go(p, "perk", Math.max(0.5, ease.perk * 0.7));
+        else up(p, mind, eye, ease);
+        p.isTwice = false;
+      }
       return { look: [eye.turn, -0.75] };
     case "perk":
       // Where his head is going is there to be seen before his eyes are.
@@ -300,7 +322,11 @@ export const think: Think = (seen, _glare, mind, dt): Input => {
         if (odd && next(mind.dice) < ease.wits) {
           p.key = odd.key;
           p.at = { x: odd.pose.x, z: odd.pose.z };
+          p.near = 0;
           go(p, "hm", 0.65);
+        } else if (next(mind.dice) < ease.twice) {
+          p.isTwice = true;
+          go(p, "nose", between(mind.dice, 0.7, 1.1));
         } else off(p, mind, eye);
       }
       return look(p.turn + Math.sin(p.t * 1.7) * 0.28, SLOW * 0.7, -0.14);
@@ -312,33 +338,51 @@ export const think: Think = (seen, _glare, mind, dt): Input => {
       }
       return look(toward(eye, p.at), QUICK, -0.1);
     case "trot": {
-      const it = lit.find((t) => t.key === p.key);
-      if (it?.isStirring && gapOf(it.pose, p.at) > 0.35) {
-        p.at = { x: it.pose.x, z: it.pose.z };
+      // By his eyes, or else by his ears.
+      const one = seen.things.find((t) => t.key === p.key);
+      const by = one ? gapOf(one.pose, eye) : 9;
+      const isThere =
+        one !== undefined && one.isStirring && lit.some((t) => t.key === p.key);
+      p.near = by < BY ? p.near + dt : 0;
+      const on = isThere ? one.pose : p.noise;
+      p.noise = null;
+      if (on && gapOf(on, p.at) > (isThere ? 0.2 : 0.6)) {
+        p.at = { x: on.x, z: on.z };
         p.way = beside(eye, p.at) ?? p.way;
-      } else if (p.noise) {
-        // Pattering off: he goes by his ears.
-        if (gapOf(p.noise, p.at) > 0.6) {
-          p.at = p.noise;
-          p.way = beside(eye, p.at) ?? p.way;
-        }
-        p.noise = null;
+        p.ran = 1;
       }
       // Still on the move with him right there: that is no jar.
-      if (it?.isStirring && p.t > SPARED && gapOf(it.pose, eye) < 1.5)
-        return { poke: it.key };
+      if (
+        isThere &&
+        p.near > SPARED &&
+        Math.abs(wrap(toward(eye, p.at) - eye.turn)) < 0.7
+      )
+        return { poke: one.key };
+      p.ran = Math.max(0, p.ran - dt);
+      if (p.ran > 0 && gapOf(p.at, eye) < BY + 0.7) {
+        // Round he goes on the spot, and a step nearer.
+        const turn = turned(eye, toward(eye, p.at), QUICK * 1.5 * dt);
+        const isOff = Math.abs(wrap(toward(eye, p.at) - turn)) > 0.5;
+        const step = isOff || gapOf(p.at, eye) < CLOSE ? 0 : 0.9;
+        return { look: [turn, downTo(eye, p.at)], walk: [step, 0] };
+      }
       if (!p.way.length || p.stuck > 0.8 || p.t > p.long) {
         go(p, "sniff", sniffFor(seen, p, mind));
         return {};
       }
-      return along(p, eye, 1, QUICK, dt);
+      const way = along(p, eye, 1, QUICK, dt);
+      // His nose comes down as he gets there.
+      return way.look
+        ? { ...way, look: [way.look[0], downTo(eye, p.at)] }
+        : way;
     }
     case "sniff": {
       const near = lit
         .map((t) => ({ t, ...offGaze(eye, middleOf(HALL, t)) }))
-        .filter((n) => n.gap < 1.35 && Math.abs(n.across) < 0.7);
+        .filter((n) => n.gap < BY && Math.abs(n.across) < 0.7);
       const it = near.find((n) => n.t.isStirring);
-      if (it && p.t > SPARED) return { poke: it.t.key };
+      p.near += dt;
+      if (it && p.near > SPARED) return { poke: it.t.key };
       // It went on while he wasn't looking. Where is it now?
       const seenGo = lit.find((t) => t.key === p.key && t.isStirring);
       const fled = seenGo?.pose ?? p.noise;
@@ -348,14 +392,18 @@ export const think: Think = (seen, _glare, mind, dt): Input => {
         p.way = beside(eye, p.at) ?? [];
         go(p, "trot", 8);
       } else if (p.t > p.long) go(p, "shrug", 0.9);
-      const down = -Math.atan2(eye.y - 0.5, Math.max(0.6, gapOf(eye, p.at)));
-      return look(toward(eye, p.at), QUICK, Math.max(-0.7, down));
+      return look(toward(eye, p.at), QUICK, downTo(eye, p.at));
     }
     case "shrug":
       if (p.t > p.long) {
         p.since = 0;
         p.noise = null;
-        off(p, mind, eye, p.at);
+        // Off he goes. Or is he?
+        if (next(mind.dice) < ease.twice) {
+          p.turn = toward(eye, p.at);
+          p.isTwice = true;
+          go(p, "nose", 0.8);
+        } else off(p, mind, eye, p.at);
       }
       return look(eye.turn + 0.9, 1.2, 0);
   }

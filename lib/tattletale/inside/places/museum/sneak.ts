@@ -353,3 +353,25 @@ export function tell(s: State, to: PlayerId): Told | undefined {
     isMine: bone.by === to,
   };
 }
+
+const isIn = (v: unknown, lo: number, hi: number): v is number =>
+  typeof v === "number" && v >= lo && v <= hi;
+
+/** All of it, and nothing else: it may come from a stranger's iPad. */
+export function isTold(v: unknown): v is Told {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
+  const { level, caught, isHome, isCarrying, bone, isMine, ...more } =
+    v as Record<string, unknown>;
+  const at = bone as Spot | null | undefined;
+  return (
+    Object.keys(more).length === 0 &&
+    isIn(level, 0, 99) &&
+    isIn(caught, 0, 99) &&
+    [isHome, isCarrying, isMine].every((b) => typeof b === "boolean") &&
+    (at === null ||
+      (typeof at === "object" &&
+        Object.keys(at).length === 2 &&
+        isIn(at.x, -1, WIDE + 1) &&
+        isIn(at.z, -1, DEEP + 1)))
+  );
+}

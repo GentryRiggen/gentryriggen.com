@@ -192,6 +192,11 @@ const STOPS: readonly Stop[] = [
   stop("east-near", 9.5, 6.2, QUARTER, -QUARTER, Math.PI),
   stop("middle-near", 7, 6.4, -QUARTER, QUARTER, 0),
   stop("west-near", 4.7, 6.2, -QUARTER, QUARTER, Math.PI),
+  // Round the ends of it, and behind the last of the pillars.
+  stop("corner-west-far", 1.7, 2.7, -2.5, 2.5, 0),
+  stop("corner-west-near", 1.7, 6.3, -0.64, 0.64, Math.PI),
+  stop("corner-east-far", 12.3, 2.7, 2.5, -2.5, 0),
+  stop("corner-east-near", 12.3, 6.3, 0.64, -0.64, Math.PI),
 ];
 
 export const HALL: Room = {

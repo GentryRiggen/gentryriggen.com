@@ -109,10 +109,35 @@ const MOODS: Record<Mood, Partial<Want>> = {
     happy: 0,
   },
   hm: { down: 0.16, nod: 0.18, tilt: 0.72, wag: 0, tailUp: 0.55, happy: 0 },
-  trot: { down: 0.22, nod: 0.12, jaw: 0.05, wag: 1.1, beat: 11, tailUp: 0.9, happy: 0.6 },
+  trot: {
+    down: 0.22,
+    nod: 0.12,
+    jaw: 0.05,
+    wag: 1.1,
+    beat: 11,
+    tailUp: 0.9,
+    happy: 0.6,
+  },
   sniff: { down: 0.8, pitch: 0.16, nod: 0.72, wag: 0.5, beat: 8, tailUp: 0.7 },
-  shrug: { down: 0.1, nod: 0.15, jaw: 0.03, wag: 1, beat: 9, tailUp: 0.5, happy: 1, chat: 1 },
-  grab: { down: 0.1, nod: 0, jaw: 0.3, wag: 1.3, beat: 12, tailUp: 1, happy: 1 },
+  shrug: {
+    down: 0.1,
+    nod: 0.15,
+    jaw: 0.03,
+    wag: 1,
+    beat: 9,
+    tailUp: 0.5,
+    happy: 1,
+    chat: 1,
+  },
+  grab: {
+    down: 0.1,
+    nod: 0,
+    jaw: 0.3,
+    wag: 1.3,
+    beat: 12,
+    tailUp: 1,
+    happy: 1,
+  },
 };
 
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -419,8 +444,7 @@ export class Bones implements SeekerBody {
         happy: 0,
         lit: 0.7,
       });
-    if (this.act === "stand")
-      this.still(want);
+    if (this.act === "stand") this.still(want);
     if (this.act === "wake" && this.t < 1.1) {
       // Good evening! A stretch of the jaw, and his teeth chatter.
       want.jaw = 0.1;
@@ -537,8 +561,7 @@ export class Bones implements SeekerBody {
       nod: now.nod,
       tilt: mix(now.tilt, 0.15, lying),
       down: now.down,
-      jaw:
-        now.jaw + now.chat * 0.07 * Math.max(0, Math.sin(clock * 38)),
+      jaw: now.jaw + now.chat * 0.07 * Math.max(0, Math.sin(clock * 38)),
       tail: mix(-turn * 0.5, -3.1, lying),
       tailUp: now.tailUp,
       wag: now.wag,

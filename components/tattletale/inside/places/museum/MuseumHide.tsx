@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
+import { STAND } from "@/lib/tattletale/inside/places/museum/hall";
 import {
+  LIVES,
   sneakOf,
   type Told,
 } from "@/lib/tattletale/inside/places/museum/sneak";
-import { LIVES } from "@/lib/tattletale/inside/places/museum/sneak";
 import { thingOf } from "@/lib/tattletale/inside/session";
 import type { Hider, KindId, Seen } from "@/lib/tattletale/inside/types";
 import { useCaption, useTattleSound } from "../../../audio/useTattleSound";
@@ -29,6 +30,7 @@ const REACH = 74;
 /** A tap so near to yourself takes you in. */
 const MINE = 120;
 const LATE = 0.12;
+const MID = { x: (STAND.x0 + STAND.x1) / 2, z: (STAND.z0 + STAND.z1) / 2 };
 /** Behind yourself and a little to one side, on your way there and back. */
 const BEHIND = { there: -0.62, back: 0.62 };
 
@@ -81,9 +83,7 @@ export default function MuseumHide({
 
   useEffect(() => {
     const s = stage.current!;
-    s.isClose = true;
     s.setMode("watch");
-    s.close = { turn: BEHIND.there, tilt: 0.42, far: 3 };
     if (play instanceof Solo && play.state.phase === "hide")
       sneakOf(play.state).level = levelNow();
     const him = bonesOf(s.look);
@@ -100,8 +100,8 @@ export default function MuseumHide({
         sound.noise(NOISES.PAW, ears.pan, near * 0.9);
       };
     let isTap = false;
-    s.takes = {
-      drag: (dx, dy, x0, y0) => {
+    const takes = {
+      drag: (dx: number, dy: number, x0: number, y0: number) => {
         isTap = false;
         const far = Math.hypot(dx, dy) || 1;
         const k = Math.min(1, far / REACH) / far;
@@ -113,15 +113,15 @@ export default function MuseumHide({
         push.current = null;
         setStick(null);
       },
-      tap: (x, y) => {
+      tap: (x: number, y: number) => {
         if (s.view !== "out" || isTap) return;
         const me = s.footAt();
         if (Math.hypot(me.x - x, me.y - y) < MINE) s.setView("eyes");
       },
     };
+    s.lead({ takes, close: { turn: BEHIND.there, tilt: 0.42, far: 3 } });
     return () => {
-      s.takes = null;
-      s.isClose = false;
+      s.lead(null);
       if (him) him.onStep = () => undefined;
     };
   }, [play, sound, stage]);
@@ -225,8 +225,17 @@ export default function MuseumHide({
           const isWon = say?.isHome === true;
           levelAfter(isWon);
           sound.play(isWon ? "won" : "lost");
-          s.setView("out");
-          window.setTimeout(() => setIsOut(true), isWon ? 3600 : 1700);
+          // Close by: he goes to bed with it, or he won't let go of you.
+          const turn =
+            isWon || !him
+              ? Math.atan2(me.x - MID.x, me.z - MID.z)
+              : him.turn + 0.5;
+          const isHeld = (say?.caught ?? 0) >= LIVES;
+          s.close = { turn, tilt: isWon ? 0.5 : 0.2, far: isWon ? 3.9 : 3.2 };
+          s.view = "out";
+          if (isWon || isHeld) s.setView("eyes");
+          else s.setView("out");
+          window.setTimeout(() => setIsOut(true), isWon ? 4600 : 2200);
           if (isWon) sound.noise(NOISES.THUMP, 0, 1, 4.6);
         }
       }

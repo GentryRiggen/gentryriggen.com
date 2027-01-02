@@ -111,8 +111,10 @@ export class Orbit {
     let up = Math.sin(tilt) * this.far;
     if (this.isAhead) {
       const { x0, x1, z0, z1 } = this.room;
-      const x = (sin > 0 ? x1 - IN - this.at.x : this.at.x - x0 - IN) / Math.abs(sin);
-      const z = (cos > 0 ? z1 - IN - this.at.z : this.at.z - z0 - IN) / Math.abs(cos);
+      const x =
+        (sin > 0 ? x1 - IN - this.at.x : this.at.x - x0 - IN) / Math.abs(sin);
+      const z =
+        (cos > 0 ? z1 - IN - this.at.z : this.at.z - z0 - IN) / Math.abs(cos);
       const most = Math.max(0.1, Math.min(x, z));
       const near = 1 - smooth(NEAR_BY, HOUSE, this.far);
       const k = 1 + (Math.min(1, most / flat) - 1) * near;

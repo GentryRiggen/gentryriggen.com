@@ -362,18 +362,25 @@ export class Stage {
    * While somebody looks for you, in the room is close to yourself, and not
    * through your eyes: for a place where you go about.
    */
-  get isClose(): boolean {
+  private get isClose(): boolean {
     return this.orbit.isAhead;
-  }
-  set isClose(is: boolean) {
-    this.orbit.isAhead = is;
   }
   private get hasEyes(): boolean {
     return this.mode === "watch" && !this.isClose;
   }
 
   /** A place's own hands for one finger, in place of these; two still turn. */
-  takes: Takes | null = null;
+  private takes: Takes | null = null;
+
+  /**
+   * From here on a place has its own one finger, and in the room is close
+   * behind yourself, like this, for all of the round; null gives it back.
+   */
+  lead(by: { takes: Takes; close: Stage["close"] } | null): void {
+    this.orbit.isAhead = by !== null;
+    this.takes = by?.takes ?? null;
+    if (by) this.close = { ...by.close };
+  }
 
   drag(dx: number, dy: number, x0 = 0, y0 = 0): void {
     if (this.takes) {
