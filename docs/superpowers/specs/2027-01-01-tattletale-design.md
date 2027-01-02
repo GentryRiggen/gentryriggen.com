@@ -503,7 +503,7 @@ Measured in Chrome on a Mac that was busy with other work, 1133 x 744 at 2, next
 looking round 16.9 (16.8), and 16.7 (16.7) for 0.6.0. What is drawn into takes
 226 MB, 145, 138, 59 and 35 by level (0.6.0: 216). Not tried on a real iPad.
 
-## Gran's boat (0.9.0)
+## Gran's boat (0.10.0)
 
 The children asked for more houses. A house is two things: data that plays (`lib/tattletale/house/`: rooms, ways, hiding places, what she owns, its nights) and a `Dress` that is seen (`components/tattletale/models/dress.ts`). The engine knows no house by name, so a third is a new one of each, a row in `HOUSES`, and its words in `voice/aboard.ts` (`HOUSE_WORDS`).
 

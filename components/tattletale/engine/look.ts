@@ -697,7 +697,8 @@ export class Look {
     this.cloud.group.position.set(
       Math.max(0.9, Math.min(17.4, g.x + this.cast.gran.root.scale.x * 0.16)),
       g.y + 1.66 + 0.5 * size,
-      1.2
+      // Before every eave and awning, or they would cut it in two.
+      1.9
     );
     this.cloud.size = size;
     return isPose;

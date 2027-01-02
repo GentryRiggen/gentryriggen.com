@@ -92,7 +92,10 @@ describe("the season clock", () => {
 
   it("is the device clock, moved only when set", () => {
     resetHardpointClock();
-    expect(Math.abs(hardpointNow() - Date.now())).toBeLessThan(50);
+    const from = Date.now();
+    const now = hardpointNow();
+    expect(now).toBeGreaterThanOrEqual(from);
+    expect(now).toBeLessThanOrEqual(Date.now());
     setHardpointNow(inSeason(3));
     expect(seasonAt(hardpointNow())).toBe(3);
     resetHardpointClock();

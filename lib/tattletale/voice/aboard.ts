@@ -58,6 +58,8 @@ export const ABOARD = {
 export const HOUSE_WORDS = {
   gran: {
     name: "Gran's house",
+    /** Snow on the title's letters. */
+    isSnowy: true,
     tells: "The house tells",
     seen: "Gran's house, cut open at the side",
     nights: ["night-1", "night-2", "night-3", "night-4", "night-5", "night-6"],
@@ -69,6 +71,7 @@ export const HOUSE_WORDS = {
   },
   boat: {
     name: "Gran's boat",
+    isSnowy: false,
     tells: "The boat tells",
     seen: "Gran's boat, cut open at the side",
     nights: ["boat-1", "night-2", "boat-3", "night-4", "boat-5", "boat-6"],

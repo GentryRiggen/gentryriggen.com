@@ -42,6 +42,7 @@ export default function Title({
       className={`pointer-events-none absolute inset-0 flex flex-col justify-between ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <SnowName
+        isSnowy={HOUSE_WORDS[house].isSnowy}
         className={`text-center text-[clamp(3.5rem,13vmin,7rem)] max-sm:pt-9 leading-none short:-mt-1 short:text-left short:text-5xl ${DISPLAY}`}
       />
       <div className="flex flex-col items-center gap-2 pb-1">

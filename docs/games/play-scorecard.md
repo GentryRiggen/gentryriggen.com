@@ -31,7 +31,7 @@ One change each, small enough for one release, for the gap that matters most.
 
 - **Tattletale**: new on 2027-01-01. The boys love it, and asked for more houses,
   harder levels and something to do while keeping quiet. 0.7.0 is the quiet games, and
-  0.9.0 a second house, a boat whose swell slides loose things about. Next: see whether
+  0.10.0 a second house, a boat whose swell slides loose things about. Next: see whether
   they use the roll to move, and score it once it has been played.
 - **Floodgate**: new on 2026-12-31 (1.0.0). Gentry missed the milestones and a
   reason to go on (1 and 4); 1.2.0 was that, and still "isn't

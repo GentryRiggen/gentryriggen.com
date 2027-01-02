@@ -1163,7 +1163,8 @@ const hatstand = (): Model => {
     ),
     "#33302f",
     felt,
-    { at: [0.2, 0.06, 0.08], turn: [0, 0, -0.14] }
+    // The turn is about its foot, and carries it out to the peg.
+    { at: [-0.04, 0.045, 0.12], turn: [0, 0, -0.14] }
   );
   c.add(
     tube(

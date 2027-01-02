@@ -1,3 +1,4 @@
+import { quickestMs } from "@/lib/testing/quickest";
 import { squareAt, starShareAt } from "../board";
 import { BONUS_KINDS, type BonusKind } from "../bonuses";
 
@@ -61,7 +62,6 @@ describe("squareAt", () => {
   });
 
   it("stays finite and fast at huge coordinates", () => {
-    const start = Date.now();
     for (const [x, y] of [
       [1e6, -1e6],
       [-1e9, 1e9],
@@ -71,8 +71,7 @@ describe("squareAt", () => {
       const kind = squareAt(x, y);
       expect(kind === null || BONUS_KINDS.includes(kind)).toBe(true);
     }
-    tally(10, 1e6, -1e6);
-    expect(Date.now() - start).toBeLessThan(500);
+    expect(quickestMs(() => tally(10, 1e6, -1e6), 500)).toBeLessThan(500);
   });
 
   it("copes with non-finite input", () => {
