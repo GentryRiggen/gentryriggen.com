@@ -13,30 +13,80 @@ import { chromium } from "playwright";
 import sharp from "sharp";
 
 const out = process.argv[2];
-const url = process.env.ROOM_URL ?? "http://localhost:3472/tattletale/look-a";
+const url =
+  process.env.ROOM_URL ?? "http://localhost:3472/tattletale/inside?seed=5";
 const browser = await chromium.launch({
   channel: "chrome",
   args: ["--mute-audio", "--use-angle=metal", "--enable-gpu"],
 });
 const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
 await page.goto(url, { waitUntil: "domcontentloaded" });
-await page.waitForFunction(() => window.__room, null, { timeout: 90000 });
+await page.waitForFunction(() => window.__inside, null, { timeout: 90000 });
 const [W, H] = [800, 600];
 const rows = await page.evaluate(
   ([w, h]) => {
-    const r = window.__room;
-    r.stop();
+    const { stage, booth, play } = window.__inside;
+    const { gl, scene, look, things, room } = stage;
+    // Nothing else is drawn from now on: this is all one long frame.
+    const camera = booth.camera.clone();
+    camera.fov = 38;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    const target = (n, m) => {
+      const t = booth.look.clone();
+      t.isXRRenderTarget = true; // as the game's asScreen has it
+      t.setSize(n, m);
+      return t;
+    };
+    const [big, tiny] = [target(w, h), target(64, 64)];
+    /** Gran's photo of whatever is there. */
+    const snap = ({ x, y, z }, as, t = big) => {
+      const from = room.spies.reduce((a, b) =>
+        Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b
+      );
+      camera.position.set(from.x, from.y, from.z);
+      camera.lookAt(x, y + 0.15, z);
+      camera.updateMatrixWorld();
+      look.draw(gl, scene, camera, t, { as, focus: 2 });
+      const out = new Uint8Array(t.width * t.height * 4);
+      gl.readRenderTargetPixels(t, 0, 0, t.width, t.height, out);
+      return out;
+    };
+    /** Takes a thing away, and brings a new one the way a player comes. */
+    const swap = (key) => {
+      const old = things.all.get(key);
+      const at = old.root.position.clone();
+      const turn = old.root.rotation.y;
+      things.group.remove(old.root);
+      old.dispose();
+      things.all.delete(key);
+      things.sync(play.seen.things, null);
+      const { root } = things.all.get(key);
+      // By way of the middle of the floor, drawn there, as in a real round.
+      root.position.set(2.9, 0, 1.9);
+      root.rotation.y = turn + 2;
+      snap(root.position, "count", tiny);
+      root.position.copy(at);
+      root.rotation.y = turn;
+    };
+    // You are not one of them, and would be in the way of some.
+    stage.ghost.visible = false;
+    stage.hidePin();
+    look.open(new Set());
+    let shown = false;
     const b64 = (a) => {
       let s = "";
       for (let i = 0; i < a.length; i += 32768)
         s += String.fromCharCode(...a.subarray(i, i + 32768));
       return btoa(s);
     };
-    return r.things.map((t, i) => {
-      const before = ["count", "photo"].map((as) => r.snap(i, as, w, h));
-      const again = r.snap(i, "photo", w, h);
-      r.swap(i);
-      const after = ["count", "photo"].map((as) => r.snap(i, as, w, h));
+    const theirs = play.seen.things.filter((t) => t.key !== stage.key);
+    return theirs.map(({ key, kind }) => {
+      const at = things.all.get(key).root.position.clone();
+      const before = ["count", "photo"].map((as) => snap(at, as));
+      const again = snap(at, "photo");
+      swap(key);
+      const after = ["count", "photo"].map((as) => snap(at, as));
       const off = (a, b) => {
         let most = 0;
         let dots = 0;
@@ -52,13 +102,14 @@ const rows = await page.evaluate(
         return { most, dots };
       };
       // And it must be able to see a difference: the same, a centimetre off.
-      const at = r.things[i].position.clone();
-      r.things[i].position.x += 0.01;
-      const moved = r.snap(i, "count", w, h, at);
-      r.things[i].position.x -= 0.01;
-      const isShown = t.name === "teapot" && !r.shown && (r.shown = true);
+      const { root } = things.all.get(key);
+      root.position.x += 0.01;
+      const moved = snap(at, "count");
+      root.position.x -= 0.01;
+      const isShown = kind === "teapot" && !shown;
+      shown ||= isShown;
       return {
-        name: t.name,
+        name: kind,
         count: off(before[0], after[0]),
         photo: off(before[1], after[1]),
         twice: off(before[1], again),
