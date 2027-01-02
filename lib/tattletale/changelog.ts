@@ -8,6 +8,15 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.21.2",
+    date: "2027-01-02",
+    title: "Good strong barrels",
+    highlights: [
+      "The barrels in the armory have no more cracks and holes in them when you get up close",
+      "The jugs, lanterns, lutes, shields and armor boots look better up close too",
+    ],
+  },
+  {
     version: "0.21.1",
     date: "2027-01-02",
     title: "What is Gran thinking?",

@@ -218,7 +218,7 @@ def shield():
     for s in (-1, 1):
         out.append(move(box("leg", (-0.012, 0.012), (0, 0.4), (-0.012, 0.012), W, 0.004), s * 0.09, 0.02, -0.085, rx=-17))
     out.append(box("rail", (-0.1, 0.1), (0.32, 0.345), (0.01, 0.03), W, 0.004))
-    return out, 1500
+    return out, 2200
 
 
 def plates(x, turn, S, gold):
@@ -243,7 +243,7 @@ def plates(x, turn, S, gold):
     keel = lambda a: 1 + 0.13 * max(0, math.sin(a)) ** 9
     out.append(loft([(0.065, 0, -0.02, 0.046, 0.05, keel), (0.075, 0, -0.02, 0.041, 0.046, keel), (0.11, 0, -0.018, 0.038, 0.043, keel), (0.18, 0, -0.02, 0.047, 0.053, keel), (0.25, 0, -0.021, 0.054, 0.06, keel), (0.31, 0, -0.016, 0.052, 0.057, keel), (0.345, 0, -0.012, 0.055, 0.058, keel)], S, 64, "greave"))
     for y in (0.078, 0.335):
-        ring = [(0.05 * math.cos(a) * (0.94 if y < 0.2 else 1.1), y, 0.055 * math.sin(a) * (0.94 if y < 0.2 else 1.07) - 0.014) for a in (TAU * i / 48 for i in range(48))]
+        ring = [(0.05 * math.cos(a) * (0.94 if y < 0.2 else 1.17), y, 0.055 * math.sin(a) * (0.94 if y < 0.2 else 1.22) - 0.014) for a in (TAU * i / 48 for i in range(48))]
         out.append(tube("trim", ring, 0.0042, gold, 8, closed=True))
     out.append(ell((0, 0.385, 0.004), (0.062, 0.058, 0.066), S, seg=40))
     out.append(loft([(0.35, 0, -0.008, 0.066, 0.07), (0.363, 0, -0.006, 0.061, 0.066)], S, 56, "lame", cap=False))
@@ -251,11 +251,10 @@ def plates(x, turn, S, gold):
     for q in out[-2:]:
         solid(q, 0.003)
     out.append(loft([(0.40, 0, -0.01, 0.055, 0.06), (0.45, 0, -0.012, 0.061, 0.066), (0.50, 0, -0.012, 0.068, 0.073), (0.512, 0, -0.012, 0.074, 0.079), (0.512, 0, -0.012, 0.066, 0.071), (0.44, 0, -0.012, 0.05, 0.055)], S, 56, "cuisse"))
-    wing = lambda u, v: (0.058 + 0.016 * math.sin(math.pi * v), 0.385 + (v - 0.5) * 0.1 * (0.55 + 0.45 * math.sin(math.pi * u)), -0.03 + (u - 0.5) * 0.095)
     sx = 1 if x > 0 else -1
-    o = solid(surface("wing", lambda u, v: (sx * wing(u, v)[0], *wing(u, v)[1:]), 12, 8, S, face=(sx, 0, 0)), 0.004)
-    out.append(o)
-    out.append(ell((sx * 0.08, 0.385, -0.03), (0.006, 0.012, 0.012), gold, seg=16))
+    # A round guard at the side of the knee, close to it: nothing to see in behind.
+    out.append(ell((sx * 0.056, 0.385, -0.018), (0.019, 0.05, 0.047), S, seg=32))
+    out.append(ell((sx * 0.0745, 0.385, -0.018), (0.005, 0.011, 0.011), gold, seg=16))
     return [move(o, x, 0, 0, ry=turn) for o in out]
 
 
@@ -269,7 +268,7 @@ def greaves():
 
 
 def goblet():
-    return [scan("brass_goblets", 1.35, 0, ["goblet_02"])], 900
+    return [scan("brass_goblets", 1.35, 0, ["goblet_02"])], 1700
 
 
 def drum():
@@ -313,7 +312,24 @@ def drum():
 
 
 def barrel():
-    return [scan("wine_barrel_01", 0.84)], 1300
+    """A scan, on a turned shell of our own: its staves are boards that don't
+    touch, and thinning those out tears them to triangles with night between."""
+    o = scan("wine_barrel_01", 0.84)
+    o.data.transform(Matrix.Translation((0, -0.0055, 0)))  # the bung had pushed it off the middle
+    side = [
+        (0.2525, 0.0), (0.2540, 0.0125), (0.2572, 0.0140), (0.2640, 0.0505), (0.2628, 0.0520), (0.2695, 0.0885),
+        (0.2727, 0.0900), (0.2770, 0.1125), (0.2755, 0.1140), (0.2829, 0.1510), (0.2905, 0.1880), (0.2953, 0.2135),
+        (0.2990, 0.2150), (0.3042, 0.2510), (0.3022, 0.2525), (0.3070, 0.2900), (0.3100, 0.3200), (0.3117, 0.3660),
+        (0.3100, 0.4120), (0.3070, 0.4410), (0.3017, 0.4835), (0.3040, 0.4855), (0.2990, 0.5135), (0.2952, 0.5200),
+        (0.2905, 0.5430), (0.2828, 0.5810), (0.2755, 0.6175), (0.2772, 0.6195), (0.2728, 0.6405), (0.2702, 0.6425),
+        (0.2624, 0.6820), (0.2636, 0.6840), (0.2572, 0.7180), (0.2546, 0.7195), (0.2530, 0.7300), (0.2510, 0.7318),
+        (0.2385, 0.7318), (0.2355, 0.7270), (0.2310, 0.7030), (0.0001, 0.7030),
+    ]
+    W = wood(*OAK)
+    bung = lambda r: move(lathe("bung", [(r, 0.3), (r, 0.3222), (r - 0.0015, 0.3236), (0.0001, 0.3236)], W, seg=12), 0.0019, 0.366, 0, rx=90)
+    # Whatever is seen between two boards is more of the barrel.
+    back = lathe("back", [(r - 0.006, y) for r, y in side[:35]] + [(0.236, 0.700), (0.0001, 0.700)], wood((0.012, 0.006, 0.003), (0.03, 0.015, 0.008)), seg=72)
+    return [o, back], 9999, [lathe("shell", side, W, seg=40), bung(0.0232)]
 
 
 def banner():
@@ -379,9 +395,9 @@ def lute():
     out.append(move(head, 0, 0.692, -0.006, rx=-58))
     for i in range(5):
         for s in (-1, 1):
-            o = tube("peg", [(s * 0.018, 0.02 + 0.027 * i, 0), (s * 0.045, 0.02 + 0.027 * i, 0)], 0.0042, black, 8)
+            o = tube("peg", [(s * 0.018, 0.02 + 0.027 * i, 0), (s * 0.045, 0.02 + 0.027 * i, 0)], 0.0048, black, 6)
             out.append(move(o, 0, 0.692, -0.006, rx=-58))
-            o = ell((s * 0.05, 0.02 + 0.027 * i, 0), (0.009, 0.004, 0.0075), black, seg=12)
+            o = ell((s * 0.05, 0.02 + 0.027 * i, 0), (0.010, 0.0052, 0.0085), black, seg=8)
             out.append(move(o, 0, 0.692, -0.006, rx=-58))
     for i in range(6):
         x = (i - 2.5) * 0.0062
@@ -392,37 +408,39 @@ def lute():
     for s in (-1, 1):
         out.append(tube("arm", bend([(s * 0.075, 0.015, 0.0), (s * 0.085, 0.06, 0.01), (s * 0.108, 0.1, 0.022), (s * 0.113, 0.13, 0.035)], 10), 0.008, W, 9))
     out.append(box("post", (-0.014, 0.014), (0.015, 0.42), (-0.128, -0.106), W, 0.004))
-    return out, 2000
+    return out, 3400
 
 
 def lantern():
-    return [scan("wooden_lantern_01", 1.0)], 1100
+    return [scan("wooden_lantern_01", 1.0)], 2600
 
 
 def jug():
     """A pewter jug with a lid, as they had for cider."""
     P = steel((0.37, 0.365, 0.35), 0.33, 0.0022)
     prof = [(0.0001, 0.0), (0.062, 0.0), (0.066, 0.006), (0.06, 0.014), (0.064, 0.022), (0.082, 0.055), (0.089, 0.09), (0.083, 0.125), (0.064, 0.16), (0.05, 0.185), (0.048, 0.2), (0.056, 0.222), (0.06, 0.23), (0.058, 0.234)]
-    out = [lathe("body", prof, P, seg=72)]
+    # The lip it pours from is its neck, pulled out to the front.
+    lip = lambda a, t: 1 + 0.62 * max(0, math.sin(a)) ** 22 * max(0, (t - 0.68) / 0.32) ** 1.3
+    out = [lathe("body", prof + [(0.0001, 0.233)], P, seg=96, ripple=lambda a, t: lip(a, t * 14 / 13))]
     for y, r in ((0.09, 0.0905), (0.166, 0.0625), (0.014, 0.064)):
         out.append(tube("band", [(r * math.cos(a), y, r * math.sin(a)) for a in (TAU * i / 56 for i in range(56))], 0.0034, P, 8, closed=True))
-    # The lip it pours from, to the front.
-    out.append(ell((0, 0.208, 0.05), (0.024, 0.03, 0.03), P, rot=(32, 0, 0), seg=28))
     out.append(lathe("lid", [(0.061, 0.232), (0.061, 0.238), (0.05, 0.25), (0.026, 0.262), (0.01, 0.266), (0.009, 0.272), (0.014, 0.281), (0.009, 0.291), (0.0001, 0.294)], P, seg=56))
     hand = bend([(0, 0.226, -0.05), (0, 0.236, -0.088), (0, 0.205, -0.126), (0, 0.145, -0.136), (0, 0.085, -0.112), (0, 0.06, -0.082)], 22)
     out.append(tube("hand", hand, lambda t: 0.0095 - 0.003 * t, P, 12))
     out.append(ell((0, 0.25, -0.07), (0.008, 0.016, 0.006), P, seg=16, rot=(-18, 0, 0)))
-    return out, 1100
+    return out, 2800
 
 
 MAKE = {
-    "helmet": (helmet, 2), "shield": (shield, 1), "greaves": (greaves, 2), "goblet": (goblet, 1), "drum": (drum, 1),
-    "barrel": (barrel, 1), "banner": (banner, 1), "lute": (lute, 1), "lantern": (lantern, 1), "jug": (jug, 1),
+    "helmet": (helmet, 2), "shield": (shield, 2), "greaves": (greaves, 2), "goblet": (goblet, 1), "drum": (drum, 1),
+    "barrel": (barrel, 2), "banner": (banner, 1), "lute": (lute, 1), "lantern": (lantern, 1), "jug": (jug, 1),
 }
 
 
 def use(kinds):
-    kinds.MAKE, kinds.COLS, kinds.ROWS = MAKE, 4, 4
+    # As many across as down: on a sheet that isn't square the bumps lean wrong.
+    kinds.MAKE, kinds.COLS, kinds.ROWS = MAKE, 5, 5
+    kinds.UNDER = {"shield"}
 
 
 if __name__ == "__main__":

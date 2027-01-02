@@ -1,8 +1,8 @@
 {
   "pictures": {
-    "kinds_color": ["color", 2048, 235],
-    "kinds_normal": ["normal", 2048],
-    "kinds_orm": ["data", 1024, 215],
+    "kinds_color": ["color", 2560, 250],
+    "kinds_normal": ["normal", 2560],
+    "kinds_orm": ["data", 2560, 235],
     "clank_color": ["color", 1024, 220],
     "clank_normal": ["normal", 2048],
     "clank_orm": ["data", 1024, 215],
