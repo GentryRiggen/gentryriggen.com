@@ -692,7 +692,8 @@ function aloft(b: Bench): void {
       ...Array.from({ length: n + 1 }, (_, i) => arc(i / n, a)),
       ...Array.from({ length: n + 1 }, (_, i) => arc(1 - i / n, z)),
     ];
-    const deep = DEPTH + 0.42;
+    // No further out than the decks: what Gran thinks hangs just before it.
+    const deep = DEPTH + 0.23;
     c.add(plate(edge(0, 0.15), deep), CREAM, paint, {
       at: [0, 0, BACK - 0.2],
     });
@@ -704,7 +705,7 @@ function aloft(b: Bench): void {
       tube(
         Array.from({ length: 9 }, (_, i) => {
           const [x, yy] = arc(i / 8, 0.035);
-          return [x, yy, FRONT + 0.225] as const;
+          return [x, yy, FRONT + 0.035] as const;
         }),
         0.022,
         26,
@@ -1067,7 +1068,7 @@ function awning(c: Craft): void {
         const k = i / (N * 2);
         return [
           y + RISE * (1 - Math.abs(2 * k - 1)),
-          BACK - 0.06 + (DEPTH + 0.16) * k,
+          BACK - 0.06 + (DEPTH + 0.07) * k,
         ] as const;
       }),
       0.05
@@ -1095,7 +1096,7 @@ function awning(c: Craft): void {
       ),
       i % 2 ? "#f6ead2" : "#d9583f",
       canvas,
-      { at: [x, y + 0.02, FRONT + 0.1] }
+      { at: [x, y + 0.02, FRONT + 0.01] }
     );
   }
 }
