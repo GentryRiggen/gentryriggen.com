@@ -7,6 +7,8 @@ import { ARM, canStand, armTo, nearestTo, type Spot } from "./way";
 
 /** As near as it is good to be. */
 const NEAR = 0.95;
+/** They stop so much short of where they were going, at the most. */
+const SHORT = 0.15;
 /** Room to stand beside something. */
 const ELBOWS = 0.16;
 /** So much of it has to show, or there is nothing to poke. */
@@ -30,7 +32,7 @@ export function standBy(
   eye: Gaze,
   things: readonly Thing[],
   to: Thing | Spot
-): Spot | null {
+): Spot {
   const thing = "kind" in to ? to : null;
   const mid = "kind" in to ? middleOf(room, to) : to;
   const rest = things.filter((t) => t !== thing);
@@ -58,7 +60,7 @@ export function standBy(
   }
   for (let i = 0; i < 24; i += 1)
     for (const r of thing
-      ? [NEAR * 0.7, NEAR, NEAR * 1.2, armTo(room, thing.pose) * 0.94]
+      ? [NEAR * 0.7, NEAR, NEAR * 1.2, armTo(room, thing.pose) - SHORT]
       : [0.2, 0.45, 0.8]) {
       const a = (i / 24) * Math.PI * 2;
       add(
@@ -67,7 +69,11 @@ export function standBy(
       );
     }
   all.sort((a, b) => a.d - b.d);
-  return (all.find(({ at }) => sees(at)) ?? all[0])?.at ?? null;
+  const best = all.find(({ at }) => sees(at)) ?? all[0];
+  if (best) return best.at;
+  // On the furniture, or the wall: as near to that as anybody gets.
+  const { x, z } = nearestTo(room, mid);
+  return { x, z };
 }
 
 /** How far off the middle of what they see it may be, in radians. */

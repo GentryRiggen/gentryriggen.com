@@ -79,8 +79,8 @@ function gapsIn(r: Rank, many: number, dice: Rng): number[] {
 const OUT = [0.8, 0.62, 0.46, 0.34] as const;
 /** And whoever the game hides, when it is you who looks. */
 const HID = [0.95, 0.72, 0.52, 0.38] as const;
-/** Rows with something a little out in them. */
-const ROWS = { hide: 6, seek: 3 };
+/** Rows with something a little out in them: fewer to hide behind, later. */
+const ROWS = { hide: [6, 6, 5, 5], seek: [3, 3, 3, 3] } as const;
 
 /** Every round the gaps are somewhere else, and something else is out. */
 function begin(s: State, level: number): void {
@@ -90,7 +90,7 @@ function begin(s: State, level: number): void {
   const mine = new Set(players.map((p) => (p.role === "hide" ? p.key : -1)));
   const real = s.things.filter((t) => !mine.has(t.key));
   const crooked = new Set(
-    shuffled(dice, RANKS).slice(0, isYouHiding ? ROWS.hide : ROWS.seek)
+    shuffled(dice, RANKS).slice(0, (isYouHiding ? ROWS.hide : ROWS.seek)[sharp])
   );
   const much = OUT[sharp] * (isYouHiding ? 1 : 0.4);
   for (const r of RANKS) {
@@ -157,7 +157,7 @@ const isExtra = (v: unknown): boolean => {
 
 export const ARMOURY_PLACE: Place = {
   id: "armoury",
-  title: "The armoury",
+  title: "The armory",
   whole: "hall",
   room: ROOM,
   kinds: ARMOURY_KINDS,

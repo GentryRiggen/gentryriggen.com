@@ -55,7 +55,7 @@ export default function Poker({
           data-testid="poke"
           disabled={!canPoke || isPoking}
           onClick={onPoke}
-          className={`${MAIN} transition-opacity disabled:opacity-30`}
+          className={`${MAIN} ml-auto transition-opacity disabled:opacity-30`}
         >
           Poke!
         </button>

@@ -3,7 +3,7 @@ import { wrap } from "../../place";
 import type { Input, Seeker, Seen, Thing } from "../../types";
 import type { Sense } from "../types";
 import { usual } from "../usual";
-import { rowFit } from "./fit";
+import { offOf, rowFit, rowOf } from "./fit";
 import { BEATS, beatOf, type Beat } from "./beats";
 import { rowAt } from "./ranks";
 import { ARMOURY } from "./room";
@@ -62,8 +62,29 @@ export const senseOfRows: Sense = (about) => {
   return isHeard ? (1 - about.fit.all) * 2 * shown : 0;
 };
 
+/**
+ * What a hair's breadth counts for. At first a finger's width off is as good as
+ * straight; whoever keeps getting away meets a finer ruler, and even a steady
+ * hand is caught now and then.
+ */
+const HAIR = [0, 0, 0.32, 0.27] as const;
+
+/** Off by so little that the photo lets it pass: 0 is not at all, 1 a thumb. */
+function hairOf(things: readonly Thing[], t: Thing): number {
+  const r = rowAt(t.pose);
+  const others = r ? rowOf(r, things).filter((o) => o.key !== t.key) : [];
+  if (!r || others.length < 2) return 1;
+  const { line, gap, turn } = offOf(r, others, t);
+  return Math.min(1, Math.max(line / 0.04, gap / 0.04, turn / 0.16));
+}
+
 /** How far out of its row that is, as the sword says: 0 is not at all. */
-export function outBy(things: readonly Thing[], t: Thing, loud: number) {
+export function outBy(
+  things: readonly Thing[],
+  t: Thing,
+  loud: number,
+  sharp = 0
+) {
   const base = {
     ground: 1,
     company: 1,
@@ -73,7 +94,7 @@ export function outBy(things: readonly Thing[], t: Thing, loud: number) {
     why: "none",
   } as const;
   const fit = rowFit({ ...base }, { room: ARMOURY, things, me: t });
-  return 1 - fit.all + loud * 0.08;
+  return 1 - fit.all + loud * 0.08 + HAIR[sharp] * hairOf(things, t);
 }
 
 /** What of a beat's rows he has seen: whatever stands there, of any kind. */
@@ -156,7 +177,7 @@ export function think(
         .filter((t) => !t.isCleared)
         .map((t) => ({
           t,
-          out: outBy(seen.things, t, check.loud[t.key] ?? 0.3),
+          out: outBy(seen.things, t, check.loud[t.key] ?? 0.3, sharp),
         }))
         .sort((a, b) => b.out - a.out)[0];
       if (!worst || worst.out < SHARP[sharp] * again) {

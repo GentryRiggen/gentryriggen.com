@@ -9,14 +9,14 @@ import { SHADE, TEXT } from "../../ui/style";
  * What there is to do, one at a time, in the order it comes up: said, and
  * written. Never what a button in plain view says already.
  */
-export type HintId = "drag" | "in" | "look" | "go" | "turn";
 const CUES = {
   drag: "in-drag",
   in: "how-room",
   look: "in-look",
   go: "in-go",
   turn: "in-turn",
-} as const satisfies Record<HintId, HouseCue>;
+} as const satisfies Record<string, HouseCue>;
+export type HintId = keyof typeof CUES;
 /** With a mouse, where that is another way. */
 const MOUSE: Partial<Record<HintId, string>> = {
   look: "The right button looks around.",

@@ -28,12 +28,21 @@ describe.each(Object.values(PLACES))("$id", ({ id, room, kinds }) => {
     for (const from of room.stops.slice(0, 4))
       for (const t of s.things) {
         const eye = { x: from.x, y: 1.1, z: from.z, turn: 0, tilt: 0 };
-        const at = standBy(room, eye, s.things, t);
+        const to = standBy(room, eye, s.things, t);
+        const way = to && wayTo(room, eye, to);
         all += 1;
-        if (!at || !wayTo(room, eye, at)) {
+        if (!to || !way) {
           missed.push(`${t.kind} on ${t.pose.on}: nowhere`);
           continue;
         }
+        // They stop a little short of it.
+        const last = way[way.length - 2] ?? eye;
+        const far = Math.hypot(last.x - to.x, last.z - to.z);
+        const k = Math.min(0.11, far) / (far || 1);
+        const at = {
+          x: to.x + (last.x - to.x) * k,
+          z: to.z + (last.z - to.z) * k,
+        };
         const mid = middleOf(room, t);
         const gap = Math.hypot(mid.x - at.x, mid.z - at.z);
         const there = {
