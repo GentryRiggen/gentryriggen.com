@@ -11,6 +11,7 @@ import {
   SrcColorFactor,
   UnsignedIntType,
   Vector2,
+  type Vector3,
   WebGLRenderTarget,
   ZeroFactor,
   type Object3D,
@@ -119,6 +120,9 @@ export class Dark {
     stencilZPass: ReplaceStencilOp,
   });
 
+  get at(): Vector3 {
+    return this.eye.position;
+  }
   get uniforms() {
     return this.shade.uniforms;
   }
