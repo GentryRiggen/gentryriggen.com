@@ -226,10 +226,34 @@ export function glaring(s: State, id: PlayerId): Record<number, number> {
 }
 
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
-/** The same, and much quicker: there are many of them, thirty times a second. */
-const copyOf = (t: Thing): Thing => ({ ...t, pose: { ...t.pose } });
-/** As a seeker is told of it: how loud it is, is for their own eyes to say. */
-const plainOf = (t: Thing): Thing => ({ ...copyOf(t), out: PLAIN });
+/**
+ * The same, and much quicker: there are many of them, thirty times a second.
+ * Every name is written out, always in this order: a thing that somebody put
+ * down has been made another way than the room's own, and sent as it was made
+ * the order alone would say so.
+ */
+const copyOf = ({ key, kind, pose, isStirring, out, isCleared }: Thing) => ({
+  key,
+  kind,
+  pose: { x: pose.x, y: pose.y, z: pose.z, turn: pose.turn, on: pose.on },
+  isStirring,
+  out,
+  isCleared,
+});
+/**
+ * As a seeker is told of it: how loud it is, is for their own eyes to say, and
+ * no number is finer than any other.
+ */
+const plainOf = (t: Thing): Thing => {
+  const it = copyOf(t);
+  const { pose } = it;
+  pose.x = mm(pose.x);
+  pose.y = mm(pose.y);
+  pose.z = mm(pose.z);
+  pose.turn = mm(pose.turn);
+  it.out = PLAIN;
+  return it;
+};
 const isHider = (p: Player): p is Hider => p.role === "hide";
 const isSeeker = (p: Player): p is Seeker => p.role === "seek";
 export const thingOf = (s: { things: Thing[] }, key: number): Thing =>
@@ -355,6 +379,8 @@ function seek(
     if (who && isHider(who) && !who.isFound) {
       who.isFound = true;
       me.found += 1;
+      // With others still to find, nobody pokes this one again.
+      thing.isCleared = true;
       tell(s, { what: "found", key: thing.key, by: id });
     } else {
       thing.isCleared = true;
