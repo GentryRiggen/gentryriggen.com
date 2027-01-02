@@ -20,6 +20,18 @@ export const CHANGELOG: readonly GameRelease[] = [
     ],
   },
   {
+    version: "0.18.0",
+    date: "2027-01-02",
+    title: "One big album",
+    highlights: [
+      "There's one album for the whole game now. Look for it at the top of the first screen",
+      "Everything you can be has its own page, in every place. Fool Gran and its page gets your photo, with up to five stars",
+      "Dark shapes are things you haven't been yet. Tap one to find out what it is",
+      "The photo after a round is much sharper",
+      "If you sign in, your stars come with you. Your photos stay on your iPad",
+    ],
+  },
+  {
     version: "0.17.0",
     date: "2027-01-02",
     title: "Say cheese!",

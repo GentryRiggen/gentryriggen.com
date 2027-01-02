@@ -12,6 +12,7 @@ import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import { SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
 import { TATTLETALE_CLOUD } from "@/lib/tattletale/cloudSave";
+import { fooledAs, housePage } from "@/lib/tattletale/book";
 import { HOUSES } from "@/lib/tattletale/house";
 import { learn } from "@/lib/tattletale/memory";
 import { NIGHTS } from "@/lib/tattletale/nights";
@@ -48,13 +49,16 @@ import { TATTLETALE_MENU } from "./menuLook";
 import { lessons, note } from "./lessons";
 import { captions, lastPlace, told } from "./options";
 import {
+  earn,
   readSave,
   reloadSave,
   startOver,
   useSave,
   writeSave,
 } from "./progress";
+import { gatherStars, keepPhoto } from "./photos";
 import Backdrop from "./ui/Backdrop";
+import Book from "./ui/Book";
 import Controls from "./ui/Controls";
 import Counted, { type CountedKind } from "./ui/Counted";
 import Done, { type Result } from "./ui/Done";
@@ -110,7 +114,9 @@ export default function Tattletale() {
   const hints = useHints(sound);
 
   const [screen, setScreen] = useState<Screen>("title");
-  const [page, setPage] = useState<"menu" | "notebook" | "leave" | null>(null);
+  const [page, setPage] = useState<
+    "menu" | "notebook" | "leave" | "album" | null
+  >(null);
   const [picked, setPicked] = useState<number | null>(null);
   /** The ten things, or only the house's own hiding places. */
   const [sort, setSort] = useState<Sort>("things");
@@ -242,6 +248,14 @@ export default function Tattletale() {
       memory
     );
     if (!isTheirs) writeSave(next);
+    // Into the album with it, if she was fooled.
+    const fooled = isTheirs ? null : fooledAs(r);
+    if (fooled) {
+      const page = housePage(id, fooled.kind);
+      earn(page, fooled.stars);
+      const photo = game.current?.photo(fooled.t);
+      if (photo) keepPhoto(page, fooled.stars, photo);
+    }
     const place = placeOf(tellOf(r));
     const now: Result = {
       isWin: isWon(r),
@@ -324,6 +338,11 @@ export default function Tattletale() {
   useEffect(() => {
     latest.current = host;
   });
+
+  const isAwake = save !== null;
+  useEffect(() => {
+    if (isAwake) gatherStars();
+  }, [isAwake]);
 
   // ---- The canvas, from when it is wanted
 
@@ -666,6 +685,11 @@ export default function Tattletale() {
                 front={front}
                 onFront={onFront}
                 onSide={onSide}
+                onAlbum={() => {
+                  sound.hush();
+                  sound.noise("tap");
+                  setPage("album");
+                }}
                 lit={lit}
                 news={news}
               />
@@ -716,6 +740,9 @@ export default function Tattletale() {
               picture={(kind: KindId) => game.current?.picture(kind) ?? null}
               onClose={() => setPage(null)}
             />
+          )}
+          {page === "album" && (
+            <Book at={front.id} sound={sound} onClose={() => setPage(null)} />
           )}
           {page === "leave" && (
             <AskLeave onLeave={toNights} onStay={() => setPage(null)} />

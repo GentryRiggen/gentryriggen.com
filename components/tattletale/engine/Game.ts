@@ -797,38 +797,33 @@ export class Game {
     this.isMoving = ms - this.moved < SETTLE;
     if (isDue || this.isMoving || ms - this.drawn > HOLD) {
       this.album.isCovered = gapTo(r) < 0.9;
-      // Pictures for afterwards are all from the front, wherever you are.
-      const isPhoto =
-        this.into > 0 &&
-        this.mode === "play" &&
-        this.album.isDue(r.tick / TICKS);
-      if (isPhoto) this.snap(r);
+      if (this.mode === "play" && this.album.isDue(r.tick / TICKS))
+        this.snap(r);
       this.draw(this.hasPose, (ms - this.drawn) / 1000);
-      if (this.mode === "play") {
-        const v = this.you();
-        const half = r.kid.as ? KINDS[r.kid.as].tall / 2 : 0.5;
-        const p = this.eye.toScreen(v.x, v.y + half, v.z);
-        this.album.take(this.canvas, r.tick / TICKS, p, this.eye);
-      }
       this.drawn = ms;
       this.hasPose = false;
     }
     this.host.onFrame(this, dt);
   };
 
-  /** One picture from before the house, and the camera back where it was. */
+  /**
+   * A picture for afterwards, from before the house wherever you are, and close
+   * up: it is the large thing on the screen then. Nobody sees it taken.
+   */
   private snap(r: Round): void {
     const { eye, look } = this;
+    const was = { ...eye.shot };
     const v = this.you();
+    const y = v.y + (r.kid.as ? KINDS[r.kid.as].tall / 2 : 0.5);
     eye.enter(null, null, 0);
-    eye.cut(eye.near(v.x, v.y));
+    eye.cut(this.album.shot(v.x, y, eye.aspect));
     look.seenFrom(eye);
-    this.draw(false, 0);
-    const tall = r.kid.as ? KINDS[r.kid.as].tall : 1;
-    const p = eye.toScreen(v.x, v.y + tall / 2, v.z);
+    this.draw(false, 0, true);
+    const p = eye.toScreen(v.x, y, v.z);
     this.album.take(this.canvas, r.tick / TICKS, p, eye);
-    eye.enter(this.nook.pose(eye.aspect), this.nook.room, this.into);
-    eye.cut(this.aim());
+    if (this.into > 0)
+      eye.enter(this.nook.pose(eye.aspect), this.nook.room, this.into);
+    eye.cut(was);
     look.seenFrom(eye);
   }
 
@@ -879,14 +874,16 @@ export class Game {
     if (is === "plain") {
       this.post?.goPlain();
       this.look.goPlain();
+      // Its shadows are gone, and the next picture needs them.
+      this.hasPose = true;
     }
     this.resize();
   }
 
-  private draw(isPose: boolean, dt: number): void {
+  private draw(isPose: boolean, dt: number, isPhoto = false): void {
     if (isPose) this.gl.shadowMap.needsUpdate = true;
     const { post, tale } = this;
-    if (post) post.tall = this.eye.isInside ? ROOM_LENS : null;
+    if (post) post.tall = this.eye.isInside || isPhoto ? ROOM_LENS : null;
     if (!post) {
       this.gl.render(this.look.scene, this.eye.camera);
       return;
@@ -900,7 +897,9 @@ export class Game {
       this.look.frame
     );
     if (tale?.beat) this.shine(tale, dt);
-    post.draw(this.gl, this.look.scene, this.eye.camera, this.isMoving);
+    const { scene } = this.look;
+    if (isPhoto) post.photo(this.gl, scene, this.eye.camera);
+    else post.draw(this.gl, scene, this.eye.camera, this.isMoving);
   }
 
   /** The torch the house tells by: on what gave you away, and on her. */

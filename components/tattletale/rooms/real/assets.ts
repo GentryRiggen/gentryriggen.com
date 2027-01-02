@@ -2,19 +2,11 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { fileOf } from "./file";
 import type { Recipe } from "./recipe";
 
 /** three.js's own unpacker of pictures: one copy for every place. */
 const BASIS = "/tattletale/rooms/real/basis/";
-
-/**
- * A file of the room, by the name of its bake: they are kept for as long as a
- * year, and an old mesh under new light (or behind new rules) is a broken room.
- */
-export const fileOf = (
-  { base, bake }: Pick<Recipe, "base" | "bake">,
-  name: string
-) => `${base}${name}?v=${bake}`;
 
 type Vec = [number, number, number];
 

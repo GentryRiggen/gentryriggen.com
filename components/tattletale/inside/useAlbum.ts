@@ -2,30 +2,16 @@
 
 import { useCallback, useState } from "react";
 import {
-  ALBUM_KEY,
   joined,
   keep,
   newAlbum,
-  parseAlbum,
   type Album,
 } from "@/lib/tattletale/inside/album";
-import type { Mark } from "@/lib/tattletale/inside/types";
-import type { KindId } from "@/lib/tattletale/inside/types";
-
-const read = (): Album => {
-  try {
-    return parseAlbum(localStorage.getItem(ALBUM_KEY));
-  } catch {
-    return newAlbum();
-  }
-};
-const write = (album: Album): void => {
-  try {
-    localStorage.setItem(ALBUM_KEY, JSON.stringify(album));
-  } catch {
-    // Full, or not allowed: it lasts as long as the page.
-  }
-};
+import { placeOf } from "@/lib/tattletale/inside/places";
+import type { KindId, Mark } from "@/lib/tattletale/inside/types";
+import { starPage } from "@/lib/tattletale/book";
+import { readAlbum as read, writeAlbum as write } from "../photos";
+import { earn } from "../progress";
 
 export interface Albumed {
   album: Album;
@@ -46,6 +32,8 @@ export function useAlbum(): Albumed {
   }, []);
   const offer = useCallback(
     (where: string, kind: KindId, mark: Mark, picture: string) => {
+      // What it was worth goes in the save, and with that in the account.
+      earn(starPage(placeOf(where).id, kind), mark.name);
       const now = keep(joined(read(), album), where, kind, mark, picture);
       if (now.isBest) change(now.album);
       return now.isBest;

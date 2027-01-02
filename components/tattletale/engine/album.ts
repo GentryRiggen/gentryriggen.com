@@ -6,12 +6,15 @@ import { loop, PENCIL } from "../inside/ui/Circled";
  * red pencil round you.
  */
 
-const WIDE = 960;
-const TALL = 640;
+/** As many dots as it is ever shown with; fewer if the screen has fewer. */
+const MAX = 1440;
+const SHAPE = 3 / 2;
+/** How far up in it you are, of its height. */
+const LOW = 0.7;
 /** This much of the house is in one, top to bottom. */
 const WORLD = 2.3;
 /** No more than this: one more for each time she comes by. */
-const MOST = 6;
+const MOST = 4;
 /** One of no moment at all, this often, for when she never comes by. */
 const SPARE = 9;
 /** As far from the moment as a picture of it may be, in seconds. */
@@ -62,6 +65,12 @@ export class Album {
     );
   }
 
+  /** What the camera has to see for it: that much of the house, and no more. */
+  shot(x: number, y: number, aspect: number) {
+    const tall = Math.max(WORLD, (WORLD * SHAPE) / aspect) * 1.02;
+    return { x, y: y + (LOW - 0.5) * WORLD, tall };
+  }
+
   /** Right after the canvas was drawn: later it is empty again. */
   take(
     from: HTMLCanvasElement,
@@ -77,25 +86,27 @@ export class Album {
     this.late = this.isCovered
       ? [...this.late, ...asked].filter((at) => t - at < STANDS)
       : [];
-    const sheet =
-      (isSpare && this.spare?.sheet) || document.createElement("canvas");
-    sheet.width = WIDE;
-    sheet.height = TALL;
-    const g = sheet.getContext("2d");
-    if (!g) return;
     const k = from.width / view.width;
     const h = WORLD * view.scale;
-    const w = (h * WIDE) / TALL;
+    const w = h * SHAPE;
+    const sheet =
+      (isSpare && this.spare?.sheet) || document.createElement("canvas");
+    const wide = Math.round(Math.min(MAX, w * k));
+    const tall = Math.round(wide / SHAPE);
+    sheet.width = wide;
+    sheet.height = tall;
+    const g = sheet.getContext("2d");
+    if (!g) return;
     const x = Math.max(0, Math.min(view.width - w, you.x - w / 2));
-    const y = Math.max(0, Math.min(view.height - h, you.y - h * 0.62));
-    g.drawImage(from, x * k, y * k, w * k, h * k, 0, 0, WIDE, TALL);
+    const y = Math.max(0, Math.min(view.height - h, you.y - h * LOW));
+    g.drawImage(from, x * k, y * k, w * k, h * k, 0, 0, wide, tall);
     g.strokeStyle = PENCIL;
-    g.lineWidth = 7;
+    g.lineWidth = wide / 137;
     g.lineCap = "round";
     g.lineJoin = "round";
-    const r = 0.62 * (TALL / WORLD);
+    const r = 0.62 * (tall / WORLD);
     g.stroke(
-      new Path2D(loop(((you.x - x) / w) * WIDE, ((you.y - y) / h) * TALL, r, r))
+      new Path2D(loop(((you.x - x) / w) * wide, ((you.y - y) / h) * tall, r, r))
     );
     const one = { t, sheet, isCovered: this.isCovered };
     if (isSpare) this.spare = one;

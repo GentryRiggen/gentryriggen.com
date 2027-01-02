@@ -5,11 +5,11 @@ import { placeOf } from "@/lib/tattletale/inside/places";
 import { thingOf, TOGETHER } from "@/lib/tattletale/inside/session";
 import type { Hider, KindId, Seen } from "@/lib/tattletale/inside/types";
 import { useCaption, useTattleSound } from "../audio/useTattleSound";
+import Book from "../ui/Book";
 import { SHADE, TEXT } from "../ui/style";
 import type { Exposure, Photo } from "./engine/booth";
 import type { Play } from "./engine/play";
 import type { Moment, Stage } from "./engine/Stage";
-import AlbumBook from "./ui/AlbumBook";
 import Hint from "./ui/Hint";
 import Hunt from "./ui/Hunt";
 import Left from "./ui/Left";
@@ -333,9 +333,9 @@ export default function HideRound({
         />
       )}
       {isAlbumOpen && (
-        <AlbumBook
-          where={seen.room}
-          album={album}
+        <Book
+          at={placeOf(seen.room).id}
+          sound={sound}
           onClose={() => setIsAlbumOpen(false)}
         />
       )}
