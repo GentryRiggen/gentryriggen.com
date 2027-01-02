@@ -72,7 +72,7 @@ export default function Title({
         </div>
         <p
           key={night}
-          className={`tattle-say pb-1 text-center text-xl leading-snug text-[#fbf0d9] short:hidden ${TEXT} ${SHADE}`}
+          className={`tattle-say pb-1 text-center text-xl leading-snug text-balance text-[#fbf0d9] short:hidden ${TEXT} ${SHADE}`}
         >
           <span
             className={`mr-2.5 text-[1.75rem] leading-none text-[#ffdc98] max-sm:mr-0 max-sm:block max-sm:pb-1 ${DISPLAY}`}
