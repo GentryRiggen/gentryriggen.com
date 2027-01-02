@@ -10,12 +10,12 @@ import { ownRequire } from "./own";
 export const RATE = 16_000;
 
 /** What a clip really sounds like, read back from the file. */
-export function samplesOf(file: string): Float32Array {
+export function samplesOf(file: string, rate = RATE): Float32Array {
   const folder = mkdtempSync(join(tmpdir(), "dunno-listen-"));
   try {
     const wav = join(folder, "clip.wav");
     execFileSync("/usr/bin/afconvert", [
-      ...["-f", "WAVE", "-d", `LEI16@${RATE}`, "-c", "1", file, wav],
+      ...["-f", "WAVE", "-d", `LEI16@${rate}`, "-c", "1", file, wav],
     ]);
     const bytes = readFileSync(wav);
     const at = bytes.indexOf("data") + 8;
@@ -40,9 +40,10 @@ interface Transformers {
   >;
 }
 
-export async function listener(): Promise<
-  (samples: Float32Array) => Promise<string>
-> {
+/** `threads`: how much of this computer it may have; all of it if not said. */
+export async function listener(
+  threads?: number
+): Promise<(samples: Float32Array) => Promise<string>> {
   const model = [
     join(process.cwd(), "functions/quiz/model"),
     join(homedir(), ".cache/quiz-model", MODEL.commit),
@@ -58,7 +59,12 @@ export async function listener(): Promise<
   const listen = await pipeline(
     "automatic-speech-recognition",
     basename(model),
-    { device: "cpu", dtype: "q8", local_files_only: true }
+    {
+      ...{ device: "cpu", dtype: "q8", local_files_only: true },
+      session_options: threads
+        ? { intraOpNumThreads: threads, interOpNumThreads: 1 }
+        : {},
+    }
   );
   return async (samples) => {
     const heard = await listen(samples, {

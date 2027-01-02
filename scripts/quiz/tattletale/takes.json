@@ -1,0 +1,1731 @@
+{
+  "count": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|count|Five, four, three, two, one.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|12|0.5",
+    "take": 11,
+    "pitch": 156.9,
+    "alike": 0.96,
+    "heard": "5 4 3 2 1"
+  },
+  "clue-wrong-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-wrong-1|That doesn't live there, dear.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|11|8|0.5",
+    "take": 4,
+    "pitch": 154.8,
+    "alike": 0.99,
+    "heard": "That doesn't live there, dear."
+  },
+  "clue-wrong-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-wrong-2|Now, who put that there?|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 154.4,
+    "alike": 0.97,
+    "heard": "Now, who put that there?"
+  },
+  "clue-wrong-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-wrong-3|Not in that room, thank you very much.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 160,
+    "alike": 0.96,
+    "heard": "Not in that room. Thank you very much."
+  },
+  "clue-many-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-many-1|One too many. I do count, you know.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 156.4,
+    "alike": 0.96,
+    "heard": "One too many. I do count, you know."
+  },
+  "clue-many-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-many-2|I'd remember buying that many.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 146.3,
+    "alike": 0.97,
+    "heard": "I'd remember buying that many."
+  },
+  "clue-many-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-many-3|I counted those this morning.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 150.9,
+    "alike": 0.96,
+    "heard": "I counted those this morning."
+  },
+  "clue-moved-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-moved-1|That was over there.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 157.9,
+    "alike": 0.96,
+    "heard": "That was over there."
+  },
+  "clue-moved-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-moved-2|Somebody's been moving my things.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 158.9,
+    "alike": 0.96,
+    "heard": "Somebody's been moving my things."
+  },
+  "clue-moved-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-moved-3|I never left it there.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 157.9,
+    "alike": 0.98,
+    "heard": "I never left it there."
+  },
+  "clue-again-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-again-1|That one? Again?|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 152.9,
+    "alike": 0.98,
+    "heard": "That one. Again."
+  },
+  "clue-again-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-again-2|I know all your tricks.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 164.4,
+    "alike": 0.96,
+    "heard": "I know all your tricks."
+  },
+  "clue-again-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-again-3|You do like being those.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 173.9,
+    "alike": 0.96,
+    "heard": "You do like being those."
+  },
+  "clue-door-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-door-1|I shut that door. I know I did.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 139.5,
+    "alike": 0.97,
+    "heard": "I shut that door. I know I did."
+  },
+  "clue-door-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-door-2|Someone was in a hurry.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 150,
+    "alike": 0.96,
+    "heard": "Someone was in a hurry."
+  },
+  "clue-door-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-door-3|Doors don't open themselves.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 155.8,
+    "alike": 0.96,
+    "heard": "Doors don't open themselves."
+  },
+  "clue-prints-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-prints-1|Little footprints. On my clean floor!|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|11|8|0.5",
+    "take": 2,
+    "pitch": 181.8,
+    "alike": 0.95,
+    "heard": "Little footprints on my clean floor."
+  },
+  "clue-prints-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-prints-2|Well, well. Muddy feet.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 156.9,
+    "alike": 0.98,
+    "heard": "Well, well. Muddy feet."
+  },
+  "clue-prints-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-prints-3|Those feet went that way.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 153.4,
+    "alike": 0.97,
+    "heard": "Those feet went that way."
+  },
+  "clue-place-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-place-1|Now, who left that lying there?|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 154.8,
+    "alike": 0.96,
+    "heard": "Now, who left that lying there?"
+  },
+  "clue-place-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-place-2|That's an odd place for it.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 152.9,
+    "alike": 0.96,
+    "heard": "That's an odd place for it."
+  },
+  "clue-place-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-place-3|Nobody puts it there.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 150,
+    "alike": 0.96,
+    "heard": "Nobody puts it there."
+  },
+  "clue-hunch-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-hunch-1|I wonder.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 2,
+    "pitch": 177.8,
+    "alike": 0.96,
+    "heard": "I wonder."
+  },
+  "clue-hunch-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-hunch-2|Just a feeling.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 3,
+    "pitch": 170.2,
+    "alike": 0.96,
+    "heard": "Just a feeling."
+  },
+  "clue-hunch-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-hunch-3|Let me try that one.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 5,
+    "pitch": 165.5,
+    "alike": 0.98,
+    "heard": "Let me try that one."
+  },
+  "clue-dog-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-dog-1|What have you found, Biscuit?|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 156.9,
+    "alike": 0.97,
+    "heard": "What have you found, Biscuit?"
+  },
+  "clue-dog-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-dog-2|Good dog. Show me.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 167.8,
+    "alike": 0.98,
+    "heard": "Good dog. Show me."
+  },
+  "clue-noise-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-noise-1|I heard that.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 5,
+    "pitch": 151.9,
+    "alike": 0.97,
+    "heard": "I heard that."
+  },
+  "clue-noise-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-noise-2|What was that?|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 0,
+    "pitch": 173.9,
+    "alike": 0.96,
+    "heard": "What was that?"
+  },
+  "clue-noise-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-noise-3|Old ears. Good ears.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 3,
+    "pitch": 162.2,
+    "alike": 0.93,
+    "heard": "Old ears. Good ears."
+  },
+  "clue-stir-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-stir-1|Did that just move?|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 148.1,
+    "alike": 0.97,
+    "heard": "Did that just move?"
+  },
+  "clue-stir-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-stir-2|Furniture doesn't walk.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 155.8,
+    "alike": 0.97,
+    "heard": "Furniture doesn't walk."
+  },
+  "clue-stir-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-stir-3|Keep still when I'm looking at you.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 150,
+    "alike": 0.98,
+    "heard": "Keep still when I'm looking at you."
+  },
+  "clue-giggle-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-giggle-1|I know that giggle.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 163.8,
+    "alike": 0.97,
+    "heard": "I know that giggle."
+  },
+  "clue-giggle-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-giggle-2|Chairs don't giggle.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 150,
+    "alike": 0.98,
+    "heard": "Chairs, don't giggle."
+  },
+  "clue-giggle-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-giggle-3|Aha! Somebody's ticklish. <chuckle>|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 167.8,
+    "alike": 0.97,
+    "heard": "Aha! Somebody's ticklish."
+  },
+  "clue-lost-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-lost-1|There was something there. I'm sure of it.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 4,
+    "pitch": 158.9,
+    "alike": 0.99,
+    "heard": "There was something there. I'm sure of it."
+  },
+  "clue-lost-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-lost-2|Gone! How strange.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 4,
+    "pitch": 165.5,
+    "alike": 0.97,
+    "heard": "Gone! How strange!"
+  },
+  "use-sit-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-sit-1|<sigh> Oh, my knees.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 7,
+    "pitch": 150.9,
+    "alike": 0.93,
+    "heard": "Oh, my knees."
+  },
+  "use-sit-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-sit-2|I'll just sit down a moment.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 3,
+    "pitch": 154.8,
+    "alike": 0.96,
+    "heard": "I'll just sit down a moment."
+  },
+  "use-switch-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-switch-1|Let's have some light.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|11|8|0.5",
+    "take": 2,
+    "pitch": 175.2,
+    "alike": 0.98,
+    "heard": "Let's have some light."
+  },
+  "use-switch-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-switch-2|On. Off. On. There.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 3,
+    "pitch": 157.9,
+    "alike": 0.97,
+    "heard": "on off on there"
+  },
+  "use-pour-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-pour-1|A little tea.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 5,
+    "pitch": 157.9,
+    "alike": 0.97,
+    "heard": "A little tea."
+  },
+  "use-pour-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-pour-2|Cold. That's odd.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 3,
+    "pitch": 147.2,
+    "alike": 0.97,
+    "heard": "Cold. That's odd."
+  },
+  "use-drop-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-drop-1|In you go, umbrella.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 2,
+    "pitch": 172.7,
+    "alike": 0.97,
+    "heard": "In you go, umbrella."
+  },
+  "use-water-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-water-1|Drink up, dear.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|11|8|0.5",
+    "take": 3,
+    "pitch": 157.9,
+    "alike": 0.99,
+    "heard": "Drink up, dear."
+  },
+  "use-water-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-water-2|You look thirsty.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 179.1,
+    "alike": 0.96,
+    "heard": "You look thirsty."
+  },
+  "use-hug-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-hug-1|Who's a good bear?|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 176.5,
+    "alike": 0.96,
+    "heard": "Who's a good bear?"
+  },
+  "use-hug-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-hug-2|You've put on weight, bear. <chuckle>|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 177.8,
+    "alike": 0.97,
+    "heard": "You've put on weight, Bear."
+  },
+  "use-bin-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-bin-1|Trash goes in there.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 150.9,
+    "alike": 0.96,
+    "heard": "Trash goes in there."
+  },
+  "use-wind-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-wind-1|Tick tock. That's better.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 3,
+    "pitch": 150.9,
+    "alike": 0.98,
+    "heard": "Tick, tock, that's better."
+  },
+  "use-read-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-read-1|Where was I? Ah. The dragon.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 0,
+    "pitch": 155.8,
+    "alike": 0.97,
+    "heard": "Where was I? Ah, the dragon."
+  },
+  "use-squeak-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-squeak-1|Squeak. Every time.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 4,
+    "pitch": 150.9,
+    "alike": 0.96,
+    "heard": "squeak every time."
+  },
+  "use-plump-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-plump-1|Nice and fluffy.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 173.3,
+    "alike": 0.96,
+    "heard": "nice and fluffy."
+  },
+  "use-dust-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-dust-1|Dust, dust, dust.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|12|8|0.5",
+    "take": 1,
+    "pitch": 165.5,
+    "alike": 0.89,
+    "heard": "Dust, dust, dust."
+  },
+  "use-shake-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-shake-1|No spiders. Good.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 3,
+    "pitch": 165.5,
+    "alike": 0.97,
+    "heard": "No spiders. Good."
+  },
+  "use-knock-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-knock-1|Sounds ripe to me.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 6,
+    "pitch": 156.9,
+    "alike": 0.98,
+    "heard": "Sounds ripe to me."
+  },
+  "use-play-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-play-1|I've still got it.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, delighted tone at high intensity.|11|8|0.5",
+    "take": 5,
+    "pitch": 166.7,
+    "alike": 0.93,
+    "heard": "I've still got it."
+  },
+  "use-play-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-play-2|I never could play.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 4,
+    "pitch": 157.9,
+    "alike": 0.97,
+    "heard": "I never could play."
+  },
+  "use-hang-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-hang-1|My hat lives there.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 3,
+    "pitch": 162.2,
+    "alike": 0.96,
+    "heard": "My hat lives there."
+  },
+  "use-spin-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-spin-1|Round and round. Stop. Peru!|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, delighted tone at high intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 177.8,
+    "alike": 0.97,
+    "heard": "Round and round. Stop. Peru."
+  },
+  "use-rock-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-rock-1|Giddy up, horsey!|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 164.4,
+    "alike": 0.96,
+    "heard": "Giddy up, horsey."
+  },
+  "use-sweep-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-sweep-1|Sweep, sweep, sweep.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 0,
+    "pitch": 164.4,
+    "alike": 0.94,
+    "heard": "Sweep, sweep, sweep."
+  },
+  "hello-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|hello-1|No peeking. That goes for me, too.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 153.8,
+    "alike": 0.97,
+    "heard": "No peeking. That goes for me, too."
+  },
+  "hello-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|hello-2|Off you go, dear. I'm not looking.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 4,
+    "pitch": 164.4,
+    "alike": 0.99,
+    "heard": "Off you go, dear. I'm not looking."
+  },
+  "hello-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|hello-3|Eyes shut. Be nice to my teapots.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 160,
+    "alike": 0.97,
+    "heard": "Eyes shut, be nice to my teapots."
+  },
+  "hello-4": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|hello-4|Right. I'll count, and you disappear.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 161.1,
+    "alike": 0.98,
+    "heard": "Right. I'll count, and you disappear."
+  },
+  "aside-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|aside-1|I'm not peeking, dear.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 3,
+    "pitch": 150.9,
+    "alike": 0.97,
+    "heard": "I'm not peeking, dear."
+  },
+  "aside-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|aside-2|Now, where are my glasses?|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 4,
+    "pitch": 175.2,
+    "alike": 0.97,
+    "heard": "Now, where are my glasses?"
+  },
+  "aside-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|aside-3|I can hear you thinking.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 7,
+    "pitch": 165.5,
+    "alike": 0.97,
+    "heard": "I can hear you thinking."
+  },
+  "aside-4": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|aside-4|No breaking anything, please.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 162.8,
+    "alike": 0.97,
+    "heard": "No breaking anything, please."
+  },
+  "aside-5": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|aside-5|I do like this bit.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 0,
+    "pitch": 163.8,
+    "alike": 0.96,
+    "heard": "I do like this bit."
+  },
+  "aside-6": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|aside-6|I can be patient. I can.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 7,
+    "pitch": 167.8,
+    "alike": 0.98,
+    "heard": "I can be patient. I can."
+  },
+  "aside-7": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|aside-7|It's very dark in here.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 1,
+    "pitch": 160.6,
+    "alike": 0.98,
+    "heard": "It's very dark in here."
+  },
+  "aside-8": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|aside-8|Careful, sweetie.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|11|8|0.5",
+    "take": 0,
+    "pitch": 184.6,
+    "alike": 0.96,
+    "heard": "Careful, sweetie."
+  },
+  "aside-9": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|aside-9|I'm putting my detective face on.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 7,
+    "pitch": 166.7,
+    "alike": 0.98,
+    "heard": "I'm putting my detective face on."
+  },
+  "aside-10": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|aside-10|Too late for the bathroom now.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 1,
+    "pitch": 158.4,
+    "alike": 0.97,
+    "heard": "Too late for the bathroom now."
+  },
+  "hurry-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|hurry-1|In a hurry, are we?|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 171.4,
+    "alike": 0.95,
+    "heard": "In a hurry, are we?"
+  },
+  "hurry-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|hurry-2|Faster? All right, dear.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 5,
+    "pitch": 163.3,
+    "alike": 0.97,
+    "heard": "Faster. All right, dear."
+  },
+  "hurry-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|hurry-3|Hold on to your hat.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, delighted tone at high intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 166.1,
+    "alike": 0.97,
+    "heard": "Hold on to your hat."
+  },
+  "ready-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|ready-1|Ready or not, here I come!|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, delighted tone at high intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 172.7,
+    "alike": 0.98,
+    "heard": "Ready or not, here I come."
+  },
+  "ready-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|ready-2|Here I come, ready or not!|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, delighted tone at high intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 175.2,
+    "alike": 0.97,
+    "heard": "Here I come, ready or not."
+  },
+  "call-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|call-1|Come out, come out, wherever you are!|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, playful sing-song tone at medium intensity.|11|8|0.5",
+    "take": 2,
+    "pitch": 201.7,
+    "alike": 0.96,
+    "heard": "Come out, come out wherever you are."
+  },
+  "call-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|call-2|Where are you hiding, dear?|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, playful sing-song tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 212.4,
+    "alike": 0.97,
+    "heard": "Where are you hiding, dear?"
+  },
+  "call-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|call-3|I know you're in here somewhere.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, playful sing-song tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 195.1,
+    "alike": 0.96,
+    "heard": "I know you're in here somewhere."
+  },
+  "call-4": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|call-4|Yoo-hoo! Anybody home?|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, playful sing-song tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 200,
+    "alike": 0.95,
+    "heard": "Yoo-hoo! Anybody home?"
+  },
+  "call-5": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|call-5|Somebody's being very, very quiet.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, playful sing-song tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 193.5,
+    "alike": 0.97,
+    "heard": "Somebody's being very, very quiet."
+  },
+  "lean-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|lean-1|Hmm. What's this?|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 5,
+    "pitch": 163.3,
+    "alike": 0.97,
+    "heard": "Hmm, what's this?"
+  },
+  "lean-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|lean-2|Let me see.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 6,
+    "pitch": 189,
+    "alike": 0.94,
+    "heard": "Let me see."
+  },
+  "oops-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|oops-1|Just what it looks like.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 4,
+    "pitch": 160,
+    "alike": 0.97,
+    "heard": "just what it looks like."
+  },
+  "oops-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|oops-2|Oops. Excuse me.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 3,
+    "pitch": 161.1,
+    "alike": 0.94,
+    "heard": "Oops. Excuse me."
+  },
+  "fooled-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|fooled-1|Somebody fooled me.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 172.7,
+    "alike": 0.96,
+    "heard": "Somebody fooled me."
+  },
+  "fooled-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|fooled-2|Oh, that was clever. <chuckle>|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 180.5,
+    "alike": 0.98,
+    "heard": "Oh, that was clever."
+  },
+  "fooled-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|fooled-3|Fooled. Me, of all people.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 157.9,
+    "alike": 0.98,
+    "heard": "fooled me of all people"
+  },
+  "doubt-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|doubt-1|Oh no. Not that trick again.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 155.9,
+    "alike": 0.97,
+    "heard": "Oh no. Not that trick again."
+  },
+  "doubt-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|doubt-2|Nobody would be that silly.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 150,
+    "alike": 0.96,
+    "heard": "Nobody would be that silly."
+  },
+  "check-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|check-1|Nobody in here.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 6,
+    "pitch": 153.8,
+    "alike": 0.97,
+    "heard": "Nobody in here."
+  },
+  "check-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|check-2|Not in there. Oh, fiddlesticks.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 6,
+    "pitch": 171.4,
+    "alike": 0.98,
+    "heard": "Not in there. Oh, fiddlesticks."
+  },
+  "bluff-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|bluff-1|Nobody in here. Off I go.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 3,
+    "pitch": 160,
+    "alike": 0.98,
+    "heard": "Nobody in here. Off I go."
+  },
+  "gasp-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|gasp-1|<gasp> There you are!|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, delighted tone at high intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 182.5,
+    "alike": 0.92,
+    "heard": "There you are."
+  },
+  "gasp-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|gasp-2|Aha!|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, delighted tone at high intensity.|11|8|0.5",
+    "take": 4,
+    "pitch": 173.9,
+    "alike": 0.93,
+    "heard": "Aha!"
+  },
+  "gasp-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|gasp-3|Found you!|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, delighted tone at high intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 184.6,
+    "alike": 0.92,
+    "heard": "Found you."
+  },
+  "tag-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|tag-1|Got you! One. Two. Three.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, delighted tone at high intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 170.8,
+    "alike": 0.96,
+    "heard": "Got you? One, two, three."
+  },
+  "tag-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|tag-2|Tag! Off you go. One. Two. Three.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, delighted tone at high intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 179.1,
+    "alike": 0.97,
+    "heard": "Tag. Off you go. One, two, three."
+  },
+  "lost-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|lost-1|Now, where have you got to?|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|197|8|0.5",
+    "take": 2,
+    "pitch": 166.7,
+    "alike": 0.98,
+    "heard": "Now, where have you got to?"
+  },
+  "lost-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|lost-2|Quick little feet.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, gentle tone.|11|8|0.5",
+    "take": 7,
+    "pitch": 162.2,
+    "alike": 0.96,
+    "heard": "Quick little feet."
+  },
+  "secret-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|secret-1|So that's how you do it.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 172,
+    "alike": 0.95,
+    "heard": "So that's how you do it."
+  },
+  "caught-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|caught-3|You made a very good one.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 151.9,
+    "alike": 0.99,
+    "heard": "You made a very good one."
+  },
+  "kettle-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|kettle-1|All right, you win. Come out!|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 176.5,
+    "alike": 0.98,
+    "heard": "Alright, you win. Come out."
+  },
+  "kettle-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|kettle-2|I give up, dear. The cocoa's ready.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 166.1,
+    "alike": 0.97,
+    "heard": "I give up, dear. The cocoa's ready."
+  },
+  "home-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|home-1|Home free! Well, look at you!|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, delighted tone at high intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 185.4,
+    "alike": 0.97,
+    "heard": "Home free? Well, look at you."
+  },
+  "home-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|home-2|Home already? Oh, you're fast!|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, delighted tone at high intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 184.7,
+    "alike": 0.96,
+    "heard": "Home already? Oh, you're fast."
+  },
+  "told-wrong-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|told-wrong-1|That doesn't live there. She knows her own house.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 142,
+    "alike": 0.99,
+    "heard": "That doesn't live there. She knows her own house."
+  },
+  "told-many-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|told-many-1|One too many. She counts.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 137.9,
+    "alike": 0.95,
+    "heard": "One too many. She counts."
+  },
+  "told-moved-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|told-moved-1|It stood somewhere else before. She remembers.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 136.4,
+    "alike": 0.99,
+    "heard": "It stood somewhere else before. She remembers."
+  },
+  "told-again-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|told-again-1|You've been that before. She remembers.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 134.1,
+    "alike": 0.97,
+    "heard": "You've been that before. She remembers."
+  },
+  "told-door-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|told-door-1|You ran, and the door stayed open. It told on you.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 138.3,
+    "alike": 0.99,
+    "heard": "You ran, and the door stayed open. It told on you."
+  },
+  "told-prints-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|told-prints-1|Your feet were wet. The floor told on you.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 137.5,
+    "alike": 0.99,
+    "heard": "Your feet were wet. The floor told on you."
+  },
+  "told-floor-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|told-floor-1|That lives on a table. She saw it on the floor.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 134.1,
+    "alike": 0.98,
+    "heard": "that lives on a table. She saw it on the floor."
+  },
+  "told-way-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|told-way-1|Right in the way. Nobody leaves things there.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 139.5,
+    "alike": 0.98,
+    "heard": "right in the way. Nobody leaves things there."
+  },
+  "told-alone-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|told-alone-1|All alone in the middle. That looked odd.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 136.4,
+    "alike": 0.97,
+    "heard": "all alone in the middle. That looked odd."
+  },
+  "told-hunch-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|told-hunch-1|She only had a feeling. Bad luck.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 142.9,
+    "alike": 0.98,
+    "heard": "She only had a feeling. Bad luck."
+  },
+  "told-dog-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|told-dog-1|Biscuit was pleased to see you. Too pleased.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 135.2,
+    "alike": 0.97,
+    "heard": "Biscuit was pleased to see you. Too pleased."
+  },
+  "told-noise-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|told-noise-1|You were loud, and she listens.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 140.4,
+    "alike": 0.98,
+    "heard": "You were loud, and she listens."
+  },
+  "told-stir-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|told-stir-1|You moved, and she was looking.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 137.9,
+    "alike": 0.98,
+    "heard": "You moved, and she was looking."
+  },
+  "told-giggle-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|told-giggle-1|The giggle got out.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 137.9,
+    "alike": 0.93,
+    "heard": "The giggle got out."
+  },
+  "told-lost-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|told-lost-1|It was there, and then it wasn't. She noticed.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 137.9,
+    "alike": 0.98,
+    "heard": "It was there, and then it wasn't. She noticed."
+  },
+  "told-spot-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|told-spot-1|She took a look in there, just in case.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 140.4,
+    "alike": 0.97,
+    "heard": "She took a look in there, just in case."
+  },
+  "told-saw-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|told-saw-1|She saw you. You were being you.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 135.6,
+    "alike": 0.98,
+    "heard": "She saw you. You were being you."
+  },
+  "lied-wrong-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|lied-wrong-1|You put that there. She went for it.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 137.1,
+    "alike": 0.98,
+    "heard": "You put that there. She went for it."
+  },
+  "lied-many-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|lied-many-1|One too many, and she picked the real one.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 136,
+    "alike": 0.98,
+    "heard": "One too many. And she picked the real one."
+  },
+  "lied-moved-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|lied-moved-1|You moved it, and she blamed it.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 144.6,
+    "alike": 0.96,
+    "heard": "You moved it, and she blamed it."
+  },
+  "lied-again-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|lied-again-1|She was so sure that was you.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 134.1,
+    "alike": 0.98,
+    "heard": "She was so sure that was you."
+  },
+  "lied-door-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|lied-door-1|You left that door open for her.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 136.4,
+    "alike": 0.98,
+    "heard": "You left that door open for her."
+  },
+  "lied-prints-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|lied-prints-1|Your footprints told her a fib.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 134.8,
+    "alike": 0.98,
+    "heard": "Your footprints told her a fib."
+  },
+  "lied-place-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|lied-place-1|An odd place, she thought. It wasn't you.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 140.8,
+    "alike": 0.98,
+    "heard": "An odd place, she thought. It wasn't you."
+  },
+  "lied-hunch-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|lied-hunch-1|She had a feeling. A wrong one.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 137.9,
+    "alike": 0.97,
+    "heard": "She had a feeling, a wrong one."
+  },
+  "lied-dog-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|lied-dog-1|Biscuit only wanted his ball.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 139.1,
+    "alike": 0.98,
+    "heard": "Biscuit only wanted his ball."
+  },
+  "lied-noise-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|lied-noise-1|The noise was there. You weren't.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 138.3,
+    "alike": 0.96,
+    "heard": "The noise was there. You weren't."
+  },
+  "lied-stir-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|lied-stir-1|Something moved. Not you.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 131.5,
+    "alike": 0.97,
+    "heard": "Something moved. Not you."
+  },
+  "lied-giggle-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|lied-giggle-1|She thought that one giggled.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 135.6,
+    "alike": 0.99,
+    "heard": "She thought that one giggled."
+  },
+  "lied-lost-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|lied-lost-1|Gone, she thought. It wasn't you.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 137.1,
+    "alike": 0.98,
+    "heard": "Gone, she thought. It wasn't you."
+  },
+  "lied-any-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|lied-any-1|She poked the real one.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 135.6,
+    "alike": 0.98,
+    "heard": "She poked the real one."
+  },
+  "used-sit-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-sit-1|She sat on you. She never knew.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 139.1,
+    "alike": 0.97,
+    "heard": "She sat on you. She never knew."
+  },
+  "used-switch-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-switch-1|She tried to switch you on.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 135.6,
+    "alike": 0.97,
+    "heard": "She tried to switch you on."
+  },
+  "used-pour-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-pour-1|She poured you. You had no tea.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 133.7,
+    "alike": 0.97,
+    "heard": "She poured you. You had no tea."
+  },
+  "used-drop-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-drop-1|She put an umbrella in you.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 135.6,
+    "alike": 0.96,
+    "heard": "She put an umbrella in you."
+  },
+  "used-water-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-water-1|She watered you. You didn't even grow.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 137.9,
+    "alike": 0.98,
+    "heard": "She watered you. You didn't even grow."
+  },
+  "used-hug-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-hug-1|She hugged you. She thought you were the bear.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 140.4,
+    "alike": 0.98,
+    "heard": "She hugged you. She thought you were the bear."
+  },
+  "used-bin-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-bin-1|She put her trash in you.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 132.6,
+    "alike": 0.96,
+    "heard": "She put her trash in you."
+  },
+  "used-wind-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-wind-1|She wound you up. You didn't tick.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 137.1,
+    "alike": 0.98,
+    "heard": "She wound you up. You didn't tick."
+  },
+  "used-read-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-read-1|She read you. Nice pictures.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 133.3,
+    "alike": 0.98,
+    "heard": "She read you. Nice pictures."
+  },
+  "used-squeak-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-squeak-1|She squeezed you, and you didn't squeak.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 142.9,
+    "alike": 0.98,
+    "heard": "She squeezed you, and you didn't squeak."
+  },
+  "used-plump-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-plump-1|She fluffed you up.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 139.5,
+    "alike": 0.97,
+    "heard": "She fluffed you up."
+  },
+  "used-dust-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-dust-1|She dusted you, and you didn't sneeze.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 136.4,
+    "alike": 0.98,
+    "heard": "She dusted you, and you didn't sneeze."
+  },
+  "used-shake-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-shake-1|She shook you for spiders.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 134.5,
+    "alike": 0.98,
+    "heard": "She shook you for spiders."
+  },
+  "used-knock-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-knock-1|She knocked on you. You kept quiet.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 136.4,
+    "alike": 0.98,
+    "heard": "She knocked on you. You kept quiet."
+  },
+  "used-play-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-play-1|She played a tune on you.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 134.5,
+    "alike": 0.97,
+    "heard": "She played a tune on you."
+  },
+  "used-hang-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-hang-1|She hung her hat on you.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 138.7,
+    "alike": 0.99,
+    "heard": "She hung her hat on you."
+  },
+  "used-spin-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-spin-1|She spun you right round.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 138.7,
+    "alike": 0.99,
+    "heard": "She spun you right round."
+  },
+  "used-dress-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-dress-1|She put a coat on you.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 135.2,
+    "alike": 0.96,
+    "heard": "She put a coat on you."
+  },
+  "used-rock-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-rock-1|She took you for a ride.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 140.4,
+    "alike": 0.96,
+    "heard": "She took you for a ride."
+  },
+  "used-sweep-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|used-sweep-1|She swept the floor with you.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 135.6,
+    "alike": 0.97,
+    "heard": "She swept the floor with you."
+  },
+  "what-chair-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-chair-1|A chair. Not too giggly.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 135.6,
+    "alike": 0.97,
+    "heard": "A chair. Not too giggly."
+  },
+  "what-lamp-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-lamp-1|A lamp. It's always lit. Big and steady.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 139.5,
+    "alike": 0.97,
+    "heard": "A lamp. It's always lit, big and steady."
+  },
+  "what-teapot-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-teapot-1|The teapot. Small and giggly.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 142.9,
+    "alike": 0.98,
+    "heard": "The teapot, small and giggly."
+  },
+  "what-umbrellas-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-umbrellas-1|The umbrella stand. Not too giggly.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 142,
+    "alike": 0.99,
+    "heard": "the umbrella stand. Not too giggly."
+  },
+  "what-plant-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-plant-1|A plant. Not too giggly.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 132.6,
+    "alike": 0.97,
+    "heard": "A plant. Not too giggly."
+  },
+  "what-teddy-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-teddy-1|The big bear. Not too giggly.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 137.1,
+    "alike": 0.97,
+    "heard": "The big bear. Not too giggly."
+  },
+  "what-stool-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-stool-1|The stool. Not too giggly.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 129.7,
+    "alike": 0.98,
+    "heard": "The stool. Not too giggly."
+  },
+  "what-bin-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-bin-1|The trash can. Small and giggly.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 133.3,
+    "alike": 0.99,
+    "heard": "The trash can. Small and giggly."
+  },
+  "what-clock-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-clock-1|The little clock. Small and giggly.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 140.4,
+    "alike": 0.97,
+    "heard": "The little clock, small and giggly."
+  },
+  "what-books-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-books-1|Some books. Small and giggly.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 142,
+    "alike": 0.97,
+    "heard": "Some books, small and giggly."
+  },
+  "what-duck-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-duck-1|The duck. Small and giggly.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 138.7,
+    "alike": 0.97,
+    "heard": "The duck. Small and giggly."
+  },
+  "what-cushion-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-cushion-1|The cushion. Small and giggly.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 128.7,
+    "alike": 0.98,
+    "heard": "The cushion. Small and giggly."
+  },
+  "what-vase-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-vase-1|The vase. Small and giggly.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 141.2,
+    "alike": 0.97,
+    "heard": "The vase, small and giggly."
+  },
+  "what-boots-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-boots-1|Gran's boots. Small and giggly.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 138.7,
+    "alike": 0.98,
+    "heard": "Gran's boots, small and giggly."
+  },
+  "what-pumpkin-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-pumpkin-1|The pumpkin. Not too giggly.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 137.9,
+    "alike": 0.98,
+    "heard": "The pumpkin. Not too giggly."
+  },
+  "what-cello-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-cello-1|The cello. Big and steady.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 136.8,
+    "alike": 0.98,
+    "heard": "The cello. Big and steady."
+  },
+  "what-hatstand-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-hatstand-1|The hat rack. Big and steady.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 139.5,
+    "alike": 0.98,
+    "heard": "The Hat Rack, big and steady."
+  },
+  "what-globe-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-globe-1|The globe. Not too giggly.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 139.5,
+    "alike": 0.98,
+    "heard": "The globe. Not too giggly."
+  },
+  "what-can-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-can-1|The watering can. Small and giggly.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 140.4,
+    "alike": 0.99,
+    "heard": "The watering can. Small and giggly."
+  },
+  "what-dummy-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-dummy-1|The dress dummy. Big and steady.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 136.4,
+    "alike": 0.98,
+    "heard": "The dress dummy, big and steady."
+  },
+  "what-horse-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-horse-1|The rocking horse. Big and steady.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 136,
+    "alike": 0.99,
+    "heard": "The Rocking Horse, big and steady."
+  },
+  "what-gramophone-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-gramophone-1|The record player. Not too giggly.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 134.8,
+    "alike": 0.98,
+    "heard": "the record player, not too giggly"
+  },
+  "what-wool-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-wool-1|The yarn. Small and giggly.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 141.6,
+    "alike": 0.98,
+    "heard": "The yarn, small and giggly."
+  },
+  "what-broom-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-broom-1|The broom. Big and steady.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 138.7,
+    "alike": 0.98,
+    "heard": "The broom. Big and steady."
+  },
+  "what-spot-curtain-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-spot-curtain-1|The curtain. You could hide behind it.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 136.4,
+    "alike": 0.98,
+    "heard": "The curtain. You could hide behind it."
+  },
+  "what-spot-sofa-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-spot-sofa-1|The sofa. You could hide behind it.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 139.1,
+    "alike": 0.97,
+    "heard": "The sofa. You could hide behind it."
+  },
+  "what-spot-coats-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-spot-coats-1|The coats. You could hide in them.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 140.4,
+    "alike": 0.98,
+    "heard": "The coats. You could hide in them."
+  },
+  "what-spot-understairs-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-spot-understairs-1|Under the stairs. You could hide there.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 138.7,
+    "alike": 0.98,
+    "heard": "Under the stairs. You could hide there."
+  },
+  "what-spot-bath-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-spot-bath-1|The shower curtain. You could hide behind it.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 134.1,
+    "alike": 0.99,
+    "heard": "The shower curtain. You could hide behind it."
+  },
+  "what-spot-screen-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-spot-screen-1|The screen. You could hide behind it.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 137.1,
+    "alike": 0.99,
+    "heard": "The screen. You could hide behind it."
+  },
+  "what-spot-table-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-spot-table-1|A table. You could hide under it.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 132.6,
+    "alike": 0.98,
+    "heard": "A table. You could hide under it."
+  },
+  "what-me-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-me-1|Only you. Behind something, and very quiet.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 137.1,
+    "alike": 0.98,
+    "heard": "Only you, behind something, and very quiet."
+  },
+  "what-you-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-you-1|That's you. Gran hasn't seen you. Not yet.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 138.3,
+    "alike": 0.98,
+    "heard": "That's you. Gran hasn't seen you. Not yet."
+  },
+  "what-gran-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-gran-1|Gran. She counts, and then she looks for you.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 141.2,
+    "alike": 0.98,
+    "heard": "Gran, she counts, and then she looks for you."
+  },
+  "what-dog-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-dog-1|Biscuit. He wags his tail at you, whatever you are.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 142.9,
+    "alike": 0.98,
+    "heard": "Biscuit. He wags his tail at you, whatever you are."
+  },
+  "what-ball-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-ball-1|Biscuit's ball. He would rather have that than you.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 134.5,
+    "alike": 0.98,
+    "heard": "Biscuit's ball. He would rather have that than you."
+  },
+  "what-toy-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-toy-1|A squeaky mouse. Squeak it, and Gran comes to look.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 140.4,
+    "alike": 0.98,
+    "heard": "A squeaky mouse. Squeak it, and Gran comes to look."
+  },
+  "what-mud-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-mud-1|Mud. Run through it, and your feet leave prints.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 134.1,
+    "alike": 0.99,
+    "heard": "Mud. Run through it and your feet leave prints."
+  },
+  "what-home-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-home-1|The tall clock. That's home. When it lights up, run to it.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 143.7,
+    "alike": 0.99,
+    "heard": "The tall clock. That's home. When it lights up, run to it."
+  },
+  "what-stairs-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-stairs-1|The stairs. Tap them, and up you go.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 137.1,
+    "alike": 0.98,
+    "heard": "The stairs. Tap them, and up you go."
+  },
+  "what-creaky-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-creaky-1|The back stairs. One of them creaks.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 138.3,
+    "alike": 0.98,
+    "heard": "The back stairs. One of them creaks."
+  },
+  "what-slide-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-slide-1|The slide. Very quick, and very loud.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 139.1,
+    "alike": 0.97,
+    "heard": "The slide. Very quick and very loud."
+  },
+  "what-draught-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-draught-1|The bookcase. There's a breeze coming from behind it.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 137.1,
+    "alike": 0.98,
+    "heard": "The bookcase. There's a breeze coming from behind it."
+  },
+  "tell-doubted-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|tell-doubted-1|It was you. She wouldn't believe it.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 147.2,
+    "alike": 0.98,
+    "heard": "It was you. She wouldn't believe it."
+  },
+  "tell-never-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|tell-never-1|She was this close. She never noticed.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 137.9,
+    "alike": 0.98,
+    "heard": "She was this close. She never noticed."
+  },
+  "tell-swap-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|tell-swap-1|You took its place. She never noticed.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 137.1,
+    "alike": 0.98,
+    "heard": "You took its place. She never noticed."
+  },
+  "tell-shelf-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|tell-shelf-1|Just where it belongs. She never noticed.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 134.8,
+    "alike": 0.98,
+    "heard": "Just where it belongs. She never noticed."
+  },
+  "tell-cover-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|tell-cover-1|Tucked away, and so quiet. Clever.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 137.1,
+    "alike": 0.97,
+    "heard": "tucked away, and so quiet. Clever."
+  },
+  "tell-kin-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|tell-kin-1|One more of the same. She never noticed.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 139.5,
+    "alike": 0.98,
+    "heard": "One more of the same. She never noticed."
+  },
+  "tell-home-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|tell-home-1|And you ran for it.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 138.7,
+    "alike": 0.95,
+    "heard": "And you ran for it."
+  },
+  "how-pocket-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-pocket-1|These are yours tonight. Where would one look right?|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 140.4,
+    "alike": 0.99,
+    "heard": "These are yours tonight. Where would one look right?"
+  },
+  "how-be-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-be-1|Tap one, and be it right here.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 137.1,
+    "alike": 0.98,
+    "heard": "Tap 1 and be it right here."
+  },
+  "how-hide-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-hide-1|Or just hide. Tap the curtain, or a table.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 136.8,
+    "alike": 0.97,
+    "heard": "or just hide, tap the curtain or a table."
+  },
+  "how-drag-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-drag-1|Drag one to where you want it.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 139.5,
+    "alike": 0.96,
+    "heard": "Drag one to where you want it."
+  },
+  "how-next-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-next-1|That one is no good now. Be another, or just hide.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 137.1,
+    "alike": 0.99,
+    "heard": "That one is no good now. Be another, or just hide."
+  },
+  "how-still-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-still-1|Now stay still.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 140.4,
+    "alike": 0.97,
+    "heard": "Now stay still."
+  },
+  "how-look-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-look-1|Look around first. Nobody is counting yet.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 142,
+    "alike": 0.99,
+    "heard": "Look around first. Nobody is counting yet."
+  },
+  "how-ready-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-ready-1|Got a plan? Press Ready, and she counts.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 140.4,
+    "alike": 0.98,
+    "heard": "Got a plan? Press ready, and she counts."
+  },
+  "how-hold-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-hold-1|Hold Shh. Keep the giggle in.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 140.4,
+    "alike": 0.95,
+    "heard": "Hold. Shh. Keep the giggle in."
+  },
+  "how-out-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-out-1|Hop out when you want to be you again.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 137.9,
+    "alike": 0.98,
+    "heard": "Hop out when you want to be you again."
+  },
+  "how-run-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-run-1|She's seen you. Run, and hide again!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 136.4,
+    "alike": 0.99,
+    "heard": "She's seen you. Run and hide again."
+  },
+  "how-clock-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-clock-1|The clock is lit. Tap it to run home, or stay hidden.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 138.7,
+    "alike": 0.98,
+    "heard": "The clock is lit. Tap it to run home or stay hidden."
+  },
+  "how-walk-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-walk-1|Tap where you want to go. Tap again to run.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 134.8,
+    "alike": 0.97,
+    "heard": "Tap where you want to go. Tap again to run."
+  },
+  "how-carry-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-carry-1|Tap the hand, and carry it off.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 137.9,
+    "alike": 0.97,
+    "heard": "Tap the hand and carry it off."
+  },
+  "how-put-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-put-1|Now tap where it should go.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 140.4,
+    "alike": 0.97,
+    "heard": "Now tap where it should go."
+  },
+  "night-1-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|night-1-1|Gran knows where everything lives.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 138.7,
+    "alike": 0.98,
+    "heard": "Gran knows where everything lives."
+  },
+  "night-2-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|night-2-1|Tonight, she has counted some things.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 134.5,
+    "alike": 0.97,
+    "heard": "Tonight, she has counted some things."
+  },
+  "night-3-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|night-3-1|Tonight, she remembers.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 136,
+    "alike": 0.96,
+    "heard": "Tonight, she remembers."
+  },
+  "night-4-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|night-4-1|Tonight, Biscuit is awake. And you have two chances, not three.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 139.5,
+    "alike": 0.98,
+    "heard": "Tonight, Biscuit is awake, and you have two chances, not three."
+  },
+  "night-5-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|night-5-1|Tonight, she only pretends to leave.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 140.4,
+    "alike": 0.98,
+    "heard": "Tonight, she only pretends to leave."
+  },
+  "night-6-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|night-6-1|Tonight, all of it. Quicker.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 133.3,
+    "alike": 0.97,
+    "heard": "Tonight, all of it, quicker."
+  },
+  "use-dress-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|use-dress-1|Green is your color.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 157.4,
+    "alike": 0.98,
+    "heard": "Green is your colour."
+  },
+  "caught-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|caught-1|Got you, sweetie. Cocoa?|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, slow pacing, affectionate tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 161.6,
+    "alike": 0.96,
+    "heard": "Got you, sweetie. Coco?"
+  },
+  "caught-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|caught-2|Gran one. Furniture zero.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, delighted tone at high intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 171.4,
+    "alike": 0.98,
+    "heard": "Gran 1. Furniture 0."
+  },
+  "what-spot-sacks-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-spot-sacks-1|Sacks of flour. You could hide behind them.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 137.9,
+    "alike": 0.96,
+    "heard": "sacks of flour. You could hide behind them."
+  },
+  "what-spot-armchair-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-spot-armchair-1|The armchair. You could hide behind it.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 137.1,
+    "alike": 0.98,
+    "heard": "The armchair. You could hide behind it."
+  },
+  "what-spot-den-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-spot-den-1|A blanket fort. You could hide in it.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 140.4,
+    "alike": 0.98,
+    "heard": "A blanket fort. You could hide in it."
+  },
+  "what-spot-theatre-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-spot-theatre-1|A puppet theater. You could hide behind it.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 139.5,
+    "alike": 0.98,
+    "heard": "A puppet theater. You could hide behind it."
+  },
+  "what-flour-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|what-flour-1|Flour. Run through it, and your feet leave prints.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 140.4,
+    "alike": 0.98,
+    "heard": "Flower. Run through it and your feet leave prints."
+  },
+  "how-hiding-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-hiding-1|Just hiding tonight. Find a good place to tuck into.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 134.8,
+    "alike": 0.98,
+    "heard": "Just hiding tonight. Find a good place to tuck into."
+  },
+  "how-breathe-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-breathe-1|Breathe in while it grows. Let go when it sinks.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 129.7,
+    "alike": 0.99,
+    "heard": "Breathe in while it grows. Let go when it sinks."
+  },
+  "how-balance-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-balance-1|Slide, and keep the cup level.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 142.9,
+    "alike": 0.98,
+    "heard": "Slide and keep the cup level."
+  },
+  "how-titters-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-titters-1|Giggles! Catch them before they pop.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 134.8,
+    "alike": 0.98,
+    "heard": "Giggles catch them before they pop."
+  },
+  "how-sneeze-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-sneeze-1|Here comes a sneeze. Put a finger under your nose, just in time.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 138.7,
+    "alike": 0.99,
+    "heard": "Here comes a sneeze. Put a finger under your nose, just in time."
+  }
+}

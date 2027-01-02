@@ -13,7 +13,7 @@ const THINGS: Record<`what-${KindId}`, readonly string[]> = {
   "what-plant": ["A plant. Not too giggly."],
   "what-teddy": ["The big bear. Not too giggly."],
   "what-stool": ["The stool. Not too giggly."],
-  "what-bin": ["The bin. Small and giggly."],
+  "what-bin": ["The trash can. Small and giggly."],
   "what-clock": ["The little clock. Small and giggly."],
   "what-books": ["Some books. Small and giggly."],
   "what-duck": ["The duck. Small and giggly."],
@@ -22,13 +22,13 @@ const THINGS: Record<`what-${KindId}`, readonly string[]> = {
   "what-boots": ["Gran's boots. Small and giggly."],
   "what-pumpkin": ["The pumpkin. Not too giggly."],
   "what-cello": ["The cello. Big and steady."],
-  "what-hatstand": ["The hat stand. Big and steady."],
+  "what-hatstand": ["The hat rack. Big and steady."],
   "what-globe": ["The globe. Not too giggly."],
   "what-can": ["The watering can. Small and giggly."],
   "what-dummy": ["The dress dummy. Big and steady."],
   "what-horse": ["The rocking horse. Big and steady."],
-  "what-gramophone": ["The gramophone. Not too giggly."],
-  "what-wool": ["The wool. Small and giggly."],
+  "what-gramophone": ["The record player. Not too giggly."],
+  "what-wool": ["The yarn. Small and giggly."],
   "what-broom": ["The broom. Big and steady."],
 };
 
@@ -42,14 +42,14 @@ const SPOTS: Record<`what-spot-${SpotKind}`, readonly string[]> = {
   "what-spot-sacks": ["Sacks of flour. You could hide behind them."],
   "what-spot-armchair": ["The armchair. You could hide behind it."],
   "what-spot-den": ["A blanket fort. You could hide in it."],
-  "what-spot-theatre": ["A puppet theatre. You could hide behind it."],
+  "what-spot-theatre": ["A puppet theater. You could hide behind it."],
   "what-spot-table": ["A table. You could hide under it."],
 };
 
 export const WHAT = {
   ...THINGS,
   ...SPOTS,
-  "what-me": ["Only you. Behind something, and ever so quiet."],
+  "what-me": ["Only you. Behind something, and very quiet."],
   "what-you": ["That's you. Gran hasn't seen you. Not yet."],
   "what-gran": ["Gran. She counts, and then she looks for you."],
   "what-dog": ["Biscuit. He wags his tail at you, whatever you are."],
@@ -61,5 +61,5 @@ export const WHAT = {
   "what-stairs": ["The stairs. Tap them, and up you go."],
   "what-creaky": ["The back stairs. One of them creaks."],
   "what-slide": ["The slide. Very quick, and very loud."],
-  "what-draught": ["The bookcase. There's a draught coming from behind it."],
+  "what-draught": ["The bookcase. There's a breeze coming from behind it."],
 } as const;
