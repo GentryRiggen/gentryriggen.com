@@ -123,6 +123,9 @@ export default function Tattletale() {
   // A round stays in the house it began in, whatever arrives meanwhile.
   const [at, setAt] = useState<HouseId | null>(null);
   const house = at ?? save?.house ?? "gran";
+  /** The one the canvas has in it. */
+  const [shown, setShown] = useState<HouseId | null>(null);
+  const isThere = isReady && (shown === null || shown === house);
   const night = picked ?? save?.houses[house].reached ?? 1;
 
   const { isUpdateReady, update } = useGameUpdate("tattletale", {
@@ -357,8 +360,17 @@ export default function Tattletale() {
   }, [isPaused, isCalm, isReady]);
   // Only ever behind the title: a round stays where it is.
   useEffect(() => {
-    if (screen === "title") game.current?.setHouse(HOUSES[house]);
-  }, [house, screen, isReady]);
+    if (!isReady || screen !== "title" || shown === house) return;
+    // Building it takes a moment: the old one is gone first, out of sight.
+    const id = window.setTimeout(
+      () => {
+        game.current?.setHouse(HOUSES[house]);
+        setShown(house);
+      },
+      shown ? 220 : 0
+    );
+    return () => window.clearTimeout(id);
+  }, [house, shown, screen, isReady]);
   // Each night has its own weather, and the title shows the one you choose.
   useEffect(() => {
     game.current?.night(night, !isReady);
@@ -391,6 +403,8 @@ export default function Tattletale() {
     };
     const g = game.current;
     if (!g) return;
+    g.setHouse(HOUSES[house]);
+    setShown(house);
     g.start(n, Math.floor(Math.random() * 2 ** 31), memory, as);
     const { pocket, gran, things } = g.round;
     const all: Own[] = ["me", ...pocket.map((o) => o.kind)];
@@ -452,7 +466,7 @@ export default function Tattletale() {
           <canvas
             ref={canvas}
             aria-label={HOUSE_WORDS[house].seen}
-            className={`absolute inset-0 size-full touch-none transition-opacity duration-700 ${isReady ? "opacity-100" : "opacity-0"}`}
+            className={`absolute inset-0 size-full touch-none transition-opacity ${isThere ? "opacity-100 duration-700" : "opacity-0 duration-200"}`}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
               game.current?.hands.press(...pointer(e), e.pointerType);
