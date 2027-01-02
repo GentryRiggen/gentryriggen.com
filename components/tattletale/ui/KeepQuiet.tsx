@@ -194,7 +194,7 @@ export default function KeepQuiet({ frames, game }: KeepQuietProps) {
         <svg
           viewBox={`0 0 ${SIZE} ${SIZE}`}
           aria-hidden="true"
-          className="absolute inset-0 size-full overflow-visible"
+          className="pointer-events-none absolute inset-0 size-full overflow-visible"
         >
           <circle
             cx={MID}
