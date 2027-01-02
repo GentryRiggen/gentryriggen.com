@@ -131,7 +131,6 @@ export default function HideRound({
   const click = () => {
     if (!isPlacing || !booth.current) return;
     setFlash("on");
-    learn("click");
     setIsPeeking(false);
     setIsRowOpen(false);
     sound.noise("clack", 0, 1);
@@ -277,8 +276,9 @@ export default function HideRound({
             if (beat === "star") sound.noise("tap", 0, 0.5 + n * 0.1);
             if (beat === "name") {
               sound.noise(n >= 4 ? "chime" : "stamp", 0, 0.8);
-              if (n === 1) sound.say("gasp");
-              if (n === 5) sound.say("secret");
+              const says = made.current?.sounds.says;
+              const cue = n === 1 ? says?.poor : n === 5 ? says?.fine : null;
+              if (cue) sound.say(cue);
             }
             if (beat === "ring") sound.noise("shuffle", 0, 0.4);
           }}

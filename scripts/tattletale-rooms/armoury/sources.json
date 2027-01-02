@@ -1,0 +1,29 @@
+{
+  "models": {},
+  "kinds": {
+    "wine_barrel_01": {},
+    "brass_goblets": {},
+    "wooden_lantern_01": {}
+  },
+  "surfaces": {
+    "stone": {
+      "from": "medieval_blocks_03",
+      "size": 1024,
+      "mul": [0.94, 0.96, 1.0]
+    },
+    "flags": {
+      "from": "monastery_stone_floor",
+      "size": 1024,
+      "mul": [0.86, 0.94, 1.04]
+    },
+    "oak": {
+      "from": "dark_wooden_planks",
+      "size": 1024
+    },
+    "grit": {
+      "from": "white_plaster_02",
+      "size": 512,
+      "maps": ["nor"]
+    }
+  }
+}

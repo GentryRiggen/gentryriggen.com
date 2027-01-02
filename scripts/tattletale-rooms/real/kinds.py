@@ -11,6 +11,9 @@ says whether it was always in the room. The base is at 0 and the front is +z.
 WORK/kinds/<kind>.blend, .npz    one thing, and its skin
 WORK/out/kinds.glb, bodies.json  all of them, and how much room each takes up
 WORK/tex/kinds_*.png             the sheet
+
+Another place has a script of its own that imports this one, puts its own things in
+MAKE (and COLS and ROWS, if 32 squares are too many), and calls run().
 """
 
 import json
@@ -1655,8 +1658,7 @@ def icons(kinds):
     say("pictures of", len(kinds))
 
 
-if __name__ == "__main__":
-    args = sys.argv[sys.argv.index("--") + 1 :]
+def run(args):
     names = args[1:] or list(MAKE)
     if args[0] == "make":
         cycles(16)
@@ -1668,3 +1670,7 @@ if __name__ == "__main__":
         icons(names)
     else:
         look(names)
+
+
+if __name__ == "__main__":
+    run(sys.argv[sys.argv.index("--") + 1 :])

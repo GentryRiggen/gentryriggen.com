@@ -42,7 +42,16 @@ const isPose = (v: unknown): v is Pose =>
 const isGaze = (v: unknown): v is Gaze =>
   isObject(v) && [v.x, v.y, v.z, v.turn, v.tilt].every(isNumber);
 const isShare = (v: unknown) => isNumber(v) && v >= 0 && v <= 1;
-const WHYS = ["color", "showing", "ground", "alone", "turned", "line", "none"];
+const WHYS = [
+  "color",
+  "showing",
+  "ground",
+  "alone",
+  "turned",
+  "line",
+  "gap",
+  "none",
+];
 const isMark = (v: unknown): v is Mark =>
   isObject(v) &&
   [v.seen, v.out, v.belongs].every(isShare) &&

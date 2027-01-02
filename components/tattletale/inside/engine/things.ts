@@ -4,6 +4,8 @@ import {
   Color,
   GreaterDepth,
   Group,
+  InstancedMesh,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MultiplyBlending,
@@ -106,6 +108,8 @@ export class Standing {
   }
 }
 
+const at = new Matrix4();
+
 export class Things {
   readonly group = new Group();
   readonly all = new Map<number, Standing>();
@@ -121,11 +125,38 @@ export class Things {
     toneMapped: false,
   });
   private readonly flat = new PlaneGeometry(1, 1);
+  /** The dark under all of them but yours, drawn in one go. */
+  blots: InstancedMesh | null = null;
+  private mine: number | null = null;
 
   constructor(
     private readonly room: Room,
     private readonly look: Look
   ) {}
+
+  private settle(mine: number | null): void {
+    this.mine = mine;
+    const many = this.all.size;
+    if (!this.blots || this.blots.instanceMatrix.count < many) {
+      this.blots?.removeFromParent();
+      this.blots?.dispose();
+      this.blots = new InstancedMesh(this.flat, this.blot, many + 4);
+      this.blots.frustumCulled = false;
+      this.blots.renderOrder = 1;
+      this.group.add(this.blots);
+    }
+    let n = 0;
+    for (const [key, { root, blot }] of this.all) {
+      blot.visible = key === mine;
+      if (blot.visible) continue;
+      root.updateMatrix();
+      blot.updateMatrix();
+      this.blots.setMatrixAt(n, at.multiplyMatrices(root.matrix, blot.matrix));
+      n += 1;
+    }
+    this.blots.count = n;
+    this.blots.instanceMatrix.needsUpdate = true;
+  }
 
   /** As it is now; `mine` is moved by whoever holds it. True if it changed. */
   sync(things: readonly Thing[], mine: number | null): boolean {
@@ -151,6 +182,7 @@ export class Things {
       this.all.delete(key);
       isNew = true;
     }
+    if (isNew || mine !== this.mine) this.settle(mine);
     return isNew;
   }
 
@@ -170,6 +202,7 @@ export class Things {
 
   dispose(): void {
     for (const s of this.all.values()) s.dispose();
+    this.blots?.dispose();
     this.blot.map?.dispose();
     this.blot.dispose();
     this.flat.dispose();

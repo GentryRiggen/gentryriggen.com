@@ -9,7 +9,7 @@ export interface GameCard {
 export const GAME_CARDS: Readonly<Record<string, GameCard>> = {
   tattletale: {
     description:
-      "Hide and seek in a house that tells on you, or on a boat that rolls. Turn into a lamp, a teapot or a cello and find the place where nobody would look twice: Gran used to be a detective, and she knows where everything belongs. Or go and look for whoever is hiding, or play with a friend on another iPad.",
+      "Hide and seek in a house that tells on you, on a boat that rolls, or in an armory where one of the suits of armor walks. Turn into a lamp, a teapot or a cello and find the place where nobody would look twice: Gran used to be a detective, and she knows where everything belongs. Or go and look for whoever is hiding, or play with a friend on another iPad.",
   },
   floodgate: {
     description:
