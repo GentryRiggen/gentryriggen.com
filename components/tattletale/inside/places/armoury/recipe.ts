@@ -20,7 +20,7 @@ const LAMPS: readonly Lamp[] = [
     to: [x + dx * 1.03, y - 1.1, z + dz * 1.03],
     fov: 148,
     color: FIRE,
-    watts: 58,
+    watts: 84,
     fire: true,
   })),
   {
@@ -28,7 +28,7 @@ const LAMPS: readonly Lamp[] = [
     to: [4.81, 0, 3.26],
     fov: 150,
     color: [1, 0.75, 0.52],
-    watts: 44,
+    watts: 20,
   },
   {
     at: [0, 0, 0],
@@ -176,8 +176,8 @@ export const ARMOURY_RECIPE: Recipe = {
     east: ["wall_e"],
     ceiling: ["ceiling"],
   },
-  exposure: 4,
+  exposure: 3.7,
   // Seen from outside it is the whole hall: lighter, and still night.
-  open: { fill: [0.34, 0.3, 0.29], night: [0.0021, 0.0028, 0.0052] },
+  open: { fill: [0.2, 0.18, 0.18], night: [0.0021, 0.0028, 0.0052] },
   extras: ["clank"],
 };

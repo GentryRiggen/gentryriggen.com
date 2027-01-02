@@ -583,7 +583,7 @@ def cut_faces():
 
 EMIT = {"night": 1.6, "ember": 26, "wick": 30}
 WARM = (1.0, 0.57, 0.27)
-TORCH = 58
+TORCH = 84
 MOON = (1, 0.58, -0.16)
 
 
@@ -602,9 +602,9 @@ def lights():
 
     for i, ((x, y, z), _, d) in enumerate(TORCHES):
         lamp(f"torch{i}", "POINT", (x + d[0] * 0.03, y + 0.14, z + d[2] * 0.03), TORCH, WARM, 0.07, "fire")
-    lamp("wheel", "POINT", (RING[0], RING[1] + 0.1, RING[2]), 44, (1.0, 0.75, 0.52), 0.3)
+    lamp("wheel", "POINT", (RING[0], RING[1] + 0.1, RING[2]), 20, (1.0, 0.75, 0.52), 0.3)
     for z in SLITS:
-        sky = lamp("sky", "AREA", (W + THICK - 0.04, (SLIT[0] + SLIT[1]) / 2, z), 26, (0.36, 0.56, 1.0))
+        sky = lamp("sky", "AREA", (W + THICK - 0.04, (SLIT[0] + SLIT[1]) / 2, z), 22, (0.36, 0.56, 1.0))
         sky.data.shape = "RECTANGLE"
         sky.data.size, sky.data.size_y = 0.2, 1.5
         sky.rotation_euler = B(-1, -0.12, 0).to_track_quat("-Z", "Y").to_euler()
