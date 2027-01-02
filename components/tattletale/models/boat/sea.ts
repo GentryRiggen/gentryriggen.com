@@ -168,6 +168,7 @@ uniform vec3 uDeepC, uLightC, uGlass, uFoam, uLow, uMid, uHaze, uOutSky, uOutKey
 uniform vec3 uBounce[ROOMS];
 uniform vec4 uRooms[ROOMS];
 uniform vec4 uMoon;
+uniform vec4 uWay;
 uniform float uTwos, uSun, uMist, uFlash, uSpark, uGo, uDeep, uHigh, uAcross;
 varying vec3 vWorld;
 varying float vDown, vSlope, vRow, vTop;
@@ -246,7 +247,7 @@ void main(){
     float lie = texture(uDetail, vec3(vWorld.x * 0.014 + uTwos * 0.003, vWorld.y * 0.09 + vRow * 0.07, 4.0)).b;
     col = mix(col, uHaze * 0.85, uMist * smoothstep(0.38, 0.62, lie) * (isNear ? 0.35 : 0.6));
   }
-  gl_FragColor = vec4(col, mix(1.0, vWorld.z, uDeep));
+  gl_FragColor = vec4(col, mix(1.0, dot(vWorld, uWay.xyz) + uWay.w, uDeep));
 }`;
 
 /** z, how high it lies, how far it runs up and down, and a seed (less than 0:
@@ -463,7 +464,7 @@ function gulls(air: Kit["air"]): Mesh {
     vertexShader: /* glsl */ `
 attribute vec2 who;
 uniform float uTwos, uWind;
-varying float vTip; varying float vZ;
+varying float vTip; varying float vZ; uniform vec4 uWay;
 void main(){
   float i = who.x;
   float seed = fract(i * 0.618 + 0.13);
@@ -483,7 +484,7 @@ void main(){
   p.z += way.y * position.y - way.x * side;
   vTip = smoothstep(0.45, 0.66, w);
   vec4 wp = modelMatrix * vec4(p, 1.0);
-  vZ = wp.z;
+  vZ = dot(wp.xyz, uWay.xyz) + uWay.w;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }`,
     fragmentShader: /* glsl */ `
@@ -627,7 +628,11 @@ export function buildSea(kit: Kit): Live & { own: Record<string, IUniform> } {
   sea.frustumCulled = false;
   const light = beam({ uMist: kit.air.uMist as IUniform });
   const rain = wet(1200, kit, own);
-  const flock = gulls({ ...kit.air, uDeep: kit.set.uDeep });
+  const flock = gulls({
+    ...kit.air,
+    uDeep: kit.set.uDeep,
+    uWay: kit.set.uWay,
+  });
   const land = kit.piece(farAway(), "set");
   land.castShadow = false;
   group.add(back, land, sea, light, flock, rain);

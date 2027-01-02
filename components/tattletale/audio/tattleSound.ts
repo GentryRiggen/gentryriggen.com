@@ -3,7 +3,7 @@ import type { Cue } from "@/lib/tattletale/voice/script";
 import { Band, type Mood } from "./band";
 import type { Cue as BandCue } from "./music/stings";
 import { type Noise, recipeOf } from "./noises";
-import { createSpeaker, type Place2 } from "./speaker";
+import { createSpeaker, type Place2, throughWall } from "./speaker";
 
 /** The mixing desk: the house, the band, and two voices. */
 
@@ -20,8 +20,6 @@ const MOST = 26;
 /** How long a noise may take, at most; a tick of the clock is over at once. */
 const LONGEST_MS = 3600;
 const TICK_MS = 400;
-/** What of a noise comes through a wall: only what is lower than this. */
-const WALL = 750;
 
 interface Rig {
   engine: VoiceEngine;
@@ -67,9 +65,10 @@ export class TattleSound {
     seed = Math.floor(Math.random() * 2 ** 31)
   ) {
     this.band = new Band(seed, (t, isTock, loud) => {
-      const { pan, gain } = this.clock;
+      const { pan, gain, wall } = this.clock;
       const wait = t - (this.rig?.engine.ctx.currentTime ?? t);
-      this.noise(isTock ? "tock" : "tick", pan, gain * loud, Math.max(0, wait));
+      const after = Math.max(0, wait);
+      this.noise(isTock ? "tock" : "tick", pan, gain * loud, after, wall);
     });
   }
 
@@ -179,8 +178,8 @@ export class TattleSound {
     return this.isMusicOn && this.rig !== null && this.band.isPlaying;
   }
 
-  /** One sound, from over there; or from behind a wall. */
-  noise(id: Noise, pan = 0, gain = 1, after = 0, isWalled = false): void {
+  /** One sound, from over there. */
+  noise(id: Noise, pan = 0, gain = 1, after = 0, wall = 0): void {
     const rig = this.isEffectsOn ? this.now() : null;
     // The clock goes fast when she is near: it mustn't take a footstep's place.
     const isClock = id === "tick" || id === "tock";
@@ -188,22 +187,20 @@ export class TattleSound {
     const { ctx } = rig.engine;
     const out = ctx.createGain();
     out.gain.value = gain;
-    const nodes: AudioNode[] = [out];
     let last: AudioNode = out;
+    if (wall > 0.02) {
+      const low = ctx.createBiquadFilter();
+      low.type = "lowpass";
+      low.frequency.value = throughWall(wall);
+      out.connect(low);
+      last = low;
+    }
+    const filtered = last;
     if (pan !== 0 && typeof ctx.createStereoPanner === "function") {
       const p = ctx.createStereoPanner();
       p.pan.value = Math.max(-0.9, Math.min(0.9, pan));
-      out.connect(p);
+      last.connect(p);
       last = p;
-      nodes.push(p);
-    }
-    if (isWalled) {
-      const wall = ctx.createBiquadFilter();
-      wall.type = "lowpass";
-      wall.frequency.value = WALL;
-      last.connect(wall);
-      last = wall;
-      nodes.push(wall);
     }
     last.connect(rig.effects);
     recipeOf(id)({ ...rig.engine, bus: out }, ctx.currentTime + 0.005 + after);
@@ -211,7 +208,9 @@ export class TattleSound {
     window.setTimeout(
       () => {
         if (!isClock) this.atOnce -= 1;
-        for (const n of nodes) n.disconnect();
+        out.disconnect();
+        filtered.disconnect();
+        last.disconnect();
       },
       (isClock ? TICK_MS : LONGEST_MS) + after * 1000
     );

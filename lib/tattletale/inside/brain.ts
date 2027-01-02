@@ -34,7 +34,14 @@ export interface Mind {
    */
   eyed: Record<
     number,
-    { much: number; enough: number; odd: number; of: string; fit: Fit | null; feel: number }
+    {
+      much: number;
+      enough: number;
+      odd: number;
+      of: string;
+      fit: Fit | null;
+      feel: number;
+    }
   >;
   /** Looked at properly, and let go. */
   done: number[];
@@ -385,7 +392,10 @@ export function think(
       if (doing.t < doing.long) break;
       const odd = mind.eyed[t.key]?.odd ?? 0;
       const isLast = seen.left !== null && seen.left < LAST;
-      if (me.pokes > 0 && (next(mind.dice) < sure(odd, seen.left ?? 0) || isLast)) {
+      if (
+        me.pokes > 0 &&
+        (next(mind.dice) < sure(odd, seen.left ?? 0) || isLast)
+      ) {
         input.poke = t.key;
         mind.doing = { do: "poke", key: t.key, t: 0 };
       } else {

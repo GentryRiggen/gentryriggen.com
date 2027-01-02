@@ -71,11 +71,11 @@ export function buildRims(): Craft {
 
 const VERT = /* glsl */ `
 attribute vec4 aPane;
-varying vec2 vP; varying vec3 vIs; varying float vZ;
+varying vec2 vP; varying vec3 vIs; varying float vZ; uniform vec4 uWay;
 void main(){
   vP = position.xy; vIs = vec3(aPane.w < 0.0 ? 1.0 : 0.0, aPane.x, abs(aPane.w));
   vec3 p = vec3(aPane.xy + position.xy * abs(aPane.w), aPane.z);
-  vZ = p.z;
+  vZ = dot(p.xyz, uWay.xyz) + uWay.w;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }`;
 
@@ -166,6 +166,7 @@ export function buildPanes(
   });
   Object.assign(stuff.uniforms, kit.air, own, {
     uDeep: kit.set.uDeep,
+    uWay: kit.set.uWay,
     uLean: lean,
   });
   const mesh = new Mesh(g, stuff);
