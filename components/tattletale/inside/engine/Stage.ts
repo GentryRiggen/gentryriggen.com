@@ -871,6 +871,10 @@ export class Stage {
   /** Over you, if you hide; over what you are about to poke, if you seek. */
   private pins(isOut: boolean): void {
     const { hand, aimed, pin, camera } = this;
+    if (this.regard) {
+      pin.point(null);
+      return;
+    }
     if (!this.isSeeker) {
       pin.point(isOut ? camera : null, hand.pose, tallOf(this.room, hand.kind));
       return;

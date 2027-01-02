@@ -54,6 +54,12 @@ export interface Recipe {
   /** Parts that are flat pictures of outside: gone when a wall is. */
   views?: readonly string[];
   exposure: number;
+  /**
+   * Where whoever seeks is always on the move, and big: their shadows, and the
+   * things', are of rough copies, and so many lamps have theirs drawn again in
+   * one picture; the others have their turn in the next.
+   */
+  lampsAtOnce?: number;
   /** With a wall gone: the night's own light from there, and its dark. */
   open?: { fill: Vec; night: Vec };
   /** What sort of lens for what sort of picture, where it isn't the usual. */

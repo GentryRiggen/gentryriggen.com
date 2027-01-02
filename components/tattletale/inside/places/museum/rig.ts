@@ -10,6 +10,7 @@ import {
   type Group,
   type Material,
 } from "three";
+import { sharing, thinned } from "../../../rooms/real/thin";
 
 /**
  * Bones, bone by bone: eighty of them, of sixteen sorts, each as Blender made
@@ -54,6 +55,8 @@ const UP = [-20, -17, -13, -6, 4, 12, 16];
 const DOWN = [6, 9, 10, 9, 7, 4, 2];
 
 const RAD = Math.PI / 180;
+/** As fine as his shadow is, in metres. */
+const ROUGH = 0.042;
 
 export interface Foot {
   x: number;
@@ -253,6 +256,13 @@ export class Rig {
         c += 3;
       }
     });
+    // For his shadow: every bone of him, and a fifth of the sides.
+    const rough = list.flatMap(({ sort }, i) => {
+      const s = this.made.get(sort)!;
+      const at = new BufferAttribute(s.at, 3);
+      const { from: first } = this.bits[i];
+      return thinned(at, s.index, ROUGH).map((n) => first + n);
+    });
     const g = new BufferGeometry();
     const points3 = (a: Float32Array) =>
       new BufferAttribute(a, 3).setUsage(DynamicDrawUsage);
@@ -264,6 +274,7 @@ export class Rig {
     this.mesh = new Mesh(g, material);
     this.mesh.frustumCulled = false;
     this.mesh.userData.pose = 0;
+    this.mesh.userData.caster = sharing(g, rough);
   }
 
   /** The next bone of the list, there. */
@@ -442,6 +453,7 @@ export class Rig {
   }
 
   dispose(): void {
+    (this.mesh.userData.caster as THREE.BufferGeometry).dispose();
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
   }

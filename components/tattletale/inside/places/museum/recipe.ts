@@ -154,5 +154,6 @@ export const MUSEUM: Recipe = {
   fire: [0, 0, 0],
   walls: WALLS,
   exposure: 2.1,
+  lampsAtOnce: 2,
   extras: ["bones"],
 };
