@@ -39,7 +39,7 @@ const root = (t: number) =>
   t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
 
 /** The dots as the eye has them: how light, how red, how yellow. */
-function labOf(dots: Uint8Array): Float32Array {
+export function labOf(dots: Uint8Array): Float32Array {
   const n = dots.length / 4;
   const out = new Float32Array(n * 3);
   for (let i = 0; i < n; i += 1) {
@@ -68,7 +68,11 @@ const apart = (lab: Float32Array, i: number, j: number): number =>
 /** How wide the ring of picture round it is, in dots. */
 const RING = 9;
 /** Of the ring, so many dots to compare with. */
-const SAMPLES = 72;
+const SAMPLES = 64;
+/** And all over the picture, one so often. */
+const ABOUT = 8;
+/** So many of its own dots are asked. */
+const ASKED = 110;
 
 export interface Stands {
   /** How many dots of it there are. */
@@ -135,28 +139,50 @@ export function standsOut(
     }
   if (ring.length < 20 || hard.length < 8) return null;
   // Is there anything of that colour round about? A bright thing among bright
-  // things is no surprise.
+  // things is no surprise, nor is one of two the same.
+  const close: number[] = [];
   const step = Math.max(1, Math.floor(ring.length / SAMPLES));
-  const round: number[] = [];
-  for (let i = (step / 2) | 0; i < ring.length; i += step) round.push(ring[i]);
-  const every = Math.max(1, Math.floor(inner.length / 160));
-  let surprise = 0;
+  for (let i = (step / 2) | 0; i < ring.length; i += step) close.push(ring[i]);
+  const about: number[] = [];
+  for (let row = 0; row * ABOUT < h; row += 1)
+    for (let x = (row % 2) * (ABOUT >> 1); x < w; x += ABOUT) {
+      const i = row * ABOUT * w + x;
+      if (whose[i * 4] !== id) about.push(i);
+    }
+  const gapTo = (i: number, of: readonly number[], nth: number) => {
+    // The nearest few of them: one dot alone may be chance.
+    const best = new Array<number>(nth).fill(Infinity);
+    for (const j of of) {
+      const d = apart(lab, i, j);
+      let k = nth - 1;
+      if (d >= best[k]) continue;
+      while (k > 0 && best[k - 1] > d) {
+        best[k] = best[k - 1];
+        k -= 1;
+      }
+      best[k] = d;
+    }
+    return best[nth - 1];
+  };
+  const every = Math.max(1, Math.floor(inner.length / ASKED));
+  let near = 0;
+  let far = 0;
   let asked = 0;
   for (let i = 0; i < inner.length; i += every) {
-    const gaps = round
-      .map((j) => apart(lab, inner[i], j))
-      .sort((a, b) => a - b);
-    // Not the one nearest dot, which may be chance.
-    surprise += gaps[Math.min(gaps.length - 1, (gaps.length * 0.12) | 0)];
+    near += gapTo(inner[i], close, 6);
+    far += gapTo(inner[i], about, 4);
     asked += 1;
   }
-  surprise /= asked;
+  far /= asked;
+  const surprise = (near / asked) * 0.35 + far * 0.65;
   const edge =
     hard.reduce((sum, [, d]) => sum + Math.min(d, 60), 0) / hard.length;
+  // Beside another just like it, even a hard edge is nothing to look at.
+  const alike = 0.42 + 0.58 * ramp(far, 3, 16);
   hard.sort((a, b) => b[1] - a[1]);
   return {
     n,
-    raw: surprise * 0.6 + edge * 0.4,
+    raw: (surprise * 0.72 + edge * 0.28) * alike,
     edge: hard.map(([i]) => i),
   };
 }
@@ -173,6 +199,11 @@ const LOUD = 34;
 /** Hidden altogether is clever. In plain sight and missed is the best. */
 const MOST_HIDDEN = 79;
 const PLAIN_SIGHT = 0.3;
+/** What each is worth of being noticed. */
+const BY_LOOK = 0.5;
+const BY_PLACE = 0.68;
+/** The biggest few of what is round you are asked how loud they are. */
+const MOST_OTHERS = 6;
 
 export interface Read {
   mark: Mark;
@@ -202,12 +233,16 @@ export function markOf(
     if (!me) return;
     // The same for what really lives there, for how loud this room is.
     const others: number[] = [];
-    const ids = new Set<number>();
-    for (let i = 0; i < shot.whose.length; i += 4) ids.add(shot.whose[i]);
-    for (const id of ids) {
-      if (id === 0 || id === YOU) continue;
+    const counts = new Map<number, number>();
+    for (let i = 0; i < shot.whose.length; i += 4) {
+      const id = shot.whose[i];
+      if (id !== 0 && id !== YOU) counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    const big = [...counts].filter(([, n]) => n > 60);
+    big.sort((a, b) => b[1] - a[1]);
+    for (const [id] of big.slice(0, MOST_OTHERS)) {
       const o = standsOut(shot, lab, id);
-      if (o && o.n > 60) others.push(o.raw);
+      if (o) others.push(o.raw);
     }
     others.sort((a, b) => a - b);
     const usual = others.length ? others[(others.length / 2) | 0] : 20;
@@ -227,14 +262,14 @@ export function markOf(
   const seen = shots.length ? most * 0.6 + (sum / shots.length) * 0.4 : 0;
   const loud = weight ? out / weight : 0;
   // What is odd about what shows.
-  const odd = clamp(loud * 0.55 + (1 - fit.all) * 0.6);
+  const odd = clamp(loud * BY_LOOK + (1 - fit.all) * BY_PLACE);
   const noticed = Math.pow(seen, 0.45) * (0.1 + 0.9 * odd);
   let total = Math.round(100 * (1 - noticed));
   if (most < PLAIN_SIGHT) total = Math.min(total, MOST_HIDDEN);
   const why: Why =
     total >= 88
       ? "none"
-      : loud * 0.55 > (1 - fit.all) * 0.6 || fit.why === "none"
+      : loud * BY_LOOK > (1 - fit.all) * BY_PLACE || fit.why === "none"
         ? loud > 0.25
           ? "color"
           : fit.why === "none"
@@ -259,3 +294,40 @@ export function markOf(
 const STEPS = [32, 50, 66, 82] as const;
 export const nameFor = (total: number): Mark["name"] =>
   (1 + STEPS.filter((s) => total >= s).length) as Mark["name"];
+
+/** Your colour, and the colour of what is round you: two dabs of paint. */
+export function paintOf(shot: Shot): readonly [string, string] {
+  const { w, h, picture, whose } = shot;
+  let [x0, x1, y0, y1] = [w, -1, h, -1];
+  for (let i = 0; i < w * h; i += 1) {
+    if (whose[i * 4] !== YOU) continue;
+    x0 = Math.min(x0, i % w);
+    x1 = Math.max(x1, i % w);
+    y0 = Math.min(y0, (i / w) | 0);
+    y1 = Math.max(y1, (i / w) | 0);
+  }
+  const sums = [
+    [0, 0, 0, 0],
+    [0, 0, 0, 0],
+  ];
+  for (let y = Math.max(0, y0 - RING); y <= Math.min(h - 1, y1 + RING); y += 1)
+    for (
+      let x = Math.max(0, x0 - RING);
+      x <= Math.min(w - 1, x1 + RING);
+      x += 1
+    ) {
+      const i = (y * w + x) * 4;
+      const s = sums[whose[i] === YOU ? 0 : 1];
+      for (let k = 0; k < 3; k += 1) s[k] += linear[picture[i + k]];
+      s[3] += 1;
+    }
+  const hex = ([r, g, b, n]: number[]) =>
+    `#${[r, g, b]
+      .map((c) =>
+        Math.round(255 * Math.pow(c / Math.max(1, n), 1 / 2.2))
+          .toString(16)
+          .padStart(2, "0")
+      )
+      .join("")}`;
+  return [hex(sums[0]), hex(sums[1])];
+}

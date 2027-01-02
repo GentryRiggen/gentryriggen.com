@@ -14,6 +14,8 @@ export interface Fit {
   ground: number;
   company: number;
   turned: number;
+  /** In line with what it stands beside. */
+  line: number;
   all: number;
   why: Extract<Why, "ground" | "alone" | "turned" | "none">;
 }
@@ -62,6 +64,8 @@ export function fitOf(room: Room, things: readonly Stands[], me: Stands): Fit {
   // Its own kind on the same shelf is best; then what goes with it.
   let company = 0;
   let like: number | null = null;
+  let line = 1;
+  let best = 0;
   const here = reachOf(kind).hx;
   for (const t of things) {
     if (t.key === me.key || Math.abs(t.pose.y - pose.y) > 0.25) continue;
@@ -80,6 +84,17 @@ export function fitOf(room: Room, things: readonly Stands[], me: Stands): Fit {
       like = like === null ? off : Math.min(like, off);
     }
     company = Math.max(company, much);
+    // On a shelf, as far back as its neighbour.
+    if (s.face !== undefined && much > best) {
+      best = much;
+      const dx = t.pose.x - pose.x;
+      const dz = t.pose.z - pose.z;
+      line = fade(
+        Math.abs(dx * Math.sin(s.face) + dz * Math.cos(s.face)),
+        0.015,
+        0.13
+      );
+    }
   }
   // On the floor: by a wall or a chair is somewhere, the middle is nowhere.
   const off = s.ground === "floor" ? offWall(room, kind, pose) : 0;
@@ -95,12 +110,12 @@ export function fitOf(room: Room, things: readonly Stands[], me: Stands): Fit {
   const turned = habit.isRound
     ? 1
     : Math.max(
-        wrong === null ? 0.45 : fade(wrong, 0.2, 1.2),
-        like === null ? 0 : fade(like, 0.15, 0.9) * 0.95
+        wrong === null ? 0.45 : fade(wrong, 0.1, 1.2),
+        like === null ? 0 : fade(like, 0.1, 0.9) * 0.95
       );
 
   // What is furthest out is what is noticed.
-  const even = ground * 0.4 + company * 0.33 + turned * 0.27;
+  const even = ground * 0.38 + company * 0.31 + turned * 0.23 + line * 0.08;
   const least = Math.min(ground, company + 0.15, turned + 0.2);
   const all = clamp(even * 0.65 + least * 0.35);
   const lost: [Fit["why"], number][] = [
@@ -113,6 +128,7 @@ export function fitOf(room: Room, things: readonly Stands[], me: Stands): Fit {
     ground,
     company,
     turned,
+    line,
     all,
     why: lost[0][1] > 0.09 ? lost[0][0] : "none",
   };

@@ -195,6 +195,9 @@ const LIP = 0.07;
 /** And a little off the end of one is still on it. */
 const STICK = 0.1;
 
+/** No thicker than that is a board. */
+const THIN = 0.08;
+
 const isOver = (s: Surface, x: number, z: number, by = 0) =>
   x > s.x0 - by && x < s.x1 + by && z > s.z0 - by && z < s.z1 + by;
 
@@ -294,6 +297,11 @@ export function aim(
   if (of) {
     const top = under(room, kind, x - hit.nx * 0.05, y, z - hit.nz * 0.05);
     if (top.y > y - LIP * 0.6) return on(top, x, z);
+    // On top of something that nothing stands on, like the back of a sofa: as
+    // good as nowhere.
+    if (hit.ny > 0) return null;
+    // The edge of a board with no room over it: under it, then.
+    if (of.y1 - of.y0 < THIN && top.y > 0) return on(top, x, z);
   }
   const { hx, hz } = reachOf(kind);
   const off = Math.min(hx, hz);

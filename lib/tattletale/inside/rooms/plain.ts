@@ -179,6 +179,6 @@ export const PLAIN: Room = {
     { id: "hall-front", x: -1.5, y: 1.45, z: 4.5 },
   ],
   door: { x: -2.3, z: 2.5, turn: RIGHT },
-  start: { x: 1.9, y: 0, z: 2.4, turn: 0, on: "floor" },
+  start: { x: 1.85, y: 0, z: 1.9, turn: 0, on: "floor" },
   model: "plain",
 };
