@@ -1,14 +1,22 @@
 import { KINDS } from "@/lib/tattletale/kinds";
 import { BALL, isHid } from "@/lib/tattletale/kid";
 import { coverAt } from "@/lib/tattletale/seat";
-import { linkOf } from "@/lib/tattletale/house/space";
-import type { Command, Link, Own, Round, Spill } from "@/lib/tattletale/types";
+import { linkOf, roomAt } from "@/lib/tattletale/house/space";
+import type {
+  Command,
+  Link,
+  Own,
+  Room,
+  Round,
+  Spill,
+} from "@/lib/tattletale/types";
 import type { Eye } from "./eye";
 import {
   bodyPoint,
   floorY,
   kidPoint,
   linkPoint,
+  TALL,
   thingPoint,
   type Vec,
 } from "./layout";
@@ -55,6 +63,8 @@ export interface Camera {
   zoom(k: number, px: number, py: number): void;
   /** Let go of, still going at this many pixels a second. */
   fling(vx: number, vy: number): void;
+  /** A tap: and if it was on the room you are in, the picture goes in. */
+  enter(px: number, py: number, hit: Hit): void;
 }
 
 /** The way up, or down, from one end of a link. */
@@ -92,6 +102,9 @@ function placeOf(r: Round, hit: Hit): { f: number; x: number } | null {
                 : null;
   return at ? { f: at.f, x: at.x } : null;
 }
+
+const isIn = (v: Vec, { f, x0, x1 }: Room): boolean =>
+  v.x > x0 && v.x < x1 && v.y < floorY(f) + TALL;
 
 /** An arrow at each foot and head on your floor. */
 export function arrowsOf(r: Round): Arrow[] {
@@ -167,6 +180,10 @@ export class Hands {
     const { eye } = this;
     const { house, kid, gran } = r;
     const isLook = this.way === "look";
+    // In a room there is that room: the rest is behind its walls.
+    const inside = eye.inRoom;
+    const isHere = (o: { f: number; x: number }) =>
+      !inside || roomAt(house, o) === inside;
     const v = { x: 0, y: 0, z: 0 };
     const gap = (
       x: number,
@@ -175,8 +192,9 @@ export class Hands {
       half: number,
       tall: number
     ) => {
+      if (inside && !eye.isBefore(x, y, z)) return 1e3;
       const a = eye.toScreen(x, y, z);
-      const k = eye.scale;
+      const k = eye.scaleAt({ x, y, z });
       const w = Math.max(23, half * k + 5);
       const h = Math.max(46, tall * k + 8);
       const dx = Math.max(0, Math.abs(px - a.x) - w);
@@ -185,7 +203,8 @@ export class Hands {
       // Among those it is on, the one whose middle is nearest.
       return dx + dy > 0 ? 1e3 : Math.abs(px - a.x) / w + Math.abs(py - cy) / h;
     };
-    let best: Hit = { on: "floor", ...eye.toHouse(px, py) };
+    const { f, x } = eye.toHouse(px, py);
+    let best: Hit = { on: "floor", f, x };
     let least = 1e3;
     const offer = (g: number, hit: Hit, weight = 1) => {
       if (g >= 1e3 || g * weight >= least) return;
@@ -198,12 +217,13 @@ export class Hands {
       const tall = kid.as ? KINDS[kid.as].tall : 1.1;
       offer(gap(v.x, v.y, v.z, 0.26, tall), { on: "self" }, 0.8);
       bodyPoint(house, gran.at, v);
-      offer(gap(v.x, v.y, v.z, 0.3, 1.9), { on: "gran" }, 0.9);
-      if (r.dog) {
+      if (isHere(gran.at))
+        offer(gap(v.x, v.y, v.z, 0.3, 1.9), { on: "gran" }, 0.9);
+      if (r.dog && isHere(r.dog.at)) {
         bodyPoint(house, r.dog.at, v);
         offer(gap(v.x, v.y, v.z, 0.35, 0.6), { on: "dog" });
       }
-      for (const s of r.spills)
+      for (const s of r.spills.filter(isHere))
         offer(
           gap(s.x, floorY(s.f), 0.5, 0.3, 0.1),
           { on: "spill", kind: s.kind },
@@ -211,31 +231,35 @@ export class Hands {
         );
     }
     for (const t of r.things) {
-      if (t.key === kid.carrying) continue;
+      if (t.key === kid.carrying || !isHere(t)) continue;
       const { half, tall } = KINDS[t.kind];
       thingPoint(house, t, v);
       offer(gap(v.x, v.y, v.z, half, tall), { on: "thing", key: t.key });
     }
-    if (r.ball && kid.carrying !== BALL)
+    if (r.ball && kid.carrying !== BALL && isHere(r.ball))
       offer(gap(r.ball.x, floorY(r.ball.f), 0.1, 0.16, 0.3), { on: "ball" });
-    offer(gap(r.toy.x, floorY(r.toy.f), 0.3, 0.16, 0.25), { on: "toy" }, 1.1);
+    if (isHere(r.toy))
+      offer(gap(r.toy.x, floorY(r.toy.f), 0.3, 0.16, 0.25), { on: "toy" }, 1.1);
     // On the curtain is behind it; on the floor before it is only the floor.
     const isLow = this.rise(px, py) < 0.14;
-    for (const s of house.spots)
+    // Seen from in there the floor before the stairs is as plain as they are.
+    const isFloor = Boolean(inside) && isLow && eye.isFloor;
+    for (const s of house.spots.filter(isHere))
       if (isLook || (!isLow && kid.carrying === null))
         offer(
           gap(s.x, floorY(s.f), -0.9, s.isLow ? s.half : 0.42, s.most ?? 1.5),
           { on: "spot", id: s.id },
           1.3
         );
-    offer(
-      gap(house.clock.x, floorY(house.clock.f), -1, 0.34, 2.1),
-      { on: "clock" },
-      r.isClockLit ? 0.5 : 1.1
-    );
-    for (const l of house.links) {
+    if (isHere(house.clock))
+      offer(
+        gap(house.clock.x, floorY(house.clock.f), -1, 0.34, 2.1),
+        { on: "clock" },
+        r.isClockLit ? 0.5 : 1.1
+      );
+    for (const l of isFloor ? [] : house.links) {
       if (l.kind === "secret") {
-        for (const end of [l.a, l.b])
+        for (const end of [l.a, l.b].filter(isHere))
           offer(
             gap(end.x, floorY(end.f), -1, 0.34, 1.8),
             { on: "link", id: l.id },
@@ -246,6 +270,8 @@ export class Hands {
       // All the way along it, a good step deep.
       for (let i = 0; i <= 10; i += 1) {
         linkPoint(l, i / 10, v);
+        if (inside && (v.y < floorY(inside.f) - 0.1 || !isIn(v, inside)))
+          continue;
         offer(
           gap(v.x, v.y - 0.1, v.z, 0.22, 0.7),
           { on: "link", id: l.id },
@@ -260,6 +286,26 @@ export class Hands {
           { on: "link", id: a.link },
           0.5
         );
+    // Stood before the stairs, a tap on you is you: every round begins there.
+    const does = gran.doing.do;
+    if (
+      (best as Hit).on === "link" &&
+      !isLook &&
+      !kid.isMoving &&
+      does !== "gasp" &&
+      does !== "chase"
+    ) {
+      kidPoint(r, v);
+      const a = eye.toScreen(v.x, v.y, v.z);
+      const k = eye.scaleAt(v);
+      const tall = kid.as ? KINDS[kid.as].tall : 0.86;
+      if (
+        Math.abs(px - a.x) < Math.max(18, 0.24 * k) &&
+        py < a.y + 10 &&
+        py > a.y - tall * k
+      )
+        best = { on: "self" };
+    }
     return best;
   }
 
@@ -326,7 +372,10 @@ export class Hands {
     if (!r) return;
     if (this.tapper === f) {
       this.tapper = null;
-      this.tap(r, this.hit(f.x0, f.y0), this.rise(f.x0, f.y0));
+      const hit = this.hit(f.x0, f.y0);
+      const y = this.rise(f.x0, f.y0);
+      this.tap(r, hit, y);
+      this.camera.enter(f.x0, f.y0, hit);
       return;
     }
     const isStill = performance.now() - this.lastMove > 90;

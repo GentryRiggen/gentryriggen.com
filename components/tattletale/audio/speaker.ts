@@ -42,7 +42,13 @@ function show(words: string | null) {
 export interface Place2 {
   pan: number;
   gain: number;
+  /** How much wall there is between, 0 to 1. */
+  wall?: number;
 }
+
+/** What is left of a sound behind so much wall. */
+export const throughWall = (wall: number): number =>
+  18000 * Math.pow(0.05, Math.min(1, wall));
 
 export interface Speaker {
   /** `isBig`: it cuts in on what is being said. */
@@ -137,12 +143,24 @@ export function createSpeaker(
         const source = ctx.createBufferSource();
         source.buffer = buffer;
         const nodes: AudioNode[] = [source, gain];
+        source.connect(gain);
+        let last: AudioNode = gain;
+        if (at.wall) {
+          const low = ctx.createBiquadFilter();
+          low.type = "lowpass";
+          low.frequency.value = throughWall(at.wall);
+          last.connect(low);
+          nodes.push(low);
+          last = low;
+        }
         if (at.pan !== 0 && typeof ctx.createStereoPanner === "function") {
           const pan = ctx.createStereoPanner();
           pan.pan.value = at.pan;
-          source.connect(gain).connect(pan).connect(engine.bus);
+          last.connect(pan);
           nodes.push(pan);
-        } else source.connect(gain).connect(engine.bus);
+          last = pan;
+        }
+        last.connect(engine.bus);
         source.onended = () => {
           for (const n of nodes) n.disconnect();
           if (mine !== turn) return;

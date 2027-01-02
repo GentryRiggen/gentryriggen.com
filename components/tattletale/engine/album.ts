@@ -15,7 +15,9 @@ const MOST = 6;
 /** One of no moment at all, this often, for when she never comes by. */
 const SPARE = 9;
 /** As far from the moment as a picture of it may be, in seconds. */
-const NEAR = 6;
+const NEAR = 8;
+/** She may stand in front of you for as long as this, and then it is over. */
+const STANDS = 7;
 
 interface View {
   width: number;
@@ -26,16 +28,22 @@ interface View {
 
 interface Picture {
   t: number;
+  isCovered: boolean;
   sheet: HTMLCanvasElement;
 }
 
 export class Album {
+  /** She stands right in front of you, just now. */
+  isCovered = false;
   private asked: number[] = [];
+  /** Taken with her in the way: one more of each, once she steps aside. */
+  private late: number[] = [];
   private all: Picture[] = [];
   private spare: Picture | null = null;
 
   open(): void {
     this.asked = [];
+    this.late = [];
     this.all = [];
     this.spare = null;
   }
@@ -45,6 +53,15 @@ export class Album {
     this.asked.push(t);
   }
 
+  /** Is there one to take, as late as it is now? */
+  isDue(t: number): boolean {
+    return (
+      this.asked.some((at) => at <= t) ||
+      (!this.isCovered && this.late.length > 0) ||
+      (this.all.length === 0 && (!this.spare || t - this.spare.t > SPARE))
+    );
+  }
+
   /** Right after the canvas was drawn: later it is empty again. */
   take(
     from: HTMLCanvasElement,
@@ -52,13 +69,14 @@ export class Album {
     you: { x: number; y: number },
     view: View
   ): void {
-    const isAsked = this.asked.some((at) => at <= t);
-    const isSpare =
-      !isAsked &&
-      this.all.length === 0 &&
-      (!this.spare || t - this.spare.t > SPARE);
-    if (!isAsked && !isSpare) return;
+    if (!this.isDue(t)) return;
+    const asked = this.asked.filter((at) => at <= t);
+    const isSpare = asked.length === 0 && this.late.length === 0;
     this.asked = this.asked.filter((at) => at > t);
+    // With her in front of you it is taken, and once more when she isn't.
+    this.late = this.isCovered
+      ? [...this.late, ...asked].filter((at) => t - at < STANDS)
+      : [];
     const sheet =
       (isSpare && this.spare?.sheet) || document.createElement("canvas");
     sheet.width = WIDE;
@@ -79,18 +97,24 @@ export class Album {
     g.stroke(
       new Path2D(loop(((you.x - x) / w) * WIDE, ((you.y - y) / h) * TALL, r, r))
     );
-    if (isSpare) this.spare = { t, sheet };
-    else this.all.push({ t, sheet });
+    const one = { t, sheet, isCovered: this.isCovered };
+    if (isSpare) this.spare = one;
+    else this.all.push(one);
     if (this.all.length > MOST) this.all.shift();
   }
 
-  /** The one taken nearest to then; or else the last one; or none at all. */
+  /**
+   * The one taken nearest to then, with you in plain view if there is one; or
+   * else the last one; or none at all.
+   */
   near(t: number): string | null {
-    const [best] = [...this.all].sort(
-      (a, b) => Math.abs(a.t - t) - Math.abs(b.t - t)
-    );
-    const isNear = best && Math.abs(best.t - t) < NEAR;
-    const one = isNear ? best : (this.all[this.all.length - 1] ?? this.spare);
+    const off = (p: Picture) => Math.abs(p.t - t);
+    const [best] = this.all
+      .filter((p) => off(p) < NEAR)
+      .sort(
+        (a, b) => Number(a.isCovered) - Number(b.isCovered) || off(a) - off(b)
+      );
+    const one = best ?? this.all[this.all.length - 1] ?? this.spare;
     return one?.sheet.toDataURL("image/jpeg", 0.85) ?? null;
   }
 }

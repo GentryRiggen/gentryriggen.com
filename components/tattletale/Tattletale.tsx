@@ -290,6 +290,10 @@ export default function Tattletale() {
     sound.noise("tap");
     sound.say(cue, true);
   };
+  const onInto = () => {
+    sound.noise("cloth", 0, 0.5);
+    hints.wentIn();
+  };
   const onWay = (next: Way) => {
     setWay(next);
     setLooked(null);
@@ -315,9 +319,10 @@ export default function Tattletale() {
     hints.begin(readSave().rounds, isPlanned, sort);
   };
 
-  const latest = useRef({ onEvents, onHeld, onFrame, onLook, onWay, onReady });
+  const host = { onEvents, onHeld, onFrame, onLook, onWay, onReady, onInto };
+  const latest = useRef(host);
   useEffect(() => {
-    latest.current = { onEvents, onHeld, onFrame, onLook, onWay, onReady };
+    latest.current = host;
   });
 
   // ---- The canvas, from when it is wanted
@@ -340,6 +345,7 @@ export default function Tattletale() {
           onLook: (hit) => latest.current.onLook(hit),
           onWay: (next) => latest.current.onWay(next),
           onReady: () => latest.current.onReady(),
+          onInto: () => latest.current.onInto(),
         },
         HOUSES[readSave().house]
       );
@@ -626,6 +632,7 @@ export default function Tattletale() {
                 frames={frames}
                 game={game}
                 way={way}
+                place={house === "boat" ? "boat" : "house"}
                 isPlanning={isPlanning}
                 onReady={onReady}
                 onShow={onShow}

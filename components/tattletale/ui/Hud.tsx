@@ -53,6 +53,21 @@ export function countAt(
   return { x: Math.max(side, Math.min(w - side, her.x)), y };
 }
 
+/**
+ * From inside a room: over her too, if she is in it. If not it is at the top,
+ * and on a low screen it always is, beside the words.
+ */
+export function countIn(
+  her: { x: number; y: number } | null,
+  w: number,
+  h: number
+): { x: number; y: number } {
+  if (h < 500) return { x: w * 0.76, y: 52 };
+  if (!her) return { x: w / 2, y: 78 };
+  const { x, y } = countAt(her, w, h);
+  return { x: Math.max(62, Math.min(w - 62, x)), y };
+}
+
 /** As many as can be on one floor. */
 const ARROWS = 5;
 
@@ -133,6 +148,7 @@ export default function Hud({ frames }: HudProps) {
     const onFrame = (g: Game) => {
       const { round: r, eye, hands } = g;
       const w = eye.width;
+      const h = eye.height;
       const isPlay = g.mode === "play";
       const isHide = isPlay && hands.way === "hide";
       const { kid, gran } = r;
@@ -151,7 +167,9 @@ export default function Hud({ frames }: HudProps) {
           count.current!.setAttribute("aria-label", numberWord(n));
         }
         count.current!.dataset.fast = String(r.isHurried);
-        const c = countAt(a, w, eye.height);
+        const c = eye.isInside
+          ? countIn(roomAt(r.house, gran.at) === eye.inRoom ? a : null, w, h)
+          : countAt(a, w, h);
         at(count.current!, c.x, c.y);
       }
 
@@ -163,6 +181,14 @@ export default function Hud({ frames }: HudProps) {
         const y = floorY(room.f) + TALL - 0.06;
         const p = eye.toScreen(room.x0 + 0.15, y, 0.6);
         const q = eye.toScreen(room.x1 - 0.15, y, 0.6);
+        // In the room with her there is no ceiling to draw it along: over her.
+        if (eye.isInside) {
+          const over = eye.toScreen(gran.at.x, floorY(room.f) + 2.02, Z_WALK);
+          p.x = over.x - 54;
+          q.x = over.x + 54;
+          p.y = q.y = Math.max(54, over.y);
+          if (room !== eye.inRoom) show(reading.current!, 0);
+        }
         at(reading.current!, p.x, p.y);
         reading.current!.style.width = `${Math.max(0, q.x - p.x).toFixed(1)}px`;
         (reading.current!.children[1] as HTMLElement).style.transform =
@@ -171,7 +197,9 @@ export default function Hud({ frames }: HudProps) {
         const { cloud } = g.look;
         const c = cloud.group.position;
         const isOver =
-          cloud.group.visible && Math.abs(c.y - y) < 0.44 * cloud.size;
+          !eye.isInside &&
+          cloud.group.visible &&
+          Math.abs(c.y - y) < 0.44 * cloud.size;
         const [from, to] = [-cloud.half, cloud.half].map((d) =>
           Math.max(
             0,

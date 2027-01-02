@@ -36,6 +36,8 @@ export function useHints(sound: TattleSound) {
         // What you have, and then what to do with it.
         if (how === "how-pocket") offer("how-drag");
         else if (how === "how-be") offer("how-hide");
+        // Nothing to do but wait: that is when to have a closer look.
+        else if (how === "how-still") offer("how-room");
       }, STAYS);
   }
   function offer(how: How, isLoud = true): void {
@@ -87,6 +89,8 @@ export function useHints(sound: TattleSound) {
       else if (rounds > 1)
         timer.current = window.setTimeout(() => offer("how-walk", false), 900);
     },
+    /** Into your room: that is how it is done. */
+    wentIn: () => done("how-room"),
     hear(events: readonly RoundEvent[], r: Round) {
       for (const e of events) {
         if (e.is === "lift") offer("how-put");
@@ -102,6 +106,7 @@ export function useHints(sound: TattleSound) {
         } else if (e.is === "hunt") {
           done("how-still");
           if (!isHid(r)) offer(r.sort === "hiding" ? "how-hide" : "how-be");
+          else if (!shown.current.has("how-room")) offer("how-room");
         } else if (e.is === "gasp") offer("how-run");
         else if (e.is === "lost" || e.is === "tag") {
           // Only if it was one of the ten that she found.
