@@ -4,6 +4,8 @@ import { ALOUD, FAST } from "@/lib/tattletale/round";
 import type { Place, Round, RoundEvent } from "@/lib/tattletale/types";
 import { Counting } from "@/lib/tattletale/voice/counting";
 import type { Eye } from "../engine/eye";
+import { floorY, Z_WALK } from "../engine/layout";
+import { roomAt } from "@/lib/tattletale/house/space";
 import type { Mood } from "./band";
 import { heatOf, isChase } from "./music/heat";
 import type { NoiseId } from "./noises";
@@ -42,16 +44,24 @@ export class Ear {
     this.wasHolding = false;
   }
 
-  private from(r: Round, p: Place): [pan: number, gain: number] {
-    const { shot, aspect } = this.eye;
-    const pan = ((p.x - shot.x) / Math.max(3, shot.tall * aspect * 0.5)) * 0.8;
+  /**
+   * From outside you hear all of the house, each room from where it is. In a
+   * room that one is close by, and the others come through its walls.
+   */
+  private from(r: Round, p: Place): [pan: number, gain: number, wall: number] {
+    const { eye } = this;
+    const pan = eye.side(p.x, floorY(p.f) + 0.9, Z_WALK) * 0.8;
+    const side = Math.max(-0.9, Math.min(0.9, pan));
     const gap = Math.abs(p.x - r.kid.at.x) + Math.abs(p.f - r.kid.at.f) * 2.6;
-    return [Math.max(-0.9, Math.min(0.9, pan)), 1 / (1 + gap * 0.11)];
+    const room = eye.isInside ? eye.inRoom : null;
+    if (!room) return [side, 0.94 / (1 + gap * 0.08), 0];
+    if (roomAt(r.house, p) === room) return [side, 1.1 / (1 + gap * 0.05), 0];
+    return [side, 0.9 / (1 + gap * 0.11), 0.72];
   }
 
   private play(r: Round, id: NoiseId, p: Place, gain = 1): void {
-    const [pan, near] = this.from(r, p);
-    this.sound.noise(id, pan, near * gain);
+    const [pan, near, wall] = this.from(r, p);
+    this.sound.noise(id, pan, near * gain, 0, wall);
   }
 
   hear(events: readonly RoundEvent[], r: Round, isTold = false): void {
@@ -193,7 +203,10 @@ export class Ear {
           say("whee", true);
           break;
         case "chime":
-          sound.noise("chime", this.from(r, e.at)[0], 0.8);
+          {
+            const [pan, , wall] = this.from(r, e.at);
+            sound.noise("chime", pan, 0.8, 0, wall);
+          }
           break;
         case "bluff":
           say("bluff");
@@ -241,9 +254,16 @@ export class Ear {
     this.time += dt;
     const { kid } = r;
     const isIn = isHid(r);
-    sound.muffle(isIn && r.phase !== "over" ? 1 : 0);
-    const [pan, near] = this.from(r, r.gran.at);
-    sound.gran = { pan: pan * 0.8, gain: 0.4 + near * 0.6 };
+    // Looking on from outside, you hear the house better than you would.
+    const deep = this.eye.isInside ? 0.7 : 0.45;
+    sound.muffle(isIn && r.phase !== "over" ? deep : 0);
+    const [pan, near, wall] = this.from(r, r.gran.at);
+    // Her words are always plain enough to follow.
+    sound.gran = {
+      pan: pan * 0.8,
+      gain: 0.4 + Math.min(1, near) * 0.6,
+      wall: wall * 0.65,
+    };
     const isHunt = r.phase === "hunt";
     const gone = isHunt ? r.hunted / r.night.hunt : 0;
     sound.steam(isHunt ? gone * gone * gone : 0);
@@ -257,14 +277,24 @@ export class Ear {
     }
     sound.heat(heatOf(r), 1 - r.toCount / r.night.count, r.isHurried);
     // The long clock: the band keeps it, or it keeps itself.
-    const [clockPan, clockNear] = this.from(r, r.house.clock);
-    sound.clock = { pan: clockPan, gain: 0.45 + clockNear * 0.55 };
+    const [clockPan, clockNear, clockWall] = this.from(r, r.house.clock);
+    sound.clock = {
+      pan: clockPan,
+      gain: 0.45 + clockNear * 0.55,
+      wall: clockWall,
+    };
     this.ticked += dt * (r.isHurried ? FAST : 1);
     if (r.phase !== "over" && this.ticked > 1) {
       this.ticked %= 1;
       this.isTock = !this.isTock;
       if (!sound.hasBeat)
-        sound.noise(this.isTock ? "tock" : "tick", clockPan, sound.clock.gain);
+        sound.noise(
+          this.isTock ? "tock" : "tick",
+          clockPan,
+          sound.clock.gain,
+          0,
+          clockWall
+        );
     }
     if (isHunt && isIn && kid.giggle > 0.3) {
       this.tittered += dt;

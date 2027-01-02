@@ -339,6 +339,7 @@ export default function Tattletale() {
           onLook: (hit) => latest.current.onLook(hit),
           onWay: (next) => latest.current.onWay(next),
           onReady: () => latest.current.onReady(),
+          onInto: () => sound.noise("cloth", 0, 0.5),
         },
         HOUSES[readSave().house]
       );
@@ -625,6 +626,7 @@ export default function Tattletale() {
                 frames={frames}
                 game={game}
                 way={way}
+                place={house === "boat" ? "boat" : "house"}
                 isPlanning={isPlanning}
                 onReady={onReady}
                 onShow={onShow}

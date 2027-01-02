@@ -36,7 +36,11 @@ const GLOWS: readonly Glow[] = [
 ];
 
 function build(house: House): Bench {
-  const b: Bench = { solid: new Craft(), soft: new Craft() };
+  const b: Bench = {
+    solid: new Craft(),
+    soft: new Craft(),
+    fores: [],
+  };
   buildHull(b, house);
   b.solid.take(buildCompanions(house));
   buildRooms(b);
