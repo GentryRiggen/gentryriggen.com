@@ -217,6 +217,7 @@ export const GRANS_HOUSE: House = {
     wool: 1,
     broom: 1,
   },
+  home: "clock",
   clock: { f: 0, x: 8.35 },
   start: { f: 0, x: 9.4 },
   toys: [

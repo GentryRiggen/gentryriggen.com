@@ -30,7 +30,16 @@ export type KindId =
   | "horse"
   | "gramophone"
   | "wool"
-  | "broom";
+  | "broom"
+  // Aboard.
+  | "lifebelt"
+  | "lantern"
+  | "rope"
+  | "deckchair"
+  | "hat"
+  | "pelican"
+  | "spyglass"
+  | "accordion";
 
 /** One of those, or nobody but yourself. */
 export type Own = KindId | "me";
@@ -56,7 +65,13 @@ export type UseId =
   | "spin"
   | "dress"
   | "rock"
-  | "sweep";
+  | "sweep"
+  | "roll"
+  | "coil"
+  | "try"
+  | "feed"
+  | "peer"
+  | "squeeze";
 
 export type RoomId = string;
 export type SpotId = string;
@@ -108,7 +123,12 @@ export type SpotKind =
   | "sacks"
   | "armchair"
   | "den"
-  | "theatre";
+  | "theatre"
+  // Aboard.
+  | "bunk"
+  | "counter"
+  | "sail"
+  | "flags";
 
 /**
  * With ten things to be, or with none: only real places to hide, as nobody but
@@ -151,7 +171,7 @@ export interface Surface {
 
 export interface Spill {
   id: string;
-  kind: "mud" | "flour";
+  kind: "mud" | "flour" | "water";
   f: number;
   x: number;
 }
@@ -175,13 +195,16 @@ export interface House {
   anchors: readonly Anchor[];
   /** What she owns, by kind. */
   owns: Readonly<Partial<Record<KindId, number>>>;
-  /** Home. She counts here. */
+  /** Home, and what it is. She counts here. */
+  home: "clock" | "bell";
   clock: Place;
   /** Where you start. */
   start: Place;
   /** Where the squeaky toy, the ball and the dog's basket may be. */
   toys: readonly Place[];
   basket: Place;
+  /** It rolls in the swell, and loose things slide. */
+  hasSwell?: boolean;
 }
 
 export interface Thing extends Seat {
