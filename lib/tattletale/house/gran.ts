@@ -192,6 +192,17 @@ export const GRANS_HOUSE: House = {
     { f: 2, x: 15.95, isTop: true },
     { f: 2, x: 12.5, isTop: true },
   ],
+  lamps: [
+    { f: 0, x: 2.05 },
+    { f: 0, x: 5.3 },
+    { f: 0, x: 10.4 },
+    { f: 0, x: 15.3 },
+    { f: 1, x: 2.9 },
+    { f: 1, x: 8.4 },
+    { f: 1, x: 15.6 },
+    { f: 2, x: 4.9 },
+    { f: 2, x: 12.5 },
+  ],
   owns: {
     chair: 3,
     lamp: 2,

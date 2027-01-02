@@ -18,7 +18,13 @@ import { NIGHTS } from "@/lib/tattletale/nights";
 import { afterRound } from "@/lib/tattletale/save";
 import type { QuietId } from "@/lib/tattletale/quiet";
 import { marksWon } from "@/lib/tattletale/score";
-import { type Beat, isWon, marksOf } from "@/lib/tattletale/story";
+import {
+  type Beat,
+  isWon,
+  marksOf,
+  placeOf,
+  tell as tellOf,
+} from "@/lib/tattletale/story";
 import type {
   HouseId,
   KindId,
@@ -62,6 +68,7 @@ import { DISPLAY, TEXT } from "./ui/style";
 import { TATTLETALE_ACCOUNT } from "./accountLook";
 import Tell, { cueOf } from "./ui/Tell";
 import Title from "./ui/Title";
+import { WHYS } from "./ui/whys";
 import Words, { type Said } from "./ui/Words";
 import { useHints } from "./useHints";
 import { useLater } from "./useLater";
@@ -208,6 +215,7 @@ export default function Tattletale() {
     );
     if (!isTheirs) writeSave(next);
     const note = newNote(known, memory, id);
+    const place = placeOf(tellOf(r));
     setResult({
       words: endWords(r),
       isWin: isWon(r),
@@ -217,6 +225,11 @@ export default function Tattletale() {
       note: note && {
         words: note.words,
         picture: note.kind ? (game.current?.picture(note.kind) ?? null) : null,
+      },
+      place: place && {
+        how: place.how,
+        words: WHYS[place.why.is],
+        photo: game.current?.photo(place.t) ?? null,
       },
     });
     later.in(ENDS_MS, tell);

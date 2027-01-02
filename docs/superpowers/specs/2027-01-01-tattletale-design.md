@@ -553,3 +553,119 @@ How often bots get away, of 60 rounds a night (found at least once in brackets):
 **On the title** the houses are a row of words with a thread of light under the one you are at; a third is another word. The nights, their lights and what Gran remembers of you are kept per house (the save is v2: `houses`, each a `Stay`). A v1 save becomes the stay at Gran's, whole.
 
 **The picture** leans about a degree and a half on a long roll, with the sea staying level, and not at all for somebody who asked for less movement: then it is the creak, and things sliding, that say so.
+
+## Fooled by degrees (0.13.0)
+
+Gentry: "the AI is more fooled by even just minor adjustments of hiding with other
+things and proximity. It just needs to be smart", and "being able to really place
+yourself well, zoom in, see if you blend in really good, micro adjustments... the
+game should reward visually that kind of stuff". Until now the judging was four yes
+or no rules: a few centimeters changed nothing, and a row of your own kind was
+hardly better than a bare wall. This replaces "What she judges by" above.
+
+**One number, and it is smooth.** `judge` says how much a thing stands out where it
+stands, from about 0.1 (it might always have been there) to about 1.5. It adds up:
+
+- **What is beside it**, the most important: one of its own kind counts for all of
+  it, what it is used with for three quarters (boots and umbrellas, teapot and
+  vase), and after that whatever is as tall or of the same color.
+- **How close**: best at a hand's breadth or less, nothing from 70 cm. Where the
+  others stand a little apart, just as far apart is as good: a row is a row.
+- **How much of it is behind something.**
+- **The lamp, and the door**: less so right under a light, or first in her way.
+- **What is plainly wrong**, as before, and now by degrees: the wrong room, in the
+  way, on the floor, all alone; and half off the table, or standing in something.
+
+**She acts on it in three ways**, and a child can tell them apart across the room:
+
+1. It fits: she walks up, looks straight at you through her glass, says "Just what
+   it looks like." and goes.
+2. Nearly: she looks, turns to go, turns back and leans right in. Then she pokes at
+   what looks the oddest within reach. That may be the thing beside you, and then
+   she has to own up to it.
+3. It doesn't: she comes straight over.
+
+Where the lines are is two numbers a night (`twice`, `eye`), a little different each
+time she looks round (12% either way), so nobody can learn them by heart.
+
+**Fair.** She sees what anybody would see standing there, and weighs all of the
+room's things by the same number, her own included. Nothing tells her which of them
+is you (`fair.test.ts`). Her one dice throw, which of the odd ones to poke, leans
+towards what stands out, so the telling can always say why.
+
+**By hand.** A tap on an arrow is three centimeters. Hold it and you get going. You
+come to rest right beside the next thing, and at the end of a table, unless you
+push on. The camera comes in close while you do it, and that is all: nothing says
+whether it is good.
+
+**The reward** is hers to give, never the game's: she looks right at you and walks
+on, your eyes pop open, and there is a second and a half to enjoy it. At the end a
+photo of that moment with a ring round you, and a few words: what was good about
+it, or what gave it away. Found where nothing was wrong is "Good spot, bad luck.",
+so that a good idea is never blamed for the dice.
+
+**The bots**, 200 rounds a night, before and after (%). Two of them are new, and pick
+the same places off the same dice: one taps about there and lets it be, the other
+shuffles this way and that and stays where it looks best.
+
+How often they get away, Gran's house, night by night:
+
+| Who                             | 1         | 2       | 3       | 4       | 5       | 6       |
+| ------------------------------- | --------- | ------- | ------- | ------- | ------- | ------- |
+| about there                     | 99 → 100  | 98 → 98 | 89 → 92 | 78 → 84 | 80 → 81 | 65 → 69 |
+| placed with care                | 100 → 100 | 98 → 97 | 92 → 97 | 83 → 95 | 86 → 92 | 75 → 86 |
+| where it looks right            | 100 → 100 | 97 → 98 | 90 → 97 | 83 → 88 | 83 → 87 | 73 → 77 |
+| tucked in cleverly              | 100 → 100 | 97 → 98 | 97 → 97 | 94 → 92 | 91 → 91 | 84 → 83 |
+| right room, middle of the floor | 99 → 100  | 98 → 94 | 66 → 75 | 25 → 34 | 25 → 31 | 14 → 17 |
+| anything anywhere               | 97 → 97   | 86 → 82 | 62 → 66 | 42 → 39 | 39 → 39 | 25 → 26 |
+| only hides                      | 100 → 100 | 99 → 99 | 93 → 87 | 77 → 80 | 69 → 76 | 53 → 52 |
+
+And on the boat:
+
+| Who                             | 1         | 2         | 3       | 4       | 5       | 6       |
+| ------------------------------- | --------- | --------- | ------- | ------- | ------- | ------- |
+| about there                     | 100 → 100 | 100 → 100 | 95 → 95 | 83 → 86 | 72 → 75 | 73 → 67 |
+| placed with care                | 100 → 100 | 98 → 99   | 95 → 97 | 84 → 87 | 79 → 83 | 78 → 75 |
+| where it looks right            | 100 → 100 | 99 → 100  | 94 → 94 | 89 → 87 | 78 → 76 | 78 → 73 |
+| tucked in cleverly              | 100 → 100 | 100 → 100 | 99 → 97 | 91 → 90 | 83 → 79 | 79 → 74 |
+| right room, middle of the floor | 100 → 99  | 99 → 96   | 81 → 82 | 55 → 57 | 46 → 48 | 45 → 46 |
+| anything anywhere               | 99 → 98   | 95 → 93   | 72 → 80 | 56 → 48 | 40 → 38 | 38 → 36 |
+| only hides                      | 100 → 100 | 99 → 100  | 87 → 89 | 77 → 73 | 64 → 58 | 54 → 55 |
+
+How often they are found at all, Gran's house:
+
+| Who              | 1     | 2       | 3       | 4       | 5       | 6       |
+| ---------------- | ----- | ------- | ------- | ------- | ------- | ------- |
+| about there      | 8 → 9 | 22 → 16 | 26 → 19 | 36 → 26 | 29 → 28 | 42 → 36 |
+| placed with care | 4 → 4 | 14 → 6  | 18 → 7  | 26 → 9  | 20 → 12 | 33 → 18 |
+
+The same on the boat, where the sea shuffles you about as well, so care is worth less:
+
+| Who              | 1      | 2       | 3       | 4       | 5       | 6       |
+| ---------------- | ------ | ------- | ------- | ------- | ------- | ------- |
+| about there      | 13 → 9 | 26 → 15 | 28 → 23 | 36 → 33 | 41 → 36 | 37 → 41 |
+| placed with care | 8 → 5  | 18 → 7  | 19 → 14 | 31 → 25 | 34 → 24 | 31 → 33 |
+
+How often she is fooled at least once (looks right at you and goes, or pokes the
+wrong one), Gran's house:
+
+| Who                             | 1       | 2       | 3       | 4       | 5       | 6       |
+| ------------------------------- | ------- | ------- | ------- | ------- | ------- | ------- |
+| about there                     | 26 → 78 | 26 → 79 | 21 → 78 | 35 → 72 | 29 → 73 | 31 → 69 |
+| placed with care                | 23 → 79 | 25 → 83 | 20 → 86 | 31 → 85 | 28 → 82 | 31 → 80 |
+| where it looks right            | 26 → 82 | 27 → 85 | 23 → 87 | 35 → 80 | 27 → 79 | 30 → 75 |
+| tucked in cleverly              | 12 → 63 | 14 → 68 | 14 → 71 | 28 → 75 | 24 → 73 | 23 → 79 |
+| right room, middle of the floor | 31 → 53 | 33 → 49 | 11 → 24 | 11 → 13 | 9 → 11  | 8 → 10  |
+
+So on the three hard nights care used to be worth 5 to 10 in a hundred and is now
+worth 11 to 17, without taking any from the one who places roughly, and the small
+children's nights are as kind as they were. The sims hold the gap. Nobody is ever
+safe: placed with care, one in seven is caught on the last night. She is not fooled
+at all by who only hides: that is another game, and it is as it was.
+
+**What carries over to playing from the inside** (the 3D mode): the order of what
+counts (what is beside you, then how close, then what covers you) and the smoothness
+are right in any number of dimensions; "as far apart as the others" is what makes a
+row feel clever, so measure it along the row. Let her look at a good place, always:
+walking past without a look is no reward. And let what stands beside you take the
+blame now and then: it is the biggest laugh in the game, and costs her nothing.

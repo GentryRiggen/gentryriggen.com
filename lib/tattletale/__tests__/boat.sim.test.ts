@@ -1,6 +1,8 @@
 import { quietly, SURE } from "../fingers";
 import { BOAT } from "../house/boat";
 import {
+  careful,
+  careless as hasty,
   clever,
   dumper,
   giggler,
@@ -39,6 +41,16 @@ describe("the nights aboard", () => {
     }
     expect(nights(clever)[5]).toBeGreaterThanOrEqual(58);
     expect(nights(swapper())[3]).toBeGreaterThanOrEqual(62);
+  });
+
+  it("pays for placing with care, as far as the sea lets you", () => {
+    const sum = (bot: BotMaker, what: "away" | "found") =>
+      [4, 5, 6].reduce(
+        (n, at) => n + score(bot, at, N, 1, "things", BOAT)[what],
+        0
+      ) / 3;
+    expect(sum(careful, "away")).toBeGreaterThan(sum(hasty, "away") + 1);
+    expect(sum(careful, "found")).toBeLessThan(sum(hasty, "found") - 4);
   });
 
   it("is a whole game with only hiding places", () => {

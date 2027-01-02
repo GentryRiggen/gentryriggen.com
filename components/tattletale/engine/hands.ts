@@ -127,6 +127,8 @@ export class Hands {
   private vy = 0;
   private lastMove = 0;
   private readonly keys = new Set<string>();
+  /** Down since the last picture, and maybe up again by now: a nudge. */
+  private readonly taps = new Set<string>();
   private wasKeys = false;
   private wasPad = new Set<number>();
   private goal: Hit | null = null;
@@ -506,6 +508,7 @@ export class Hands {
     this.fingers.clear();
     this.tapper = null;
     this.keys.clear();
+    this.taps.clear();
     this.wasKeys = false;
     this.goal = null;
     if (!this.round()) return;
@@ -527,8 +530,10 @@ export class Hands {
     )
       return false;
     if (isDown && this.keys.has(code)) return true;
-    if (isDown) this.keys.add(code);
-    else this.keys.delete(code);
+    if (isDown) {
+      this.keys.add(code);
+      this.taps.add(code);
+    } else this.keys.delete(code);
     // 1 to 9 and 0: the pictures, in their order.
     const own = digit && r.pocket[(Number(digit[1]) + 9) % 10];
     if (own) {
@@ -574,12 +579,14 @@ export class Hands {
   tick(dt: number): void {
     const r = this.round();
     if (!r) return;
-    const has = (...codes: string[]) => codes.some((c) => this.keys.has(c));
+    const has = (...codes: string[]) =>
+      codes.some((c) => this.keys.has(c) || this.taps.has(c));
     let x =
       (has("ArrowRight", "KeyD") ? 1 : 0) - (has("ArrowLeft", "KeyA") ? 1 : 0);
     let y =
       (has("ArrowUp", "KeyW") ? 1 : 0) - (has("ArrowDown", "KeyS") ? 1 : 0);
     let isRun = has("ShiftLeft", "ShiftRight");
+    this.taps.clear();
     const pad =
       typeof navigator !== "undefined" ? navigator.getGamepads?.()[0] : null;
     if (pad) {
