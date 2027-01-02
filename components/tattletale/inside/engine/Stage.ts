@@ -900,5 +900,10 @@ export class Stage {
     this.ghost.material.dispose();
     this.look.dispose();
     this.gl.dispose();
+    // Two houses are one tap apart, and an iPad has no room for both. (Not
+    // while the page is still up: then somebody draws on it again.)
+    window.setTimeout(() => {
+      if (!this.gl.domElement.isConnected) this.gl.forceContextLoss();
+    });
   }
 }

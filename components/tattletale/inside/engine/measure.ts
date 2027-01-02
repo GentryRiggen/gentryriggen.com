@@ -5,7 +5,8 @@ export type Slice = [number, number, number, number, number, number];
 
 const LAYERS = 12;
 const ALIKE = 0.025;
-const round = (v: number) => Math.round(v * 1000) / 1000;
+/** Never -0: a file can't hold one, and some machines make it. */
+const round = (v: number) => Math.round(v * 1000) / 1000 || 0;
 
 /**
  * How much room a thing takes up: a few boxes, one on top of the other, each

@@ -8,6 +8,18 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.14.0",
+    date: "2027-01-02",
+    title: "Go inside",
+    highlights: [
+      "Tap Go inside! on the title and you're in Gran's living room, as real as can be: a fire, fairy lights, and a rug with every thread",
+      "Be one of ten things and fit yourself in. One finger moves you, two fingers look around and zoom in close, and the arrows move you just a tiny bit",
+      "Click! and Gran's camera takes a photo. It gives you stars and shows what gives you away, so you can try again until you blend right in",
+      "Then she comes looking. See the room through your own eyes or see all of it, and watch what Gran sees in the corner",
+      "Your best photos stay in an album",
+    ],
+  },
+  {
     version: "0.13.1",
     date: "2027-01-01",
     title: "Out of the corner",

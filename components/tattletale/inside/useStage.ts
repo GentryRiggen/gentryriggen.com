@@ -27,6 +27,8 @@ export interface Staged {
   /** This round is the one that is drawn. */
   isReady: boolean;
   isBroken: boolean;
+  /** Everything waits, for as long as somebody is asked something. */
+  pause: (isOn: boolean) => void;
   own: readonly { kind: KindId; picture: string }[];
   /** Whoever says so last is told; a screen that goes needn't say. */
   listen: (to: Listener) => void;
@@ -45,12 +47,16 @@ export function useStage(
   const isCalm = usePrefersReducedMotion();
   const heard = useRef<Listener | null>(null);
   const first = useRef(play);
+  const isPaused = useRef(false);
   const [isIn, setIsIn] = useState(false);
   const [on, setOn] = useState<Play | null>(null);
   const [isBroken, setIsBroken] = useState(false);
   const [own, setOwn] = useState<Staged["own"]>([]);
   const listen = useCallback((to: Listener) => {
     heard.current = to;
+  }, []);
+  const pause = useCallback((isOn: boolean) => {
+    isPaused.current = isOn;
   }, []);
 
   useEffect(() => {
@@ -84,13 +90,16 @@ export function useStage(
         wheel: (times) => s.look2(0, 0, 0, times),
         tap: (x, y) => s.tap(x, y),
       });
+      // An iPad that runs out of room takes the picture away: say so.
+      const lost = () => setIsBroken(true);
+      el.addEventListener("webglcontextlost", lost);
       let id = 0;
       let last = 0;
       const tick = (now: number) => {
         id = requestAnimationFrame(tick);
         const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60;
         last = now;
-        if (document.visibilityState === "hidden") return;
+        if (document.visibilityState === "hidden" || isPaused.current) return;
         s.frame(dt);
         heard.current?.frame(s, dt);
       };
@@ -104,6 +113,7 @@ export function useStage(
       void s.look.ready.then(come, () => setIsBroken(true));
 
       close = () => {
+        el.removeEventListener("webglcontextlost", lost);
         cancelAnimationFrame(id);
         stop();
         watch.disconnect();
@@ -135,5 +145,13 @@ export function useStage(
     setOn(play);
   }, [play, isIn]);
 
-  return { stage, booth, isReady: on === play, isBroken, own, listen };
+  return {
+    stage,
+    booth,
+    isReady: on === play && !isBroken,
+    isBroken,
+    pause,
+    own,
+    listen,
+  };
 }

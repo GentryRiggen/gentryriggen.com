@@ -53,7 +53,8 @@ export default function Hunt({
       <div
         className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between ${SAFE_TOP} ${SAFE_SIDES}`}
       >
-        <div>
+        {/* The way out is in the corner. */}
+        <div className="ml-16 max-sm:mt-16 max-sm:ml-0">
           <div
             ref={pane}
             data-testid="glimpse"

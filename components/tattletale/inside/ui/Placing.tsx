@@ -47,7 +47,7 @@ export default function Placing({
             aria-label="Look at the last photo"
             data-testid="last"
             onClick={onLast}
-            className="pointer-events-auto w-26 -rotate-3 cursor-pointer touch-manipulation bg-[#f6ecd7] p-1 shadow-[0_6px_18px_rgba(0,0,0,.5)] transition-[scale] active:scale-95 motion-reduce:transition-none short:w-20"
+            className="pointer-events-auto ml-16 w-26 -rotate-3 cursor-pointer touch-manipulation bg-[#f6ecd7] p-1 shadow-[0_6px_18px_rgba(0,0,0,.5)] transition-[scale] active:scale-95 motion-reduce:transition-none short:w-20"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- taken just now, in the game */}
             <img src={last.small} alt="" className="block aspect-4/3 w-full" />

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Inside from "@/components/tattletale/inside/Inside";
 import { TATTLETALE_THEME_COLOR } from "@/lib/theme/themeScript";
 
-/** Being tried out: nothing links here yet. */
+/** The title leads here; the game itself is the page to find. */
 export const metadata: Metadata = {
   title: "Tattletale, from the inside",
   robots: { index: false, follow: false },

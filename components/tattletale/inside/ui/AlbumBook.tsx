@@ -28,7 +28,7 @@ export default function AlbumBook({ album, onClose }: AlbumBookProps) {
       aria-modal="true"
       aria-label="Gran's album"
       data-testid="album"
-      className={`absolute inset-0 flex flex-col bg-[#3b2130] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`absolute inset-0 z-20 flex flex-col bg-[#3b2130] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <div className="flex items-center justify-between">
         <h2 className={`text-3xl short:text-2xl ${DISPLAY}`}>

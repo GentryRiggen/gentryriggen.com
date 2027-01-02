@@ -1,9 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import GameShell from "@/components/game-kit/GameShell";
+import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import { TEST_HOOKS_ENABLED } from "@/lib/game-kit/testHooks";
 import type { KindId } from "@/lib/tattletale/types";
+import { TATTLETALE_VERSION } from "@/lib/tattletale/version";
 import { tattleDisplay, tattleText } from "../fonts";
 import { type Play, Solo, SoloSeek } from "./engine/play";
 import Round from "./Round";
@@ -23,7 +26,19 @@ const newPlay = (isSeek: boolean): Play =>
 
 function Rounds({ isSeek }: { isSeek: boolean }) {
   const [play, setPlay] = useState(() => newPlay(isSeek));
-  return <Round play={play} onAgain={() => setPlay(newPlay(isSeek))} />;
+  const router = useRouter();
+  // A new version is offered on the title, where this leads back to.
+  useGameUpdate("tattletale", {
+    saveNow: () => undefined,
+    version: TATTLETALE_VERSION,
+  });
+  return (
+    <Round
+      play={play}
+      onAgain={() => setPlay(newPlay(isSeek))}
+      onLeave={() => router.push("/tattletale")}
+    />
+  );
 }
 
 const never = () => () => undefined;

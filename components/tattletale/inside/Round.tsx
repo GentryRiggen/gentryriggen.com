@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
-import { TEXT } from "../ui/style";
+import Leave, { AskLeave } from "../ui/Leave";
+import { MAIN, TEXT } from "../ui/style";
 import type { Play } from "./engine/play";
 import HideRound from "./HideRound";
 import SeekRound from "./SeekRound";
@@ -13,16 +14,20 @@ interface RoundProps {
   play: Play;
   /** Another one, once this is over. */
   onAgain: () => void;
+  /** The way out, if it is this screen that has one. */
+  onLeave?: () => void;
 }
 
 /**
  * A round, whichever side you are on, in front of a room that stays. It goes
  * in a `GameShell` with the fonts of the game.
  */
-export default function Round({ play, onAgain }: RoundProps) {
+export default function Round({ play, onAgain, onLeave }: RoundProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const staged = useStage(canvas, play);
-  const { stage, booth, isReady, isBroken } = staged;
+  const { stage, booth, isReady, isBroken, pause } = staged;
+  const [isAsked, setIsAsked] = useState(false);
+  useEffect(() => pause(isAsked), [isAsked, pause]);
   // A new screen for every round, over the same picture.
   const [at, setAt] = useState({ play, n: 0 });
   if (at.play !== play) setAt({ play, n: at.n + 1 });
@@ -35,6 +40,12 @@ export default function Round({ play, onAgain }: RoundProps) {
     });
   }, [booth, isReady, play, stage]);
 
+  // Only while she is looking: nothing else is lost by going.
+  const leave = () => {
+    const { phase } = play.seen;
+    if (isReady && (phase === "count" || phase === "seek")) setIsAsked(true);
+    else onLeave?.();
+  };
   const Screen = play.seen.player.role === "seek" ? SeekRound : HideRound;
   return (
     <>
@@ -47,15 +58,37 @@ export default function Round({ play, onAgain }: RoundProps) {
       {isReady && (
         <Screen key={at.n} play={play} staged={staged} onAgain={onAgain} />
       )}
-      {!isReady && (
+      {!isReady && !isBroken && (
         <p
           role="status"
           className={`pointer-events-none absolute inset-0 grid animate-pulse place-items-center text-2xl motion-reduce:animate-none ${TEXT}`}
         >
-          {isBroken
-            ? "This device can\u2019t draw the room."
-            : "Lighting the lamps..."}
+          Lighting the lamps...
         </p>
+      )}
+      {isBroken && (
+        <div
+          // safe-area-ok: a few words in the middle
+          className="absolute inset-0 flex flex-col items-center justify-center gap-6 bg-[#0c0f19] p-16"
+        >
+          <p role="alert" className={`text-center text-2xl ${TEXT}`}>
+            The lamps went out.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className={MAIN}
+          >
+            Try again
+          </button>
+        </div>
+      )}
+      {onLeave && <Leave onLeave={leave} />}
+      {isAsked && (
+        <AskLeave
+          onLeave={() => onLeave?.()}
+          onStay={() => setIsAsked(false)}
+        />
       )}
     </>
   );

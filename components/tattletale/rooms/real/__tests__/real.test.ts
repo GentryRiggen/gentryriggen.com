@@ -4,12 +4,6 @@ import { partsOf } from "@/lib/tattletale/inside/solid";
 import { REAL, REAL_BODIES } from "@/lib/tattletale/inside/rooms/real";
 import { canStand, wayTo } from "@/lib/tattletale/inside/way";
 
-// The rules with the real models' own shapes.
-jest.mock("@/lib/tattletale/inside/bodies.json", () => {
-  const real = jest.requireActual("@/lib/tattletale/inside/rooms/real");
-  return { __esModule: true, default: real.REAL_BODIES };
-});
-
 const crowd = (but: number) =>
   REAL.things.flatMap((t, i) => (i === but ? [] : partsOf(t.kind, t.pose)));
 

@@ -66,7 +66,10 @@ export default function RealRoom() {
   }, [isStill]);
 
   return (
-    <main className="fixed inset-0 touch-none overflow-hidden bg-[#0b0806] text-[#f3dcb6] select-none">
+    <main
+      // safe-area-ok: a page for looking at the room, linked from nowhere
+      className="fixed inset-0 touch-none overflow-hidden bg-[#0b0806] text-[#f3dcb6] select-none"
+    >
       <canvas
         ref={canvas}
         className={`h-full w-full touch-none transition-opacity duration-1000 ${state === "ready" ? "opacity-100" : "opacity-0"}`}

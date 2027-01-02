@@ -57,12 +57,15 @@ describe.each(GAMES.map((game) => [game.id, game] as const))(
       const callers = files.filter((file) =>
         fs.readFileSync(file, "utf8").includes(`useGameUpdate("${id}"`)
       );
-      expect(callers).toHaveLength(1);
-      const source = fs.readFileSync(callers[0], "utf8");
-      const call = source.slice(source.indexOf(`useGameUpdate("${id}"`));
-      const options = call.slice(0, call.indexOf("});"));
-      expect(options).toContain(`version: ${constant},`);
-      expect(versionImport(source, id)).toContain(constant);
+      // One for each of its pages, and each with the same constant.
+      expect(callers).not.toHaveLength(0);
+      for (const caller of callers) {
+        const source = fs.readFileSync(caller, "utf8");
+        const call = source.slice(source.indexOf(`useGameUpdate("${id}"`));
+        const options = call.slice(0, call.indexOf("});"));
+        expect(options).toContain(`version: ${constant},`);
+        expect(versionImport(source, id)).toContain(constant);
+      }
       expect(
         files.some((file) =>
           fs.readFileSync(file, "utf8").includes("<UpdatePill")
