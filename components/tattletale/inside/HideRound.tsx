@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { placeOf } from "@/lib/tattletale/inside/places";
 import { thingOf, TOGETHER } from "@/lib/tattletale/inside/session";
 import type { Hider, Seen } from "@/lib/tattletale/inside/types";
-import type { KindId } from "@/lib/tattletale/types";
+import type { KindId } from "@/lib/tattletale/inside/types";
 import { useCaption, useTattleSound } from "../audio/useTattleSound";
 import { SHADE, TEXT } from "../ui/style";
 import type { Exposure, Photo } from "./engine/booth";
@@ -23,10 +24,11 @@ import { useKeys } from "./useKeys";
 import type { Staged } from "./useStage";
 import { useView } from "./useView";
 
-interface HideRoundProps {
+export interface HideRoundProps {
   play: Play;
   staged: Staged;
   onAgain: () => void;
+  ending?: ReactNode;
 }
 
 interface Taken {
@@ -43,9 +45,18 @@ const kindNow = (seen: Seen) => thingOf(seen, (seen.player as Hider).key).kind;
 const LATE = 0.25;
 
 /** A round for whoever hides: a place, Gran's camera, and then Gran. */
-export default function HideRound({ play, staged, onAgain }: HideRoundProps) {
-  const { stage, booth, own, listen } = staged;
-  const [seen, setSeen] = useState<Seen>(play.seen);
+export default function HideRound({
+  play,
+  staged,
+  onAgain,
+  ending,
+}: HideRoundProps) {
+  const { stage, booth, own, made, listen } = staged;
+  // Whoever comes back in the middle of one goes through what they missed.
+  const [seen, setSeen] = useState<Seen>(() => ({
+    ...play.seen,
+    phase: "hide",
+  }));
   const sound = useTattleSound();
   const caption = useCaption();
   const { album, offer, learn } = useAlbum();
@@ -79,7 +90,11 @@ export default function HideRound({ play, staged, onAgain }: HideRoundProps) {
   };
 
   const { phase } = seen;
+  /** Whoever lives here looks for you, and not a friend. */
   const isGran = play.doing !== undefined;
+  const who = isGran ? placeOf(seen.room).seeker : null;
+   
+  const Over = made.current?.Over;
   const isPlacing =
     phase === "hide" &&
     !isSet &&
@@ -120,7 +135,7 @@ export default function HideRound({ play, staged, onAgain }: HideRoundProps) {
       stage.current?.setMode("still");
       play.send({ mark: photo.mark });
       const kind = stage.current?.hand.kind ?? as;
-      const isBest = offer(kind, photo.mark, photo.small);
+      const isBest = offer(seen.room, kind, photo.mark, photo.small);
       const now = { photo, kind, isBest, isOld: false };
       setTaken(now);
       setPhotos((all) => [now, ...all].slice(0, 4));
@@ -153,7 +168,7 @@ export default function HideRound({ play, staged, onAgain }: HideRoundProps) {
     stage.current?.setMode("watch");
     stage.current?.setView(view);
     // Far enough off to see her come.
-    stage.current?.orbit.go({ far: 8.6, tilt: 0.66 });
+    stage.current?.goHome();
   };
   const turn = (by: number) => {
     const s = stage.current;
@@ -183,7 +198,7 @@ export default function HideRound({ play, staged, onAgain }: HideRoundProps) {
     const frame = (s: Stage, dt: number) => {
       if (!isAlbumOpen) keys(s, dt);
       s.isStaring = play.doing === "stare";
-      hear(s, play, dt);
+      if (made.current) hear(s, play, made.current.sounds, dt);
       late.current += dt;
       const now = play.seen;
       if (now.phase !== phase) {
@@ -230,6 +245,7 @@ export default function HideRound({ play, staged, onAgain }: HideRoundProps) {
           onAlbum={() => setIsAlbumOpen(true)}
         >
           <Row
+            where={seen.room}
             own={own}
             as={as}
             onBe={be}
@@ -240,6 +256,7 @@ export default function HideRound({ play, staged, onAgain }: HideRoundProps) {
       )}
       {taken && (
         <Print
+          where={seen.room}
           photo={taken.photo}
           kind={taken.kind}
           isBest={taken.isBest}
@@ -268,10 +285,11 @@ export default function HideRound({ play, staged, onAgain }: HideRoundProps) {
           onTurn={turn}
           onGrip={grip}
           onNoise={noise}
-          isGran={isGran}
+          who={who}
           caption={caption}
         />
       )}
+      {isHunt && Over && <Over play={play} seen={seen} stage={stage} />}
       {phase === "hide" && seen.left !== null && (
         <Left seen={seen} most={TOGETHER.hide!} />
       )}
@@ -282,19 +300,32 @@ export default function HideRound({ play, staged, onAgain }: HideRoundProps) {
           Wait for the others.
         </p>
       )}
+      {isHunt && !isGran && (seen.player as Hider).isFound && (
+        <p
+          data-testid="found"
+          className={`pointer-events-none absolute inset-x-0 bottom-24 text-center text-2xl max-md:bottom-36 ${TEXT} ${SHADE}`}
+        >
+          Found you! Watch the others.
+        </p>
+      )}
       {phase === "over" && last && !isAlbumOpen && (
         <Tale
           me={seen.player as Hider}
-          isGran={isGran}
+          who={who}
           photo={last}
           stars={photos[0]?.photo.mark.name ?? null}
           close={close}
           onAgain={onAgain}
           onAlbum={() => setIsAlbumOpen(true)}
+          ending={ending}
         />
       )}
       {isAlbumOpen && (
-        <AlbumBook album={album} onClose={() => setIsAlbumOpen(false)} />
+        <AlbumBook
+          where={seen.room}
+          album={album}
+          onClose={() => setIsAlbumOpen(false)}
+        />
       )}
       <div
         aria-hidden="true"

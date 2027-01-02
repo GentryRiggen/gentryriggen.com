@@ -1,10 +1,12 @@
 "use client";
 
-import type { KindId } from "@/lib/tattletale/types";
-import { SCRIPT } from "@/lib/tattletale/voice/script";
+import type { KindId } from "@/lib/tattletale/inside/types";
+import { placeOf } from "@/lib/tattletale/inside/places";
+import { SCRIPT, type Cue } from "@/lib/tattletale/voice/script";
 import { FOCUS, GLOW, THREAD } from "../../ui/style";
 
 interface RowProps {
+  where: string;
   own: readonly { kind: KindId; picture: string }[];
   as: KindId;
   onBe: (kind: KindId) => void;
@@ -12,11 +14,21 @@ interface RowProps {
   onOpen: (isOpen: boolean) => void;
 }
 
-export const nameOf = (kind: KindId): string =>
-  SCRIPT[`what-${kind}`][0].split(".")[0];
+/** As the place calls it; Gran's things are called what she calls them. */
+export const nameOf = (where: string, kind: KindId): string =>
+  placeOf(where).kinds[kind]?.name ??
+  SCRIPT[`what-${kind}` as Cue]?.[0].split(".")[0] ??
+  kind;
 
 /** The ten things of tonight. Once you are one, only that is left of them. */
-export default function Row({ own, as, onBe, isOpen, onOpen }: RowProps) {
+export default function Row({
+  where,
+  own,
+  as,
+  onBe,
+  isOpen,
+  onOpen,
+}: RowProps) {
   const picture = (src: string) => (
     // eslint-disable-next-line @next/next/no-img-element -- drawn just now, in the game
     <img
@@ -31,7 +43,7 @@ export default function Row({ own, as, onBe, isOpen, onOpen }: RowProps) {
       <button
         type="button"
         data-testid="row-open"
-        aria-label={`You are this: ${nameOf(as)}. Show the others.`}
+        aria-label={`You are this: ${nameOf(where, as)}. Show the others.`}
         onClick={() => onOpen(true)}
         className={`pointer-events-auto relative size-16 cursor-pointer touch-manipulation pb-1.5 transition-[scale] duration-100 active:scale-90 motion-reduce:transition-none ${FOCUS}`}
       >
@@ -51,7 +63,7 @@ export default function Row({ own, as, onBe, isOpen, onOpen }: RowProps) {
           key={kind}
           type="button"
           data-testid={`be-${kind}`}
-          aria-label={nameOf(kind)}
+          aria-label={nameOf(where, kind)}
           aria-pressed={kind === as}
           onClick={() => {
             onBe(kind);

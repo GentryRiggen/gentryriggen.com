@@ -13,6 +13,8 @@ const LOW = -0.12;
 const HIGH = 1.45;
 /** From further off than this it is the whole house that you look at. */
 const HOUSE = 5;
+/** All of Gran's living room and hall. */
+const HOME = { far: 8.6, turn: -0.3, tilt: 0.66 };
 /** How it looks for a way over what it is behind. */
 const RISE = 0.09;
 
@@ -40,9 +42,17 @@ export class Orbit {
   private lift = 0;
   private lifted = 0;
 
-  constructor({ bounds: b }: Room) {
+  /** As far off as there is, and as far as the whole house. */
+  private readonly most: number;
+
+  constructor({ bounds: b, view }: Room) {
     this.whole.set((b.x0 + b.x1) / 2, 0.75, (b.z0 + b.z1) / 2);
+    if (view) this.whole.set(...view.at);
+    this.most = view?.most ?? FURTHEST;
+    this.home = view ?? HOME;
   }
+  /** Where all of it is seen from. */
+  readonly home: { far: number; turn: number; tilt: number };
 
   resize(w: number, h: number): void {
     this.camera.aspect = w / h;
@@ -61,7 +71,10 @@ export class Orbit {
     this.to.tilt = Math.max(LOW, Math.min(HIGH, this.to.tilt + tilt));
   }
   zoom(times: number): void {
-    this.to.far = Math.max(this.least, Math.min(FURTHEST, this.to.far * times));
+    this.to.far = Math.max(
+      this.least,
+      Math.min(this.most, this.to.far * times)
+    );
   }
   go(to: Partial<Orbit["to"]>, isNow = false): void {
     Object.assign(this.to, to);
@@ -103,7 +116,8 @@ export class Orbit {
     this.far += (Math.max(this.least, to.far) - this.far) * k;
     // A narrow screen can't show all of the house: then keep to your end of it.
     const wide = 0.2 + 0.8 * smooth(0.45, 1.3, this.camera.aspect);
-    const out = smooth(4.5, 8.5, this.far) * wide;
+    const out =
+      smooth(4.5, Math.max(8.5, this.home.far * 0.95), this.far) * wide;
     this.at.lerpVectors(this.focus, this.whole, out);
     if (!isHeld) this.lift = this.rise();
     this.lifted += (this.lift - this.lifted) * (1 - Math.exp(-dt * 7));

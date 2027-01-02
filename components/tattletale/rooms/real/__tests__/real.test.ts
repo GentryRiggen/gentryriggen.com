@@ -1,11 +1,13 @@
-import { INDOORS } from "@/lib/tattletale/inside/sizes";
+import { INDOORS } from "@/lib/tattletale/inside/places/gran/kinds";
 import { isFree, surfaceOf } from "@/lib/tattletale/inside/place";
 import { partsOf } from "@/lib/tattletale/inside/solid";
 import { REAL, REAL_BODIES } from "@/lib/tattletale/inside/rooms/real";
 import { canStand, wayTo } from "@/lib/tattletale/inside/way";
 
 const crowd = (but: number) =>
-  REAL.things.flatMap((t, i) => (i === but ? [] : partsOf(t.kind, t.pose)));
+  REAL.things.flatMap((t, i) =>
+    i === but ? [] : partsOf(REAL, t.kind, t.pose)
+  );
 
 test("every kind has a shape, and its base is at 0", () => {
   for (const k of INDOORS) {
@@ -17,7 +19,7 @@ test("every kind has a shape, and its base is at 0", () => {
 test("everything stands on something, and in nothing", () => {
   const wrong = REAL.things.flatMap((t, i) => {
     const s = surfaceOf(REAL, t.pose.on);
-    const low = partsOf(t.kind, t.pose)[0];
+    const low = partsOf(REAL, t.kind, t.pose)[0];
     const isOn =
       s.id === t.pose.on &&
       s.y === t.pose.y &&

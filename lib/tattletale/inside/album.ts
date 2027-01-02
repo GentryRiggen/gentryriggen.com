@@ -1,10 +1,10 @@
-import type { KindId } from "../types";
 import { nameFor } from "./mark";
-import { INDOORS, type Indoor } from "./sizes";
-import type { Mark } from "./types";
+import { PLACES, placeOf } from "./places";
+import type { KindId, Mark } from "./types";
 
 /**
- * Gran's album, kept on this device: the best photo of you as each thing. A
+ * Gran's album, kept on this device: the best photo of you as each thing of
+ * each place. A
  * picture is a room with a thing in it, never a face, and never a name.
  */
 export const ALBUM_KEY = "tattletale:inside:v1";
@@ -16,9 +16,20 @@ export interface Kept {
   picture: string;
 }
 
+/** Its page: Gran's things had the album to themselves once. */
+export const pageOf = (where: string, kind: KindId): string => {
+  const { id } = placeOf(where);
+  return id === "gran" ? kind : `${id}/${kind}`;
+};
+const pages = (): string[] =>
+  Object.values(PLACES).flatMap((p) =>
+    Object.keys(p.kinds).map((k) => pageOf(p.id, k))
+  );
+
 export interface Album {
   v: 1;
-  best: Partial<Record<Indoor, Kept>>;
+  /** By `pageOf`. */
+  best: Partial<Record<string, Kept>>;
   /** Hints that have been done, and don't come again. */
   known: string[];
   rounds: number;
@@ -41,7 +52,7 @@ export function parseAlbum(raw: string | null): Album {
   }
   if (!isRecord(all)) return out;
   if (isRecord(all.best))
-    for (const kind of INDOORS) {
+    for (const kind of pages()) {
       const k = all.best[kind];
       if (!isRecord(k)) continue;
       const { total, picture } = k;
@@ -64,11 +75,13 @@ export function parseAlbum(raw: string | null): Album {
 /** With this one in it, if it is the best of that thing so far. */
 export function keep(
   album: Album,
+  where: string,
   kind: KindId,
   mark: Mark,
   picture: string
 ): { album: Album; isBest: boolean } {
-  const was = album.best[kind as Indoor];
+  const page = pageOf(where, kind);
+  const was = album.best[page];
   if (was && was.total >= mark.total) return { album, isBest: false };
   return {
     isBest: true,
@@ -76,7 +89,7 @@ export function keep(
       ...album,
       best: {
         ...album.best,
-        [kind]: { total: mark.total, name: mark.name, picture },
+        [page]: { total: mark.total, name: mark.name, picture },
       },
     },
   };
@@ -85,7 +98,7 @@ export function keep(
 /** Two tabs, one album: the better of each. */
 export function joined(a: Album, b: Album): Album {
   const best = { ...a.best };
-  for (const kind of INDOORS) {
+  for (const kind of pages()) {
     const other = b.best[kind];
     if (other && other.total > (best[kind]?.total ?? -1)) best[kind] = other;
   }

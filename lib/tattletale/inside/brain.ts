@@ -1,7 +1,8 @@
 import { between, next, type Rng } from "../rng";
-import { fitOf } from "./belong";
+import { fitOf, type Fit } from "./belong";
 import { oddOf } from "./mark";
-import { roomOf } from "./rooms";
+import { placeOf } from "./places";
+import type { Sense } from "./places/types";
 import { middleOf, offGaze, shownFrom } from "./sight";
 import { partsOf } from "./solid";
 import type { Input, Room, Seeker, Seen, Stop, Thing } from "./types";
@@ -30,7 +31,7 @@ export interface Mind {
   /** How much each has caught her eye, and how odd she finds it. */
   eyed: Record<
     number,
-    { much: number; enough: number; odd: number; of: string; fit: number }
+    { much: number; enough: number; odd: number; of: string; fit: Fit | null }
   >;
   /** Looked at properly, and let go. */
   done: number[];
@@ -41,6 +42,8 @@ export interface Mind {
   wait: number;
   stuck: number;
   was: Spot;
+  /** For a place whose seeker has a `think` of their own. */
+  extra?: unknown;
 }
 
 const LOOKS = 0.1;
@@ -112,7 +115,7 @@ function onwards(room: Room, mind: Mind, eye: Spot): void {
 
 /** Somewhere to stand, near enough to poke it, with a clear look at it. */
 function besides(room: Room, eye: Spot, tall: number, t: Thing): Spot | null {
-  const mid = middleOf(t);
+  const mid = middleOf(room, t);
   let best: Spot | null = null;
   let least = Infinity;
   for (let i = 0; i < 16; i += 1)
@@ -133,6 +136,7 @@ function besides(room: Room, eye: Spot, tall: number, t: Thing): Spot | null {
 /** A tenth of a second of looking at what is in front of her. */
 function look(
   room: Room,
+  sense: Sense,
   seen: Seen,
   glare: Readonly<Record<number, number>>,
   mind: Mind,
@@ -141,11 +145,11 @@ function look(
   const lit = seen.things.filter((t) => seen.lit?.includes(t.key));
   for (const t of lit) {
     if (t.isCleared) continue;
-    const off = offGaze(me.eye, middleOf(t));
+    const off = offGaze(me.eye, middleOf(room, t));
     const others = seen.things.flatMap((o) =>
       o.key === t.key || gapOf(o.pose, t.pose) > 1.2
         ? []
-        : partsOf(o.kind, o.pose)
+        : partsOf(room, o.kind, o.pose)
     );
     const shown = shownFrom(room, me.eye, t.kind, t.pose, others);
     const e = (mind.eyed[t.key] ??= {
@@ -153,27 +157,26 @@ function look(
       enough: ENOUGH * between(mind.dice, 0.75, 1.3),
       odd: 0,
       of: "",
-      fit: 1,
+      fit: null,
     });
     // Worked out again once it has turned, or she knows more of what is near.
     const of = `${seen.things.length} ${t.kind} ${t.pose.turn}`;
-    if (e.of !== of) {
-      e.of = of;
-      e.fit = fitOf(room, seen.things, t).all;
-    }
-    const odd = oddOf(glare[t.key] ?? 0.3, e.fit);
+    const fit = e.of === of && e.fit ? e.fit : fitOf(room, seen.things, t);
+    e.of = of;
+    e.fit = fit;
+    const odd = oddOf(glare[t.key] ?? 0.3, fit.all);
     e.odd = odd;
-    let much = 0.1 + 1.5 * Math.pow(odd, 1.3);
-    const { hunch } = seen;
-    if (hunch && gapOf(hunch, t.pose) < hunch.far) much *= 1.35;
-    if (mind.noise && gapOf(mind.noise, t.pose) < 1.3) much += 0.45;
-    much *=
-      shown *
-      (0.3 + 0.7 * (1 - ramp(off.gap, 1, 4.2))) *
-      (0.45 + 0.55 * (1 - ramp(Math.abs(off.across), 0.1, 0.6)));
-    // It moved. It did. She saw it.
+    const much = sense({
+      thing: t,
+      odd,
+      fit,
+      shown,
+      gap: off.gap,
+      across: off.across,
+      seen,
+      noise: mind.noise,
+    });
     if (t.isStirring) {
-      much += 1.6 * shown;
       mind.done = mind.done.filter((k) => k !== t.key);
       e.odd = Math.max(e.odd, 0.75);
       e.enough = Math.min(e.enough, 0.6);
@@ -233,7 +236,7 @@ export function think(
   dt: number
 ): Input {
   const me = seen.player as Seeker;
-  const room = roomOf(seen.room);
+  const { room, seeker } = placeOf(seen.room);
   const { eye } = me;
   if (!mind.plan.length && mind.doing.do === "hm" && !mind.heard) {
     mind.heard = 1;
@@ -250,7 +253,7 @@ export function think(
   mind.wait -= dt;
   if (mind.wait <= 0) {
     mind.wait += LOOKS;
-    look(room, seen, glare, mind, me);
+    look(room, seeker.sense, seen, glare, mind, me);
     const d = mind.doing.do;
     if (d === "walk" || d === "scan") {
       const isLast = me.pokes > 0 && seen.left !== null && seen.left < LAST;
@@ -354,7 +357,7 @@ export function think(
         mind.doing = { do: "hm", t: 0.2 };
         break;
       }
-      if (faceTo(middleOf(t), QUICK)) doing.t += dt;
+      if (faceTo(middleOf(room, t), QUICK)) doing.t += dt;
       if (doing.t < doing.long) break;
       const odd = mind.eyed[t.key]?.odd ?? 0;
       const isLast = seen.left !== null && seen.left < LAST;
@@ -369,7 +372,7 @@ export function think(
     }
     case "poke": {
       const t = the(doing.key);
-      if (t) faceTo(middleOf(t), QUICK);
+      if (t) faceTo(middleOf(room, t), QUICK);
       doing.t += dt;
       if (me.poking === null && doing.t > 0.2) {
         mind.done.push(doing.key);

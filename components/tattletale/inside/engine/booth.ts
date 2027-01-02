@@ -169,10 +169,10 @@ export class Booth {
     const things = stage.nowThings();
     const me = things.find((t) => t.key === stage.key)!;
     const spies = spiesFor(stage.room, things, stage.key).slice(0, 3);
-    const mid = middleOf(me);
+    const mid = middleOf(stage.room, me);
     const at = new Vector3(mid.x, mid.y, mid.z);
-    const { hx, hz } = reachOf(me.kind);
-    const size = Math.max(hx * 2, hz * 2, tallOf(me.kind));
+    const { hx, hz } = reachOf(stage.room, me.kind);
+    const size = Math.max(hx * 2, hz * 2, tallOf(stage.room, me.kind));
     const wide = Math.max(1.1, size * 2.6);
     const shots: Shot[] = [];
     this.quietly(() => {
@@ -234,7 +234,7 @@ export class Booth {
     const { stage } = this;
     const things = stage.nowThings();
     const me = things.find((t) => t.key === stage.key)!;
-    const mid = middleOf(me);
+    const mid = middleOf(stage.room, me);
     const { camera } = this;
     const from = spy ?? stage.room.spies[0];
     camera.position.set(from.x, from.y, from.z);
@@ -266,7 +266,7 @@ export class Booth {
     // Turned to you a little, if they only saw you out of a corner.
     const { stage } = this;
     const me = stage.nowThings().find((t) => t.key === stage.key)!;
-    const off = offGaze(eye, middleOf(me));
+    const off = offGaze(eye, middleOf(stage.room, me));
     this.far = off.gap;
     const over = (v: number, most: number) =>
       Math.sign(v) * Math.max(0, Math.abs(v) - most);
@@ -284,7 +284,7 @@ export class Booth {
   of(thing: Thing): Exposure {
     const { stage } = this;
     const { seen } = stage.play;
-    const mid = middleOf(thing);
+    const mid = middleOf(stage.room, thing);
     const spy =
       spiesFor(stage.room, seen.things, thing.key)[0]?.spy ??
       stage.room.spies[0];

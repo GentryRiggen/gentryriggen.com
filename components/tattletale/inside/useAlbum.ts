@@ -10,7 +10,7 @@ import {
   type Album,
 } from "@/lib/tattletale/inside/album";
 import type { Mark } from "@/lib/tattletale/inside/types";
-import type { KindId } from "@/lib/tattletale/types";
+import type { KindId } from "@/lib/tattletale/inside/types";
 
 const read = (): Album => {
   try {
@@ -30,7 +30,7 @@ const write = (album: Album): void => {
 export interface Albumed {
   album: Album;
   /** Puts it in if it is the best of that thing: true if it was. */
-  offer: (kind: KindId, mark: Mark, picture: string) => boolean;
+  offer: (where: string, kind: KindId, mark: Mark, picture: string) => boolean;
   /** That hint has been done, and needn't come again. */
   learn: (hint: string) => void;
 }
@@ -45,8 +45,8 @@ export function useAlbum(): Albumed {
     setAlbum(next);
   }, []);
   const offer = useCallback(
-    (kind: KindId, mark: Mark, picture: string) => {
-      const now = keep(joined(read(), album), kind, mark, picture);
+    (where: string, kind: KindId, mark: Mark, picture: string) => {
+      const now = keep(joined(read(), album), where, kind, mark, picture);
       if (now.isBest) change(now.album);
       return now.isBest;
     },

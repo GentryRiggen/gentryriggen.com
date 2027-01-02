@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { thingOf } from "@/lib/tattletale/inside/session";
 import type { Seen } from "@/lib/tattletale/inside/types";
 import { useCaption, useTattleSound } from "../audio/useTattleSound";
@@ -21,17 +21,28 @@ interface SeekRoundProps {
   staged: Staged;
   /** Another one, once this is over. */
   onAgain: () => void;
+  ending?: ReactNode;
 }
+
+/** Everybody who hid: with one left over, they hid too well. */
+const foundAll = ({ hiders }: Seen): boolean => hiders.every((h) => h.isFound);
 
 const LATE = 0.15;
 
 /** A round for whoever seeks: through your eyes, or the dark house outside. */
-export default function SeekRound({ play, staged, onAgain }: SeekRoundProps) {
-  const { stage, booth, listen } = staged;
+export default function SeekRound({
+  play,
+  staged,
+  onAgain,
+  ending,
+}: SeekRoundProps) {
+  const { stage, booth, made, listen } = staged;
   const [seen, setSeen] = useState<Seen>(play.seen);
   const sound = useTattleSound();
   const caption = useCaption();
   const { album, learn } = useAlbum();
+   
+  const Over = made.current?.Over;
   const [view, setView] = useView("seek");
   const [canPoke, setCanPoke] = useState(false);
   const [end, setEnd] = useState<Exposure | null>(null);
@@ -58,7 +69,7 @@ export default function SeekRound({ play, staged, onAgain }: SeekRoundProps) {
   useEffect(() => {
     const s = stage.current!;
     s.setView(view);
-    s.orbit.go({ far: 8.6, tilt: 0.72 }, true);
+    s.goHome(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as it begins
   }, []);
 
@@ -79,10 +90,9 @@ export default function SeekRound({ play, staged, onAgain }: SeekRoundProps) {
         if (now.phase === "count") sound.play("count");
         if (now.phase === "seek") sound.play("hunt");
         if (now.phase === "over") {
-          const isWon = now.player.role === "seek" && now.player.found > 0;
-          sound.play(isWon ? "won" : "lost");
+          sound.play(foundAll(now) ? "won" : "lost");
           if (booth.current) {
-            const it = now.hiders[0];
+            const it = now.hiders.find((h) => !h.isFound) ?? now.hiders[0];
             setEnd(booth.current.of(thingOf(now, it.key)));
           }
         }
@@ -116,7 +126,7 @@ export default function SeekRound({ play, staged, onAgain }: SeekRoundProps) {
     listen({ moment, frame });
   });
 
-  const isWon = seen.player.role === "seek" && seen.player.found > 0;
+  const isWon = foundAll(seen);
   return (
     <div data-phase={seen.phase} className="contents">
       {seen.phase === "seek" && !caption && (
@@ -135,6 +145,9 @@ export default function SeekRound({ play, staged, onAgain }: SeekRoundProps) {
           onPoke={poke}
           caption={caption}
         />
+      )}
+      {seen.phase === "seek" && Over && (
+        <Over play={play} seen={seen} stage={stage} />
       )}
       {seen.phase === "over" && (
         <div
@@ -158,6 +171,7 @@ export default function SeekRound({ play, staged, onAgain }: SeekRoundProps) {
               </div>
             </div>
           )}
+          {ending}
           <button
             type="button"
             data-testid="next"

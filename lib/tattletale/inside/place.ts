@@ -1,4 +1,3 @@
-import type { KindId } from "../types";
 import {
   asTurned,
   into,
@@ -11,7 +10,7 @@ import {
   type Ray,
   type Turned,
 } from "./solid";
-import type { Box, Pose, Room, Surface } from "./types";
+import type { Box, KindId, Pose, Room, Surface } from "./types";
 
 /**
  * Fitting yourself in. You slide along whatever is under your finger: up
@@ -36,10 +35,14 @@ const clamp = (v: number, a: number, b: number) =>
   a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v));
 
 /** What it stands on, at the foot: half as wide each way, as it is turned. */
-function footOf(kind: KindId, turn: number): { x: number; z: number } {
-  const [low] = partsOf(kind, { x: 0, y: 0, z: 0, turn, on: "" });
+function footOf(
+  room: Room,
+  kind: KindId,
+  turn: number
+): { x: number; z: number } {
+  const [low] = partsOf(room, kind, { x: 0, y: 0, z: 0, turn, on: "" });
   // Some have a foot no bigger than a pin.
-  const { hx, hz } = reachOf(kind);
+  const { hx, hz } = reachOf(room, kind);
   const a = Math.max(low.hx, hx * 0.4);
   const b = Math.max(low.hz, hz * 0.4);
   return {
@@ -95,8 +98,8 @@ export const isFree = (
   kind: KindId,
   at: Pose
 ): boolean => {
-  const parts = partsOf(kind, at);
-  const blocks = blocksOf(room, others, at.y, at.y + tallOf(kind));
+  const parts = partsOf(room, kind, at);
+  const blocks = blocksOf(room, others, at.y, at.y + tallOf(room, kind));
   return parts.every((p) =>
     blocks.every((b) => {
       const w = wayOut(p, b);
@@ -116,18 +119,18 @@ export function settle(
   want: Pose
 ): Pose | null {
   const s = surfaceOf(room, want.on);
-  const foot = footOf(kind, want.turn);
+  const foot = footOf(room, kind, want.turn);
   const at: Pose = { ...want, y: s.y, on: s.id, turn: wrap(want.turn) };
   const keep = () => {
     at.x = clamp(at.x, s.x0 + foot.x, s.x1 - foot.x);
     at.z = clamp(at.z, s.z0 + foot.z, s.z1 - foot.z);
   };
-  const blocks = blocksOf(room, others, at.y, at.y + tallOf(kind));
+  const blocks = blocksOf(room, others, at.y, at.y + tallOf(room, kind));
   keep();
   for (let i = 0; i < TRIES; i += 1) {
     let deepest: { x: number; z: number } | null = null;
     let deep = NEAR / 3;
-    for (const p of partsOf(kind, at))
+    for (const p of partsOf(room, kind, at))
       for (const b of blocks) {
         const w = wayOut(p, b);
         if (!w) continue;
@@ -178,7 +181,7 @@ export function slide(
 
 /** Is there height for it there? */
 const fits = (room: Room, kind: KindId, s: Surface, x: number, z: number) => {
-  const top = s.y + tallOf(kind);
+  const top = s.y + tallOf(room, kind);
   return room.solids.every(
     (b) =>
       b.y0 < s.y + 0.02 ||
@@ -303,7 +306,7 @@ export function aim(
     // The edge of a board with no room over it: under it, then.
     if (of.y1 - of.y0 < THIN && top.y > 0) return on(top, x, z);
   }
-  const { hx, hz } = reachOf(kind);
+  const { hx, hz } = reachOf(room, kind);
   const off = Math.min(hx, hz);
   const [px, pz] = [x + hit.nx * off, z + hit.nz * off];
   return on(under(room, kind, px, y, pz), px, pz);
@@ -335,8 +338,8 @@ export const square = (turn: number): number => {
  */
 export function magnet(room: Room, kind: KindId, want: Pose): Pose {
   const at = { ...want };
-  const parts = partsOf(kind, at);
-  const blocks = blocksOf(room, [], at.y, at.y + tallOf(kind));
+  const parts = partsOf(room, kind, at);
+  const blocks = blocksOf(room, [], at.y, at.y + tallOf(room, kind));
   let gx = PULL;
   let gz = PULL;
   let [mx, mz] = [0, 0];
@@ -371,7 +374,7 @@ export function magnet(room: Room, kind: KindId, want: Pose): Pose {
 export function faceFor(room: Room, kind: KindId, at: Pose): number | null {
   const s = surfaceOf(room, at.on);
   if (s.face !== undefined) return s.face;
-  const { hx, hz } = reachOf(kind);
+  const { hx, hz } = reachOf(room, kind);
   const far = Math.max(hx, hz) + 0.3;
   let best = far;
   let face: number | null = null;

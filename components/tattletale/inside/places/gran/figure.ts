@@ -1,10 +1,11 @@
 import { Group, Mesh, type BufferGeometry, type ShaderMaterial } from "three";
 import { wrap } from "@/lib/tattletale/inside/place";
 import type { Gaze } from "@/lib/tattletale/inside/types";
-import type { Craft } from "../../craft/mesh";
-import { GranPuppet, standing } from "../../puppets/gran";
-import type { P3 } from "../../puppets/rig";
-import type { Look } from "./look";
+import type { Craft } from "../../../craft/mesh";
+import { GranPuppet, standing } from "../../../puppets/gran";
+import type { P3 } from "../../../puppets/rig";
+import type { Look } from "../../engine/look";
+import type { Doing, SeekerBody } from "../types";
 
 /**
  * Gran in the room: the same puppet as in the doll's house, as tall as she
@@ -16,15 +17,7 @@ const TWOS = 1 / 12;
 /** How far she gets on one pair of steps. */
 const STRIDE = 0.62;
 
-export interface Doing {
-  /** What she pokes, from the middle of it, or null. */
-  poke: { x: number; y: number; z: number } | null;
-  /** She has stopped to look at something. */
-  isStaring: boolean;
-  isCounting: boolean;
-}
-
-export class Figure {
+export class Figure implements SeekerBody {
   readonly root = new Group();
   private readonly puppet: GranPuppet;
   private readonly material;
