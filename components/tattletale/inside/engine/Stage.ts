@@ -12,7 +12,7 @@ import {
 } from "three";
 import { Hand } from "@/lib/tattletale/inside/hand";
 import { spiesFor } from "@/lib/tattletale/inside/photo";
-import { goneFor, wrap } from "@/lib/tattletale/inside/place";
+import { goneFor, sameRoom, wrap } from "@/lib/tattletale/inside/place";
 import { placeOf } from "@/lib/tattletale/inside/places";
 import {
   isClear,
@@ -30,6 +30,8 @@ import type {
   Thing,
 } from "@/lib/tattletale/inside/types";
 import type { KindId } from "@/lib/tattletale/inside/types";
+import { aheadOf, hitAt } from "@/lib/tattletale/inside/solid";
+import { lookedAt } from "@/lib/tattletale/inside/beside";
 import { HALF_TALL, middleOf } from "@/lib/tattletale/inside/sight";
 import { Pace } from "../../engine/pace";
 import { aim, Dark, fovFor } from "./dark";
@@ -49,7 +51,10 @@ import { ghostOf, plainSightOf, Things, type Standing } from "./things";
  */
 
 export type Mode = "place" | "peek" | "still" | "watch";
-/** While somebody seeks: the house from outside, or through your own eyes. */
+/**
+ * Out, where all of the place is seen cut open, or in the room that you are
+ * in: close to yourself while you fit in, and after that through your eyes.
+ */
 export type View = "out" | "eyes";
 
 export interface Takes {
@@ -67,11 +72,25 @@ export type Moment =
   | { what: "stuck" }
   /** You look round. */
   | { what: "look" }
+  /** In or out: by a tap, by two fingers, or because the screen said so. */
+  | { what: "view"; view: View }
   /** Somebody who seeks is off to there, or can't get there. */
   | { what: "go"; isOk: boolean };
 
 /** As far as you may be from the middle before the picture comes after you. */
 const ROAM = { x: 0.5, y: 0.42 };
+/** How close you first are to yourself, in the room. */
+const CLOSE = { turn: -0.3, tilt: 0.56, far: 2.7 };
+/** Further off than this isn't close: it isn't how you come back. */
+const NEAR = 3.6;
+/** Out at this much of the way home, and in again at this much. */
+const LEAVE = 0.58;
+const ENTER = 0.76;
+/** Through your eyes: so far together, and you are out. */
+const PINCH = 1.22;
+const PINCH_MS = 700;
+/** Fingers that rest so long begin another. */
+const SPENT_MS = 220;
 const RUNGS = [2, 1.6, 1.25, 1];
 
 /** Where on you it is asked whether you can be seen: across, and up. */
@@ -85,6 +104,8 @@ const LOOKS = [
 
 /** As wide as a thing sees, up and down, in degrees. */
 const THING_FOV = 64;
+/** Metres: what is sharp when nothing near is looked at. */
+const FAR_SHARP = 3.2;
 
 const v = new Vector3();
 
@@ -230,7 +251,11 @@ export class Stage {
     this.figure.root.visible = false;
     this.others();
     this.arrive();
-    this.orbit.go({ turn: -0.3, tilt: 0.56, far: 2.7 }, true);
+    // All of it first; where you are is a tap away.
+    this.close = { ...CLOSE };
+    this.view = "out";
+    this.goHome(true);
+    this.orbit.update(1);
     this.isStale = true;
   }
 
@@ -427,20 +452,50 @@ export class Stage {
   /** What a poke would poke now: what they face, near enough to touch. */
   aimed: Thing | null = null;
 
+  /** A touch means something: a room to go to, or somewhere to walk. */
+  canTap(): boolean {
+    return this.takes !== null || this.isSeeker || this.view === "out";
+  }
+
   /** A finger on the picture: for whoever seeks, go there. */
   tap(x: number, y: number): void {
     if (this.takes) {
       this.takes.tap(x, y);
       return;
     }
-    if (!this.isSeeker || this.mode !== "watch") return;
-    if (this.play.seen.phase !== "seek") return;
+    if (this.mode === "peek" || this.mode === "still") return;
+    const isOut = this.view === "out";
+    if (isOut && this.tapRoom(x, y) && !this.isSeeker) return;
+    if (!this.isSeeker || this.play.seen.phase !== "seek") return;
     const isOk = this.walker.goTo(
       this.rayAt(x, y),
       this.play.seen.things,
-      this.peeking > 0.5 ? null : this.gone
+      this.peeking > 0.5 ? null : this.gone,
+      this.play.seen.lit
     );
     this.onMoment({ what: "go", isOk });
+  }
+
+  /**
+   * From outside, a tap on a room. The one you are in: in you go, and it is
+   * true. Another one: you are there, if you are still looking for a place.
+   * (Whoever seeks walks there; and in their own they walk as they go in.)
+   */
+  tapRoom(x: number, y: number): boolean {
+    if (this.view !== "out") return false;
+    const ray = this.rayAt(x, y);
+    const at = hitAt(this.room, ray, this.gone);
+    if (!at) return false;
+    if (
+      sameRoom(this.room, at, this.isSeeker ? this.walker.eye : this.hand.pose)
+    ) {
+      this.setView("eyes");
+      return true;
+    }
+    if (this.mode !== "place") return false;
+    this.hand.drag(ray, this.gone);
+    this.arrived();
+    return false;
   }
 
   private rayAt(x: number, y: number): Ray {
@@ -456,13 +511,19 @@ export class Stage {
   // ---- The camera
 
   /** Off to where all of it can be seen; you stay in the middle if near. */
-  goHome(isNow = false): void {
+  private goHome(isNow = false): void {
     const { far, tilt, turn } = this.orbit.home;
     const isOwn = this.room.view !== undefined;
     this.orbit.go({ far, tilt, ...(isOwn && { turn }) }, isNow);
   }
 
-  look2(dx: number, dy: number, twist: number, times: number): void {
+  look2(dx: number, dy: number, twist: number, zoom: number): void {
+    // One pinch is once in or out: what is left of it comes to nothing.
+    const isSpent =
+      this.isSwung && performance.now() - this.pinchedAt < SPENT_MS;
+    if (isSpent && zoom !== 1) this.pinchedAt = performance.now();
+    if (!isSpent) this.isSwung = false;
+    const times = isSpent ? 1 : zoom;
     if (Math.abs(dx) + Math.abs(dy) > 1 || Math.abs(times - 1) > 0.01)
       this.onMoment({ what: "look" });
     if (this.mode === "peek") {
@@ -488,20 +549,59 @@ export class Stage {
       this.orbit.by(-dx * 0.0062 - twist, dy * 0.0055);
       if (times !== 1) this.orbit.zoom(times);
     }
+    if (times !== 1) this.pinch(times);
     this.isStale = true;
   }
 
-  /** Out of the house, or behind your own eyes. */
+  /** Two fingers together take you out of the room, and apart they take you in. */
+  private pinch(times: number): void {
+    if (this.mode !== "place" && this.mode !== "watch") return;
+    const now = performance.now();
+    if (now - this.pinchedAt > PINCH_MS) this.pinched = 1;
+    this.pinchedAt = now;
+    this.pinched *= times;
+    const { wanted, home } = this.orbit;
+    const isEyes = this.mode === "watch" && this.view === "eyes";
+    if (this.view === "out") {
+      if (times < 1 && wanted.far < home.far * ENTER) this.swing("eyes");
+    } else if (isEyes ? this.pinched > PINCH : wanted.far > home.far * LEAVE)
+      this.swing("out");
+  }
+  private swing(to: View): void {
+    this.isSwung = true;
+    this.setView(to);
+  }
+  private isSwung = false;
+  private pinched = 1;
+  private pinchedAt = 0;
+  /** How you last stood before yourself, for when you come in again. */
+  private close = { ...CLOSE };
+
+  /** Out, or in the room: `setView` changes it. */
   view: View = "out";
   private readonly gaze = { turn: 0, tilt: 0 };
   private fov = THING_FOV;
 
-  setView(view: View): void {
-    if (view === this.view) return;
+  /**
+   * In or out: the one way there is, for a tap, two fingers, the sign in the
+   * corner or a key. It swoops; time goes on.
+   */
+  setView(view: View, isNow = false): void {
+    const isNew = view !== this.view;
+    const isHunt = this.mode === "watch";
+    if (isNew && view === "out" && !isHunt) {
+      const { turn, tilt, far } = this.orbit.wanted;
+      this.close = { turn, tilt, far: far < NEAR ? far : this.close.far };
+    }
     this.view = view;
     this.fov = THING_FOV;
-    if (view === "eyes" && !this.isSeeker) this.turnTo();
+    this.pinched = 1;
+    if (view === "eyes" && isHunt && isNew && !this.isSeeker) this.turnTo();
+    if (view === "eyes" && !isHunt)
+      this.orbit.go(this.close, isNow || this.isCalm);
+    else this.goHome(isNow || this.isCalm);
     this.isStale = true;
+    if (isNew) this.onMoment({ what: "view", view });
   }
 
   /** To begin with you look at whoever is coming. */
@@ -543,6 +643,8 @@ export class Stage {
       const [best] = spiesFor(this.room, this.nowThings(), this.key);
       this.peekAt = best ? { spy: best.spy, zoom: 1 } : null;
     } else this.peekAt = null;
+    // Whatever you do next, out is out and in is in.
+    if (mode === "watch") this.setView(this.view);
     this.isStale = true;
   }
 
@@ -570,7 +672,18 @@ export class Stage {
       const { eye } = seen.seekers[this.seekerAt()];
       const isWalking = this.walker.update(dt, eye);
       this.play.send(this.walker.input);
-      this.aimed = this.walker.reach(seen.things, seen.lit);
+      const from = this.walker.eye;
+      const at = lookedAt(this.room, this.walker.eye, seen.things, seen.lit);
+      // Poked already: then it isn't the next one along either, till they turn.
+      this.aimed = at?.isCleared ? null : at;
+      const mid = at && middleOf(this.room, at);
+      const far = mid
+        ? Math.hypot(mid.x - from.x, mid.y - from.y, mid.z - from.z)
+        : aheadOf(this.room, from, FAR_SHARP);
+      if (Math.abs(far - this.sharp) > 0.01) {
+        this.sharp += (far - this.sharp) * (1 - Math.exp(-dt * 7));
+        this.isStale = true;
+      }
       if (isWalking || isNews) this.isStale = true;
     }
     if (this.seekers(seen, dt)) this.isStale = true;
@@ -674,7 +787,7 @@ export class Stage {
     const isDark = this.isSeeker && seen.lit !== null && isOut;
     if (isDark) this.plain(() => this.dark.see(gl, scene, this.walker.eye));
     this.cut();
-    this.pins(isHunt && isOut);
+    this.pins(isOut && (isHunt || this.view === "out"));
     ghost.visible =
       !this.isSeeker && (this.mode === "place" || (isHunt && isOut));
     // Nobody sees the inside of their own head.
@@ -705,15 +818,17 @@ export class Stage {
     if (this.peeking > 0.5)
       return {
         as: this.mode === "peek" ? "place" : "eyes",
-        focus: this.mode === "peek" ? this.peekFar : 2.5,
+        focus: this.mode === "peek" ? this.peekFar : this.sharp,
       };
     const { orbit } = this;
     return {
-      as: this.mode === "watch" ? "house" : "place",
+      as: this.view === "out" ? "house" : "place",
       focus: orbit.camera.position.distanceTo(orbit.focus),
     };
   }
   private peekFar = 2.5;
+  /** How far off is sharpest to your own eyes: what you might poke, if any. */
+  private sharp = FAR_SHARP;
 
   /** Over you, if you hide; over what you are about to poke, if you seek. */
   private pins(isOut: boolean): void {

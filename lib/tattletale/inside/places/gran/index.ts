@@ -7,6 +7,7 @@ import { HABITS, INDOORS, SIZE } from "./kinds";
 export const GRAN: Place = {
   id: "gran",
   title: "Gran's living room",
+  whole: "house",
   room: { ...REAL, isSplit: true },
   kinds: Object.fromEntries(
     INDOORS.map((k): [string, Kind] => [

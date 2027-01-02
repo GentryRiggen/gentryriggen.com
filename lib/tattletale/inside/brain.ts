@@ -7,7 +7,7 @@ import { middleOf, offGaze, shownFrom } from "./sight";
 import { partsOf } from "./solid";
 import type { Input, Room, Seeker, Seen, Stop, Thing } from "./types";
 import { wrap } from "./place";
-import { canStand, wayTo, type Spot } from "./way";
+import { canStand, nearestTo, wayTo, type Spot } from "./way";
 
 /**
  * How Gran looks for you. She is a player like any other: all she has to go
@@ -144,7 +144,8 @@ function besides(room: Room, eye: Spot, tall: number, t: Thing): Spot | null {
         best = at;
       }
     }
-  return best;
+  // In behind the furniture: she leans over from the nearest she can get.
+  return best ?? nearestTo(room, t.pose);
 }
 
 /** How much odder the first idea she was given makes it: nearby, and a sure one. */

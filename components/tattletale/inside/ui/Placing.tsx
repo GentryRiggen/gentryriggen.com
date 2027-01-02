@@ -8,11 +8,17 @@ import Dial from "./Dial";
 import Nudge from "./Nudge";
 import { AlbumSign, CameraSign, PeekSign } from "./signs";
 import Stars from "./Stars";
+import WholeKey from "./WholeKey";
 
 interface PlacingProps {
   /** The things of tonight. */
   children: ReactNode;
   last: Photo | null;
+  /** In the room: what is for getting it just so is only there. */
+  isIn: boolean;
+  /** What all of this place is called. */
+  place: string;
+  onOut: () => void;
   isPeeking: boolean;
   onNudge: (x: number, y: number) => void;
   onGrip: (isOn: boolean) => void;
@@ -27,6 +33,9 @@ interface PlacingProps {
 export default function Placing({
   children,
   last,
+  isIn,
+  place,
+  onOut,
   isPeeking,
   onNudge,
   onGrip,
@@ -72,23 +81,28 @@ export default function Placing({
       <div
         className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 max-md:flex-wrap ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
-        <Nudge onNudge={onNudge} />
+        <div className="flex flex-col items-start gap-2">
+          <WholeKey place={place} isIn={isIn} onOut={onOut} />
+          {isIn && <Nudge onNudge={onNudge} />}
+        </div>
         <div className="max-md:order-first max-md:flex max-md:basis-full max-md:justify-center">
           {children}
         </div>
         <div className="flex flex-col items-end gap-2">
           <div className="flex items-center gap-3 max-sm:gap-0">
-            <button
-              type="button"
-              data-testid="peek"
-              aria-pressed={isPeeking}
-              onClick={onPeek}
-              className={`${KEY} pointer-events-auto`}
-            >
-              <PeekSign className="size-8" />
-              <span className={KEY_WORD}>Peek</span>
-              {isPeeking && <span className={THREAD} />}
-            </button>
+            {isIn && (
+              <button
+                type="button"
+                data-testid="peek"
+                aria-pressed={isPeeking}
+                onClick={onPeek}
+                className={`${KEY} pointer-events-auto`}
+              >
+                <PeekSign className="size-8" />
+                <span className={KEY_WORD}>Peek</span>
+                {isPeeking && <span className={THREAD} />}
+              </button>
+            )}
             <button
               type="button"
               data-testid="click"
@@ -99,7 +113,7 @@ export default function Placing({
               <CameraSign className="size-9 short:size-8" />
             </button>
           </div>
-          <Dial onGrip={onGrip} onTurn={onTurn} />
+          {isIn && <Dial onGrip={onGrip} onTurn={onTurn} />}
         </div>
       </div>
     </>

@@ -238,9 +238,9 @@ export class TattleSound {
     );
   }
 
-  /** `version`: one in particular, from 1. */
-  say(cue: Cue, isBig?: boolean, version?: number): void {
-    this.speaker.say(cue, isBig, version);
+  /** `version`: one in particular, from 1. `speed`: quick is high, too. */
+  say(cue: Cue, isBig?: boolean, version?: number, speed?: number): void {
+    this.speaker.say(cue, isBig, version, speed);
   }
   count(n: number): void {
     this.speaker.count(n);
