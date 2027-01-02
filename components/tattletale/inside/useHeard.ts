@@ -51,8 +51,7 @@ export function useHeard(
         after = 0
       ) => {
         const noise = noises[what];
-        if (noise)
-          sound.noise(noise, at, gain * ears.gain, after, ears.isWalled);
+        if (noise) sound.noise(noise, at, gain * ears.gain, after, ears.wall);
       };
       const eye = seen.seekers[0]?.eye;
       const me = stage.hand.pose;

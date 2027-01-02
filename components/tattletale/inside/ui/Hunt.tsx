@@ -82,7 +82,7 @@ export default function Hunt({
       <div
         className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
-        <div className="flex items-end gap-7">
+        <div className="flex flex-col items-start gap-2">
           <WholeKey place={place} isIn={isIn} onOut={onOut} />
           <button
             type="button"

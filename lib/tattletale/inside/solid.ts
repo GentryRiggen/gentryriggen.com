@@ -211,21 +211,32 @@ function isCut(
 ): boolean {
   let near = -Infinity;
   let far = Infinity;
-  for (let i = 0; i < 3; i += 1) {
-    const from = i === 0 ? x : i === 1 ? y : z;
-    const way = i === 0 ? dx : i === 1 ? dy : dz;
-    const lo = i === 0 ? x0 : i === 1 ? y0 : z0;
-    const hi = i === 0 ? x1 : i === 1 ? y1 : z1;
-    if (Math.abs(way) < 1e-9) {
-      if (from < lo || from > hi) return false;
-      continue;
-    }
-    const a = (lo - from) / way;
-    const c = (hi - from) / way;
-    near = Math.max(near, Math.min(a, c));
-    far = Math.min(far, Math.max(a, c));
-    if (near > far || near >= 0.998) return false;
+  if (Math.abs(dx) < 1e-9) {
+    if (x < x0 || x > x1) return false;
+  } else {
+    const a = (x0 - x) / dx;
+    const b = (x1 - x) / dx;
+    near = Math.min(a, b);
+    far = Math.max(a, b);
   }
+  if (Math.abs(dz) < 1e-9) {
+    if (z < z0 || z > z1) return false;
+  } else {
+    const a = (z0 - z) / dz;
+    const b = (z1 - z) / dz;
+    near = Math.max(near, Math.min(a, b));
+    far = Math.min(far, Math.max(a, b));
+  }
+  if (near > far || near >= 0.998) return false;
+  if (Math.abs(dy) < 1e-9) {
+    if (y < y0 || y > y1) return false;
+  } else {
+    const a = (y0 - y) / dy;
+    const b = (y1 - y) / dy;
+    near = Math.max(near, Math.min(a, b));
+    far = Math.min(far, Math.max(a, b));
+  }
+  if (near > far || near >= 0.998) return false;
   return near > 0;
 }
 
@@ -240,9 +251,12 @@ export function isClear(
   const dy = to.y - from.y;
   const dz = to.z - from.z;
   // Most of a room is nowhere near that line: a quick look first.
-  const [xa, xb] = dx < 0 ? [to.x, from.x] : [from.x, to.x];
-  const [ya, yb] = dy < 0 ? [to.y, from.y] : [from.y, to.y];
-  const [za, zb] = dz < 0 ? [to.z, from.z] : [from.z, to.z];
+  const xa = Math.min(from.x, to.x);
+  const xb = Math.max(from.x, to.x);
+  const ya = Math.min(from.y, to.y);
+  const yb = Math.max(from.y, to.y);
+  const za = Math.min(from.z, to.z);
+  const zb = Math.max(from.z, to.z);
   for (const s of room.solids)
     if (
       s.x0 <= xb &&

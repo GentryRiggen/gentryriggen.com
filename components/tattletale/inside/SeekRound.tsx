@@ -174,8 +174,8 @@ export default function SeekRound({
         }
         if (e.what === "found") sound.noise("giggle", 0, 1);
         if (e.what === "noise") {
-          const { pan, gain, isWalled } = earsOf(s, e, s.walker.eye);
-          sound.noise("squeak", pan, gain, 0, isWalled);
+          const { pan, gain, wall } = earsOf(s, e, s.walker.eye);
+          sound.noise("squeak", pan, gain, 0, wall);
         }
       }
       late.current += dt;

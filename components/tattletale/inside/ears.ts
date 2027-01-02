@@ -19,13 +19,12 @@ export function earsOf(
   stage: Stage,
   at: Spot,
   me: Spot
-): { pan: number; gain: number; isWalled: boolean } {
+): { pan: number; gain: number; wall: number } {
   const m = stage.camera.matrixWorld.elements;
   const [dx, dz] = [at.x - m[12], at.z - m[14]];
   const far = Math.hypot(dx, dz) || 1;
   const pan = ((dx * m[0] + dz * m[2]) / far) * 0.8;
-  if (stage.view === "out")
-    return { pan: pan * 1.6, gain: OUT, isWalled: false };
+  if (stage.view === "out") return { pan: pan * 1.6, gain: OUT, wall: 0 };
   const isWalled = !sameRoom(stage.room, at, me);
-  return { pan, gain: isWalled ? WALLED : 1, isWalled };
+  return isWalled ? { pan, gain: WALLED, wall: 1 } : { pan, gain: 1, wall: 0 };
 }

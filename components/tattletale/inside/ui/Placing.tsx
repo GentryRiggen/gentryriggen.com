@@ -81,7 +81,7 @@ export default function Placing({
       <div
         className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 max-md:flex-wrap ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
-        <div className="flex items-end gap-1">
+        <div className="flex flex-col items-start gap-2">
           <WholeKey place={place} isIn={isIn} onOut={onOut} />
           {isIn && <Nudge onNudge={onNudge} />}
         </div>
