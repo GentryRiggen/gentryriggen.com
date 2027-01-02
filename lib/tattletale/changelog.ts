@@ -24,14 +24,23 @@ export const CHANGELOG: readonly GameRelease[] = [
     ],
   },
   {
+    version: "0.7.1",
+    date: "2027-01-01",
+    title: "A proper sneeze",
+    highlights: [
+      "The sneeze has a face now, so you can see it coming",
+      "The place under the blanket is called what it is: a blanket fort",
+    ],
+  },
+  {
     version: "0.7.0",
     date: "2027-01-01",
     title: "Don't laugh!",
     highlights: [
       "Keeping quiet is a game now. When Gran comes close, breathe with the ring, keep a cup of tea level, catch the giggles before they pop, or put a finger under your nose just before a sneeze",
-      "Get one wrong and only a titter gets out. She stops and wonders, but she hasn't found you yet",
+      "Get one wrong and only a small giggle gets out. She stops and wonders, but she hasn't found you yet",
       "Just hiding: a new way to play, beside Play. No things to be tonight, only good places to hide",
-      "Four new places: a den made of a blanket, behind the puppet theatre, behind the big armchair and behind the flour sacks",
+      "Four new places: a blanket fort, behind the puppet theatre, behind the big armchair and behind the flour sacks",
       "Gran looks behind more things than she used to. No place is safe every time",
     ],
   },
