@@ -8,8 +8,12 @@ jest.mock("@/components/account/CloudInvite", () => ({
 }));
 
 // jsdom has none.
+let measure: () => void = () => {};
 beforeAll(() => {
   window.ResizeObserver = class {
+    constructor(then: ResizeObserverCallback) {
+      measure = () => then([], this);
+    }
     observe() {}
     unobserve() {}
     disconnect() {}
@@ -63,4 +67,10 @@ it("invites over the lit house only, one card at a time", () => {
   // The menu over it hides it, and doesn't use it up.
   rerender(at("nights", false, () => {}, true));
   expect(screen.getByTestId("invite").parentElement).toHaveClass("hidden");
+});
+
+it("can be measured once more after it has gone", () => {
+  const { unmount } = render(at("title"));
+  unmount();
+  expect(measure).not.toThrow();
 });

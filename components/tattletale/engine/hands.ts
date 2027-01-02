@@ -419,6 +419,12 @@ export class Hands {
     return (this.grip !== null && this.tapper !== this.grip) || this.isTurning;
   }
 
+  /** What is being done to you by hand, this moment. */
+  get putting(): "slide" | "turn" | null {
+    if (this.isTurning) return "turn";
+    return this.isPlacing ? "slide" : null;
+  }
+
   private isOnYou(px: number, py: number): boolean {
     const r = this.round();
     if (!r || !this.canPlace) return false;
