@@ -235,8 +235,8 @@ like a console's menu button. The code is `components/game-kit/menu/`.
       always the three lines, never a gear, and the last thing in its row.
       It replaces the game's own sound, account, What's new and home buttons
       there. Controls used during play stay in play.
-- [ ] **Always the same order and words**: Sound (Sound, Music, Sound effects,
-      Voices), Options, the account, the game's own rows (How to play), What's
+- [ ] **Always the same order and words**: the way out of a game that is on
+      (`lead`, only then), Sound (Sound, Music, Sound effects, Voices), Options, the account, the game's own rows (How to play), What's
       new, Start over (last, set apart, asks first), More games, and
       gentryriggen.com. Icons are the menu's lucide ones.
 - [ ] **The game's look is `components/<slug>/menuLook.ts`** (`GameMenuLook`):

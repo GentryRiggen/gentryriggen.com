@@ -1,14 +1,15 @@
 /**
  * Takes Tattletale's pictures from the game itself: the home-screen icons (you,
- * as a lamp) and both covers, the site's menu's and the large one for the games
- * console (the title, with no words).
+ * as a lamp), both covers, the site's menu's and the large one for the games
+ * console (the title, with no words), and the picture of each house that the
+ * title is chosen from.
  *
  *   npx next dev -p 3461
- *   node scripts/tattletale-pictures.mjs [icons|cover|wide]
+ *   node scripts/tattletale-pictures.mjs [icons|cover|wide|houses]
  *
  * They are cached for a long time: one that has shipped and changes needs a new
  * name (`iconVersion` in app/tattletale/page.tsx, or RETAKEN in
- * lib/game-kit/covers.ts for a cover).
+ * lib/game-kit/covers.ts for a cover, or `housePicture` in ui/Houses.tsx).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
@@ -20,6 +21,7 @@ const ICONS = "public/tattletale-icons";
 const COVER = "public/game-covers/v1/tattletale-2.webp";
 /** "wide" takes only this one: the small one is cached for a year. */
 const WIDE = "public/game-covers/v1/wide/tattletale-2.webp";
+const HOUSES = "public/tattletale-houses/v1";
 
 const browser = await chromium.launch({
   channel: "chrome",
@@ -60,7 +62,7 @@ async function shrink(page, png, width, height, type) {
   return Buffer.from(url.split(",")[1], "base64");
 }
 
-if (only !== "cover" && only !== "wide") {
+if (!only || only === "icons") {
   const page = await open(512, 512);
   const shot = async (tall) => {
     await page.evaluate((tall) => {
@@ -110,7 +112,44 @@ if (only !== "cover" && only !== "wide") {
   await page.close();
 }
 
-if (only !== "icons") {
+if (!only || only === "houses") {
+  const page = await open(960, 600);
+  mkdirSync(HOUSES, { recursive: true });
+  const ids = await page.$$eval("[data-testid^=house-]", (all) =>
+    all.map((o) => o.dataset.testid.slice(6))
+  );
+  for (const id of ids) {
+    await page.evaluate(
+      (id) => document.querySelector(`[data-testid=house-${id}]`).click(),
+      id
+    );
+    await page.waitForFunction(
+      (id) => window.__tattletale.game.house.id === id,
+      id
+    );
+    await page.evaluate(() => {
+      const g = window.__tattletale.game;
+      const { x0, x1, y1 } = g.eye.view;
+      const tall = (x1 - x0) * (600 / 960) * 1.09;
+      g.watch = { x: (x0 + x1) / 2, y: y1 / 2 - 0.55, tall };
+      g.eye.cut(g.watch);
+      // Small as it is, the house is all there is to see: no thoughts over it.
+      g.look.cloud.group.scale.setScalar(0);
+      Object.defineProperty(g.look.cloud.group, "visible", {
+        get: () => false,
+        set() {},
+      });
+    });
+    await page.waitForTimeout(4000);
+    await sharp(await page.screenshot())
+      .resize(640, 400)
+      .webp({ quality: 80 })
+      .toFile(`${HOUSES}/${id}.webp`);
+  }
+  await page.close();
+}
+
+if (!only || only === "cover" || only === "wide") {
   const page = await open(960, 600);
   await page.evaluate(() => {
     const g = window.__tattletale.game;

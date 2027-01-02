@@ -1,16 +1,17 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import type { HouseId, Sort } from "@/lib/tattletale/types";
 import { NIGHTS } from "@/lib/tattletale/nights";
-import { HOUSE_IDS } from "@/lib/tattletale/house";
 import type { Save } from "@/lib/tattletale/save";
 import { NO_MARKS } from "@/lib/tattletale/story";
 import { HOUSE_WORDS, nightCue } from "@/lib/tattletale/voice/aboard";
 import { SCRIPT } from "@/lib/tattletale/voice/script";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
-import { MARKS } from "./Glyphs";
+import { MARKS, PeekGlyph } from "./Glyphs";
+import Houses from "./Houses";
 import SnowName from "./SnowName";
-import { DISPLAY, FOCUS, MAIN, QUIET, SHADE, TEXT } from "./style";
+import { DISPLAY, FOCUS, KEY, KEY_WORD, MAIN, SHADE, TEXT } from "./style";
 
 interface TitleProps {
   save: Save;
@@ -19,7 +20,14 @@ interface TitleProps {
   night: number;
   onNight: (n: number) => void;
   onPlay: (sort: Sort) => void;
+  /** What is left for the house: how much of each edge is taken. */
+  onKept: (kept: { top: number; bottom: number; left: number }) => void;
 }
+
+/** One tap each, as Play is. */
+const OTHER_WAYS = [
+  { sort: "hiding", word: "Just hiding", Glyph: PeekGlyph },
+] as const satisfies readonly { sort: Sort; word: string; Glyph: unknown }[];
 
 /** A night's share of the wire, and how it hangs. */
 const EACH = 52;
@@ -35,48 +43,64 @@ export default function Title({
   night,
   onNight,
   onPlay,
+  onKept,
 }: TitleProps) {
   const { marks } = save.houses[house];
+  const page = useRef<HTMLDivElement>(null);
+  const name = useRef<HTMLDivElement>(null);
+  const houses = useRef<HTMLDivElement>(null);
+  const rest = useRef<HTMLDivElement>(null);
+  const kept = useRef(onKept);
+  useLayoutEffect(() => {
+    kept.current = onKept;
+  });
+  useLayoutEffect(() => {
+    const look = () => {
+      const all = page.current!.getBoundingClientRect();
+      const side = houses.current!.getBoundingClientRect();
+      const low = rest.current!.getBoundingClientRect();
+      // On a phone on its side the name is beside the roof and not over it.
+      const isSide = side.top < low.top;
+      kept.current({
+        top: isSide ? 12 : name.current!.getBoundingClientRect().bottom,
+        bottom: all.bottom - low.top,
+        left: isSide ? side.right : 0,
+      });
+    };
+    look();
+    const size = new ResizeObserver(look);
+    for (const o of [page, name, houses, rest]) size.observe(o.current!);
+    return () => size.disconnect();
+  }, []);
   return (
     <div
-      className={`pointer-events-none absolute inset-0 flex flex-col justify-between ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      ref={page}
+      className={`pointer-events-none absolute inset-0 isolate flex flex-col justify-between ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <SnowName
-        isSnowy={HOUSE_WORDS[house].isSnowy}
-        className={`text-center text-[clamp(3.5rem,13vmin,7rem)] max-sm:pt-9 leading-none short:-mt-1 short:text-left short:text-5xl ${DISPLAY}`}
+      <div
+        // safe-area-ok: the night comes up a little, for what is written on it
+        className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-[linear-gradient(to_top,rgba(7,11,30,.78),rgba(7,11,30,.4)_55%,transparent)] max-sm:h-1/2 max-sm:bg-[linear-gradient(to_top,rgba(7,11,30,.98),rgba(7,11,30,.9)_28%,rgba(7,11,30,.55)_60%,transparent)]"
       />
-      <div className="flex flex-col items-center gap-2 pb-1">
-        {/* Where to, as so many words: a third house is one more of them. */}
+      <div ref={name}>
+        <SnowName
+          isSnowy={HOUSE_WORDS[house].isSnowy}
+          className={`text-center text-[clamp(3.5rem,13vmin,7rem)] max-sm:pt-9 leading-none short:-mt-1 short:text-left short:text-5xl ${DISPLAY}`}
+        />
+      </div>
+      <div ref={rest} className="flex flex-col items-center gap-2 pb-1">
         <div
-          role="group"
-          aria-label="Houses"
+          ref={houses}
           // safe-area-ok: on a phone on its side it is under the name, as far in
-          className="flex flex-wrap justify-center gap-x-6 short:absolute short:top-[calc(3.75rem+env(safe-area-inset-top))] short:left-[max(1.25rem,env(safe-area-inset-left))] short:flex-col short:items-start"
+          className="w-full pb-1 short:absolute short:top-[calc(4.25rem+env(safe-area-inset-top))] short:left-[max(1rem,env(safe-area-inset-left))] short:w-auto short:pb-0"
         >
-          {HOUSE_IDS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              data-testid={`house-${id}`}
-              aria-pressed={id === house}
-              onClick={() => onHouse(id)}
-              className={`pointer-events-auto relative min-h-11 cursor-pointer touch-manipulation px-1 text-lg leading-none transition-colors duration-200 motion-reduce:transition-none short:min-h-9 short:text-base ${id === house ? "text-[#ffdc98]" : "text-[#fbf0d9]/75 hover:text-[#fbf0d9]"} ${TEXT} ${SHADE} ${FOCUS}`}
-            >
-              {HOUSE_WORDS[id].name}
-              <span
-                aria-hidden="true"
-                // safe-area-ok: a thread of light under the one you are at
-                className={`absolute inset-x-1 bottom-1.5 h-px origin-center rounded-full bg-[#ffd27a] shadow-[0_0_6px_1px_rgba(255,190,90,.8)] transition-[scale,opacity] duration-300 motion-reduce:transition-none ${id === house ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"}`}
-              />
-            </button>
-          ))}
+          <Houses house={house} onHouse={onHouse} />
         </div>
         <p
           key={night}
-          className={`tattle-say pb-1 text-center text-xl leading-snug text-balance text-[#fbf0d9] short:hidden ${TEXT} ${SHADE}`}
+          className={`tattle-say pb-1 text-center text-xl leading-snug text-balance text-[#fbf0d9] max-sm:min-h-13 max-sm:text-[1.0625rem] short:hidden ${TEXT} ${SHADE}`}
         >
           <span
-            className={`mr-2.5 text-[1.75rem] leading-none text-[#ffdc98] max-sm:mr-0 max-sm:block max-sm:pb-1 ${DISPLAY}`}
+            className={`mr-2.5 text-[1.75rem] leading-none text-[#ffdc98] max-sm:mr-2 max-sm:text-xl max-sm:leading-none ${DISPLAY}`}
           >
             Night {night}
           </span>
@@ -156,7 +180,8 @@ export default function Title({
               )}
             </svg>
           </div>
-          <div className="flex items-center gap-1">
+          {/* The ways to play: the usual one, and a sign for each other. */}
+          <div className="flex items-center gap-2">
             <button
               type="button"
               data-testid="play"
@@ -165,14 +190,18 @@ export default function Title({
             >
               Play
             </button>
-            <button
-              type="button"
-              data-testid="play-hiding"
-              onClick={() => onPlay("hiding")}
-              className={QUIET}
-            >
-              Just hiding
-            </button>
+            {OTHER_WAYS.map(({ sort, word, Glyph }) => (
+              <button
+                key={sort}
+                type="button"
+                data-testid={`play-${sort}`}
+                onClick={() => onPlay(sort)}
+                className={`pointer-events-auto w-20! ${KEY}`}
+              >
+                <Glyph className="size-7" />
+                <span className={KEY_WORD}>{word}</span>
+              </button>
+            ))}
           </div>
         </div>
       </div>

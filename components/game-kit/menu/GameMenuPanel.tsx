@@ -36,6 +36,7 @@ const keepIn = (event: { stopPropagation: () => void }) =>
 export default function GameMenuPanel(props: GameMenuPanelProps) {
   const {
     look,
+    lead,
     switches,
     soundNote,
     options = [],
@@ -125,6 +126,11 @@ export default function GameMenuPanel(props: GameMenuPanelProps) {
         </header>
 
         <div className="flex flex-1 flex-col gap-5 pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-4">
+          {lead && (
+            <Section look={look}>
+              <ActionRow action={lead} look={look} className={row} />
+            </Section>
+          )}
           {switches.length > 0 && (
             <Section
               look={look}
