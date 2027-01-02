@@ -4,7 +4,7 @@ import { BAKE } from "./bake";
 
 /** The armoury, for the look: numbers as in tattletale-rooms/armoury/room.py. */
 
-const FIRE = [1, 0.6, 0.31] as const;
+const FIRE = [1, 0.57, 0.27] as const;
 /** Where each torch burns, and which way it comes out of which wall. */
 const TORCHES = [
   [3.2, 2.2, 0.42, 0, 1, "far"],
@@ -167,7 +167,7 @@ export const ARMOURY_RECIPE: Recipe = {
     },
   },
   flames: TORCHES.flatMap(flame),
-  fire: [1.51, 0.9, 0.47],
+  fire: [1.56, 0.89, 0.42],
   flicker: 0.32,
   walls: {
     far: ["wall_n"],
@@ -176,6 +176,8 @@ export const ARMOURY_RECIPE: Recipe = {
     east: ["wall_e"],
     ceiling: ["ceiling"],
   },
-  exposure: 3.4,
+  exposure: 4,
+  // Seen from outside it is the whole hall: lighter, and still night.
+  open: { fill: [0.34, 0.3, 0.29], night: [0.0021, 0.0028, 0.0052] },
   extras: ["clank"],
 };

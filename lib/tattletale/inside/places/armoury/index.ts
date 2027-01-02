@@ -19,7 +19,7 @@ const ROOM: Room = {
   ...ARMOURY,
   stops: STOPS,
   // A little longer than Gran's: all of it, with both ends in the picture.
-  view: { at: [4.8, 0.95, 2.9], far: 12, turn: -0.1, tilt: 0.6, most: 13 },
+  view: { at: [4.8, 0.95, 2.9], far: 11, turn: -0.1, tilt: 0.62, most: 12 },
 };
 const mm = (n: number) => Math.round(n * 1000) / 1000;
 

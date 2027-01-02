@@ -47,7 +47,13 @@ export default function SeekRound({
   const [canPoke, setCanPoke] = useState(false);
   const [end, setEnd] = useState<Exposure | null>(null);
   const late = useRef(0);
-  const heard = useRef({ n: 0, phase: "", gone: 0 });
+  // Whoever comes back in the middle of one isn't played what they missed.
+  const [{ happened }] = useState(play.seen);
+  const heard = useRef({
+    n: happened[happened.length - 1]?.n ?? 0,
+    phase: "",
+    gone: 0,
+  });
   const look = (to: View) => {
     setView(to);
     stage.current?.setView(to);
@@ -86,7 +92,6 @@ export default function SeekRound({
       if (now.phase === "seek") keys(s, dt);
       if (now.phase !== h.phase) {
         h.phase = now.phase;
-        h.n = 0;
         if (now.phase === "count") sound.play("count");
         if (now.phase === "seek") sound.play("hunt");
         if (now.phase === "over") {
@@ -153,13 +158,17 @@ export default function SeekRound({
         <div
           data-testid="tale"
           data-won={isWon}
-          className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-[rgba(8,10,20,.72)] p-6"
+          className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-[rgba(8,10,20,.72)] p-6 short:gap-2 short:p-3"
         >
-          <h2 className={`text-5xl max-sm:text-4xl ${DISPLAY} ${SHADE}`}>
+          <h2
+            className={`text-5xl max-sm:text-4xl short:text-3xl ${DISPLAY} ${SHADE}`}
+          >
             {isWon ? "Found!" : "They hid too well!"}
           </h2>
           {end && (
-            <div className="w-[min(84vw,calc((100dvh-15rem)*1.333))] -rotate-1 bg-[#f6ecd7] p-2.5 pb-8 shadow-[0_18px_50px_rgba(0,0,0,.6)]">
+            <div
+              className={`-rotate-1 bg-[#f6ecd7] p-2.5 pb-8 shadow-[0_18px_50px_rgba(0,0,0,.6)] short:pb-4 ${ending ? "w-[min(84vw,calc((100dvh-22rem)*1.333))] short:w-[min(84vw,calc((100dvh-13.5rem)*1.333))]" : "w-[min(84vw,calc((100dvh-15rem)*1.333))]"}`}
+            >
               <div className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element -- taken just now, in the game */}
                 <img

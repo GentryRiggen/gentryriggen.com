@@ -126,6 +126,7 @@ export class Booth {
       m.material = flat(id);
     };
     let n = 0;
+    if (stage.things.blots) hide(stage.things.blots);
     for (const [key, s] of stage.things.all) {
       hide(s.blot);
       if (key === (this.it ?? stage.key)) paint(s.mesh, YOU);

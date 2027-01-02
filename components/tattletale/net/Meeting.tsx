@@ -337,7 +337,7 @@ export function Waiting({ missing, isUs, onStop }: WaitingProps) {
     <div
       role="status"
       data-testid="waiting"
-      className={`tattle-in ${PAGE} justify-center gap-4 bg-[#0b1638]/90 ${PAD}`}
+      className={`tattle-in ${PAGE} justify-center gap-4 bg-[#0b1638] ${PAD}`}
     >
       <div className="flex gap-3">
         {missing.map((p) => (

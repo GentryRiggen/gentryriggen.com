@@ -70,7 +70,7 @@ export default function Tale({
         {prints.map(([id, p, words], i) => (
           <figure
             key={id}
-            className={`w-[min(42vw,calc((100dvh-17rem)*1.2))] bg-[#f6ecd7] p-2 text-[#3a2418] shadow-[0_18px_50px_rgba(0,0,0,.6)] portrait:w-[min(84vw,calc((100dvh-20rem)*.58))] short:w-[min(36vw,calc((100dvh-11rem)*1.2))] ${i ? "rotate-1" : "-rotate-2"}`}
+            className={`w-[min(42vw,calc((100dvh-17rem)*1.2))] ${ending ? "short:w-[min(36vw,calc((100dvh-15rem)*1.2))]" : "short:w-[min(36vw,calc((100dvh-11rem)*1.2))]"} bg-[#f6ecd7] p-2 text-[#3a2418] shadow-[0_18px_50px_rgba(0,0,0,.6)] portrait:w-[min(84vw,calc((100dvh-20rem)*.58))] ${i ? "rotate-1" : "-rotate-2"}`}
           >
             <div className="relative overflow-hidden bg-[#1b1420]">
               {/* eslint-disable-next-line @next/next/no-img-element -- taken just now, in the game */}
