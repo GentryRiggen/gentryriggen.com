@@ -49,7 +49,8 @@ export interface Speaker {
   say(cue: Cue, isBig?: boolean, version?: number): void;
   count(n: number): void;
   hush(): void;
-  loadAll(): void;
+  /** Fetched ahead of time: all of it, or only these. */
+  loadAll(files?: readonly string[]): void;
   readonly isBusy: boolean;
 }
 
@@ -189,10 +190,10 @@ export function createSpeaker(
       onTalking(false);
       cut();
     },
-    loadAll() {
+    loadAll(files = ALL_CLIPS) {
       if (isLoading) return;
       isLoading = true;
-      const todo = [...ALL_CLIPS];
+      const todo = [...files];
       // A few at a time, behind everything else the page is fetching.
       const one = (): Promise<void> => {
         const file = todo.shift();
