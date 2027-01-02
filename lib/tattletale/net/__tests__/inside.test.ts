@@ -277,4 +277,19 @@ describe("the real rooms, over the wire", () => {
     ])
       expect(GAME.isView({ ...good, ...change })).toBe(false);
   });
+
+  it("never makes one of two when a squeak would be lost", () => {
+    expect(GAME.merge({ turn: 1 }, { isNoisy: true })).toBeNull();
+    expect(GAME.merge({ isNoisy: true }, {})).toBeNull();
+    expect(GAME.merge({ turn: 1 }, { isNoisy: false })).not.toBeNull();
+  });
+
+  it("nor when a poke comes after the walking up to it", () => {
+    expect(GAME.merge({ walk: [0, 1] }, { poke: 4 })).toBeNull();
+    expect(GAME.merge({ poke: 4 }, { walk: [0, 1] })).toBeNull();
+    expect(GAME.merge({ look: [1, 0] }, { walk: [0, 1] })).toEqual({
+      look: [1, 0],
+      walk: [0, 1],
+    });
+  });
 });

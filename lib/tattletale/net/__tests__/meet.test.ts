@@ -181,27 +181,93 @@ describe("the meeting place", () => {
 
   it("leaves no account behind, whatever it was for", async () => {
     const gone: string[] = [];
-    const { place, deps } = server((c) =>
-      c.to === "commit" ? [200, {}] : [200, [{ missing: c.body.documents![0] }]]
-    );
-    deps.deleteAccount = ({ uid }) => void gone.push(uid);
-    await place.leave();
+    const at = () => {
+      gone.length = 0;
+      const { place, deps } = server((c) =>
+        c.to === "commit"
+          ? [200, {}]
+          : [200, [{ missing: c.body.documents![0] }]]
+      );
+      deps.deleteAccount = ({ uid }) => void gone.push(uid);
+      return place;
+    };
+    const unused = at();
+    await unused.leave();
     expect(gone).toEqual([]);
     // Only opened "Find a game", and went home again.
-    await place.ready();
-    await place.leave();
+    const opened = at();
+    await opened.ready();
+    await opened.leave();
     expect(gone).toEqual(["u0"]);
     // Out of tries.
-    for (let i = 0; i < 21; i += 1) await place.look("482915");
+    const tried = at();
+    for (let i = 0; i < 21; i += 1) await tried.look("482915");
+    expect(gone).toEqual(["u0"]);
+    await tried.leave();
     expect(gone).toEqual(["u0", "u1"]);
-    await place.leave();
-    expect(gone).toEqual(["u0", "u1", "u2"]);
     // In by the way back alone; and one that was still on its way.
-    await place.look("a".repeat(64));
+    const back = at();
+    await back.look("a".repeat(64));
+    await back.leave();
+    expect(gone).toEqual(["u0"]);
+    const coming = at();
+    void coming.ready();
+    await coming.leave();
+    expect(gone).toEqual(["u0"]);
+  });
+
+  it("never signs up again only to clear up", async () => {
+    const { place, calls, deps } = server(() => [200, {}]);
+    const gone: string[] = [];
+    let asked = 0;
+    const { getSession } = deps;
+    deps.getSession = () => {
+      asked += 1;
+      return getSession!();
+    };
+    deps.deleteAccount = ({ uid }) => void gone.push(uid);
+    await place.open("482915", KEY);
     await place.leave();
-    void place.ready();
-    await place.leave();
-    expect(gone).toEqual(["u0", "u1", "u2", "u3", "u4"]);
+    const [was, were] = [asked, calls.length];
+    await place.clearSeat("482915", 1);
+    await place.close("482915");
+    await place.answer("482915", 1, "box");
+    expect(await place.open("482916", KEY)).toBe("error");
+    expect(await place.ready()).toBe(false);
+    expect([asked, calls.length]).toEqual([was, were]);
+    expect(gone).toEqual(["u0"]);
+  });
+
+  it("shuts a number and leaves it there, so that nobody else takes it", async () => {
+    const { place, calls } = server(() => [200, {}]);
+    await place.open("482915", KEY);
+    await place.close("482915");
+    expect(calls.at(-1)!.body.writes).toEqual([
+      {
+        update: {
+          name: `${at}ttMeet/482915`,
+          fields: { host: { stringValue: "u0" } },
+        },
+        updateMask: { fieldPaths: ["host"] },
+        updateTransforms: [
+          { fieldPath: "expireAt", setToServerValue: "REQUEST_TIME" },
+        ],
+      },
+    ]);
+    const back = "a".repeat(64);
+    await place.close(back);
+    expect(calls.at(-1)!.body.writes).toEqual([
+      { delete: `${at}ttMeet/${back}` },
+    ]);
+  });
+
+  it("knows no internet from a server that won't have it", async () => {
+    const { place, deps } = server(() => [403, {}]);
+    expect(await place.open("482915", KEY)).toBe("error");
+    expect(place.isReached).toBe(true);
+    deps.fetchImpl = () => Promise.reject(new TypeError("Load failed"));
+    expect(await place.open("482915", KEY)).toBe("error");
+    expect(place.isReached).toBe(false);
   });
 
   it("takes a new account when the rules will soon not know the old", async () => {

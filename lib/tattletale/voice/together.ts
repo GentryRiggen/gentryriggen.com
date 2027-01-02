@@ -22,6 +22,10 @@ export const TOGETHER_WORDS = {
   "net-nobody": [
     "Nobody is there. Try the number again, or ask for a new one.",
   ],
+  "net-silent": [
+    "They didn't answer. Look if the other iPad is awake, and try again.",
+  ],
+  "net-shut": ["Our side isn't working just now. Try again in a little bit."],
   "net-offline": ["No internet just now. Try again in a little bit."],
   "net-blocked": ["These two can't reach each other. Try the same Wi-Fi."],
   "net-old": [

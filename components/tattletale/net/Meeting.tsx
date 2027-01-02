@@ -363,8 +363,22 @@ export function Waiting({ missing, isUs, onStop }: WaitingProps) {
   );
 }
 
+/** Nobody is given up on sooner than this. */
+const PATIENT_MS = 6000;
+
+interface LoadingProps {
+  players: readonly PlayerId[];
+  /** As in `Waiting`, once it has been a while. */
+  onStop?: () => void;
+}
+
 /** Nothing runs until everybody has the room in front of them. */
-export function Loading({ players }: { players: readonly PlayerId[] }) {
+export function Loading({ players, onStop }: LoadingProps) {
+  const [isLong, setIsLong] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLong(true), PATIENT_MS);
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <div
       role="status"
@@ -378,6 +392,16 @@ export function Loading({ players }: { players: readonly PlayerId[] }) {
         ))}
       </div>
       <p className={SAY}>{say("net-loading")}</p>
+      {onStop && isLong && (
+        <button
+          type="button"
+          data-testid="stop-waiting"
+          onClick={onStop}
+          className={QUIET}
+        >
+          Stop waiting
+        </button>
+      )}
     </div>
   );
 }

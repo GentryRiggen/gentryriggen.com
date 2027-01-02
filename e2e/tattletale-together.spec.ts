@@ -421,16 +421,23 @@ test("a number with nobody at it, and then the right one", async ({
   // Nothing is left behind for anybody to read once they are in.
   await a.getByTestId("start").click();
   await expect(a.getByTestId("count")).toBeVisible();
-  const isThere = async (path: string) => {
+  const kept = async (path: string) => {
     const r = await fetch(
       `http://127.0.0.1:${PORT}/v1/projects/${PROJECT}/databases/(default)/documents/ttMeet/${number}${path}`,
       { headers: { Authorization: "Bearer owner" } }
     );
-    return r.status !== 404;
+    if (r.status === 404) return "gone";
+    const { fields } = (await r.json()) as {
+      fields: { expireAt: { timestampValue: string } };
+    };
+    return Date.parse(fields.expireAt.timestampValue) <= Date.now()
+      ? "shut"
+      : "there";
   };
+  // The number stays, shut: nobody else may have it for a while.
   await expect
-    .poll(() => Promise.all(["", "/seats/1", "/seats/2"].map(isThere)))
-    .toEqual([false, false, false]);
+    .poll(() => Promise.all(["", "/seats/1", "/seats/2"].map(kept)))
+    .toEqual(["shut", "gone", "gone"]);
   await a.context().close();
   await b.context().close();
 });
@@ -538,6 +545,56 @@ test("the clock waits for an iPad that is still getting the room", async ({
   expect((await view(a))!.left).toBe(left);
   await expect(a.getByTestId("loading")).toBeHidden({ timeout: 8_000 });
   await expect.poll(async () => (await view(a))!.left).toBeLessThan(left);
+  await a.context().close();
+  await b.context().close();
+});
+
+test("what came between them is told apart", async ({ browser }) => {
+  const [a, b] = [await ipad(browser), await ipad(browser)];
+  const number = await make(a);
+  // Red's page is there, and hears nobody.
+  await a.evaluate(() => {
+    const { place } = window.__together!.table as unknown as {
+      place: { knocks: () => Promise<[]> };
+    };
+    place.knocks = () => Promise.resolve([]);
+  });
+  await b.getByTestId("join").click();
+  await type(b, number);
+  await expect(b.getByTestId("join-words")).toContainText(
+    "They didn't answer.",
+    { timeout: 30_000 }
+  );
+  await shoot("19-no-answer", a, b);
+  await b.route(/127\.0\.0\.1/, (route) => route.abort());
+  await type(b, number);
+  await expect(b.getByTestId("join-words")).toContainText("No internet");
+  await b.unroute(/127\.0\.0\.1/);
+  await b.route(/127\.0\.0\.1/, (route) =>
+    route.fulfill({ status: 403, json: {} })
+  );
+  await type(b, number);
+  await expect(b.getByTestId("join-words")).toContainText("Our side");
+  await a.context().close();
+  await b.context().close();
+});
+
+test("the maker needn't wait for ever for an iPad with no room", async ({
+  browser,
+}) => {
+  const [a, b] = [await ipad(browser), await ipad(browser)];
+  await together(a, b);
+  await b.evaluate(() => {
+    window.__together!.table.drawn = () => {};
+  });
+  await a.getByTestId("start").click();
+  await expect(a.getByTestId("loading")).toBeVisible();
+  await expect(a.getByTestId("stop-waiting")).toBeHidden();
+  await expect(a.getByTestId("stop-waiting")).toBeVisible({ timeout: 9_000 });
+  await expect(b.getByTestId("stop-waiting")).toBeHidden();
+  await shoot("20-stop-waiting", a, b);
+  await a.getByTestId("stop-waiting").click();
+  await expect(a.getByTestId("lobby-words")).toHaveText("Blue went home");
   await a.context().close();
   await b.context().close();
 });

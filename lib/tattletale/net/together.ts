@@ -3,7 +3,7 @@ import { canConnect, type Link, PeerLink } from "./link";
 import { MakerRoom } from "./maker";
 import { type Knock, MeetingPlace, type SeatNo } from "./meet";
 import { DIGITS, isWayBack, newNumber } from "./number";
-import { MAKER, type Room, WAIT_MS } from "./room";
+import { HELLO_MS, MAKER, type Room, WAIT_MS } from "./room";
 import { type Keys, newKeys, seal, unseal } from "./seal";
 import type { Netted, PlayerId } from "./types";
 
@@ -17,8 +17,12 @@ import type { Netted, PlayerId } from "./types";
 export type Trouble =
   /** Nobody is waiting at that number. */
   | "nobody"
-  /** No internet, or the site's database didn't answer. */
+  /** Somebody is, and they never answered. */
+  | "silent"
+  /** No internet: nothing we asked for came back. */
   | "offline"
+  /** There is internet, and the site's database or sign-in said no. */
+  | "shut"
   /** Found each other, but no way through between the two networks. */
   | "blocked"
   /** One of them has an older game. */
@@ -55,7 +59,7 @@ export interface Now {
   /** Somebody just went home. */
   left: PlayerId | null;
   /** What the maker should know of, with the game still there. */
-  note: "old" | "offline" | null;
+  note: "old" | "offline" | "shut" | null;
 }
 
 /** Between looks at the door: at first, and when it has been a while. */
@@ -75,10 +79,23 @@ const ANSWER_MS = 20_000;
 const WOKEN_MS = 1000;
 /** After the last of what it has to clear away. */
 const TIDY_MS = 5000;
+/** Put away for so long, nobody new is let in. */
+const PUT_AWAY_MS = 30_000;
+/** A timer so much later than it was due: everything stood still meanwhile. */
+const STOOD_MS = 3000;
 
 /** So that a page that is loaded again finds its way back. */
 export const KEPT_KEY = "tattletale:together";
 const KEPT_MS = WAIT_MS;
+
+/** After `ms` of being awake: a page that was frozen has the time again. */
+function later(ms: number, run: () => void): void {
+  const from = Date.now();
+  setTimeout(() => {
+    if (Date.now() - from > ms + STOOD_MS) later(ms, run);
+    else run();
+  }, ms);
+}
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -114,8 +131,12 @@ function keep(back: string | null): void {
 
 /** A door left open at `id`: whoever knocks gets a wire of their own. */
 class Door {
-  private isShut = false;
+  /** Nobody new. */
+  private isFull = false;
   private knocked = 0;
+  /** Half way in, and where they knocked. */
+  private readonly coming = new Map<PeerLink, SeatNo>();
+  private readonly all: Promise<void>[] = [];
   private readonly seen = new Map<SeatNo, string>();
   constructor(
     private readonly place: MeetingPlace,
@@ -124,25 +145,33 @@ class Door {
     private readonly onLink: (link: Link) => void
   ) {}
 
-  /** Until it is shut, or is used up and shuts itself. */
+  /** Until nobody new may knock: it is shut, used up, or it has been long. */
   async watch(forMs: number): Promise<void> {
     const from = Date.now();
-    while (!this.isShut && Date.now() - from < forMs && this.knocked < KNOCKS) {
+    while (!this.isFull && Date.now() - from < forMs) {
       for (const knock of (await this.place.knocks(this.id)) ?? []) {
-        if (this.isShut || this.knocked >= KNOCKS) break;
+        if (this.isFull) break;
         if (this.seen.get(knock.seat) === knock.key) continue;
         this.seen.set(knock.seat, knock.key);
         this.knocked += 1;
-        void this.let(knock);
+        this.all.push(this.let(knock));
+        if (this.knocked >= KNOCKS) this.fill();
       }
-      await wait(Date.now() - from < SOON ? LOOK_MS : LATER_MS);
+      if (!this.isFull)
+        await wait(Date.now() - from < SOON ? LOOK_MS : LATER_MS);
     }
-    this.shut();
+    this.fill();
+  }
+
+  /** When the last of those half way in is in, or isn't coming. */
+  async done(): Promise<void> {
+    await Promise.all(this.all);
   }
 
   private async let({ seat, key, offer }: Knock): Promise<void> {
     const { place, id, keys } = this;
     const link = new PeerLink();
+    this.coming.set(link, seat);
     // Its first word may come before anybody has asked for it.
     const early: string[] = [];
     link.onSure = (text) => {
@@ -158,29 +187,44 @@ class Door {
         await seal(answer, keys, key, id, "answer")
       ));
     const isOpen = Boolean(isSaid) && (await link.opened);
+    // Shut meanwhile, and all of this cleared away with it.
+    if (!this.coming.delete(link)) return;
     // Either way nobody needs what is written there any more.
     void place.clearSeat(id, seat);
-    if (!isOpen || this.isShut) {
-      link.close();
-      return;
-    }
+    if (!isOpen) return link.close();
     this.onLink(link);
     for (const text of early) link.onSure(text);
   }
 
-  /** Nobody else comes in; those half way do not either. */
-  shut(): void {
-    if (this.isShut) return;
-    this.isShut = true;
+  /** Nobody else may knock; those half way are still let in. */
+  private fill(): void {
+    if (this.isFull) return;
+    this.isFull = true;
     void this.place.close(this.id);
   }
+
+  /** And not even those. */
+  shut(): void {
+    this.fill();
+    for (const [link, seat] of this.coming) {
+      link.close();
+      void this.place.clearSeat(this.id, seat);
+    }
+    this.coming.clear();
+  }
 }
+
+/** Why nothing came of asking: no internet, or a no from the other end. */
+const unreached = (place: MeetingPlace): "offline" | "shut" =>
+  place.isReached ? "shut" : "offline";
 
 /** Knocks at `id`, and waits to be let in. */
 async function goIn(
   place: MeetingPlace,
   id: string,
-  ready: Promise<{ link: PeerLink; offer: string; keys: Keys }>
+  ready: Promise<{ link: PeerLink; offer: string; keys: Keys }>,
+  /** False once they think better of it, and then `link` is shut as well. */
+  isWanted: () => boolean
 ): Promise<PeerLink | Trouble> {
   const [game, mine] = await Promise.all([place.look(id), ready]);
   const { link, offer, keys } = mine;
@@ -188,8 +232,8 @@ async function goIn(
     link.close();
     return why;
   };
-  if (game === "none") return no("nobody");
-  if (game === "error") return no("offline");
+  if (!isWanted() || game === "none") return no("nobody");
+  if (game === "error") return no(unreached(place));
   const seat = await place.knock(
     id,
     game,
@@ -197,22 +241,25 @@ async function goIn(
     await seal(offer, keys, game.key, id, "offer")
   );
   if (seat === "full") return no("full");
-  if (seat === "error") return no("offline");
+  if (seat === "error") return no(unreached(place));
   const from = Date.now();
-  let why: Trouble = "blocked";
-  while (Date.now() - from < ANSWER_MS) {
+  let why: Trouble = "silent";
+  while (isWanted() && Date.now() - from < ANSWER_MS) {
     await wait(280);
+    if (!isWanted()) break;
     const box = await place.answered(id, seat);
     if (box === "gone") break;
     if (box === null) continue;
     const answer = await unseal(box, keys, game.key, id, "answer");
-    if (answer && (await link.accept(answer)) && (await link.opened)) {
-      void place.clearSeat(id, seat);
-      return link;
+    if (answer && (await link.accept(answer))) {
+      if (await link.opened) {
+        void place.clearSeat(id, seat);
+        return link;
+      }
+      why = "blocked";
     }
     break;
   }
-  if (Date.now() - from >= ANSWER_MS) why = "nobody";
   void place.clearSeat(id, seat);
   return no(why);
 }
@@ -223,6 +270,9 @@ async function prepare() {
   const [offer, keys] = await Promise.all([link.offer(), newKeys()]);
   return { link, offer, keys };
 }
+
+const letGo = (ready: ReturnType<typeof prepare> | null): void =>
+  void ready?.then(({ link }) => link.close()).catch(() => {});
 
 const FRONT: Where = { at: "front", trouble: null };
 
@@ -235,17 +285,24 @@ export class Together<State, Input, View> {
     left: null,
     note: null,
   };
-  private readonly place = new MeetingPlace();
+  /** Another one after each account. */
+  private place = new MeetingPlace();
   /** The account goes as soon as nobody is being looked for. */
   private tidying: ReturnType<typeof setTimeout> | undefined;
   private maker: MakerRoom<State, Input, View> | null = null;
   private guest: GuestRoom<State, Input, View> | null = null;
   private door: Door | null = null;
+  /** Used up, with somebody still half way in. */
+  private readonly full = new Set<Door>();
+  /** The number was shut because nobody was looking at this page. */
+  private isPutAway = false;
   /** By the way back they are for; null while one is being opened. */
   private readonly backDoors = new Map<string, Door | null>();
   /** Which number is the latest: one that comes later is not wanted. */
   private hung = 0;
   private ready: ReturnType<typeof prepare> | null = null;
+  /** The same, once it is being used. */
+  private trying: ReturnType<typeof prepare> | null = null;
   private readonly listeners = new Set<() => void>();
   /** Which visit this is: what was asked for in another comes too late. */
   private visit = 0;
@@ -320,7 +377,7 @@ export class Together<State, Input, View> {
   }
 
   /** Hangs a number up, and another when that one is used up. */
-  private async hang(): Promise<void> {
+  private async hang(isAnother = false): Promise<void> {
     const { visit, maker } = this;
     const mine = (this.hung += 1);
     const isWanted = () =>
@@ -328,7 +385,7 @@ export class Together<State, Input, View> {
       mine === this.hung &&
       maker?.room.stage === "lobby";
     for (let n = 0; n < DOORS && maker; n += 1) {
-      const hanging = { at: "making", isNew: n > 0 } as const;
+      const hanging = { at: "making", isNew: isAnother || n > 0 } as const;
       this.set({
         where: { ...hanging, number: "", isUp: false },
         left: null,
@@ -336,12 +393,16 @@ export class Together<State, Input, View> {
       });
       const door = await this.openOne(maker, visit);
       if (!isWanted()) return door?.shut();
-      if (!door) return this.noNumber("offline");
+      if (!door) return this.noNumber(unreached(this.place));
       this.door = door;
       this.set({ where: { ...hanging, number: door.id, isUp: true } });
       await door.watch(DOOR_MS);
       if (!isWanted() || this.door !== door) return;
       this.door = null;
+      this.full.add(door);
+      void door.done().then(() => {
+        if (this.full.delete(door)) this.tidySoon();
+      });
     }
     this.noNumber("slept");
   }
@@ -356,21 +417,41 @@ export class Together<State, Input, View> {
       const is = await this.place.open(number, keys.shown);
       if (is === "error") return null;
       if (is === "ok")
-        return new Door(this.place, number, keys, (link) =>
-          visit === this.visit ? maker.welcome(link) : link.close()
-        );
+        return new Door(this.place, number, keys, (link) => {
+          if (visit !== this.visit) return link.close();
+          maker.welcome(link);
+          // By a timer as well: nothing is drawn while nobody looks.
+          later(HELLO_MS, () => maker.hurry(link));
+        });
     }
     return null;
   }
 
   /** Nobody else can come in; whoever is in already can still play. */
-  private noNumber(why: "offline" | "slept"): void {
+  private noNumber(why: "offline" | "shut" | "slept"): void {
     if (this.maker?.room.players.length === 1) return this.fail(why);
     this.set({
       where: { at: "in" },
-      note: why === "offline" ? "offline" : null,
+      note: why === "slept" ? null : why,
     });
     this.tidySoon();
+  }
+
+  /** Nobody looks at this page: it lets nobody new in meanwhile. */
+  private putAway(): void {
+    if (this.now.where.at !== "making") return;
+    this.isPutAway = true;
+    // And not one that is only now being hung up either.
+    this.hung += 1;
+    this.shutDoors();
+    this.set({ where: { at: "making", number: "", isUp: false, isNew: true } });
+  }
+
+  private shutDoors(): void {
+    this.door?.shut();
+    this.door = null;
+    for (const d of this.full) d.shut();
+    this.full.clear();
   }
 
   /** Somebody dropped out: a door only they know of. */
@@ -390,6 +471,7 @@ export class Together<State, Input, View> {
     );
     this.backDoors.set(back, door);
     await door.watch(WAIT_MS);
+    await door.done();
     if (visit !== this.visit || this.backDoors.get(back) !== door) return;
     this.backDoors.delete(back);
     this.tidySoon();
@@ -406,8 +488,7 @@ export class Together<State, Input, View> {
     this.maker?.start();
     if (this.maker?.room.stage !== "round") return;
     // Nobody new from here on.
-    this.door?.shut();
-    this.door = null;
+    this.shutDoors();
     this.set({ where: { at: "in" } });
     this.tidySoon();
   }
@@ -452,13 +533,19 @@ export class Together<State, Input, View> {
   }
 
   private async tryIn(id: string): Promise<PeerLink | Trouble> {
+    const { visit } = this;
     const ready = this.ready ?? prepare();
     this.ready = null;
+    this.trying = ready;
     try {
-      return await goIn(this.place, id, ready);
+      const isWanted = () => visit === this.visit;
+      return await goIn(this.place, id, ready, isWanted);
     } catch {
-      void ready.then(({ link }) => link.close()).catch(() => {});
-      return "blocked";
+      // Not even an offer: it has nothing to do with the network.
+      letGo(ready);
+      return "cannot";
+    } finally {
+      if (this.trying === ready) this.trying = null;
     }
   }
 
@@ -517,9 +604,16 @@ export class Together<State, Input, View> {
   // ---- Away, and out
 
   sleep(isAsleep: boolean): void {
-    this.asleepAt = isAsleep ? Date.now() : null;
+    const at = (this.asleepAt = isAsleep ? Date.now() : null);
     (this.maker ?? this.guest)?.sleep(isAsleep);
     if (isAsleep && this.guest) keep(this.guest.wayBack);
+    if (!this.maker) return;
+    if (isAsleep)
+      later(PUT_AWAY_MS, () => void (this.asleepAt === at && this.putAway()));
+    else if (this.isPutAway) {
+      this.isPutAway = false;
+      if (this.now.where.at === "making") void this.hang(true);
+    }
   }
 
   private restart(): number {
@@ -536,12 +630,13 @@ export class Together<State, Input, View> {
 
   private clear(): void {
     this.visit += 1;
-    this.door?.shut();
-    this.door = null;
+    this.isPutAway = false;
+    this.shutDoors();
     for (const d of this.backDoors.values()) d?.shut();
     this.backDoors.clear();
-    void this.ready?.then(({ link }) => link.close()).catch(() => {});
-    this.ready = null;
+    letGo(this.ready);
+    letGo(this.trying);
+    this.ready = this.trying = null;
     this.maker?.leave();
     this.guest?.leave();
     this.maker = this.guest = null;
@@ -560,8 +655,12 @@ export class Together<State, Input, View> {
         at === "making" ||
         at === "joining" ||
         at === "back" ||
-        this.backDoors.size > 0;
-      if (!isMeeting) void this.place.leave();
+        this.backDoors.size > 0 ||
+        this.full.size > 0;
+      if (isMeeting) return;
+      const old = this.place;
+      this.place = new MeetingPlace();
+      void old.leave();
     }, TIDY_MS);
   }
 

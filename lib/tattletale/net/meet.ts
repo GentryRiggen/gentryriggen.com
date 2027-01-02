@@ -19,7 +19,9 @@ import { isWayBack } from "./number";
  * ttTries). Nothing here throws, and nothing read is trusted.
  *
  * The account is an anonymous one for finding each other and nothing more: kept
- * in memory, never on the device, and deleted as soon as it is done with.
+ * in memory, never on the device, and deleted as soon as it is done with. A
+ * place that was left stays left: whatever is late to say something there, or
+ * to clear up, must never make another account for it.
  */
 
 const LIVE = "https://firestore.googleapis.com";
@@ -27,6 +29,7 @@ const DELETE_URL = "https://identitytoolkit.googleapis.com/v1/accounts:delete";
 const PATIENCE_MS = 6000;
 /** Not a key in storage: only where the token is kept in memory. */
 const ACCOUNT = "tattletale:together";
+let places = 0;
 /** As the rules have them. */
 const TRIES = 20;
 const MAKING = 4;
@@ -84,19 +87,6 @@ const KEY = /^[\w-]{87}$/;
 const SEALED = /^[\w-]{100,6800}$/;
 const UID = /^[\w:-]{1,128}$/;
 
-async function patiently(
-  url: RequestInfo | URL,
-  init?: RequestInit
-): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), PATIENCE_MS);
-  try {
-    return await fetch(url, { ...init, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 export class MeetingPlace {
   /** The account there is now, when it was first used, and its tries. */
   private held: AuthSession | null = null;
@@ -107,8 +97,31 @@ export class MeetingPlace {
   private paidAt = 0;
   /** How far the server's clock is ahead of ours. */
   private ahead = 0;
+  private hasLeft = false;
+  /** The last thing we asked for got an answer, if only a no. */
+  isReached = false;
+  private readonly account = `${ACCOUNT}:${(places += 1)}`;
 
   constructor(private readonly own?: MeetDeps) {}
+
+  private readonly patiently = async (
+    url: RequestInfo | URL,
+    init?: RequestInit
+  ): Promise<Response> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), PATIENCE_MS);
+    this.isReached = false;
+    try {
+      const response = await (this.deps.fetchImpl ?? fetch)(url, {
+        ...init,
+        signal: controller.signal,
+      });
+      this.isReached = true;
+      return response;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
 
   private get deps(): MeetDeps {
     return this.own ?? fixed ?? {};
@@ -124,6 +137,7 @@ export class MeetingPlace {
   }
 
   private async session(): Promise<AuthSession | null> {
+    if (this.hasLeft) return null;
     const asked = this.signIn();
     this.asked = asked;
     const session = await asked;
@@ -141,9 +155,9 @@ export class MeetingPlace {
       if (!this.isOnline()) return null;
       void leaderboardAppCheckHeaders(this.deps);
       return await getIdToken({
-        storageKey: ACCOUNT,
+        storageKey: this.account,
         storage: null,
-        fetchImpl: patiently,
+        fetchImpl: this.patiently,
       });
     } catch {
       return null;
@@ -165,7 +179,7 @@ export class MeetingPlace {
         to === "commit"
           ? commitUrl(config, base)
           : `${documentsUrl(config, base)}:batchGet?key=${config.apiKey}`;
-      const response = await (this.deps.fetchImpl ?? patiently)(url, {
+      const response = await this.patiently(url, {
         method: "POST",
         cache: "no-store",
         headers: {
@@ -280,7 +294,7 @@ export class MeetingPlace {
     const old = this.held;
     this.held = null;
     if (this.deps.renew) this.deps.renew();
-    else dropCachedToken(ACCOUNT);
+    else dropCachedToken(this.account);
     if (old) void this.forget(old);
   }
 
@@ -403,12 +417,31 @@ export class MeetingPlace {
     await this.commit({ delete: this.name(`ttMeet/${id}/seats/${seat}`) });
   }
 
+  /**
+   * Nobody new. A number stays where it is, shut, for ten minutes: gone, it
+   * would be anybody's to take, and whoever types it late would find them.
+   */
   async close(id: string): Promise<void> {
-    await this.commit({ delete: this.name(`ttMeet/${id}`) });
+    if (isWayBack(id))
+      return void (await this.commit({ delete: this.name(`ttMeet/${id}`) }));
+    if (!this.held) return;
+    await this.commit(
+      this.set(
+        `ttMeet/${id}`,
+        { host: { stringValue: this.held.uid } },
+        {
+          updateMask: { fieldPaths: ["host"] },
+          updateTransforms: [
+            { fieldPath: "expireAt", setToServerValue: "REQUEST_TIME" },
+          ],
+        }
+      )
+    );
   }
 
-  /** Nothing more to say here: the account goes. */
+  /** Nothing more to say here, ever: the account goes. */
   async leave(): Promise<void> {
+    this.hasLeft = true;
     // One that is only now being made would be left behind.
     await this.asked;
     if (this.held) this.renew();

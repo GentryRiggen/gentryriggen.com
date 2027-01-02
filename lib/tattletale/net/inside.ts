@@ -129,6 +129,9 @@ export function insideGame(
         (v) => v !== undefined
       );
       if (isDone || isNoisy) return null;
+      // A squeak is heard as it begins, so the quiet before it counts; and a
+      // poke is in reach or not from where the walking before it ended.
+      if (next.isNoisy || next.poke !== undefined) return null;
       // Where they look is said once; walking is said for as long as it lasts.
       return {
         ...(look && { look }),

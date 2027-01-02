@@ -41,6 +41,14 @@ export const BUSY_MS = 20_000;
 export const LOAD_MS = 40_000;
 /** A new wire that hasn't said who it is by now is nobody we know. */
 export const HELLO_MS = 5000;
+/**
+ * How often one player may hold the others up in a round (or a lobby): three
+ * wires lost and found again, or eleven looks at another app. The next time
+ * they are out, and nobody waits.
+ */
+export const PATIENCE = 12;
+export const LOST_COSTS = 3;
+export const AWAY_COSTS = 1;
 /** How long everybody waits for one who is gone. */
 export const WAIT_MS = 45_000;
 /** A longer gap than this between two frames: this device was asleep. */

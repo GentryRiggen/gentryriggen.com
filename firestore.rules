@@ -1137,10 +1137,16 @@ service cloud.firestore {
       allow get: if ttSignedIn() && ttMay(id, false)
         && resource.data.expireAt > request.time;
       allow create: if ttSignedIn() && ttMay(id, true) && ttMeeting();
-      // Somebody's old number, run out: free for another game.
+      // Somebody's old number, run out ten minutes ago: free for another game.
+      // No sooner, or whoever types it late would be in a stranger's.
       allow update: if ttSignedIn() && ttMay(id, true) && ttMeeting()
-        && (resource.data.expireAt <= request.time
+        && (resource.data.expireAt <= request.time - duration.value(10, 'm')
           || resource.data.host == request.auth.uid);
+      // Shut by its maker: it runs out now, once.
+      allow update: if ttSignedIn() && resource.data.host == request.auth.uid
+        && resource.data.expireAt > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['expireAt'])
+        && request.resource.data.expireAt == request.time;
       allow delete: if ttSignedIn() && resource.data.host == request.auth.uid;
 
       match /seats/{seat} {

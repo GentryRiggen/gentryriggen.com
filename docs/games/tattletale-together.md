@@ -50,6 +50,13 @@ the game goes back to the first screen and says why. Whoever comes after Start
 is told that nobody is there and to ask for a new number, which the maker can
 hang up after the round (New number). A maker left alone is offered the same.
 
+A number that is done with stays in the database, shut, and is nobody else's to
+take for ten minutes: otherwise a stranger who had guessed it could put a game
+of their own there, and whoever typed it late would be in that one.
+
+If the maker's page is out of sight for 30 seconds, nobody new is let in, and a
+new number is hung up when they look again.
+
 Measured on one Mac with two separate browsers, the emulator and a real WebRTC
 wire: the number is up in about 2 seconds (part of that is the test's database
 warming up), and they are in about 0.8 seconds after the last digit. Live
@@ -80,6 +87,11 @@ another app is only looked at: the maker's says it is away, a guest's says it
 is gone and keeps its way back, and if it was for good the others stop waiting
 by themselves.
 
+Nobody can hold the others up for ever: a player who is lost for the fourth time
+in a round (or a lobby), or who has put theirs down a dozen times, is out at
+once. The maker can also stop waiting for somebody who still hasn't got the room
+after six seconds.
+
 ## What a stranger could do
 
 | They                 | They get                                                                                                                                                                                                                                                             |
@@ -89,8 +101,8 @@ by themselves.
 | Guess numbers        | 20 tries for each anonymous account, which is good for an hour; Firebase makes at most 100 accounts an hour for one address. So 2,000 tries an hour. One try is one number for half a minute, and one knock.                                                         |
 | Guess the right one  | **The house's public internet address, with nobody having tapped anything**: the maker's iPad answers every knock by itself. They need not say hello, and then no hat ever shows. If they do say hello, they are a hat in the lobby before Start, like anybody else. |
 | Get in and play      | They see and move about in a made-up house. No words, names, pictures, sound or camera pass over the wire. What they send is checked and clamped, and can't be drawn as anything but moves. There is no way to send one hat home: leave, and make a new game.        |
-| Get in and shout     | A wire that says more than about 100 things a second is cut, one that says nothing for 5 seconds is shut, and all that haven't said hello are shut at Start.                                                                                                         |
-| Knock on and on      | They can spoil a game they have guessed: three seats, two minutes each, and twelve knocks use a number up. Another takes its place, three in all. Nothing is lost but the wait.                                                                                      |
+| Get in and shout     | A wire that says more than about 100 things a second is cut (a long word counts for more: about 200,000 letters a second at most), one that says nothing for 5 seconds is shut, and all that haven't said hello are shut at Start.                                   |
+| Knock on and on      | They can spoil a game they have guessed: three seats, two minutes each, and twelve knocks use a number up. Whoever was half way in is still let in, and another number takes its place, three in all. Nothing is lost but the wait.                                  |
 
 **The odds**, for one address at its top rate, against one particular game:
 
@@ -98,7 +110,9 @@ by themselves.
   8,800**;
 - up for the whole nine minutes: about 317, or **1 in 930**;
 - somebody who saves up an hour's accounts and spends every try in the half
-  minute the number is up: 2,000 in 294,912, or **0.7%** (1 in 150).
+  minute the number is up: 2,000 in 294,912, or **0.7%** (1 in 150). If Google
+  counts by the hour on the clock and not by the last sixty minutes, two hours'
+  worth can be saved up across the turn of one: **1 in 74**.
 
 Somebody with many addresses does better in proportion, and with enough of them
 it stops being unlikely. Somebody who doesn't mind whose game it is has those
@@ -106,8 +120,9 @@ odds against each game that is up. These are sums, not measurements, and two
 things under them are Google's and not ours: the 100 accounts an hour, and how
 live Firestore treats a connection that is held open. (In the emulator it goes
 on counting the time from when it was opened, which would let each account
-watch its latest number for longer than half a minute: about 1 in 2,500 and 1 in
-740 in place of the first two.)
+watch its latest number for longer than half a minute: about 1 in 2,240 and 1 in
+740 in place of the first two. The security review's sum; ours made the first 1
+in 2,500.)
 
 So the number is not a lock. It is good enough only because there is little
 behind it: a made-up house, and a public address, which every website a family
@@ -123,22 +138,24 @@ The game counts and records nothing of its own.
 
 **What is kept, and for how long**
 
-| What                                                             | Normally gone                                     | If a page is closed too soon                                                                       |
-| ---------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| The number (`ttMeet`): a public key and a random account name    | When the round starts, or the maker leaves        | No use after 9½ minutes, then cleared                                                              |
-| A seat (`seats`): a public key and the sealed addresses          | When they are connected, or it has failed         | No use after 100 seconds (the rules allow two minutes), then cleared                               |
-| The ration (`ttTries`): the last number tried, how many and when | Never by the game, or a player could have 20 more | The same: due to be cleared after a day                                                            |
-| The anonymous account                                            | 5 seconds after nobody is being looked for        | It may be left behind, if the page is closed while somebody is being looked for. Nothing clears it |
-| The way back, on the device                                      | On leaving the game, and with the tab             | No use after 45 seconds                                                                            |
+| What                                                             | Normally gone                                                                                  | If a page is closed too soon                                                                       |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| The number (`ttMeet`): a public key and a random account name    | Shut when the round starts or the maker leaves; then cleared                                   | No use after 9½ minutes, then cleared                                                              |
+| A seat (`seats`): a public key and the sealed addresses          | When they are connected, or it has failed                                                      | No use after 100 seconds (the rules allow two minutes), then cleared                               |
+| The ration (`ttTries`): the last number tried, how many and when | Never by the game, or a player could have 20 more                                              | The same: due to be cleared after a day                                                            |
+| The anonymous account                                            | 5 seconds after nobody is being looked for, and nothing that is late to clear up makes another | It may be left behind, if the page is closed while somebody is being looked for. Nothing clears it |
+| The way back, on the device                                      | On leaving the game, and with the tab                                                          | No use after 45 seconds                                                                            |
 
 "Cleared" is Firestore's own clearing of what has run out (TTL). It is switched
 on by `firestore.indexes.json` and not by the rules, in a step of its own after
 them that can fail without stopping the site. Google says it usually takes up
 to a day after the time is up, and it can be more. The rules treat what has run
-out as gone from the second it does.
+out as gone from the second it does. (If it is ever cleared within ten minutes,
+which Google doesn't rule out, that number is free for anybody again so much
+sooner.)
 
 **App Check** keeps out scripts only if Firestore is set to Enforce in the
-Firebase console. Until then it is sent and not needed: when it can't be had the
+Firebase console. On 2027-01-02 it was on Monitor. Until then it is sent and not needed: when it can't be had the
 game goes on without it, and so can anybody else. Nothing above counts on it.
 
 **Left as they are, knowingly**
@@ -150,6 +167,19 @@ game goes on without it, and so can anybody else. Nothing above counts on it.
   use it up. The rules can't tell a knock from a nuisance.
 
 ## When it can't connect
+
+What the screen says is what happened, so that whoever is on the phone can read
+it out:
+
+| It says                          | It was                                                                                         |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Nobody is there                  | No game at that number: mistyped, or it is over or has started                                 |
+| They didn't answer               | The game is there, and its iPad said nothing for 20 seconds, or began just then                |
+| These two can't reach each other | Both heard of each other, and no way through between the two networks in 12 seconds            |
+| No internet just now             | Nothing that was asked for came back                                                           |
+| Our side isn't working just now  | There is internet, and Firestore or the sign-in said no (the rules aren't live, a limit is up) |
+| This one can't play together     | The browser has no WebRTC, or wouldn't make a wire                                             |
+| One of you has an older game     | Two releases                                                                                   |
 
 They talk directly, with no relay. It works when both are on the same home
 Wi-Fi, and usually between two homes. It can't when:
@@ -181,8 +211,8 @@ anybody counts on it.
 ## Before it goes live
 
 1. The security review of `firestore.rules` (`ttMeet`, `ttTries`).
-2. Deploy the rules, before or with the page: without them it says "No
-   internet just now."
+2. Deploy the rules, before or with the page: without them it says "Our side
+   isn't working just now."
 3. Deploy `firestore.indexes.json` (CI does, in a later step that may fail by
    itself: look that it passed, and in the console that the TTL on `ttMeet`,
    `seats` and `ttTries` is on). Nothing left behind is cleared without it.

@@ -1,6 +1,7 @@
 import { next, type Rng } from "../../rng";
 import { GuestRoom } from "../guest";
 import { MakerRoom } from "../maker";
+import { Flood } from "../pack";
 import {
   ASLEEP_MS,
   HELLO_MS,
@@ -702,6 +703,131 @@ describe("a guest who says too much", () => {
     t.run(WAIT_MS);
     expect(t.maker.room).toMatchObject({ players: [0], stage: "lobby" });
   });
+});
+
+/** What the second review (2027-01-02) could still do. */
+describe("a guest who keeps going and coming back", () => {
+  const again = (t: ReturnType<typeof table>) => {
+    const { guest } = t.all[0];
+    const back = t.backs.at(-1)!;
+    const [a, b] = t.link(0);
+    t.maker.welcomeBack(back, a);
+    guest.join(b);
+    t.run(200);
+  };
+  const drop = (t: ReturnType<typeof table>) => {
+    t.all[0].guest.going();
+    t.run(200);
+  };
+
+  it("is waited for three times in a round, and then no more", () => {
+    const t = table(2);
+    t.maker.seek(0);
+    t.maker.start();
+    t.run(300);
+    for (let i = 0; i < 3; i += 1) {
+      drop(t);
+      expect(t.maker.room.missing).toEqual([1]);
+      again(t);
+      expect(t.maker.room).toMatchObject({ players: [0, 1, 2], missing: [] });
+    }
+    const asked = t.backs.length;
+    drop(t);
+    expect(t.maker.room).toMatchObject({ players: [0, 2], missing: [] });
+    // No fourth door: each may cost the house a new account.
+    expect(t.backs.length).toBe(asked);
+    expect(t.maker.room.stage).toBe("round");
+  });
+
+  it("has as many again in the next round", () => {
+    const t = table(1);
+    t.maker.start();
+    t.run(300);
+    for (let i = 0; i < 3; i += 1) {
+      drop(t);
+      again(t);
+    }
+    stateOf(t.maker).phase = "over";
+    t.run(300);
+    t.maker.start();
+    t.run(300);
+    drop(t);
+    again(t);
+    expect(t.maker.room).toMatchObject({ players: [0, 1], stage: "round" });
+  });
+
+  it("can't do it in the lobby for ever either", () => {
+    const t = table(1);
+    for (let i = 0; i < 3; i += 1) {
+      drop(t);
+      again(t);
+      expect(t.maker.room.players).toEqual([0, 1]);
+    }
+    const asked = t.backs.length;
+    drop(t);
+    expect(t.maker.room.players).toEqual([0]);
+    expect(t.backs.length).toBe(asked);
+  });
+
+  it("nor by putting theirs down and up again all the time", () => {
+    const t = table(2);
+    t.maker.seek(0);
+    t.maker.start();
+    t.run(300);
+    const { guest } = t.all[0];
+    for (let i = 0; i < 30; i += 1) {
+      guest.sleep(true);
+      t.run(1000);
+      guest.sleep(false);
+      t.run(100);
+    }
+    expect(t.maker.room).toMatchObject({ players: [0, 2], missing: [] });
+  });
+
+  it("isn't waited for while it gets the room, if the maker won't", () => {
+    const t = table(2);
+    t.maker.seek(0);
+    t.busy.add(1);
+    t.maker.start();
+    t.run(3000);
+    expect(t.maker.room.loading).toEqual([1]);
+    t.maker.stopWaiting();
+    t.run(100);
+    expect(t.maker.room).toMatchObject({
+      players: [0, 2],
+      loading: [],
+      stage: "round",
+    });
+  });
+});
+
+describe("somebody who comes while the maker's is put down", () => {
+  it("is told so", () => {
+    const t = table(1);
+    t.maker.sleep(true);
+    t.run(100);
+    const [a, b] = t.link(0);
+    t.all[0].guest.leave();
+    t.maker.welcome(a);
+    t.all[0].guest.join(b);
+    t.time.advance(200);
+    expect(t.all[0].guest.isMakerAway).toBe(true);
+    t.maker.sleep(false);
+    t.time.advance(200);
+    expect(t.all[0].guest.isMakerAway).toBe(false);
+  });
+});
+
+it("counts a big word for more than a small one", () => {
+  const flood = new Flood();
+  let i = 0;
+  // Two million letters a second, each word just short of too long.
+  while (i < 1000 && !flood.hears("x".repeat(19_999), false, i * 10.01)) i += 1;
+  expect(i).toBeLessThan(100);
+  // The longest of ours, on the busiest day.
+  const ours = new Flood();
+  for (let n = 0; n < 3000; n += 1)
+    expect(ours.hears("x".repeat(2500), false, n * 32)).toBe(false);
 });
 
 it("has time enough to play one", () => expect(SEEK_S).toBeGreaterThan(30));

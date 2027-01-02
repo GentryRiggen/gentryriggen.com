@@ -58,6 +58,31 @@ function useAwake(isOn: boolean): void {
   }, [isOn]);
 }
 
+/** With nobody touching it and nothing new for so long, it may fall asleep. */
+const IDLE_MS = 5 * 60_000;
+
+/** Whether anybody is still there: a touch, or something new (`what`). */
+function useBusy(what: string): boolean {
+  const [idle, setIdle] = useState<string | null>(null);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const touched = () => {
+      clearTimeout(timer);
+      setIdle(null);
+      timer = setTimeout(() => setIdle(what), IDLE_MS);
+    };
+    timer = setTimeout(() => setIdle(what), IDLE_MS);
+    window.addEventListener("pointerdown", touched);
+    window.addEventListener("keydown", touched);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pointerdown", touched);
+      window.removeEventListener("keydown", touched);
+    };
+  }, [what]);
+  return idle !== what;
+}
+
 /** Playing together: from two hats on a wire to a round, and back. */
 export default function Together() {
   const [table] = useState(() => new Table(TOY));
@@ -77,7 +102,8 @@ export default function Together() {
     version: TATTLETALE_VERSION,
   });
   const isIn = room !== null;
-  useAwake(isIn);
+  const isBusy = useBusy(`${room?.stage} ${room?.round} ${where.at}`);
+  useAwake(isIn && (isBusy || room.stage === "round"));
 
   useEffect(() => {
     table.resume();
@@ -217,7 +243,16 @@ export default function Together() {
           onNumber={isMaker ? () => void table.openAgain() : undefined}
         />
       )}
-      {isLoading && <Loading players={room.loading} />}
+      {isLoading && (
+        <Loading
+          players={room.loading}
+          onStop={
+            isMaker && room.loading.some((p) => p !== me)
+              ? () => table.stopWaiting()
+              : undefined
+          }
+        />
+      )}
       {isWaiting && (
         <Waiting
           missing={missing}

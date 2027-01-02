@@ -2196,5 +2196,19 @@
     "pitch": 135.6,
     "alike": 0.98,
     "heard": "Nobody came, so that number went to bed. Make a new one."
+  },
+  "net-silent-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|net-silent-1|They didn't answer. Look if the other iPad is awake, and try again.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 133.3,
+    "alike": 0.98,
+    "heard": "They didn't answer. Look if the other iPad is awake, and try again."
+  },
+  "net-shut-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|net-shut-1|Our side isn't working just now. Try again in a little bit.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 137.1,
+    "alike": 0.99,
+    "heard": "Our side isn't working just now. Try again in a little bit."
   }
 }

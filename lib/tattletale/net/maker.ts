@@ -3,15 +3,18 @@ import { type Patch, diff, Flood, heard, inputsOf, slim } from "./pack";
 import { newWayBack } from "./number";
 import {
   ASLEEP_MS,
+  AWAY_COSTS,
   BEAT_MS,
   BUSY_MS,
   GAP_MS,
   HELLO_MS,
   KEEP,
   LOAD_MS,
+  LOST_COSTS,
   MAKER,
   MOST_STEPS,
   nextSeeker,
+  PATIENCE,
   type Room,
   SILENT_MS,
   snapEvery,
@@ -45,6 +48,8 @@ interface Seat<Input> {
   flood: Flood;
   /** When it went missing. */
   lostAt: number | null;
+  /** How much it has held the others up since the round began. */
+  held: number;
 }
 
 export interface MakerHooks {
@@ -87,9 +92,14 @@ export class MakerRoom<State, Input, View> {
   private readonly seats = new Map<PlayerId, Seat<Input>>();
   /** Wires that haven't said who they are, and since when. */
   private readonly callers = new Map<Link, number>();
-  /** Lost in the lobby: their way back, and the hat they had. */
-  private readonly strays = new Map<string, PlayerId>();
+  /** Lost in the lobby: their way back, the hat they had, and `held`. */
+  private readonly strays = new Map<
+    string,
+    { player: PlayerId; held: number }
+  >();
   private hasLeft = false;
+  /** This device is put down. */
+  private isAsleep = false;
   /** When the clock began to wait for pictures. */
   private loadAt = 0;
   private tick = 0;
@@ -149,14 +159,19 @@ export class MakerRoom<State, Input, View> {
         if (seat.back === back) return this.sitBack(player, seat, link);
       const { stage, players } = this.room;
       const was = back === null ? undefined : this.strays.get(back);
-      const free = [was, ...PLAYER_IDS].find(
+      const free = [was?.player, ...PLAYER_IDS].find(
         (p) => p !== undefined && p !== MAKER && !players.includes(p)
       );
       if (stage !== "lobby" || free === undefined)
         return turnAway(link, "full");
       if (back !== null) this.settle(back);
-      this.sit(free, link);
+      this.sit(free, link, was?.held);
     };
+  }
+
+  /** That one has had time enough to say who it is. */
+  hurry(link: Link): void {
+    if (this.callers.delete(link)) link.close();
   }
 
   private fresh(link: Link) {
@@ -175,8 +190,8 @@ export class MakerRoom<State, Input, View> {
     };
   }
 
-  private sit(player: PlayerId, link: Link): void {
-    const seat = { ...this.fresh(link), back: newWayBack(), saidAt: 0 };
+  private sit(player: PlayerId, link: Link, held = 0): void {
+    const seat = { ...this.fresh(link), back: newWayBack(), saidAt: 0, held };
     this.seats.set(player, seat);
     this.wire(player, seat, link);
     this.set({
@@ -215,6 +230,15 @@ export class MakerRoom<State, Input, View> {
       if (seat.link === link) this.miss(player);
     };
     link.sure(JSON.stringify({ t: "in", you: player, back: seat.back }));
+    if (this.isAsleep) link.sure('{"t":"away"}');
+  }
+
+  /** True: that was once too often, and they are out. */
+  private tries(player: PlayerId, seat: Seat<Input>, costs: number): boolean {
+    seat.held += costs;
+    if (seat.held < PATIENCE) return false;
+    this.drop(player);
+    return true;
   }
 
   private miss(player: PlayerId): void {
@@ -222,6 +246,9 @@ export class MakerRoom<State, Input, View> {
     if (!seat || seat.lostAt !== null) return;
     seat.link?.close();
     seat.link = null;
+    // Put down first, and then lost: that is one time and not two.
+    const costs = LOST_COSTS - (seat.awayAt === null ? 0 : AWAY_COSTS);
+    if (this.tries(player, seat, costs)) return;
     seat.lostAt = this.now();
     this.hooks.onMissing(seat.back);
     if (this.room.stage === "lobby") return this.stray(player, seat);
@@ -230,7 +257,7 @@ export class MakerRoom<State, Input, View> {
 
   /** Nobody waits in the lobby: the hat goes at once, and the door stays. */
   private stray(player: PlayerId, seat: Seat<Input>): void {
-    this.strays.set(seat.back, player);
+    this.strays.set(seat.back, { player, held: seat.held });
     this.remove(player);
   }
 
@@ -277,9 +304,11 @@ export class MakerRoom<State, Input, View> {
       if (seat.lostAt !== null) this.stray(p, seat);
   }
 
-  /** Enough waiting: on without whoever is missing. */
+  /** Enough waiting: on without whoever is missing, or still has no room. */
   stopWaiting(): void {
-    for (const p of [...this.room.missing]) this.drop(p);
+    const { missing, loading } = this.room;
+    const late = missing.length ? missing : loading.filter((p) => p !== MAKER);
+    for (const p of [...late]) this.drop(p);
   }
 
   /** Back to the hats after a round, so that somebody new can come in. */
@@ -326,6 +355,7 @@ export class MakerRoom<State, Input, View> {
     else if (word.t === "away" || word.t === "here") {
       const isAway = word.t === "away";
       if (isAway === (seat.awayAt !== null)) return;
+      if (isAway && this.tries(player, seat, AWAY_COSTS)) return;
       seat.awayAt = isAway ? this.now() : null;
       const others = this.room.missing.filter((p) => p !== player);
       this.set({ missing: isAway ? [...others, player] : others });
@@ -405,6 +435,7 @@ export class MakerRoom<State, Input, View> {
         told: new Map(),
         base: -1,
         isDrawn: false,
+        held: 0,
       });
     this.over = 0;
     this.loadAt = this.now();
@@ -534,6 +565,7 @@ export class MakerRoom<State, Input, View> {
 
   /** This device is put down, or picked up again. */
   sleep(isAsleep: boolean): void {
+    this.isAsleep = isAsleep;
     for (const { link } of this.seats.values())
       link?.sure(isAsleep ? '{"t":"away"}' : '{"t":"here"}');
   }

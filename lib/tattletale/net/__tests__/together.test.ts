@@ -12,6 +12,7 @@ import { TOY } from "../toy";
 interface FakePeer extends Link {
   shut: boolean;
   said: string[];
+  open(is: boolean): void;
 }
 const peers: FakePeer[] = [];
 const at = {
@@ -21,6 +22,14 @@ const at = {
   game: "none" as "none" | { host: string; key: string },
   left: 0,
   isOffline: false,
+  isReached: false,
+  /** Seats that were cleared. */
+  cleared: [] as string[],
+  /** What the maker said to a knock. */
+  said: "answer" as string | null | "gone",
+  /** Wires take as long as the test says: `open` of a FakePeer. */
+  isSlow: false,
+  knocked: 0,
 };
 
 jest.mock("../link", () => ({
@@ -29,12 +38,14 @@ jest.mock("../link", () => ({
     shut = false;
     said: string[] = [];
     isOpen = true;
-    opened = Promise.resolve(true);
+    open: (is: boolean) => void = () => {};
+    opened = new Promise<boolean>((done) => (this.open = done));
     onSure = () => {};
     onQuick = () => {};
     onLost = () => {};
     constructor() {
       peers.push(this as never);
+      if (!at.isSlow) this.open(true);
     }
     sure(text: string) {
       if (!this.shut) this.said.push(text);
@@ -45,6 +56,7 @@ jest.mock("../link", () => ({
     accept = () => Promise.resolve(true);
     close() {
       this.shut = true;
+      this.open(false);
     }
   },
 }));
@@ -55,6 +67,9 @@ jest.mock("../seal", () => ({
 }));
 jest.mock("../meet", () => ({
   MeetingPlace: class {
+    get isReached() {
+      return at.isReached;
+    }
     ready = () => Promise.resolve(true);
     open = (id: string) => {
       if (at.isOffline) return Promise.resolve("error");
@@ -67,10 +82,16 @@ jest.mock("../meet", () => ({
     };
     knocks = (id: string) => Promise.resolve(at.knocks.get(id) ?? []);
     answer = () => Promise.resolve(true);
-    answered = () => Promise.resolve("answer");
-    clearSeat = () => Promise.resolve();
+    answered = () => Promise.resolve(at.said);
+    clearSeat = (id: string, seat: number) => {
+      at.cleared.push(`${id}/${seat}`);
+      return Promise.resolve();
+    };
     look = () => Promise.resolve(at.game);
-    knock = () => Promise.resolve(1);
+    knock = () => {
+      at.knocked += 1;
+      return Promise.resolve(1);
+    };
     leave = () => {
       at.left += 1;
       return Promise.resolve();
@@ -123,7 +144,9 @@ beforeEach(() => {
   at.knocks.clear();
   at.game = "none";
   at.left = 0;
-  at.isOffline = false;
+  at.isOffline = at.isReached = at.isSlow = false;
+  at.cleared.length = at.knocked = 0;
+  at.said = "answer";
   window.sessionStorage.clear();
 });
 afterEach(() => {
@@ -338,5 +361,153 @@ describe("the account", () => {
     table.stopWaiting();
     await pass(5200);
     expect(at.left).toBe(2);
+  });
+});
+
+/** What the second review (2027-01-02) could still do. */
+describe("somebody half way in", () => {
+  it("is let in, though junk has used the number up meanwhile", async () => {
+    const table = await made();
+    const first = numberOf(table);
+    at.isSlow = true;
+    const brother = await knock(first);
+    at.isSlow = false;
+    for (let i = 0; i < 11; i += 1) await knock(first, 2);
+    await pass(2000);
+    expect(numberOf(table)).not.toBe(first);
+    expect(at.closed).toContain(first);
+    expect(brother.shut).toBe(false);
+    brother.open(true);
+    await pass(10);
+    brother.onSure(hi);
+    expect(table.now.room?.players).toEqual([0, 1]);
+  });
+
+  it("is shut out at Start, and their seat cleared before the account goes", async () => {
+    const table = await made();
+    const number = numberOf(table);
+    (await knock(number)).onSure(hi);
+    at.isSlow = true;
+    const late = await knock(number, 2);
+    expect(at.cleared).not.toContain(`${number}/2`);
+    table.start();
+    expect(late.shut).toBe(true);
+    expect(at.cleared).toContain(`${number}/2`);
+    expect(at.left).toBe(0);
+  });
+
+  it("who thinks better of it clears the seat at once", async () => {
+    at.game = { host: "red", key: "k" };
+    at.said = null;
+    const table = game();
+    table.join();
+    void table.find("482915");
+    await pass(1000);
+    expect(at.knocked).toBe(1);
+    table.leave();
+    await pass(400);
+    expect(at.cleared).toEqual(["482915/1"]);
+    expect(peers.at(-1)!.shut).toBe(true);
+    expect(at.left).toBe(0);
+  });
+
+  it("or whose wire won't open, too", async () => {
+    at.game = { host: "red", key: "k" };
+    at.isSlow = true;
+    const table = game();
+    table.join();
+    void table.find("482915");
+    await pass(1000);
+    table.leave();
+    await pass(400);
+    expect(at.cleared).toEqual(["482915/1"]);
+  });
+
+  it("or who hasn't knocked yet never does", async () => {
+    at.game = { host: "red", key: "k" };
+    const table = game();
+    table.join();
+    void table.find("482915");
+    table.leave();
+    await pass(1000);
+    expect(at.knocked).toBe(0);
+  });
+});
+
+describe("a maker's page that is put away", () => {
+  it("stops answering after half a minute, and has a new number after", async () => {
+    const table = await made();
+    const number = numberOf(table);
+    table.sleep(true);
+    await pass(25_000);
+    expect(at.closed).toEqual([]);
+    await pass(7000);
+    expect(at.closed).toEqual([number]);
+    const was = peers.length;
+    at.knocks.set(number, [{ seat: 1, key: "late", offer: "offer" }]);
+    await pass(8 * MINUTE);
+    expect(peers.length).toBe(was);
+    at.knocks.clear();
+    table.sleep(false);
+    await pass(10);
+    expect(table.now.where).toMatchObject({ isUp: true, isNew: true });
+    expect(numberOf(table)).not.toBe(number);
+  });
+
+  it("keeps its number when it is back before that", async () => {
+    const table = await made();
+    const number = numberOf(table);
+    table.sleep(true);
+    await pass(20_000);
+    table.sleep(false);
+    await pass(40_000);
+    expect(numberOf(table)).toBe(number);
+    expect(at.closed).toEqual([]);
+  });
+
+  it("shuts a wire that says nothing, with nothing drawn", async () => {
+    const table = await made();
+    table.sleep(true);
+    const lurker = await knock(numberOf(table));
+    await pass(7000);
+    expect(lurker.shut).toBe(true);
+    lurker.onSure(hi);
+    expect(table.now.room?.players).toEqual([0]);
+  });
+});
+
+describe("what went wrong", () => {
+  const find = async () => {
+    const table = game();
+    table.join();
+    void table.find("482915");
+    await pass(21_000);
+    const { where } = table.now;
+    return where.at === "joining" ? where.trouble : where.at;
+  };
+  it("is told apart: nobody, no answer, no way through, no internet, us", async () => {
+    expect(await find()).toBe("nobody");
+    at.game = { host: "red", key: "k" };
+    at.said = null;
+    expect(await find()).toBe("silent");
+    at.said = "gone";
+    expect(await find()).toBe("silent");
+    at.said = "answer";
+    at.isSlow = true;
+    const table = game();
+    table.join();
+    void table.find("482915");
+    await pass(1000);
+    peers.at(-1)!.open(false);
+    await pass(300);
+    expect(table.now.where).toMatchObject({ trouble: "blocked" });
+    at.isOffline = true;
+    void table.make();
+    await pass(10);
+    expect(table.now.where).toEqual({ at: "front", trouble: "offline" });
+    at.isReached = true;
+    void table.make();
+    await pass(10);
+    expect(table.now.where).toEqual({ at: "front", trouble: "shut" });
   });
 });

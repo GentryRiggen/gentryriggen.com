@@ -302,13 +302,63 @@ describe("a game waiting", () => {
   });
 
   it("is over after its time: not seen, not joined, free again", async () => {
-    await past(`ttMeet/${GAME}`, meeting("maker", { expireAt: minutes(-1) }));
+    await past(`ttMeet/${GAME}`, meeting("maker", { expireAt: minutes(-11) }));
     const brother = await findGame();
     await assertFails(getDoc(doc(brother, `ttMeet/${GAME}`)));
     await assertFails(sit(brother, "brother"));
     const next = who("next");
     await spend(next, "next", GAME, 4, true);
     await assertSucceeds(setDoc(doc(next, `ttMeet/${GAME}`), meeting("next")));
+  });
+
+  it("isn't another's to take as soon as it is shut", async () => {
+    const maker = await makeGame();
+    const mine = doc(maker, `ttMeet/${GAME}`);
+    await assertSucceeds(updateDoc(mine, { expireAt: serverTimestamp() }));
+    const brother = await findGame();
+    await assertFails(getDoc(doc(brother, `ttMeet/${GAME}`)));
+    await assertFails(sit(brother, "brother"));
+    // Whoever types it late must find nobody, and never a stranger.
+    const thief = who("thief");
+    await spend(thief, "thief", GAME, 4, true);
+    const at = doc(thief, `ttMeet/${GAME}`);
+    await assertFails(setDoc(at, meeting("thief")));
+    await assertFails(deleteDoc(at));
+    for (const [ago, is] of [
+      [1, assertFails],
+      [9, assertFails],
+      [11, assertSucceeds],
+    ] as const) {
+      await past(
+        `ttMeet/${GAME}`,
+        meeting("maker", { expireAt: minutes(-ago) })
+      );
+      await is(setDoc(at, meeting("thief")));
+    }
+  });
+
+  it("is shut by its maker, at once, once, and changed in nothing else", async () => {
+    const maker = await makeGame();
+    const mine = doc(maker, `ttMeet/${GAME}`);
+    const expireAt = serverTimestamp();
+    await assertFails(
+      updateDoc(doc(who("thief"), `ttMeet/${GAME}`), { expireAt })
+    );
+    // Its try for making it is long used up.
+    await past("ttTries/maker", {
+      game: GAME,
+      isMaker: true,
+      n: 4,
+      at: minutes(-5),
+    });
+    await assertFails(updateDoc(mine, { expireAt, key: KEY2 }));
+    await assertFails(updateDoc(mine, { expireAt, name: "a name" }));
+    for (const other of [minutes(9), minutes(20), minutes(-1), "now"])
+      await assertFails(updateDoc(mine, { expireAt: other }));
+    await assertSucceeds(updateDoc(mine, { expireAt }));
+    await assertFails(updateDoc(mine, { expireAt }));
+    await assertSucceeds(spend(maker, "maker", GAME, 8, true));
+    await assertSucceeds(setDoc(mine, meeting("maker")));
   });
 
   it("can't be joined when it isn't there", async () => {

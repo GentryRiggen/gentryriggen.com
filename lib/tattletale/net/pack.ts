@@ -131,6 +131,8 @@ const A_SECOND = 100;
 const AT_ONCE = 600;
 /** What one sure word counts for: each may be told to everybody. */
 const SURE = 20;
+/** And so many letters count for one more. */
+const LETTERS = 2000;
 const MOST_TEXT = 20_000;
 
 /** Somebody saying far more than any of ours would. */
@@ -141,7 +143,10 @@ export class Flood {
   hears(text: string, isSure: boolean, now: number): boolean {
     this.much = Math.max(0, this.much - ((now - this.at) / 1000) * A_SECOND);
     this.at = now;
-    this.much += text.length > MOST_TEXT ? AT_ONCE : isSure ? SURE : 1;
+    this.much +=
+      text.length > MOST_TEXT
+        ? AT_ONCE
+        : (isSure ? SURE : 1) + text.length / LETTERS;
     return this.much > AT_ONCE;
   }
 }
