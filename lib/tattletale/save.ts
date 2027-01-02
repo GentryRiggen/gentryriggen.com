@@ -23,7 +23,7 @@ export interface Stay {
 }
 
 /**
- * v1 (to 0.7) was Gran's house alone, with its nights at the top. v2 (0.8) has
+ * v1 (to 0.8) was Gran's house alone, with its nights at the top. v2 (0.9) has
  * a stay in each house. A house that this build doesn't know is from a later
  * one, and that has a later `v`.
  */

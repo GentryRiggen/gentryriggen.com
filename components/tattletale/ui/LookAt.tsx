@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { HOUSE_WORDS } from "@/lib/tattletale/voice/aboard";
 import { type HouseCue, SCRIPT } from "@/lib/tattletale/voice/script";
 import { KINDS } from "@/lib/tattletale/kinds";
@@ -102,7 +102,7 @@ interface LookAtProps {
 /** A mark over what you tapped. What there is to say of it is in the words. */
 export default function LookAt({ hit, frames }: LookAtProps) {
   const mark = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const v = { x: 0, y: 0, z: 0 };
     const onFrame: Parameters<Frames["add"]>[0] = (g) => {
       const o = mark.current;

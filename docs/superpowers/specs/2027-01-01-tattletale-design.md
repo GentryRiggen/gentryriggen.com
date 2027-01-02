@@ -470,3 +470,34 @@ everything look better. The weather outside even could be cooler? Controls too."
 - **Controls** are one family (`ui/style.ts`): drawn lines and a word under them, a
   thread of light under what is on, nothing boxed. Words have one place
   (`ui/Words.tsx`).
+
+## Lamplight (0.8.0)
+
+Gentry, of the sweep: "Yes it looks good. Just use all the visual tricks we can
+given it's not a high framerate game". Then: "Speed up. Optimize!"
+
+- **Nothing in it knows about Gran's house**: it works from the rooms and lamps
+  the set is given (`uRooms`, `uLampAt`), and from the picture itself.
+- **How far back everything is goes along in the picture** (`uDeep`: the fourth
+  channel of the big picture is the world's z). So whatever is see-through uses
+  `OVER` or `SHINE` (`craft/stuff.ts`), which leave that channel alone.
+- **The felt-out dark** (`engine/lamplight.ts`): from the picture just drawn, at
+  half the size, what is in a fold and what each of a room's first two lamps and
+  Gran's lantern can't reach. A few feelers a time, which add up while nothing
+  moves; the next picture is lit by it.
+- **Floors** look for what they reflect in the picture before. **Air** is worked
+  out, not stepped through. **The lens** softens what is well before or behind the
+  house, and only the very edges of the screen: every room can be read.
+- **Faces and hands are never dark**, whatever is between them and the lamp. No
+  light depends on where you are or on what is a good place.
+- **It is a film**: with nothing moving, a picture is held for two of the screen's
+  (`HOLD`). From the first touch until just after the last (`SETTLE`) every frame
+  is drawn, with fewer dots and fewer feelers, in a corner of the same target.
+- **Five levels** (`RUNGS` in `Game.ts`), only ever down, by `Pace`: rich at 2 dots
+  a point, rich at 1.6, no felt-out light, no lens or bloom at 1.3, and that at 1.
+  Never more than 3.4 million dots, for memory.
+
+Measured in Chrome on a Mac that was busy with other work, 1133 x 744 at 2, next to
+0.6.0 on the live site: title 16.7 ms a frame (95th percentile 16.8) for both;
+looking round 16.9 (16.8), and 16.7 (16.7) for 0.6.0. What is drawn into takes
+226 MB, 145, 138, 59 and 35 by level (0.6.0: 216). Not tried on a real iPad.

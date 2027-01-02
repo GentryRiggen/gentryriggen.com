@@ -1,7 +1,9 @@
 import type { Glow } from "../craft/sky";
 import type { Craft } from "../craft/mesh";
 import type { House, RoomId, Spot } from "@/lib/tattletale/types";
+import type { Sky } from "../engine/weather";
 import { BOAT_DRESS } from "./boat";
+import type { Kit, Live } from "./boat/live";
 import { buildCover, type Cover } from "./covers";
 import {
   buildCurtain,
@@ -50,6 +52,19 @@ export interface Dress {
   halo: readonly [number, number, number];
   /** Where the kettle stands, x and up from the floor of the galley. */
   kettle: { f: number; x: number; y: number };
+  /** What the camera may look at, if that isn't what Gran's house fills. */
+  view?: { x0: number; x1: number; y0: number; y1: number };
+  /** Where the saw went, as x0, x1, y0, y1: lit as an edge, by the rooms. */
+  cut?: readonly [number, number, number, number];
+  /** Six lamps out of doors: x, y, z and how bright. */
+  pools?: readonly (readonly [number, number, number, number])[];
+  /** Six nights of its own. */
+  skies?: readonly Sky[];
+  /** Papers, floors and pictures of its own, a sheet each. */
+  prints?(): HTMLCanvasElement[];
+  /** Everything out of doors, and what swings: in place of Gran's sky, snow,
+   * smoke and glows. */
+  live?(kit: Kit): Live;
 }
 
 export interface HomePart {

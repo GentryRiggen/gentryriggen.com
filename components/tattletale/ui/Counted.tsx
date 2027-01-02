@@ -18,11 +18,13 @@ export default function Counted({ all }: { all: readonly CountedKind[] }) {
   return (
     <div
       data-testid="counted"
-      className={`pointer-events-none absolute top-0 left-0 ${SAFE_INSETS}`}
+      className={`pointer-events-none absolute inset-x-0 top-0 ${SAFE_INSETS}`}
     >
-      <div className="tattle-in flex h-12 items-center gap-x-4 pl-2 text-[#fbf0d9] max-[820px]:mt-10 short:mt-0 short:h-11 short:gap-x-2.5 short:pl-0">
+      {/* Evening over the top of the house, where it is a room that is behind. */}
+      <div className="tattle-in absolute inset-x-0 top-0 h-44 bg-linear-to-b from-[#0a0f2c]/85 via-[#0a0f2c]/50 to-transparent sm:hidden short:hidden" />
+      <div className="tattle-in relative flex h-12 items-center gap-x-4 pl-2 text-[#fbf0d9] max-[820px]:mt-10 max-sm:mt-0 max-sm:h-auto max-sm:flex-col max-sm:items-start max-sm:pt-2.5 short:mt-0 short:h-11 short:flex-row short:items-center short:gap-x-2.5 short:pt-0 short:pl-2">
         <p
-          className={`flex items-center gap-2 text-base leading-none ${TEXT} ${SHADE}`}
+          className={`flex items-center gap-2 text-base leading-none max-sm:h-8 ${TEXT} ${SHADE}`}
         >
           <GlassesGlyph className={`size-7 ${GLOW}`} />
           <span className="short:sr-only">Gran has counted</span>

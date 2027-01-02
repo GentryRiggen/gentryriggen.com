@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useEffect, useRef } from "react";
+import { type RefObject, useLayoutEffect, useRef } from "react";
 import { isUsingKid } from "@/lib/tattletale/gran/act";
 import { gapTo } from "@/lib/tattletale/gran/view";
 import { isHid } from "@/lib/tattletale/kid";
@@ -57,7 +57,7 @@ export default function KeepQuiet({ frames, game }: KeepQuietProps) {
   const bubbles = useRef<(SVGGElement | null)[]>([]);
   const held = useRef<{ id: number; x: number; from: number } | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onFrame = (g: Game) => {
       const { round: r } = g;
       const { kid } = r;

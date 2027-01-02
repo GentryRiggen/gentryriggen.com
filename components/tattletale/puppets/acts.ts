@@ -856,13 +856,20 @@ export function granAct(
       o.thing = still();
       USES[d.use](p, o, k, busy, face, isKid);
       return o;
-    case "done":
+    case "done": {
       p.yaw = face * 0.45;
       if (r.ending === "caught") {
         // Got you, and tickled.
         p.lean = 0.3;
-        p.left = [0.16, -0.12 + Math.sin(t * 24) * 0.04, 0.32];
-        p.right = [-0.16, -0.12 - Math.sin(t * 24) * 0.04, 0.32];
+        // In the ribs and on the tummy, from an arm's length away.
+        const off = r.kid.at.x - r.gran.at.x;
+        const way = Math.sign(off) || face;
+        p.dx = -way * Math.max(0, 0.57 - Math.abs(off));
+        const go = Math.sin(t * 24) * 0.03;
+        const ribs: P3 = [off - way * 0.19, 0.42 + go, 0.06];
+        const tummy: P3 = [off - way * 0.03, 0.36 - go, 0.24];
+        p.leftAt = way > 0 ? ribs : tummy;
+        p.rightAt = way > 0 ? tummy : ribs;
         p.mouth = "grin";
         p.tip = Math.sin(t * 12) * 0.05;
         p.yaw = face * 0.8;
@@ -875,6 +882,7 @@ export function granAct(
         p.brow = 0.5;
       }
       return o;
+    }
   }
 }
 

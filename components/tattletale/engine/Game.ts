@@ -14,7 +14,7 @@ import type {
   RoundEvent,
   Sort,
 } from "@/lib/tattletale/types";
-import { Eye, type Shot } from "./eye";
+import { Eye, HOUSE, type Shot } from "./eye";
 import { Hands, type Hit, type Way } from "./hands";
 import { floorY, kidPoint, Z_WALK, type Vec } from "./layout";
 import { Look } from "./look";
@@ -52,8 +52,25 @@ interface Held {
 /** As near as this to the edge, and the picture moves on. */
 const EDGE = 54;
 
-/** Dots to a pixel, as a device falls behind. */
-const RUNGS = [2, 1.6, 1.3, 1];
+/**
+ * As a device falls behind: dots to a pixel, and how the picture is finished.
+ * The dark the lamps leave goes first, then the softness, then the dots.
+ */
+/** Dots in a picture, at most: an iPad mini's. Each is kept many times over, and
+ * a browser that runs out of room closes the page. */
+const MOST = 3.4e6;
+/** Milliseconds a picture is held, at least, while nothing is being moved. */
+const HOLD = 24;
+/** And how long after the last move it is still again. */
+const SETTLE = 140;
+
+const RUNGS = [
+  { dots: 2, is: "rich" },
+  { dots: 1.6, is: "rich" },
+  { dots: 1.6, is: "fair" },
+  { dots: 1.3, is: "plain" },
+  { dots: 1, is: "plain" },
+] as const;
 
 /** How far the picture leans on the longest roll: about a degree and a half. */
 const LEAN = 0.026;
@@ -63,7 +80,7 @@ export class Game {
   readonly eye = new Eye();
   readonly hands: Hands;
   look: Look;
-  private readonly post: Post | null;
+  private post: Post | null;
   private readonly pace = new Pace();
   private rung = 0;
   mode: Mode = "show";
@@ -90,6 +107,12 @@ export class Game {
   private old = 0;
   private torch = 0;
   private isDirty = true;
+  /** When the last picture was drawn, and whether there is a new pose since. */
+  private drawn = 0;
+  private hasPose = true;
+  /** When anything last moved with a finger, or the camera; and if that is now. */
+  private moved = 0;
+  private isMoving = false;
   time = 0;
   isPaused = false;
   /** Less swinging about of the camera. */
@@ -105,6 +128,7 @@ export class Game {
     house: House
   ) {
     this.look = new Look(house);
+    this.eye.view = this.look.view ?? HOUSE;
     this.reel = new Reel(house);
     this.gl = new WebGLRenderer({
       canvas,
@@ -114,7 +138,7 @@ export class Game {
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = PCFShadowMap;
     this.gl.shadowMap.autoUpdate = false;
-    this.post = Post.make(this.gl);
+    this.post = Post.make(this.gl, this.look.set);
     this.hands = new Hands(
       this.eye,
       {
@@ -166,13 +190,22 @@ export class Game {
     if (house === this.house || this.mode !== "show") return;
     const old = this.look;
     this.look = new Look(house);
+    this.eye.view = this.look.view ?? HOUSE;
     this.reel = new Reel(house);
     this.show = new Show(house, Math.floor(Math.random() * 50));
     this.round = this.show.round;
     this.look.open(this.round);
     this.over = 0;
     this.eye.lean = 0;
-    if (this.rung >= 2) this.look.goPlain();
+    // The lamplight is worked out from the set, and this is another.
+    this.post?.dispose();
+    this.post = Post.make(this.gl, this.look.set);
+    const { is } = RUNGS[this.rung];
+    if (is === "fair") this.post?.goFair();
+    if (is === "plain") {
+      this.post?.goPlain();
+      this.look.goPlain();
+    }
     old.dispose();
     this.pace.open();
     this.resize();
@@ -371,7 +404,13 @@ export class Game {
   resize(): void {
     const { clientWidth: w, clientHeight: h } = this.canvas;
     if (w === 0 || h === 0) return;
-    this.gl.setPixelRatio(Math.min(RUNGS[this.rung], window.devicePixelRatio));
+    this.gl.setPixelRatio(
+      Math.min(
+        RUNGS[this.rung].dots,
+        window.devicePixelRatio,
+        Math.sqrt(MOST / (w * h))
+      )
+    );
     this.gl.setSize(w, h, false);
     this.post?.resize(this.canvas.width, this.canvas.height);
     this.look.resize(h, this.gl.getPixelRatio());
@@ -470,6 +509,7 @@ export class Game {
     const dt = Math.min(0.1, gone);
     this.last = ms;
     if (this.isPaused && !this.isDirty) return;
+    const isDue = this.isDirty;
     this.isDirty = false;
     const down = this.pace.frame(gone);
     if (this.pace.isProbing) return;
@@ -501,7 +541,17 @@ export class Game {
     this.eye.lean += (lean - this.eye.lean) * (1 - Math.exp(-dt * 5));
     this.eye.go(this.watch ?? this.aim(), dt, swift);
     if (r.sea) this.look.level(this.eye);
-    this.draw(isPose, dt);
+    this.hasPose ||= isPose;
+    // It is a film: with nothing moving under a finger, each picture of it is
+    // held for a moment, and can be twice as rich for the same warm battery.
+    if (this.held || this.hands.isDragging || this.eye.isMoving)
+      this.moved = ms;
+    this.isMoving = ms - this.moved < SETTLE;
+    if (isDue || this.isMoving || ms - this.drawn > HOLD) {
+      this.draw(this.hasPose, (ms - this.drawn) / 1000);
+      this.drawn = ms;
+      this.hasPose = false;
+    }
     this.host.onFrame(this, dt);
   };
 
@@ -543,7 +593,9 @@ export class Game {
   private ease(down: number): void {
     if (this.rung >= RUNGS.length - 1) return;
     this.rung = Math.min(RUNGS.length - 1, this.rung + down);
-    if (this.rung >= 2) {
+    const { is } = RUNGS[this.rung];
+    if (is === "fair") this.post?.goFair();
+    if (is === "plain") {
       this.post?.goPlain();
       this.look.goPlain();
     }
@@ -566,7 +618,7 @@ export class Game {
       this.look.frame
     );
     if (tale?.beat) this.shine(tale, dt);
-    post.draw(this.gl, this.look.scene, this.eye.camera);
+    post.draw(this.gl, this.look.scene, this.eye.camera, this.isMoving);
   }
 
   /** The torch the house tells by: on what gave you away, and on her. */

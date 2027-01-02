@@ -50,6 +50,10 @@ export function pictureOf(gl: WebGLRenderer, look: Look, kind: Own): string {
   const into = new WebGLRenderTarget(SIZE, SIZE, { samples: 4 });
   into.texture.colorSpace = SRGBColorSpace;
   const dots = new Uint8Array(SIZE * SIZE * 4);
+  // On its own, with nothing felt out round it.
+  const { uLitOn } = look.set.uniforms;
+  const was = uLitOn.value;
+  uLitOn.value = 0;
   const shoot = () => {
     gl.setRenderTarget(into);
     gl.setClearColor(0, 0);
@@ -78,6 +82,7 @@ export function pictureOf(gl: WebGLRenderer, look: Look, kind: Own): string {
     );
     shoot();
   }
+  uLitOn.value = was;
   gl.setRenderTarget(null);
   into.dispose();
   const c = document.createElement("canvas");

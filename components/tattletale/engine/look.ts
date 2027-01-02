@@ -8,12 +8,14 @@ import {
   Scene,
   type BufferGeometry,
   type DataArrayTexture,
+  type IUniform,
   type ShaderMaterial,
   type Vector4,
 } from "three";
 import { aimOf } from "@/lib/tattletale/gran/aim";
 import { BALL } from "@/lib/tattletale/kid";
 import { KINDS } from "@/lib/tattletale/kinds";
+import { roomAt } from "@/lib/tattletale/house/space";
 import type {
   House,
   KindId,
@@ -39,6 +41,7 @@ import { egg, limb, melt, sculpt } from "../craft/sculpt";
 import {
   buildGlows,
   buildHalo,
+  buildMotes,
   buildSky,
   buildSmoke,
   buildSnow,
@@ -60,6 +63,7 @@ import {
 } from "../models/bits";
 import { buildCurtain, buildDoor, buildKettle } from "../models/house";
 import { buildCover } from "../models/covers";
+import type { Live } from "../models/boat/live";
 import { type Dress, dressOf } from "../models/dress";
 import { MODELS, type Model } from "../models/things";
 import { ThoughtCloud } from "./bubble";
@@ -71,6 +75,9 @@ import { KidPuppet, waiting } from "../puppets/kid";
 import { Weather } from "./weather";
 
 /** The film set: the house, what is in it, everybody, and the light. */
+
+/** How much lamplight hangs in the air. */
+const AIR = 0.017;
 
 const grey = new Color();
 /** What she is after. */
@@ -111,8 +118,17 @@ export class Look {
   readonly things = new Map<number, Stuffed>();
   /** The world that the house stands in. */
   private readonly outside: Stuffed;
-  readonly weather = new Weather();
-  private readonly snow = buildSnow(1100, this.weather.uniforms);
+  readonly weather: Weather;
+  /** What moves by itself, out of doors. */
+  private readonly live: Live;
+  private readonly dots: IUniform = { value: 1 };
+  /** How far the picture leans, in radians. */
+  lean = 0;
+  private readonly motes: ReturnType<typeof buildMotes>;
+  /** Gran's lantern: the room it lights, and how far up it is turned. */
+  private readonly hers = { room: -1, power: 0 };
+  /** Dust, and light hanging in the air. */
+  isRich = true;
   readonly key = new DirectionalLight("#ffffff", 1);
   readonly cast: Cast;
   readonly bits: Bits;
@@ -148,18 +164,28 @@ export class Look {
   constructor(readonly house: House) {
     const dress = dressOf(house);
     this.dress = dress;
-    this.prints = printTexture(drawPrints());
-    this.set = makeSet(house, this.prints, this.weather.uniforms);
+    this.weather = new Weather(dress.skies);
+    this.prints = printTexture((dress.prints ?? drawPrints)());
     const air = this.weather.uniforms;
-    const { uScale } = this.snow.uniforms;
-    this.scene.add(
-      buildSky(air),
-      buildSmoke(dress.pots, air, uScale),
-      buildGlows(dress.glows, air, uScale),
-      this.moving,
-      this.snow.points,
-      this.feet
+    this.set = makeSet(house, this.prints, air, dress.cut, dress.pools);
+    this.live = dress.live
+      ? dress.live({
+          piece: (c, as) => this.piece(c, as),
+          air,
+          scale: this.dots,
+          set: this.set.uniforms,
+        })
+      : this.garden(dress, air);
+    this.scene.add(this.live.group, this.moving, this.feet);
+    this.motes = buildMotes(
+      house.rooms.map((room) => {
+        const p = dress.pendants[room.id];
+        return [p.x, floorY(room.f) + TALL - p.drop - 0.3, 0.3] as const;
+      }),
+      air,
+      this.dots
     );
+    this.scene.add(this.motes.points);
     this.outside = this.piece(dress.outside(), "set");
     const { solid, soft } = dress.build(house);
     this.scene.add(
@@ -207,6 +233,29 @@ export class Look {
     k.shadow.normalBias = 0.02;
     k.shadow.radius = 3;
     this.scene.add(k, k.target);
+  }
+
+  /** Gran's sky, and the snow. */
+  private garden(
+    dress: Dress,
+    air: Readonly<Record<string, IUniform>>
+  ): Live {
+    const group = new Group();
+    const snow = buildSnow(1100, air);
+    snow.uniforms.uScale = this.dots;
+    (snow.points.material as ShaderMaterial).uniforms.uScale = this.dots;
+    group.add(
+      buildSky(air),
+      buildSmoke(dress.pots, air, this.dots),
+      buildGlows(dress.glows, air, this.dots),
+      snow.points
+    );
+    return {
+      group,
+      step: () => {},
+      swung: () => 0,
+      goPlain: () => snow.points.geometry.setDrawRange(0, 420),
+    };
   }
 
   /** What is part of the house, and moves. */
@@ -424,7 +473,7 @@ export class Look {
       const p = this.dress.pendants[room.id];
       const big = Math.max(0.75, Math.min(1.25, (room.x1 - room.x0) / 5));
       at[i * LAMPS].set(
-        p.x,
+        p.x + this.live.swung(room.id),
         floorY(room.f) + TALL - p.drop - 0.25,
         0.35,
         0.36 / big
@@ -470,13 +519,33 @@ export class Look {
     });
   }
 
+  /** It is at her waist, and only ever lights the room she is in. */
+  private lantern(r: Round, dt: number): void {
+    const { hers } = this;
+    const at = this.set.uniforms.uHers.value as Vector4;
+    const room = this.house.rooms.indexOf(roomAt(this.house, r.gran.at));
+    // From one room to the next it goes behind the wall, and comes up again.
+    const isHere = room === hers.room;
+    hers.power += ((isHere ? 1 : 0) - hers.power) * (1 - Math.exp(-dt * 14));
+    if (!isHere && hers.power < 0.06) hers.room = room;
+    const p = this.cast.gran.lanternAt();
+    at.set(
+      p.x,
+      p.y,
+      p.z + 0.1,
+      hers.power * 0.34 * (1 - (1 - this.weather.flicker) * 2)
+    );
+    this.set.uniforms.uHersRoom.value = hers.room;
+  }
+
+  /** What there is to see of it. */
+  get view(): Dress["view"] {
+    return this.dress.view;
+  }
+
   /** The boat leans, and the sea stays level. */
   level(eye: Eye): void {
-    const a = eye.lean;
-    const { x, y } = eye.camera.position;
-    const [c, s] = [Math.cos(a), Math.sin(a)];
-    this.outside.rotation.z = a;
-    this.outside.position.set(x - x * c + y * s, y - x * s - y * c, 0);
+    this.lean = eye.lean;
   }
 
   /** What the picture is for, just now. */
@@ -601,6 +670,15 @@ export class Look {
   sync(r: Round, time: number, dt: number, eye: Eye): boolean {
     this.time = time;
     this.weather.step(time, dt, TWOS);
+    this.live.step({
+      time,
+      dt,
+      night: this.weather.night,
+      isNow: this.weather.isNew,
+      lean: this.lean,
+      isCalm: this.weather.isCalm,
+    });
+    this.weather.isNew = false;
     this.cast.place(r, 1 - Math.exp(-dt * 22));
     const tick = Math.floor(time * TWOS);
     const isPose = tick !== this.tick;
@@ -612,6 +690,11 @@ export class Look {
     }
     this.carry(r, time);
     this.haunt(r, time);
+    this.lantern(r, dt);
+    const air = this.set.uniforms.uAir;
+    air.value +=
+      ((this.isRich ? AIR : 0) - air.value) * (1 - Math.exp(-dt * 3));
+    this.motes.power.value = this.weather.isCalm ? 0 : air.value / AIR;
     const g = this.cast.gran.root.position;
     const size = Math.max(0.78, 74 / eye.scale / 0.62);
     this.cloud.group.position.set(
@@ -726,16 +809,17 @@ export class Look {
   }
 
   resize(h: number, ratio: number): void {
-    this.snow.uniforms.uScale.value = h * ratio;
+    this.dots.value = h * ratio;
   }
 
   /** A device that can't keep up: coarser shadows, and less snow. */
   goPlain(): void {
+    this.isRich = false;
     const { shadow } = this.key;
     shadow.mapSize.set(1024, 1024);
     shadow.map?.dispose();
     shadow.map = null;
-    this.snow.points.geometry.setDrawRange(0, 420);
+    this.live.goPlain();
   }
 
   dispose(): void {

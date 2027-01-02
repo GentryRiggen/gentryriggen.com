@@ -1,5 +1,4 @@
 import {
-  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
   type Color,
@@ -11,6 +10,7 @@ import {
 } from "three";
 import { FRONT } from "../engine/layout";
 import { dice } from "./detail";
+import { OVER, SHINE } from "./stuff";
 
 /** The painted sky, and everything in the air: clouds, snow, smoke and glow. */
 
@@ -113,7 +113,7 @@ void main(){
   float bx = uFlashAt.x + (n(vec2(vUv.y * 60.0, uFlashAt.x * 91.0)) - 0.5) * 0.018 + (n(vec2(vUv.y * 190.0, 3.0)) - 0.5) * 0.006;
   float bolt = smoothstep(0.0007, 0.0, abs(vUv.x - bx)) * step(vUv.y, uFlashAt.y + 0.05) * smoothstep(0.55, 1.0, uFlash);
   c += vec3(0.95, 0.9, 0.8) * bolt * 0.9;
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(c, -26.0);
 }`;
 
 type Shared = Readonly<Record<string, IUniform>>;
@@ -167,8 +167,7 @@ export function buildSnow(
   g.setAttribute("way", new BufferAttribute(b, 3));
   const uniforms = { uScale: { value: 1 } };
   const mat = new ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
+    ...OVER,
     vertexShader: /* glsl */ `
 attribute vec3 way;
 uniform float uDown, uAcross, uSnow, uFlake, uScale, uNight, uWind;
@@ -234,9 +233,7 @@ export function buildGlows(
     )
   );
   const mat = new ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: AdditiveBlending,
+    ...SHINE,
     vertexShader: /* glsl */ `
 attribute vec3 way;
 uniform float uScale, uMist, uWind, uTwos;
@@ -287,8 +284,7 @@ export function buildSmoke(
   g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
   g.setAttribute("way", new BufferAttribute(new Float32Array(way), 3));
   const mat = new ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
+    ...OVER,
     vertexShader: /* glsl */ `
 attribute vec3 way;
 uniform float uScale, uTwos, uWind;
@@ -333,12 +329,67 @@ void main(){
 /** A soft pool of light: a lamp's halo in the air. */
 export function buildHalo(color: Color, size: number): Mesh {
   const mat = new ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: AdditiveBlending,
+    ...SHINE,
     uniforms: { uColor: { value: color }, uPower: { value: 1 } },
     vertexShader: SKY_VERT,
     fragmentShader: `varying vec2 vUv; uniform vec3 uColor; uniform float uPower; void main(){ float r = length(vUv-0.5)*2.0; float a = pow(max(0.0,1.0-r),2.4); gl_FragColor = vec4(uColor*a*uPower, a); }`,
   });
   return new Mesh(new PlaneGeometry(size, size), mat);
+}
+
+const MOTES = 260;
+
+/**
+ * Dust in the lamplight, indoors. It is the same round every lamp, whatever
+ * stands under it and whoever is hiding there.
+ */
+export function buildMotes(
+  lamps: readonly (readonly [number, number, number])[],
+  weather: Shared,
+  scale: IUniform
+): { points: Points; power: IUniform } {
+  const g = new BufferGeometry();
+  const roll = dice(7);
+  const pos: number[] = [];
+  const way: number[] = [];
+  for (let i = 0; i < MOTES; i += 1) {
+    const [x, y, z] = lamps[i % lamps.length];
+    pos.push(x, y, z);
+    way.push(roll(), roll(), roll());
+  }
+  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute("way", new BufferAttribute(new Float32Array(way), 3));
+  const power = { value: 0 };
+  const mat = new ShaderMaterial({
+    ...SHINE,
+    vertexShader: /* glsl */ `
+attribute vec3 way;
+uniform float uScale, uNight, uPower;
+varying float vA;
+void main(){
+  float t = uNight * 0.05;
+  vec3 o = vec3(
+    (way.x - 0.5) * 3.0 + sin(t * (1.0 + way.y) + way.z * 40.0) * 0.35,
+    -fract(way.y + t * 0.16 * (0.4 + way.x)) * 2.0 + 0.15,
+    (way.z - 0.5) * 1.5 + cos(t * 1.3 + way.x * 30.0) * 0.2);
+  vec3 p = position + o;
+  vec4 v = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * v;
+  // Turning over as it goes: seen, and then not.
+  float turn = 0.5 + 0.5 * sin(uNight * (0.5 + way.y) + way.x * 50.0);
+  vA = turn * turn * uPower * 0.55 / (0.5 + dot(o, o) * 1.3) * smoothstep(0.15, -0.1, o.y) * smoothstep(-1.85, -1.5, o.y);
+  gl_PointSize = (0.014 + 0.018 * way.x) * uScale * 2.99 / -v.z;
+}`,
+    fragmentShader: /* glsl */ `
+varying float vA;
+void main(){
+  float r = length(gl_PointCoord - 0.5) * 2.0;
+  gl_FragColor = vec4(vec3(1.0, 0.78, 0.5), vA * smoothstep(1.0, 0.1, r));
+}`,
+  });
+  Object.assign(mat.uniforms, weather, { uScale: scale, uPower: power });
+  const points = new Points(g, mat);
+  points.frustumCulled = false;
+  points.renderOrder = 14;
+  return { points, power };
 }
