@@ -7,7 +7,7 @@ import {
   Vector4,
 } from "three";
 import type { Room } from "@/lib/tattletale/types";
-import { BACK, floorY, FRONT, STOREY, TALL, type Vec, Z_WALK } from "./layout";
+import { BACK, END, floorY, STOREY, TALL, type Vec, Z_WALK } from "./layout";
 import type { Pose } from "./nook";
 
 /** The camera: the whole house where it fits, and after you where it doesn't. */
@@ -138,6 +138,12 @@ export class Eye {
         this.view.y1 + 0.1 - tall / 2 + Math.max(0, tall - high - under) * 0.6;
     if (y < 1 || isNarrow) shot.y = Math.min(shot.y, tall / 2 - under);
     return shot;
+  }
+
+  /** How much of the picture is under buttons and words, of its height. */
+  get foot(): number {
+    const px = this.h < 500 ? 72 : this.w < 640 ? 236 : 104;
+    return (this.bar + px) / this.h;
   }
 
   /**
@@ -344,6 +350,9 @@ export class Eye {
     return this.v.z < -0.2;
   }
 
+  /** Was the last tap, in a room, before everything along the wall? */
+  isFloor = false;
+
   /** What floor and x a tap is at. */
   toHouse(px: number, py: number): { f: number; x: number; y: number } {
     this.ray.setFromCamera(
@@ -367,13 +376,14 @@ export class Eye {
     };
     if (d.y < 0) offer((low - o.y) / d.y);
     if (d.z < 0) offer((BACK + 0.1 - o.z) / d.z);
-    else offer((FRONT - 0.1 - o.z) / d.z);
+    else offer((END - o.z) / d.z);
     offer(((d.x < 0 ? room.x0 : room.x1) - o.x) / d.x);
     if (d.y > 0) offer((low + TALL - o.y) / d.y);
     const x = o.x + d.x * t;
     const y = o.y + d.y * t;
     const z = o.z + d.z * t;
     // At a side wall, where people go through: on the other side of it.
+    this.isFloor = z > -0.4;
     const isAt = x < room.x0 + 0.05 || x > room.x1 - 0.05;
     const isThrough = isAt && z > 0 && y < low + 2;
     return {

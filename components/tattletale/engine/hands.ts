@@ -242,6 +242,8 @@ export class Hands {
       offer(gap(r.toy.x, floorY(r.toy.f), 0.3, 0.16, 0.25), { on: "toy" }, 1.1);
     // On the curtain is behind it; on the floor before it is only the floor.
     const isLow = this.rise(px, py) < 0.14;
+    // Seen from in there the floor before the stairs is as plain as they are.
+    const isFloor = Boolean(inside) && isLow && eye.isFloor;
     for (const s of house.spots.filter(isHere))
       if (isLook || (!isLow && kid.carrying === null))
         offer(
@@ -255,7 +257,7 @@ export class Hands {
         { on: "clock" },
         r.isClockLit ? 0.5 : 1.1
       );
-    for (const l of house.links) {
+    for (const l of isFloor ? [] : house.links) {
       if (l.kind === "secret") {
         for (const end of [l.a, l.b].filter(isHere))
           offer(

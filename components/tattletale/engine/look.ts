@@ -135,6 +135,7 @@ export class Look {
   private readonly live: Live;
   private readonly dots: IUniform = { value: 1 };
   private tall = 1;
+  private aside = 0;
   /** The front part of each room, which slides out once you go in. */
   private readonly fores: Stuffed[];
   /** What has backs, which are only drawn from inside a room. */
@@ -742,10 +743,17 @@ export class Look {
     const g = this.cast.gran.root.position;
     const { group, half } = this.cloud;
     const turn = eye.turn;
-    const aside = Math.min(0.75, half + 0.2);
+    // On whichever side of her there is more room for it.
+    const isRight = eye.toScreen(g.x, g.y + 1.5, g.z).x < eye.width * 0.56;
+    // A phone held upright has none beside her: over her head, then.
+    const isNarrow = eye.aspect < 0.8;
+    const wide = isNarrow ? 0.22 : Math.min(0.95, half + 0.42);
+    const want = wide * (isRight ? 1 : -1);
+    this.aside += (want - this.aside) * 0.12;
+    const { aside } = this;
     group.position.set(
       g.x + Math.cos(turn) * aside,
-      g.y + 1.98,
+      g.y + (isNarrow ? 2.28 : 1.72),
       g.z - Math.sin(turn) * aside
     );
     group.rotation.y = turn;

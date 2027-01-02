@@ -22,6 +22,8 @@ const WALL = 0.3;
 export const YAW = 1.32;
 const TILT = { least: -0.04, most: 0.82, first: 0.24 };
 export const FAR = { least: 1.7, most: 5.6, first: 4.2 };
+/** And no nearer than this while she is there too. */
+const WITH_HER = 4.4;
 /** Pinched this much past the farthest: out. */
 const OUT = 1.16;
 /** After a finger the picture is left alone for as long as this. */
@@ -33,9 +35,11 @@ const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 
 /**
  * How much of the room, top to bottom, for each step the camera is away: half
- * of it. All of its height, or less of it on a screen that is very wide.
+ * of it. All of its height, or less of it on a screen that is very wide; and
+ * more on a narrow one, or there would be no room beside you.
  */
-export const lensFor = (aspect: number): number => Math.min(0.31, 0.5 / aspect);
+export const lensFor = (aspect: number): number =>
+  Math.max(0.23 / aspect, Math.min(0.31, 0.5 / aspect));
 
 /** From round there, that far off: or as far as the walls allow. */
 export function poseAt(
@@ -58,7 +62,7 @@ export function poseAt(
   };
   // With less room to stand back it takes a wider lens: you stay as big.
   const off = Math.hypot(from.x - to.x, from.y - to.y, from.z - to.z);
-  const fov = clamp(2 * Math.atan((far * lensFor(aspect)) / off), 0.5, 1.02);
+  const fov = clamp(2 * Math.atan((far * lensFor(aspect)) / off), 0.5, 1.06);
   return { from, to, fov };
 }
 
@@ -81,6 +85,8 @@ export class Nook {
   /** Where it means to be, when nobody else says. */
   private aside = 0;
   private aspect = 1.5;
+  /** How much of the picture the words and the buttons are over, at its foot. */
+  low = 0.15;
   room: Room;
 
   constructor(room: Room) {
@@ -144,7 +150,7 @@ export class Nook {
     if (!guest) return yaw;
     const to = this.middleOf(guest, 1, 1);
     const gapAt = (a: number): number => {
-      const far = Math.max(want.far, FAR.first);
+      const far = Math.max(want.far, WITH_HER);
       const { from } = poseAt(to, a, want.tilt, far, aspect, room);
       return Math.hypot(from.x - guest.x, from.z - guest.z);
     };
@@ -221,12 +227,9 @@ export class Nook {
     this.aspect = aspect;
     const { both, room } = this;
     // From close by it is all you; from further off the room counts too.
-    const wide = clamp((this.far - 1.8) / 1.8, 0, 1);
+    const far = Math.max(this.far, mix(this.far, WITH_HER, both));
+    const wide = clamp((far - 1.8) / 1.8, 0, 1);
     const to = this.middleOf(this.her, both, wide);
-    const far = Math.max(
-      this.far,
-      mix(this.far, FAR.first * 1.06, both * wide)
-    );
     return poseAt(to, this.yaw, this.tilt, far, aspect, room);
   }
 
@@ -234,15 +237,22 @@ export class Nook {
   private middleOf(her: Guest, both: number, wide: number): Vec {
     const { you, room } = this;
     const mid = (room.x0 + room.x1) / 2;
+    // You always stay well in the picture: all of it is this tall and wide.
+    const tall = 2 * FAR.first * lensFor(this.aspect);
+    const aside = tall * this.aspect * 0.2;
     const to = {
-      x: you.x + clamp((mid - you.x) * 0.25, -0.55, 0.55) * wide,
-      y: you.y + mix(0.45, 0.88, wide),
+      x: you.x + clamp((mid - you.x) * 0.25, -aside, aside) * wide,
+      y: you.y + mix(0.45, Math.min(1.15, tall * (0.5 - this.low)), wide),
       z: you.z * (1 - 0.35 * wide),
     };
     const b = her ? both * wide : 0;
     if (her)
-      to.x = mix(to.x, you.x + clamp(her.x - you.x, -2.2, 2.2) * 0.42, b);
-    to.y += b * 0.16;
+      to.x = mix(
+        to.x,
+        you.x + clamp((her.x - you.x) * 0.42, -aside * 1.2, aside * 1.2),
+        b
+      );
+    to.y += b * 0.05;
     return to;
   }
 }

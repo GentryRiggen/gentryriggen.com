@@ -224,14 +224,15 @@ function walls(b: Bench, house: House): void {
             stuff: paint,
           },
         ];
+    const trim = { color: TRIM, stuff: paint };
     for (const s of [-1, 1] as const) {
       const isSlide = r.id === (s < 0 ? "living" : "hall");
-      sideWall(b.solid, house, r, s, own, bands, isSlide);
+      sideWall(b.solid, house, r, s, own, bands, trim, isSlide);
     }
     foreRoom(fore, house, r, {
       paper: own,
       bands,
-      trim: { color: TRIM, stuff: paint },
+      trim,
       floor: {
         print: printOf(tile),
         per,

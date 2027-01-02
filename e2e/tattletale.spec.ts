@@ -336,6 +336,61 @@ test("looking moves the picture and never you, and nobody counts", async ({
   await expect(page.getByTestId("find-me")).toBeHidden(SLOW);
 });
 
+test("a tap on yourself goes into the room, and the sign goes out", async ({
+  page,
+}) => {
+  await open(page);
+  await play(page);
+  await ready(page);
+  const isIn = () => page.evaluate(() => window.__tattletale!.game.isIn);
+  const settled = (into: number) =>
+    expect
+      .poll(() => page.evaluate(() => window.__tattletale!.game.into), SLOW)
+      .toBe(into);
+  const you = () =>
+    page.evaluate(() => {
+      const { f, x } = window.__tattletale!.game.round.kid.at;
+      return window.__tattletale!.place(f, x);
+    });
+  await expect(page.getByTestId("go-out")).toBeHidden();
+  const at = await you();
+  await page.mouse.click(at.x, at.y);
+  await expect.poll(isIn, SLOW).toBe(true);
+  await settled(1);
+  await expect(page.getByTestId("go-out")).toBeVisible();
+
+  // A drag looks round, and a tap on the floor in there walks you.
+  const was = await round(page);
+  await page.mouse.move(600, 260);
+  await page.mouse.down();
+  await page.mouse.move(760, 260, { steps: 6 });
+  await page.mouse.up();
+  expect((await round(page)).x).toBeCloseTo(was.x, 1);
+  const to = await page.evaluate(() => {
+    const { f, x } = window.__tattletale!.game.round.kid.at;
+    return window.__tattletale!.place(f, x + 0.9);
+  });
+  await page.mouse.click(to.x, to.y);
+  await expect
+    .poll(async () => (await round(page)).x - was.x, SLOW)
+    .toBeGreaterThan(0.5);
+  expect(await isIn()).toBe(true);
+
+  await page.getByTestId("go-out").click();
+  await settled(0);
+  await expect(page.getByTestId("go-out")).toBeHidden();
+
+  // From outside another room is still only somewhere to go; and when you
+  // leave the one you are in, the picture comes out by itself.
+  const mine = await you();
+  await page.mouse.click(mine.x, mine.y);
+  await settled(1);
+  await page.evaluate(() =>
+    window.__tattletale!.game.hands.be("me", { f: 0, x: 15, y: 0 })
+  );
+  await settled(0);
+});
+
 test("a thing can be picked up and carried upstairs", async ({ page }) => {
   await open(page);
   await play(page);

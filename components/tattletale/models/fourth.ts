@@ -74,6 +74,7 @@ export function sideWall(
   s: -1 | 1,
   paper: Paper,
   bands: readonly Band[],
+  trim: { color: string; stuff: Stuff },
   /** A slide comes through the top of it, at the back. */
   isSlide = false
 ): void {
@@ -102,6 +103,11 @@ export function sideWall(
         print: paper.print,
       }
     );
+  // Over the door, so that no light comes between it and its frame.
+  if (door)
+    c.add(block(0.18, 0.07, FRONT - JAMB, 0.006), trim.color, trim.stuff, {
+      at: [at, floorY(room.f) + LINTEL - 0.06, (JAMB + FRONT) / 2],
+    });
   const low = bands.filter((b) => b.y1 < (isSlide ? 1.7 : TALL + 1));
   trims(c, room, s, low, BACK, door ? JAMB - 0.03 : FRONT);
 }

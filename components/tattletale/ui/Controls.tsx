@@ -302,7 +302,7 @@ export default function Controls({
           hidden
           data-testid="go-out"
           aria-label={`See the whole ${place}`}
-          className={`${KEY} w-auto! min-w-15 px-1`}
+          className={`${KEY} w-auto! min-w-15 px-1 max-sm:absolute max-sm:bottom-[calc(100dvh-8.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]`}
           {...tap(() => game.current?.goOut())}
         >
           <WholeGlyph className="size-7" />

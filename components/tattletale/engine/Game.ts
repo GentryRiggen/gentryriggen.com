@@ -438,6 +438,7 @@ export class Game {
     this.isIn = true;
     this.coast = { x: 0, y: 0 };
     const room = roomAt(r.house, r.kid.at);
+    this.nook.low = this.eye.foot;
     this.nook.open(room, this.you(), this.guest(room), this.eye.aspect);
     this.host.onInto(true);
   }
@@ -799,13 +800,13 @@ export class Game {
       const isPhoto =
         this.into > 0 &&
         this.mode === "play" &&
-        r.kid.as !== null &&
         this.album.isDue(r.tick / TICKS);
       if (isPhoto) this.snap(r);
       this.draw(this.hasPose, (ms - this.drawn) / 1000);
-      if (this.mode === "play" && r.kid.as) {
+      if (this.mode === "play") {
         const v = this.you();
-        const p = this.eye.toScreen(v.x, v.y + KINDS[r.kid.as].tall / 2, v.z);
+        const half = r.kid.as ? KINDS[r.kid.as].tall / 2 : 0.5;
+        const p = this.eye.toScreen(v.x, v.y + half, v.z);
         this.album.take(this.canvas, r.tick / TICKS, p, this.eye);
       }
       this.drawn = ms;

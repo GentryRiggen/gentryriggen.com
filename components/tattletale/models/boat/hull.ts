@@ -349,7 +349,7 @@ function bulkheads(b: Bench, house: House): void {
       { y0: TALL - 0.065, y1: TALL, out: 0.05, color: over, stuff: paint },
     ];
     for (const s of [-1, 1] as const)
-      sideWall(b.solid, house, r, s, own, bands);
+      sideWall(b.solid, house, r, s, own, bands, trim);
     foreRoom(fore, house, r, {
       trim,
       paper: own,
