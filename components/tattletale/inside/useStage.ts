@@ -93,6 +93,7 @@ export function useStage(
         drop: (isUndone) => s.drop(isUndone),
         turn: (dx, dy, twist, times) => s.look2(dx, dy, twist, times),
         wheel: (times) => s.look2(0, 0, 0, times),
+        canTap: () => s.canTap(),
         tap: (x, y) => s.tap(x, y),
       });
       // An iPad that runs out of room takes the picture away: say so.

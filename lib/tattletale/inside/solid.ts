@@ -167,6 +167,30 @@ export function into(r: Ray, b: Omit<Box, "id">): Hit | null {
   };
 }
 
+/** What a finger is on: the first thing in its way, or the floor. */
+export function hitAt(
+  room: Room,
+  r: Ray,
+  gone: ReadonlySet<string>
+): { x: number; z: number } | null {
+  let t = r.dy < -0.01 ? -r.y / r.dy : Infinity;
+  for (const s of room.solids) {
+    if (gone.has(s.id)) continue;
+    const h = into(r, s);
+    if (h && h.t < t) t = h.t;
+  }
+  const at = { x: r.x + r.dx * t, z: r.z + r.dz * t };
+  const { bounds: b } = room;
+  const isIn =
+    at.x > b.x0 - RIM &&
+    at.x < b.x1 + RIM &&
+    at.z > b.z0 - RIM &&
+    at.z < b.z1 + RIM;
+  return Number.isFinite(t) && isIn ? at : null;
+}
+/** A finger is wide: so far past the walls is still that room. */
+const RIM = 0.4;
+
 /**
  * Does that line, from its start to just short of its end, go into a box? As
  * `into`, but asked many thousand times a second, so it makes nothing.

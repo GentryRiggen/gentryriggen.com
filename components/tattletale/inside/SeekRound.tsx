@@ -1,26 +1,32 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { placeOf } from "@/lib/tattletale/inside/places";
 import { thingOf } from "@/lib/tattletale/inside/session";
 import type { Seen } from "@/lib/tattletale/inside/types";
 import { useCaption, useTattleSound } from "../audio/useTattleSound";
-import { DISPLAY, MAIN, SHADE } from "../ui/style";
-import type { Exposure } from "./engine/booth";
+import { DISPLAY, SHADE } from "../ui/style";
 import type { Play } from "./engine/play";
-import type { Moment, Stage, View } from "./engine/Stage";
-import Circled from "./ui/Circled";
+import type { Moment, Stage } from "./engine/Stage";
 import Hint from "./ui/Hint";
+import Next from "./ui/Next";
 import Poker from "./ui/Poker";
+import Snaps, { type Snap } from "./ui/Snaps";
+import { ANSWER, answerFor, speedOf } from "./answers";
+import { earsOf } from "./ears";
+import { Nearest } from "./nearest";
 import { useAlbum } from "./useAlbum";
+import { useInOut } from "./useInOut";
 import { useKeys } from "./useKeys";
 import type { Staged } from "./useStage";
-import { useView } from "./useView";
 
 interface SeekRoundProps {
   play: Play;
   staged: Staged;
   /** Another one, once this is over. */
   onAgain: () => void;
+  /** The same place again, the other way round: then the end has both. */
+  onOther?: () => void;
   ending?: ReactNode;
 }
 
@@ -28,12 +34,17 @@ interface SeekRoundProps {
 const foundAll = ({ hiders }: Seen): boolean => hiders.every((h) => h.isFound);
 
 const LATE = 0.15;
+/** An answer stays as long as it takes to read it. */
+const SAID_MS = 2600;
+/** Whoever hides, off to one side and the other while you count. */
+const SCURRY = [-0.2, 0.3, 0.6, 0.8] as const;
 
 /** A round for whoever seeks: through your eyes, or the dark house outside. */
 export default function SeekRound({
   play,
   staged,
   onAgain,
+  onOther,
   ending,
 }: SeekRoundProps) {
   const { stage, booth, made, listen } = staged;
@@ -43,9 +54,11 @@ export default function SeekRound({
   const { album, learn } = useAlbum();
 
   const Over = made.current?.Over;
-  const [view, setView] = useView("seek");
+  const inOut = useInOut(stage, "seek");
+  const isIn = inOut.view === "eyes";
+  const place = placeOf(seen.room);
   const [canPoke, setCanPoke] = useState(false);
-  const [end, setEnd] = useState<Exposure | null>(null);
+  const [end, setEnd] = useState<Snap[] | null>(null);
   const late = useRef(0);
   // Whoever comes back in the middle of one isn't played what they missed.
   const [{ happened }] = useState(play.seen);
@@ -53,12 +66,15 @@ export default function SeekRound({
     n: happened[happened.length - 1]?.n ?? 0,
     phase: "",
     gone: 0,
+    count: 0,
+    told: 0,
   });
-  const look = (to: View) => {
-    setView(to);
-    stage.current?.setView(to);
-    sound.noise("cloth", 0, 0.4);
-  };
+  const went = useRef(new Nearest());
+  /** Which answer is next, and the one that is being given. */
+  const answers = useRef(Math.floor(Math.random() * 8));
+  const [said, setSaid] = useState<string | null>(null);
+  const saidFor = useRef(0);
+  useEffect(() => () => window.clearTimeout(saidFor.current), []);
   const poke = () => {
     const t = stage.current?.aimed;
     if (!t) return;
@@ -66,21 +82,16 @@ export default function SeekRound({
     learn("poke");
   };
   const keys = useKeys(stage, {
-    peek: () => look(view === "out" ? "eyes" : "out"),
+    peek: () => undefined,
+    inOut: () => inOut.go(isIn ? "out" : "eyes"),
     click: poke,
     other: () => undefined,
     back: () => undefined,
   });
 
   useEffect(() => {
-    const s = stage.current!;
-    s.setView(view);
-    s.goHome(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- as it begins
-  }, []);
-
-  useEffect(() => {
     const moment = (m: Moment) => {
+      if (inOut.hear(m)) sound.noise("cloth", 0, 0.4);
       if (m.what === "look") learn("turn");
       if (m.what !== "go") return;
       sound.noise(m.isOk ? "tap" : "clack", 0, 0.35);
@@ -98,11 +109,43 @@ export default function SeekRound({
           sound.play(foundAll(now) ? "won" : "lost");
           if (booth.current) {
             const it = now.hiders.find((h) => !h.isFound) ?? now.hiders[0];
-            setEnd(booth.current.of(thingOf(now, it.key)));
+            const thing = thingOf(now, it.key);
+            const snaps: Snap[] = [
+              {
+                id: "them",
+                photo: booth.current.of(thing),
+                words: it.isFound ? "Right here!" : "Right here, all along!",
+              },
+            ];
+            const near = it.isFound ? null : went.current.to(s.room, thing);
+            if (near)
+              snaps.push({
+                id: "close",
+                photo: booth.current.from(near.eye, thing),
+                words: "You were this close!",
+              });
+            setEnd(snaps);
           }
         }
       }
-      if (now.phase === "seek") sound.heat(0.25, 0);
+      if (now.phase === "count") {
+        // They count, out loud; and somebody scurries off.
+        h.count += dt;
+        const n = Math.floor(h.count) + 1;
+        const { sounds } = made.current!;
+        if (n !== h.told && n <= 4) {
+          h.told = n;
+          if (sounds.isCounting) sound.count(n);
+          else sound.noise(sounds.noises.count, 0, 0.5);
+          sound.noise("tiptoe", SCURRY[n - 1], 0.5, 0.35);
+          sound.noise("tiptoe", SCURRY[n - 1], 0.35, 0.6);
+          if (n === 3) sound.noise("giggle", 0.5, 0.35, 0.3);
+        }
+      }
+      if (now.phase === "seek") {
+        sound.heat(0.25, 0);
+        went.current.go(s.walker.eye, dt);
+      }
       if (s.walker.input.walk) {
         h.gone += dt;
         if (h.gone > 0.34) {
@@ -114,12 +157,21 @@ export default function SeekRound({
         if (e.n <= h.n) continue;
         h.n = e.n;
         if (e.what === "poke") sound.noise("poke", 0, 0.9, 0.15);
-        if (e.what === "wrong") sound.noise("hm", 0, 0.8);
+        if (e.what === "wrong") {
+          // It was only a thing, and it has something to say about that.
+          const { version, words } = answerFor(answers.current);
+          answers.current += 1;
+          const { kind } = thingOf(now, e.key);
+          sound.noise("squeak", 0, 0.5);
+          sound.say(ANSWER, true, version, speedOf(now.room, kind));
+          setSaid(words);
+          window.clearTimeout(saidFor.current);
+          saidFor.current = window.setTimeout(() => setSaid(null), SAID_MS);
+        }
         if (e.what === "found") sound.noise("giggle", 0, 1);
         if (e.what === "noise") {
-          const { x, z, turn } = s.walker.eye;
-          const pan = Math.sin(turn - Math.atan2(e.x - x, e.z - z));
-          sound.noise("squeak", pan * 0.9, 1);
+          const { pan, gain, isWalled } = earsOf(s, e, s.walker.eye);
+          sound.noise("squeak", pan, gain, 0, isWalled);
         }
       }
       late.current += dt;
@@ -131,10 +183,16 @@ export default function SeekRound({
     listen({ moment, frame });
   });
 
+  useEffect(() => {
+    // You open your eyes in there, unless you would rather be outside.
+    stage.current!.setView(inOut.liked, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as it begins
+  }, []);
+
   const isWon = foundAll(seen);
   return (
     <div data-phase={seen.phase} className="contents">
-      {seen.phase === "seek" && !caption && (
+      {seen.phase === "seek" && !caption && !said && (
         <Hint
           of={canPoke ? ["go", "turn", "poke"] : ["go", "turn"]}
           known={album.known}
@@ -144,11 +202,12 @@ export default function SeekRound({
       {seen.phase !== "over" && (
         <Poker
           seen={seen}
-          view={view}
+          isIn={isIn}
+          place={place.whole}
           canPoke={canPoke}
-          onView={look}
+          onOut={() => inOut.go("out")}
           onPoke={poke}
-          caption={caption}
+          caption={said ?? caption}
         />
       )}
       {seen.phase === "seek" && Over && (
@@ -165,30 +224,13 @@ export default function SeekRound({
           >
             {isWon ? "Found!" : "They hid too well!"}
           </h2>
-          {end && (
-            <div
-              className={`-rotate-1 bg-[#f6ecd7] p-2.5 pb-8 shadow-[0_18px_50px_rgba(0,0,0,.6)] short:pb-4 ${ending ? "w-[min(84vw,calc((100dvh-22rem)*1.333))] short:w-[min(84vw,calc((100dvh-13.5rem)*1.333))]" : "w-[min(84vw,calc((100dvh-15rem)*1.333))]"}`}
-            >
-              <div className="relative">
-                {/* eslint-disable-next-line @next/next/no-img-element -- taken just now, in the game */}
-                <img
-                  src={end.picture}
-                  alt="Where they were"
-                  className="block aspect-4/3 w-full"
-                />
-                <Circled photo={end} isOn />
-              </div>
-            </div>
-          )}
+          {end && <Snaps of={end} isOn isOver={!!ending} />}
           {ending}
-          <button
-            type="button"
-            data-testid="next"
-            onClick={onAgain}
-            className={MAIN}
-          >
-            Again!
-          </button>
+          <Next
+            again="Seek again"
+            other="My turn to hide"
+            {...{ onAgain, onOther }}
+          />
         </div>
       )}
     </div>
