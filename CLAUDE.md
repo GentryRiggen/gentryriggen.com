@@ -96,6 +96,10 @@ Every game is built on the game kit: `lib/game-kit/` (`gameMetadata`, `SAFE_INSE
 
 Eight rules for how every game should play (clear goal, danger shown first, instant retry, real progress after a miss, safe and brave ways, quiet after loud, things that combine, secrets with clues), and what the children's games never do (losing everything, gambling-style prizes, come-back streaks and countdowns, building parts locked behind earning), are in `docs/games/foundation.md` ("Play rules"). `docs/games/play-scorecard.md` scores each game and names its next change. Games where things hit each other also follow the six "Feel rules" there. `docs/games/learnings.md` keeps the reasons: what the retired games taught and how the outside advice held up.
 
+### Look rules
+
+Before building or changing how a 3D game looks, read `docs/games/look.md`: twelve techniques (noise, normal and roughness maps, occlusion, sky light, soft shadows, reflection, glow through thin things, haze and beams, particles, motion blur, grade), their order, which fit which kind of scene, and what they cost on an iPad mini 6. When it looks cheap, fix the light before adding detail.
+
 ### Design language
 
 Every game shares one menu (`components/game-kit/menu/`: `GameMenu`, `GameMenuPanel`, `GameVersions`) and wears it its own way (`components/<slug>/menuLook.ts`, a `GameMenuLook`). The order, words, icons and behaviour are the site's; the ground, letters, shapes and one ornament are the game's. A new setting goes in the menu, never as another button on the title screen. Rules in `docs/games/foundation.md` ("Design language"). The pictures are `public/game-covers/v1/` (`scripts/game-covers.mjs`).
