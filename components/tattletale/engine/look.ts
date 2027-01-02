@@ -132,7 +132,7 @@ export class Look {
   readonly key = new DirectionalLight("#ffffff", 1);
   readonly cast: Cast;
   readonly bits: Bits;
-  private readonly cloud: ThoughtCloud;
+  readonly cloud: ThoughtCloud;
   private readonly doors: { mesh: Stuffed; open: number; at: number }[] = [];
   private readonly veils: Veil[] = [];
   private readonly clock = {

@@ -265,6 +265,11 @@ export class ThoughtCloud {
     this.cloud.scale.set(this.wide, 1, 1);
   }
 
+  /** Half as wide as the paper is now, for what has to go behind it. */
+  get half(): number {
+    return 0.64 * this.wide * this.size;
+  }
+
   /** Each picture; `side` is where the dots lead. */
   step(b: Bubble | null, side: number): void {
     const show = b && b.clue !== "look" && b.clue !== "use" ? b : null;
