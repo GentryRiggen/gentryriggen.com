@@ -1,0 +1,146 @@
+{
+  "models": {
+    "sofa_03": {
+      "size": 1024,
+      "cutout": {
+        "sofa_03_fringe": "sofa_03_opacity.png"
+      }
+    },
+    "ArmChair_01": {
+      "size": 1024,
+      "light": [0.33, 0.42, 0.3]
+    },
+    "vintage_grandfather_clock_01": {
+      "size": 1024
+    },
+    "tea_set_01": {
+      "size": 512
+    },
+    "vintage_oil_lamp": {
+      "size": 512
+    },
+    "round_wooden_table_02": {
+      "size": 512
+    },
+    "Rockingchair_01": {
+      "size": 512
+    },
+    "side_table_tall_01": {
+      "size": 512
+    },
+    "GothicCommode_01": {
+      "size": 512
+    },
+    "small_wooden_table_01": {
+      "size": 512,
+      "mul": [0.72, 0.5, 0.36]
+    },
+    "carved_wooden_elephant": {
+      "size": 256
+    },
+    "brass_candleholders": {
+      "size": 512,
+      "sizes": {
+        "brass_candleholders_01": 256,
+        "brass_candleholders_candles": 256
+      }
+    },
+    "alarm_clock_01": {
+      "size": 256
+    },
+    "fancy_picture_frame_01": {
+      "size": 512
+    },
+    "fancy_picture_frame_02": {
+      "size": 512
+    },
+    "hanging_picture_frame_03": {
+      "size": 512,
+      "sizes": {
+        "hanging_picture_frame_03_artwork": 256
+      }
+    },
+    "ornate_mirror_01": {
+      "size": 512
+    },
+    "lantern_chandelier_01": {
+      "size": 512
+    },
+    "concrete_cat_statue": {
+      "size": 256
+    },
+    "spinning_wheel_01": {
+      "size": 512
+    },
+    "brass_goblets": {
+      "size": 256,
+      "skip": ["brass_goblets_02", "brass_goblets_03"]
+    },
+    "brass_pot_01": {
+      "size": 256
+    },
+    "standing_picture_frame_01": {
+      "size": 256
+    },
+    "round_spectacles": {
+      "size": 256
+    }
+  },
+  "kinds": {
+    "painted_wooden_chair_02": {},
+    "tea_set_01": {},
+    "mantel_clock_01": {},
+    "antique_ceramic_vase_01": {},
+    "throw_pillows_01": {},
+    "rubber_boots": {},
+    "wooden_stool_01": {},
+    "horse_statue_01": {},
+    "potted_plant_02": {
+      "cutout": {
+        "potted_plant_02_leaves": "potted_plant_02_leaves_alpha.png"
+      }
+    },
+    "rubber_duck_toy": {},
+    "watering_can_metal_01": {},
+    "wooden_broom": {},
+    "fishermans_hat": {},
+    "wicker_basket_02": {}
+  },
+  "surfaces": {
+    "floor": {
+      "from": "old_wooden_floor_02",
+      "size": 1024,
+      "mul": [1.15, 1, 0.86]
+    },
+    "walnut": {
+      "from": "european_walnut_veneer_04",
+      "size": 1024,
+      "mul": [0.35, 0.255, 0.185]
+    },
+    "brick": {
+      "from": "castle_brick_02_red",
+      "size": 512,
+      "mul": [0.7, 0.62, 0.58]
+    },
+    "plaster": {
+      "from": "beige_wall_001",
+      "size": 512,
+      "maps": ["nor", "rough"]
+    },
+    "carpet": {
+      "from": "dirty_carpet",
+      "size": 512,
+      "maps": ["nor"]
+    },
+    "velvet": {
+      "from": "velour_velvet",
+      "size": 512,
+      "maps": ["nor"]
+    },
+    "linen": {
+      "from": "rough_linen",
+      "size": 512,
+      "maps": ["nor"]
+    }
+  }
+}
