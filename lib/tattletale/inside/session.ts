@@ -1,15 +1,14 @@
 import { between, next, shuffled, type Rng } from "../rng";
-import type { KindId } from "../types";
 import { settle, wrap } from "./place";
-import { roomOf } from "./rooms";
+import { placeOf } from "./places";
 import { asTurned, othersOf, wayOut, type Turned } from "./solid";
 import { inSight, middleOf, offGaze, shownFrom } from "./sight";
-import { INDOORS } from "./sizes";
 import { tuckIn } from "./tuck";
 import type {
   Happened,
   Hider,
   Input,
+  KindId,
   Player,
   PlayerId,
   Pose,
@@ -55,6 +54,30 @@ export const TOGETHER: Rules = {
   eye: 1.1,
 };
 
+/** Somebody who seeks, and isn't Gran: a child's eyes and legs. */
+const CHILD = { eye: 1.1, walk: 1.5 };
+/**
+ * Who seeks: "solo" it is the one whose place it is, "seek" it is you and the
+ * game hides, "together" it is one of you.
+ */
+export type How = "solo" | "seek" | "together";
+
+/** The rules there, for that. */
+export function rulesFor(room: string, how: How): Rules {
+  const { seeker, rules } = placeOf(room);
+  const { eye, walk, pokes } = seeker;
+  const you = seeker.asYou ?? CHILD;
+  const own =
+    how === "solo"
+      ? { ...SOLO, eye, walk }
+      : how === "seek"
+        ? { ...SOLO, ...you, hasHunch: false }
+        : { ...TOGETHER, ...you };
+  const all = { ...own, pokes, ...rules };
+  // Whatever the place says: a friend would see it swing round.
+  return how === "together" ? { ...all, canTurn: false } : all;
+}
+
 /** How near you have to be to poke it. */
 export const ARM = 1.35;
 const POKE = 1.15;
@@ -74,17 +97,22 @@ export interface Setup {
   seed: number;
   /** Who does what, in the order of their ids. */
   roles: readonly Player["role"][];
+  how?: How;
   rules?: Partial<Rules>;
   /** What to be tonight, or it is dealt. */
   hand?: readonly KindId[];
 }
 
-export function newState({ room: id, seed, roles, rules, hand }: Setup): State {
-  const room = roomOf(id);
+export function newState(setup: Setup): State {
+  const { room: id, seed, roles, rules, hand } = setup;
+  const place = placeOf(id);
+  const { room } = place;
+  const kinds = Object.keys(place.kinds);
   const dice = { s: seed };
-  const all = { ...(roles.length > 1 ? TOGETHER : SOLO), ...rules };
+  const how = setup.how ?? (roles.length > 1 ? "together" : "solo");
+  const all = { ...rulesFor(id, how), ...rules };
   const hiders = roles.filter((r) => r === "hide").length;
-  const stood = arranged(room, dice, all.extra);
+  const stood = arranged(room, kinds, dice, all.extra);
   // Keys are shuffled, so that no number ever says which one is somebody.
   const keys = shuffled(
     dice,
@@ -99,7 +127,7 @@ export function newState({ room: id, seed, roles, rules, hand }: Setup): State {
     out: between(dice, 0.1, 0.42),
     isCleared: false,
   }));
-  const dealt = hand ? [...hand] : shuffled(dice, INDOORS).slice(0, HAND);
+  const dealt = hand ? [...hand] : shuffled(dice, kinds).slice(0, HAND);
   let n = stood.length;
   const players = roles.map((role): Player => {
     if (role === "seek")
@@ -146,7 +174,7 @@ export function newState({ room: id, seed, roles, rules, hand }: Setup): State {
     };
   });
   things.sort((a, b) => a.key - b.key);
-  return {
+  const s: State = {
     v: 1,
     room: room.id,
     rules: all,
@@ -161,6 +189,8 @@ export function newState({ room: id, seed, roles, rules, hand }: Setup): State {
     happened: [],
     n: 0,
   };
+  place.begin?.(s);
+  return s;
 }
 
 const mm = (n: number) => Math.round(n * 1000) / 1000;
@@ -192,6 +222,7 @@ function hair(
  */
 function arranged(
   room: Room,
+  kinds: readonly KindId[],
   dice: Rng,
   extra: number
 ): { kind: KindId; pose: Pose }[] {
@@ -201,12 +232,12 @@ function arranged(
     : all;
   for (let i = 0; i < extra; i += 1) {
     const key = all.length + i;
-    const to = tuckIn(room, left, key, shuffled(dice, INDOORS), dice);
+    const to = tuckIn(room, left, key, shuffled(dice, kinds), dice);
     if (to) left.push({ key, kind: to.be, pose: to.stand });
   }
   return left.map((t) => ({
     kind: t.kind,
-    pose: hair(room, dice, othersOf(left, t.key), t.kind, t.pose),
+    pose: hair(room, dice, othersOf(room, left, t.key), t.kind, t.pose),
   }));
 }
 
@@ -279,7 +310,7 @@ function begin(s: State, room: Room, phase: State["phase"]): void {
     for (const p of s.players) {
       if (!isHider(p)) continue;
       const t = thingOf(s, p.key);
-      const others = othersOf(s.things, p.key);
+      const others = othersOf(room, s.things, p.key);
       t.pose = hair(room, s.dice, others, t.kind, t.pose);
     }
   if (phase === "count") {
@@ -306,7 +337,7 @@ function begin(s: State, room: Room, phase: State["phase"]): void {
 function hide(s: State, room: Room, me: Hider, input: Input): void {
   const thing = thingOf(s, me.key);
   if (s.phase === "hide") {
-    const others = () => othersOf(s.things, me.key);
+    const others = () => othersOf(room, s.things, me.key);
     if (input.be && input.be !== thing.kind && s.hand.includes(input.be)) {
       // Here, or where they say it fits, or where they began. Another may be
       // standing there by now: then it isn't to be.
@@ -344,7 +375,7 @@ function hide(s: State, room: Room, me: Hider, input: Input): void {
     const off = wrap(input.turn - thing.pose.turn);
     if (Math.abs(off) > 0.01) {
       const by = Math.sign(off) * Math.min(Math.abs(off), SWIVEL * STEP);
-      const at = settle(room, othersOf(s.things, me.key), thing.kind, {
+      const at = settle(room, othersOf(room, s.things, me.key), thing.kind, {
         ...thing.pose,
         turn: thing.pose.turn + by,
       });
@@ -387,7 +418,11 @@ function seek(
     const thing = thingOf(s, me.poking.key);
     const who = s.players.find((p) => isHider(p) && p.key === thing.key);
     me.poking = null;
-    if (who && isHider(who) && !who.isFound) {
+    const isIt = who && isHider(who) && !who.isFound;
+    const at = s.players.indexOf(who!) as PlayerId;
+    if (isIt && placeOf(s.room).caught?.(s, at))
+      tell(s, { what: "caught", key: thing.key, by: id });
+    else if (isIt) {
       who.isFound = true;
       me.found += 1;
       // With others still to find, nobody pokes this one again.
@@ -441,7 +476,7 @@ function seek(
   if (input.poke !== undefined && me.pokes > 0) {
     const thing = s.things.find((t) => t.key === input.poke);
     if (!thing || thing.isCleared) return;
-    const off = offGaze(eye, middleOf(thing));
+    const off = offGaze(eye, middleOf(room, thing));
     if (off.gap > ARM || (Math.abs(off.across) > 0.7 && off.gap > 0.4)) return;
     me.poking = { key: thing.key, t: 0 };
     tell(s, { what: "poke", key: thing.key, by: id });
@@ -471,7 +506,7 @@ function watch(s: State, room: Room, dt: number): void {
     let isLookedAt = false;
     for (const p of s.players) {
       if (!isSeeker(p)) continue;
-      const off = offGaze(p.eye, middleOf(thing));
+      const off = offGaze(p.eye, middleOf(room, thing));
       if (
         Math.abs(off.across) > 0.6 ||
         Math.abs(off.up) > 0.75 ||
@@ -503,7 +538,8 @@ export function step(
   dt = STEP
 ): void {
   if (s.phase === "over") return;
-  const room = roomOf(s.room);
+  const place = placeOf(s.room);
+  const { room } = place;
   const was = s.since;
   s.t += dt;
   s.since += dt;
@@ -513,6 +549,7 @@ export function step(
     if (isHider(p)) hide(s, room, p, input);
     else if (s.phase === "seek") seek(s, room, id, p, input, dt);
   });
+  const isOver = place.turn?.(s, inputs, dt) === true;
   const hiders = s.players.filter(isHider);
   if (s.phase === "hide") {
     const isLate = s.rules.hide !== null && s.since >= s.rules.hide;
@@ -527,6 +564,7 @@ export function step(
     // A poke that has begun is seen to its end, whatever the clock says.
     const isPoking = seekers.some((k) => k.poking);
     if (
+      isOver ||
       (s.since >= s.rules.seek && !isPoking) ||
       hiders.every((h) => h.isFound) ||
       seekers.every((k) => k.pokes <= 0 && !k.poking)
@@ -589,5 +627,10 @@ export function seenBy(s: State, me: PlayerId): Seen {
     hunch: isSeeking || isOpen ? s.hunch : null,
     happened: s.happened,
   });
-  return { ...rest, things: things.map(isOpen ? copyOf : plainOf) };
+  const extra = placeOf(s.room).tell?.(s, me);
+  return {
+    ...rest,
+    things: things.map(isOpen ? copyOf : plainOf),
+    ...(extra !== undefined && { extra: copy(extra) }),
+  };
 }

@@ -13,7 +13,7 @@ import {
 import { Hand } from "@/lib/tattletale/inside/hand";
 import { spiesFor } from "@/lib/tattletale/inside/photo";
 import { goneFor, wrap } from "@/lib/tattletale/inside/place";
-import { roomOf } from "@/lib/tattletale/inside/rooms";
+import { placeOf } from "@/lib/tattletale/inside/places";
 import {
   isClear,
   partsOf,
@@ -29,15 +29,15 @@ import type {
   Spy,
   Thing,
 } from "@/lib/tattletale/inside/types";
-import type { KindId } from "@/lib/tattletale/types";
+import type { KindId } from "@/lib/tattletale/inside/types";
 import { HALF_TALL, middleOf } from "@/lib/tattletale/inside/sight";
 import { Pace } from "../../engine/pace";
 import { aim, Dark, fovFor } from "./dark";
-import { Figure } from "./figure";
 import { Glimpse } from "./glimpse";
 import { Pin } from "./pin";
 import { Walker } from "./walker";
-import { type Look, type LookMaker, type Shown } from "./look";
+import type { Extras, PlaceLook, SeekerBody } from "../places/types";
+import type { Look, Shown } from "./look";
 import { Orbit } from "./orbit";
 import type { Play } from "./play";
 import { MINE, Over } from "./over";
@@ -51,6 +51,13 @@ import { ghostOf, plainSightOf, Things, type Standing } from "./things";
 export type Mode = "place" | "peek" | "still" | "watch";
 /** While somebody seeks: the house from outside, or through your own eyes. */
 export type View = "out" | "eyes";
+
+export interface Takes {
+  /** So far from where it was put down, and where that was. */
+  drag(dx: number, dy: number, x0: number, y0: number): void;
+  drop(): void;
+  tap(x: number, y: number): void;
+}
 
 /** What it tells the screen about, for a sound or a word. */
 export type Moment =
@@ -99,7 +106,9 @@ export class Stage {
   hand: Hand;
   me: Standing;
   /** Whoever seeks, in the room. */
-  readonly figure: Figure;
+  readonly figure: SeekerBody;
+  /** What the place has of its own in the room. */
+  private readonly extras: Extras | null;
   readonly glimpse = new Glimpse();
   /** Which one you are, while you watch. */
   private readonly pin = new Pin();
@@ -145,17 +154,17 @@ export class Stage {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     public play: Play,
-    maker: LookMaker
+    made: PlaceLook
   ) {
     this.gl = new WebGLRenderer({
       canvas,
       powerPreference: "high-performance",
-      ...maker.gl,
+      ...made.look.gl,
     });
     this.gl.setClearColor(new Color("#0c0f19"));
-    this.room = roomOf(play.seen.room);
-    this.look = maker.make(this.room, this.gl);
-    this.things = new Things(this.look);
+    this.room = placeOf(play.seen.room).room;
+    this.look = made.look.make(this.room, this.gl);
+    this.things = new Things(this.room, this.look);
     this.orbit = new Orbit(this.room);
     this.bulky = {
       ...this.room,
@@ -165,23 +174,26 @@ export class Stage {
       ),
     };
     this.orbit.isBehind = (from) => this.isBehind(from);
-    this.figure = new Figure(
+    this.figure = made.seeker(
       this.look,
       play.seen.seekers[0]?.eye.y ?? 1.45,
       this.things.shade(0.85)
     );
     this.figure.root.visible = false;
+    this.extras = made.extras?.(this.look) ?? null;
+    if (this.extras) this.scene.add(this.extras.root);
     this.scene.add(
       this.look.group,
       this.things.group,
       this.figure.root,
       this.pin.mesh
     );
-    this.me = this.things.spare("duck");
+    const [any] = Object.keys(placeOf(this.room.id).kinds);
+    this.me = this.things.spare(any);
     this.ghost = ghostOf(this.me);
     this.plainSight = plainSightOf(this.ghost);
     this.walker = new Walker(this.room);
-    this.hand = new Hand(this.room, "duck", this.room.start);
+    this.hand = new Hand(this.room, any, this.room.start);
     this.begin(play);
   }
 
@@ -232,7 +244,7 @@ export class Stage {
 
   private others(): void {
     this.hand.others = this.play.seen.things.flatMap((t) =>
-      t.key === this.key ? [] : partsOf(t.kind, t.pose)
+      t.key === this.key ? [] : partsOf(this.room, t.kind, t.pose)
     );
   }
 
@@ -240,9 +252,9 @@ export class Stage {
   private isBehind(from: Vector3): boolean {
     if (this.isSeeker) return false;
     const { pose, kind } = this.hand;
-    const { hx, hz } = reachOf(kind);
+    const { hx, hz } = reachOf(this.room, kind);
     const half = Math.max(hx, hz) * 0.8;
-    const tall = tallOf(kind);
+    const tall = tallOf(this.room, kind);
     const { focus, turn } = this.orbit;
     const [ax, az] = [Math.cos(turn) * half, -Math.sin(turn) * half];
     let hid = 0;
@@ -271,8 +283,10 @@ export class Stage {
   }
 
   private measure(): void {
-    const { hx, hz } = reachOf(this.hand.kind);
-    this.orbit.size(Math.max(hx, hz, tallOf(this.hand.kind) / 2) * 0.9);
+    const { hx, hz } = reachOf(this.room, this.hand.kind);
+    this.orbit.size(
+      Math.max(hx, hz, tallOf(this.room, this.hand.kind) / 2) * 0.9
+    );
   }
 
   private middle(): Vector3 {
@@ -281,7 +295,7 @@ export class Stage {
       return v.set(x, 1, z);
     }
     const { pose, kind } = this.hand;
-    return v.set(pose.x, pose.y + tallOf(kind) * 0.5, pose.z);
+    return v.set(pose.x, pose.y + tallOf(this.room, kind) * 0.5, pose.z);
   }
 
   resize(w: number, h: number): void {
@@ -322,7 +336,14 @@ export class Stage {
     return { x: ((v.x + 1) / 2) * this.w, y: ((1 - v.y) / 2) * this.h };
   }
 
-  drag(dx: number, dy: number): void {
+  /** A place's own hands for one finger, in place of these; two still turn. */
+  takes: Takes | null = null;
+
+  drag(dx: number, dy: number, x0 = 0, y0 = 0): void {
+    if (this.takes) {
+      this.takes.drag(dx, dy, x0, y0);
+      return;
+    }
     // You can't be moved now: a finger looks round instead.
     if (this.mode === "watch") {
       this.look2(dx - this.looked.x, dy - this.looked.y, 0, 1);
@@ -342,6 +363,7 @@ export class Stage {
   private before = { x: 0, y: 0, z: 0, turn: 0, on: "" };
 
   drop(isUndone: boolean): void {
+    this.takes?.drop();
     this.looked = { x: 0, y: 0 };
     if (!this.held) return;
     this.held = null;
@@ -407,6 +429,10 @@ export class Stage {
 
   /** A finger on the picture: for whoever seeks, go there. */
   tap(x: number, y: number): void {
+    if (this.takes) {
+      this.takes.tap(x, y);
+      return;
+    }
     if (!this.isSeeker || this.mode !== "watch") return;
     if (this.play.seen.phase !== "seek") return;
     const isOk = this.walker.goTo(
@@ -428,6 +454,13 @@ export class Stage {
   }
 
   // ---- The camera
+
+  /** Off to where all of it can be seen; you stay in the middle if near. */
+  goHome(isNow = false): void {
+    const { far, tilt, turn } = this.orbit.home;
+    const isOwn = this.room.view !== undefined;
+    this.orbit.go({ far, tilt, ...(isOwn && { turn }) }, isNow);
+  }
 
   look2(dx: number, dy: number, twist: number, times: number): void {
     if (Math.abs(dx) + Math.abs(dy) > 1 || Math.abs(times - 1) > 0.01)
@@ -490,7 +523,7 @@ export class Stage {
     const { pose, kind } = this.hand;
     return new Vector3(
       pose.x,
-      pose.y + Math.max(0.07, tallOf(kind) * 0.72),
+      pose.y + Math.max(0.07, tallOf(this.room, kind) * 0.72),
       pose.z
     );
   }
@@ -541,6 +574,7 @@ export class Stage {
       if (isWalking || isNews) this.isStale = true;
     }
     if (this.seekers(seen, dt)) this.isStale = true;
+    if (this.extras?.update(dt, seen)) this.isStale = true;
     if (this.mode === "watch") {
       if (this.isSeeker) this.walker.push(this.steer.x, -this.steer.y);
       else if (this.steer.x || this.steer.y)
@@ -620,7 +654,7 @@ export class Stage {
     const target = seen.things.find((t) => t.key === who.poking);
     const eye = this.isSeeker ? this.walker.eye : who.eye;
     return this.figure.update(dt, eye, {
-      poke: target ? middleOf(target) : null,
+      poke: target ? middleOf(this.room, target) : null,
       isStaring: this.isStaring,
       isCounting: seen.phase === "count",
     });
@@ -685,7 +719,7 @@ export class Stage {
   private pins(isOut: boolean): void {
     const { hand, aimed, pin, camera } = this;
     if (!this.isSeeker) {
-      pin.point(isOut ? camera : null, hand.pose, tallOf(hand.kind));
+      pin.point(isOut ? camera : null, hand.pose, tallOf(this.room, hand.kind));
       return;
     }
     const isOn = aimed !== null && this.play.seen.phase === "seek";
@@ -693,7 +727,7 @@ export class Stage {
       pin.point(null);
       return;
     }
-    let tall = tallOf(aimed.kind);
+    let tall = tallOf(this.room, aimed.kind);
     if (!isOut) {
       // Never above what they see, however tall it is and near.
       const { x, y, z, tilt } = this.walker.eye;
@@ -891,6 +925,7 @@ export class Stage {
 
   dispose(): void {
     this.figure.dispose();
+    this.extras?.dispose();
     this.glimpse.dispose();
     this.pin.dispose();
     this.over.dispose();

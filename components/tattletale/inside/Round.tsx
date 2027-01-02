@@ -59,7 +59,10 @@ export default function Round({
     if (isReady && (phase === "count" || phase === "seek")) setIsAsked(true);
     else onLeave?.();
   };
-  const Screen = play.seen.player.role === "seek" ? SeekRound : HideRound;
+  const Screen =
+    play.seen.player.role === "seek"
+      ? SeekRound
+      : (staged.made.current?.Hide ?? HideRound);
   return (
     <>
       <canvas

@@ -1,4 +1,4 @@
-import type { Ground } from "./types";
+import type { Habit } from "../types";
 
 /**
  * The twenty-four things, as big as they are in a real room. They were made
@@ -33,15 +33,6 @@ export const SIZE = {
 
 export type Indoor = keyof typeof SIZE;
 export const INDOORS = Object.keys(SIZE) as Indoor[];
-
-interface Habit {
-  /** Where one is kept, best first. */
-  on: readonly Ground[];
-  /** The same from every side: nobody can say which way it faces. */
-  isRound?: boolean;
-  /** What else looks right beside it. */
-  with?: readonly Indoor[];
-}
 
 export const HABITS: Readonly<Record<Indoor, Habit>> = {
   chair: { on: ["floor"] },

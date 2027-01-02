@@ -1,6 +1,6 @@
 import { settle } from "../place";
-import { roomOf } from "../rooms";
-import { newState, step, thingOf } from "../session";
+import { PLACES, roomOf } from "../places";
+import { newState, rulesFor, step, thingOf } from "../session";
 import { othersOf } from "../solid";
 import type { Hider, Pose, Seeker } from "../types";
 
@@ -21,7 +21,7 @@ describe("somebody in the way", () => {
     a.kind = "chair";
     b.kind = "clock";
     const fits = (kind: "clock" | "chair", at: Pose) =>
-      settle(room, othersOf(s.things, b.key), kind, at);
+      settle(room, othersOf(room, s.things, b.key), kind, at);
     for (const { id, x0, x1, z0, z1 } of room.shelves.slice(1)) {
       const mid = { x: (x0 + x1) / 2, y: 0, z: (z0 + z1) / 2, turn: 0, on: id };
       const at = fits("clock", mid);
@@ -53,7 +53,7 @@ describe("somebody in the way", () => {
 
   it("is something else where they say it fits", () => {
     const { s, b } = crowded();
-    const others = othersOf(s.things, b.key);
+    const others = othersOf(room, s.things, b.key);
     const spots = Array.from({ length: 400 }, (_, i) => ({
       x: 0.3 * (i % 20) - 1,
       y: 0,
@@ -94,4 +94,11 @@ it("doesn't let anybody turn while a friend looks, nor stir once found", () => {
   step(free, input);
   expect(me.isFound).toBe(true);
   expect(mine.isStirring).toBe(false);
+});
+
+it("is so together wherever it is, and not with the computer", () => {
+  for (const { id } of Object.values(PLACES)) {
+    expect(rulesFor(id, "together").canTurn).toBe(false);
+    expect(rulesFor(id, "solo").canTurn).toBe(true);
+  }
 });

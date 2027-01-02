@@ -14,8 +14,8 @@ import {
   type Material,
 } from "three";
 import { reachOf } from "@/lib/tattletale/inside/solid";
-import type { Pose, Thing } from "@/lib/tattletale/inside/types";
-import type { KindId } from "@/lib/tattletale/types";
+import type { Pose, Room, Thing } from "@/lib/tattletale/inside/types";
+import type { KindId } from "@/lib/tattletale/inside/types";
 import type { Look } from "./look";
 import { MINE } from "./over";
 
@@ -52,6 +52,7 @@ export class Standing {
   private stood = "";
 
   constructor(
+    private readonly room: Room,
     private readonly look: Look,
     kind: KindId,
     blot: Material,
@@ -74,7 +75,7 @@ export class Standing {
     mesh.geometry = own.geometry;
     mesh.material = own.material;
     mesh.scale.copy(own.scale);
-    const { hx, hz } = reachOf(this.kind);
+    const { hx, hz } = reachOf(this.room, this.kind);
     const low = Math.min(hx, hz);
     this.blot.scale.set((hx + low * 0.35) * 2.1, (hz + low * 0.35) * 2.1, 1);
   }
@@ -121,7 +122,10 @@ export class Things {
   });
   private readonly flat = new PlaneGeometry(1, 1);
 
-  constructor(private readonly look: Look) {}
+  constructor(
+    private readonly room: Room,
+    private readonly look: Look
+  ) {}
 
   /** As it is now; `mine` is moved by whoever holds it. True if it changed. */
   sync(things: readonly Thing[], mine: number | null): boolean {
@@ -131,7 +135,7 @@ export class Things {
       gone.delete(t.key);
       let s = this.all.get(t.key);
       if (!s) {
-        s = new Standing(this.look, t.kind, this.blot, this.flat);
+        s = new Standing(this.room, this.look, t.kind, this.blot, this.flat);
         this.all.set(t.key, s);
         this.group.add(s.root);
         isNew = true;
@@ -152,7 +156,7 @@ export class Things {
 
   /** One that stands nowhere: for whoever isn't a thing. */
   spare(kind: KindId): Standing {
-    return new Standing(this.look, kind, this.blot, this.flat);
+    return new Standing(this.room, this.look, kind, this.blot, this.flat);
   }
   /** The soft dark under somebody. */
   shade(wide: number): Mesh {

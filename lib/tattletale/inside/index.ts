@@ -20,10 +20,12 @@ export {
   ARM,
   glaring,
   newState,
+  rulesFor,
   seenBy,
   SOLO,
   STEP,
   step,
   TOGETHER,
+  type How,
   type Setup,
 } from "./session";

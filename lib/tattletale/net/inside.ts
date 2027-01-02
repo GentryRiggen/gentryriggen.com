@@ -1,6 +1,6 @@
-import { newState, type Rules, seenBy, step, STEP, TOGETHER } from "../inside";
+import { newState, type Rules, rulesFor, seenBy, step, STEP } from "../inside";
 import { wrap } from "../inside/place";
-import { ROOMS } from "../inside/rooms";
+import { isKindAnywhere, isPlace } from "../inside/places";
 import type {
   Gaze,
   Happened,
@@ -12,8 +12,6 @@ import type {
   State,
   Thing,
 } from "../inside/types";
-import { KIND_IDS } from "../kinds";
-import type { KindId } from "../types";
 import { type Json, type Netted, PLAYER_IDS, type PlayerId } from "./types";
 
 /**
@@ -36,7 +34,7 @@ const isNumber = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && Math.abs(v) < 1e6;
 const isText = (v: unknown): v is string =>
   typeof v === "string" && v.length <= 40;
-const isKind = (v: unknown): v is KindId => KIND_IDS.includes(v as KindId);
+const isKind = isKindAnywhere;
 const isOrNull = (v: unknown, is: (v: unknown) => boolean) =>
   v === null || is(v);
 
@@ -45,7 +43,7 @@ const isPose = (v: unknown): v is Pose =>
 const isGaze = (v: unknown): v is Gaze =>
   isObject(v) && [v.x, v.y, v.z, v.turn, v.tilt].every(isNumber);
 const isShare = (v: unknown) => isNumber(v) && v >= 0 && v <= 1;
-const WHYS = ["color", "showing", "ground", "alone", "turned", "none"];
+const WHYS = ["color", "showing", "ground", "alone", "turned", "line", "none"];
 const isMark = (v: unknown): v is Mark =>
   isObject(v) &&
   [v.seen, v.out, v.belongs].every(isShare) &&
@@ -105,16 +103,16 @@ function asTold(now: Player, before: Player): Player {
 
 export function insideGame(
   rules: Partial<Rules> = {},
-  room = Object.keys(ROOMS)[0]
+  room = "real"
 ): Netted<InsideState, Input, Seen> {
-  const all = { ...TOGETHER, ...rules };
   // For guessing where we'll be: a round with nobody else in it.
+  const all = (id: string) => ({ ...rulesFor(id, "together"), ...rules });
   const alone = new Map<string, State>();
   const aloneIn = (id: string, role: Player["role"]) => {
     const name = `${id} ${role}`;
     const kept = alone.get(name);
     if (kept) return kept;
-    const s = newState({ room: id, seed: 1, roles: [role], rules: all });
+    const s = newState({ room: id, seed: 1, roles: [role], rules: all(id) });
     alone.set(name, s);
     return s;
   };
@@ -200,7 +198,7 @@ export function insideGame(
     isView: (raw): raw is Json & Seen =>
       isObject(raw) &&
       raw.v === 1 &&
-      Object.hasOwnProperty.call(ROOMS, String(raw.room)) &&
+      isPlace(String(raw.room)) &&
       ["hide", "count", "seek", "over"].includes(raw.phase as string) &&
       isOrNull(raw.left, isNumber) &&
       isSeat(raw.me) &&

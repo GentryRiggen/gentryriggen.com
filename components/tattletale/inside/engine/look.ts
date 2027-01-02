@@ -11,7 +11,7 @@ import type {
   WebGLRenderTarget,
 } from "three";
 import type { Room } from "@/lib/tattletale/inside/types";
-import type { KindId } from "@/lib/tattletale/types";
+import type { KindId } from "@/lib/tattletale/inside/types";
 
 /**
  * How a room looks. The rules have the room as data; this draws it. A real

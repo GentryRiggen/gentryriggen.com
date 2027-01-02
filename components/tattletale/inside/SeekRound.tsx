@@ -36,11 +36,13 @@ export default function SeekRound({
   onAgain,
   ending,
 }: SeekRoundProps) {
-  const { stage, booth, listen } = staged;
+  const { stage, booth, made, listen } = staged;
   const [seen, setSeen] = useState<Seen>(play.seen);
   const sound = useTattleSound();
   const caption = useCaption();
   const { album, learn } = useAlbum();
+
+  const Over = made.current?.Over;
   const [view, setView] = useView("seek");
   const [canPoke, setCanPoke] = useState(false);
   const [end, setEnd] = useState<Exposure | null>(null);
@@ -73,7 +75,7 @@ export default function SeekRound({
   useEffect(() => {
     const s = stage.current!;
     s.setView(view);
-    s.orbit.go({ far: 8.6, tilt: 0.72 }, true);
+    s.goHome(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as it begins
   }, []);
 
@@ -148,6 +150,9 @@ export default function SeekRound({
           onPoke={poke}
           caption={caption}
         />
+      )}
+      {seen.phase === "seek" && Over && (
+        <Over play={play} seen={seen} stage={stage} />
       )}
       {seen.phase === "over" && (
         <div

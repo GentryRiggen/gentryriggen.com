@@ -1,5 +1,4 @@
 import type { Rng } from "../rng";
-import type { KindId } from "../types";
 
 /**
  * Tattletale from the inside: a round of hide and seek in real rooms. Metres,
@@ -8,6 +7,8 @@ import type { KindId } from "../types";
  */
 
 export type PlayerId = 0 | 1 | 2 | 3;
+/** A sort of thing, by the name it has in its place: see places/types.ts. */
+export type KindId = string;
 
 /** Something solid: nothing goes through it, and nobody sees through it. */
 export interface Box {
@@ -91,7 +92,18 @@ export interface Room {
   /** Where a seeker comes in, and where you begin. */
   door: { x: number; z: number; turn: number };
   start: Pose;
-  /** Which drawing of it: see components/tattletale/inside/rooms. */
+  /** All of it from outside, if it isn't as big as Gran's: what is in the
+   * middle, from how far off and which way, and the furthest there is. */
+  view?: {
+    at: readonly [number, number, number];
+    far: number;
+    turn: number;
+    tilt: number;
+    most: number;
+  };
+  /** Two rooms side by side, with the wall between them at x 0. */
+  isSplit?: boolean;
+  /** Which drawing of it: see components/tattletale/inside/places. */
   model: string;
 }
 
@@ -107,6 +119,8 @@ export type Why =
   | "alone"
   /** Turned an odd way. */
   | "turned"
+  /** Not in line with the others. */
+  | "line"
   /** Nothing: that was it. */
   | "none";
 
@@ -188,7 +202,9 @@ export type Happened =
   | { n: number; t: number; what: "noise"; x: number; z: number }
   | { n: number; t: number; what: "poke"; key: number; by: PlayerId }
   | { n: number; t: number; what: "wrong"; key: number; by: PlayerId }
-  | { n: number; t: number; what: "found"; key: number; by: PlayerId };
+  | { n: number; t: number; what: "found"; key: number; by: PlayerId }
+  /** Found, and still in it: see `Place.caught`. */
+  | { n: number; t: number; what: "caught"; key: number; by: PlayerId };
 
 export interface Rules {
   /** Seconds to hide, or null: as long as you like. */
@@ -227,6 +243,8 @@ export interface State {
   /** The last few things that happened. `n` only goes up. */
   happened: Happened[];
   n: number;
+  /** What the place's own rule keeps: plain JSON. */
+  extra?: unknown;
 }
 
 /** What one player does, this step. Leave out what isn't done. */
@@ -243,7 +261,8 @@ export interface Input {
   turn?: number;
   /** While they seek: one noise, on purpose. */
   isNoisy?: boolean;
-  /** Seeking: forwards and to the right, -1 to 1. */
+  /** Seeking: forwards and to the right, -1 to 1. Hiding, where a place lets
+   * you (`Place.turn`): along x and z. */
   walk?: readonly [number, number];
   /** Seeking: look that way. */
   look?: readonly [turn: number, tilt: number];
@@ -271,4 +290,6 @@ export interface Seen {
   hand: KindId[];
   hunch: State["hunch"];
   happened: Happened[];
+  /** What a place's own rule lets this player know: see `Place.tell`. */
+  extra?: unknown;
 }
