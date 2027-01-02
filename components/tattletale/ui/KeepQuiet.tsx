@@ -34,6 +34,8 @@ const TIP = 46;
 const MOST = 6;
 /** You are under the thumb if you are as near to the corner as this. */
 const CLEAR = 250;
+/** And on a narrow screen, where it sits above the steps, this much more. */
+const ABOVE = 64;
 
 const spotOf = (b: { x: number; y: number }) => ({
   x: 34 + b.x * (SIZE - 68),
@@ -80,7 +82,8 @@ export default function KeepQuiet({ frames, game }: KeepQuietProps) {
         const box = el.parentElement!;
         const all = box.parentElement!;
         box.dataset.side =
-          x > all.clientWidth - CLEAR && y > all.clientHeight - CLEAR
+          x > all.clientWidth - CLEAR &&
+          y > all.clientHeight - CLEAR - (all.clientWidth < 640 ? ABOVE : 0)
             ? "left"
             : "right";
       }
@@ -139,7 +142,7 @@ export default function KeepQuiet({ frames, game }: KeepQuietProps) {
   };
   return (
     <div
-      className={`pointer-events-none absolute right-0 bottom-0 data-[side=left]:right-auto data-[side=left]:bottom-14 data-[side=left]:left-0 ${SAFE_INSETS}`}
+      className={`pointer-events-none absolute right-0 bottom-0 max-sm:bottom-16 data-[side=left]:right-auto data-[side=left]:bottom-14 max-sm:data-[side=left]:bottom-16 data-[side=left]:left-0 ${SAFE_INSETS}`}
     >
       <div
         ref={root}
@@ -150,15 +153,17 @@ export default function KeepQuiet({ frames, game }: KeepQuietProps) {
         aria-label="Keep the giggle in."
         className={`pointer-events-auto relative size-40 cursor-pointer touch-none select-none [-webkit-touch-callout:none] data-[game=idle]:pointer-events-none short:size-36 [&[hidden]]:hidden ${GLOW}`}
         onPointerDown={(e) => {
-          if (held.current) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
           const q = quiet();
-          held.current = {
-            id: e.pointerId,
-            x: e.clientX,
-            from: q?.id === "balance" ? q.lean : 0,
-          };
-          hands()?.hush(true);
+          // Any finger catches a titter, whatever the first one is doing.
+          if (!held.current) {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            held.current = {
+              id: e.pointerId,
+              x: e.clientX,
+              from: q?.id === "balance" ? q.lean : 0,
+            };
+            hands()?.hush(true);
+          }
           if (q?.id !== "titters") return;
           const box = e.currentTarget.getBoundingClientRect();
           const k = SIZE / box.width;
@@ -269,8 +274,7 @@ export default function KeepQuiet({ frames, game }: KeepQuietProps) {
               <circle cx="89" cy="86" r="4" fill="#5b2c22" />
             </g>
             <g ref={fingers} fill="#ffe3ad" className="transition-transform">
-              <rect x="44" y="76" width="18" height="42" rx="9" />
-              <rect x="98" y="76" width="18" height="42" rx="9" />
+              <rect x="44" y="97" width="76" height="17" rx="8.5" />
             </g>
           </g>
           <g ref={part("titters")} style={{ display: "none" }}>

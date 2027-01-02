@@ -568,8 +568,13 @@ export function hearTitter(r: Round, say: Say): void {
   }
   gran.keen = Math.max(gran.keen, now(r) + WONDERS);
   gran.hasPoked = false;
-  if (d.do !== "go" && d.do !== "look" && d.do !== "check") return;
-  if (d.do === "go" && (gran.at.link || d.intent.go === "target")) return;
+  // What she is in the middle of she sees through: no titter calls her off.
+  if (d.do === "look" || d.do === "check") {
+    bubble(r, "huh", 1.1);
+    return;
+  }
+  if (d.do !== "go" || gran.at.link) return;
+  if (d.intent.go === "target" || d.intent.go === "spot") return;
   gran.doing = { do: "stare", left: 1.1, key: -9 };
   bubble(r, "huh", 1.1);
 }

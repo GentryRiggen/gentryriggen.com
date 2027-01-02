@@ -463,7 +463,8 @@ export type Command =
   | { do: "put"; f: number; x: number; y: number }
   | { do: "drop" }
   | { do: "self" }
-  | { do: "hold"; isOn: boolean }
+  /** Away: the game was paused under that finger. */
+  | { do: "hold"; isOn: boolean; isAway?: boolean }
   /** Slide, in the games that want it: -1 to 1. */
   | { do: "lean"; to: number }
   /** That titter, before it pops. */

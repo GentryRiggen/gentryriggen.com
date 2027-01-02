@@ -28,7 +28,7 @@ export const CHANGELOG: readonly GameRelease[] = [
     date: "2027-01-01",
     title: "Don't laugh!",
     highlights: [
-      "Keeping quiet is a game now. When Gran comes close, breathe with the ring, keep a cup of tea level, catch the giggles before they pop, or hold your nose just before a sneeze",
+      "Keeping quiet is a game now. When Gran comes close, breathe with the ring, keep a cup of tea level, catch the giggles before they pop, or put a finger under your nose just before a sneeze",
       "Get one wrong and only a titter gets out. She stops and wonders, but she hasn't found you yet",
       "Just hiding: a new way to play, beside Play. No things to be tonight, only good places to hide",
       "Four new places: a den made of a blanket, behind the puppet theatre, behind the big armchair and behind the flour sacks",
