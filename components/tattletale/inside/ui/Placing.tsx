@@ -77,7 +77,7 @@ export default function Placing({
           {children}
         </div>
         <div className="flex flex-col items-end gap-2">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 max-sm:gap-0">
             <button
               type="button"
               data-testid="peek"
@@ -93,7 +93,7 @@ export default function Placing({
               type="button"
               data-testid="click"
               onClick={onClick}
-              className={MAIN}
+              className={`${MAIN} max-sm:px-6`}
             >
               Click!
             </button>

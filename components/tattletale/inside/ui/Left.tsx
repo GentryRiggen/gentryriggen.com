@@ -20,7 +20,7 @@ export default function Left({ seen, whose }: LeftProps) {
         role="timer"
         data-testid="left"
         aria-label={`${Math.ceil(left)} seconds left`}
-        className="mt-3 w-[min(34vw,22rem)] max-md:w-[24vw]"
+        className="mt-3 w-[min(34vw,22rem)] max-md:w-[24vw] max-sm:translate-x-3 max-sm:w-28"
       >
         <div className="h-1 rounded-full bg-[#fbf0d9]/20">
           <div className="h-full origin-left rounded-full bg-[#ffcf7a] shadow-[0_0_10px_1px_rgba(255,190,90,.8)] transition-transform duration-1000 ease-linear motion-reduce:transition-none">
@@ -40,7 +40,7 @@ export default function Left({ seen, whose }: LeftProps) {
           </div>
         </div>
         <div
-          className="mt-2 flex justify-center gap-2"
+          className="mt-2 flex justify-center gap-2 max-sm:gap-0.5"
           role="img"
           aria-label={`${whose} ${pokes} pokes left`}
           data-testid="pokes"

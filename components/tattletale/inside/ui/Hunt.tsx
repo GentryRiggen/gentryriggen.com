@@ -54,7 +54,7 @@ export default function Hunt({
           <div
             ref={pane}
             data-testid="glimpse"
-            className="aspect-4/3 w-60 rounded-[2px] shadow-[0_0_0_1.5px_rgba(255,220,152,.75),0_6px_24px_rgba(8,10,20,.55)] max-md:w-44 short:w-40"
+            className="aspect-4/3 w-60 rounded-[2px] shadow-[0_0_0_1.5px_rgba(255,220,152,.75),0_6px_24px_rgba(8,10,20,.55)] max-md:w-44 max-sm:w-32 short:w-40"
           />
           <p
             className={`mt-1.5 flex items-center gap-1.5 text-[#fbf0d9] ${KEY_WORD}`}

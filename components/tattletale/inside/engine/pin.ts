@@ -10,7 +10,8 @@ import type { Pose } from "@/lib/tattletale/inside/types";
 
 /**
  * A small lit arrow over your head. Beside another just like you, even you
- * couldn't say which one you are. Only on your own picture, never in hers.
+ * couldn't say which one you are. For somebody who seeks it is over whatever
+ * they would poke, be it what it may. Only ever on your own picture.
  */
 export class Pin {
   readonly mesh: Mesh<BufferGeometry, MeshBasicMaterial>;

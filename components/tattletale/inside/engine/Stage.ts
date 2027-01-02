@@ -26,9 +26,10 @@ import type {
   Room,
   Seen,
   Spy,
+  Thing,
 } from "@/lib/tattletale/inside/types";
 import type { KindId } from "@/lib/tattletale/types";
-import { middleOf } from "@/lib/tattletale/inside/sight";
+import { HALF_TALL, middleOf } from "@/lib/tattletale/inside/sight";
 import { Pace } from "../../engine/pace";
 import { aim, Dark, fovFor } from "./dark";
 import { Figure } from "./figure";
@@ -190,6 +191,7 @@ export class Stage {
     this.held = null;
     this.peekAt = null;
     this.peeking = 0;
+    this.aimed = null;
     this.mode = this.isSeeker ? "watch" : "place";
     if (this.isSeeker)
       this.walker.stand(play.seen.seekers[this.seekerAt()].eye);
@@ -351,6 +353,9 @@ export class Stage {
   /** Where a seeker is off to, and which way they look. */
   readonly walker: Walker;
 
+  /** What a poke would poke now: what they face, near enough to touch. */
+  aimed: Thing | null = null;
+
   /** A finger on the picture: for whoever seeks, go there. */
   tap(x: number, y: number): void {
     if (!this.isSeeker || this.mode !== "watch") return;
@@ -482,6 +487,7 @@ export class Stage {
       const { eye } = seen.seekers[this.seekerAt()];
       const isWalking = this.walker.update(dt, eye);
       this.play.send(this.walker.input);
+      this.aimed = this.walker.reach(seen.things, seen.lit);
       if (isWalking || isNews) this.isStale = true;
     }
     if (this.seekers(seen, dt)) this.isStale = true;
@@ -578,11 +584,7 @@ export class Stage {
     const isDark = this.isSeeker && seen.lit !== null && isOut;
     if (isDark) this.plain(() => this.dark.see(gl, scene, this.walker.eye));
     this.cut();
-    this.pin.point(
-      isHunt && isOut && !this.isSeeker ? camera : null,
-      this.hand.pose,
-      tallOf(this.hand.kind)
-    );
+    this.pins(isHunt && isOut);
     ghost.visible =
       !this.isSeeker && (this.mode === "place" || (isHunt && isOut));
     // Nobody sees the inside of their own head.
@@ -598,6 +600,29 @@ export class Stage {
     me.mesh.visible = true;
     if (isHunt) this.glimpse.draw(gl, this.w, this.h);
     this.drawn += 1;
+  }
+
+  /** Over you, if you hide; over what you are about to poke, if you seek. */
+  private pins(isOut: boolean): void {
+    const { hand, aimed, pin, camera } = this;
+    if (!this.isSeeker) {
+      pin.point(isOut ? camera : null, hand.pose, tallOf(hand.kind));
+      return;
+    }
+    const isOn = aimed !== null && this.play.seen.phase === "seek";
+    if (!isOn) {
+      pin.point(null);
+      return;
+    }
+    let tall = tallOf(aimed.kind);
+    if (!isOut) {
+      // Never above what they see, however tall it is and near.
+      const { x, y, z, tilt } = this.walker.eye;
+      const gap = Math.hypot(aimed.pose.x - x, aimed.pose.z - z);
+      const top = y + gap * Math.tan(Math.min(1.3, tilt + HALF_TALL * 0.5));
+      tall = Math.max(0, Math.min(tall, top - aimed.pose.y - 0.05));
+    }
+    pin.point(camera, aimed.pose, tall);
   }
 
   /** The room with every wall in it, and nobody's own shape or figure. */

@@ -51,8 +51,7 @@ export default function SeekRound({ play, onAgain }: SeekRoundProps) {
     sound.noise("cloth", 0, 0.4);
   };
   const poke = () => {
-    const s = stage.current;
-    const t = s?.walker.reach(play.seen.things, play.seen.lit);
+    const t = stage.current?.aimed;
     if (t) play.send({ poke: t.key });
   };
   const keys = useKeys(stage, {
@@ -121,7 +120,7 @@ export default function SeekRound({ play, onAgain }: SeekRoundProps) {
       if (now.phase === seen.phase && late.current < LATE) return;
       late.current = 0;
       setSeen(now);
-      setCanPoke(s.walker.reach(now.things, now.lit) !== null);
+      setCanPoke(s.aimed !== null);
     };
   });
 
