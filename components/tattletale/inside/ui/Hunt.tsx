@@ -90,7 +90,8 @@ export default function Hunt({
           <NoiseSign className="size-9" />
           <span className={KEY_WORD}>Squeak</span>
         </button>
-        <Dial onGrip={onGrip} onTurn={onTurn} />
+        {/* A friend would see it swing round (canTurn). */}
+        {isGran && <Dial onGrip={onGrip} onTurn={onTurn} />}
       </div>
     </>
   );

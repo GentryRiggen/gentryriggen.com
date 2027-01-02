@@ -1,6 +1,5 @@
 import { thingOf } from "../../inside/session";
 import { roomOf } from "../../inside/rooms";
-import { inSight } from "../../inside/sight";
 import { tuckIn } from "../../inside/tuck";
 import type { Hider, Input, Pose, Seeker, Thing } from "../../inside/types";
 import { insideGame, type InsideState } from "../inside";
@@ -62,7 +61,7 @@ interface Setup {
   nth: number;
   isAnybody: boolean;
   /** What whoever hides does while they look, at this step of it. */
-  acts?: (n: number, isLit: boolean) => Input;
+  acts?: (n: number) => Input;
   /** Where to look; else all round the room. */
   eyes?: (n: number, hid: Pose) => Partial<Seeker["eye"]> | null;
 }
@@ -129,11 +128,7 @@ function round({ seed, nth, isAnybody, acts, eyes }: Setup) {
     if (!at) break;
     Object.assign(eye, at);
     for (const key of (s.players[1] as Seeker).lit) wasLit.add(key);
-    // As those eyes are now: who turns while they come round is seen turning.
-    const isLit = inSight(room, s.things, eye).some(
-      ({ thing }) => thing.key === hid.key
-    );
-    go(isAnybody && acts ? acts(n, isLit) : {});
+    go(isAnybody && acts ? acts(n) : {});
   }
   return { words: looks.words, hid, wasLit, s, maker };
 }
@@ -165,22 +160,13 @@ describe("somebody who reads all that a seeker is sent", () => {
     }
   );
 
-  it("isn't told that somebody turned behind their back", () => {
+  it("never sees anybody turn, or turned", () => {
     for (const nth of [0, 4, 9]) {
-      const eyes = (n: number) =>
-        n < 60 ? { x: room.door.x, z: room.door.z, turn: n * 0.1 } : null;
-      const acts = (_: number, isLit: boolean) =>
-        isLit ? {} : { turn: 3, mark: undefined };
-      const set = { seed: 7, nth, eyes };
-      const is = round({ ...set, isAnybody: true, acts });
-      const mute = is.words.filter((w) => w.includes('"isStirring":true'));
-      expect(mute).toEqual([]);
-      const pose = thingOf(is.s, is.hid.key).pose;
-      if (is.wasLit.has(is.hid.key)) continue;
-      // Never seen: then not a letter is any different.
-      expect(pose.turn).not.toBeCloseTo(is.hid.pose.turn, 1);
-      const still = round({ ...set, isAnybody: false });
-      expect(firstOdd(is.words, still.words)).toBeNull();
+      const set = { seed: 7, nth };
+      const is = round({ ...set, isAnybody: true, acts: () => ({ turn: 3 }) });
+      const isnt = round({ ...set, isAnybody: false });
+      expect(thingOf(is.s, is.hid.key).pose).toEqual(is.hid.pose);
+      expect(firstOdd(is.words, isnt.words)).toBeNull();
     }
   });
 

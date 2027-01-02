@@ -45,7 +45,13 @@ export default function SeekRound({
   const [canPoke, setCanPoke] = useState(false);
   const [end, setEnd] = useState<Exposure | null>(null);
   const late = useRef(0);
-  const heard = useRef({ n: 0, phase: "", gone: 0 });
+  // Whoever comes back in the middle of one isn't played what they missed.
+  const [{ happened }] = useState(play.seen);
+  const heard = useRef({
+    n: happened[happened.length - 1]?.n ?? 0,
+    phase: "",
+    gone: 0,
+  });
   const look = (to: View) => {
     setView(to);
     stage.current?.setView(to);
@@ -84,7 +90,6 @@ export default function SeekRound({
       if (now.phase === "seek") keys(s, dt);
       if (now.phase !== h.phase) {
         h.phase = now.phase;
-        h.n = 0;
         if (now.phase === "count") sound.play("count");
         if (now.phase === "seek") sound.play("hunt");
         if (now.phase === "over") {

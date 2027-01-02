@@ -53,6 +53,11 @@ z, turn, on, which named the hider), round every place alike, and say the same
 thing, for all ten of tonight's kinds, and wants the same letters on the wire.
 Add a field to a `Thing` and it must go through both.
 
+**Nobody who hides moves while they are looked for** (`Rules.canTurn` is off
+together). A thing seen once, then moved while the seeker looked away, is drawn
+where it was until word comes, and then swings or jumps: no ordinary thing ever
+does. A place where hiders do move must make that part of its game.
+
 What isn't hidden: the room as it comes is public code. Somebody who changed
 their own copy of the game could work out which things weren't in the room to
 begin with, as a player who knows the room by heart does.

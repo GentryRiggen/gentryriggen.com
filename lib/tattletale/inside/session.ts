@@ -39,6 +39,7 @@ export const SOLO: Rules = {
   pokes: 5,
   noises: 1,
   hasHunch: true,
+  canTurn: true,
   extra: 5,
   walk: 0.9,
   eye: 1.45,
@@ -47,6 +48,9 @@ export const TOGETHER: Rules = {
   ...SOLO,
   hide: 45,
   hasHunch: false,
+  // One that had turned behind a friend's back would be drawn as it was, and
+  // then swing round: nothing that isn't somebody ever does.
+  canTurn: false,
   walk: 1.5,
   eye: 1.1,
 };
@@ -304,10 +308,17 @@ function hide(s: State, room: Room, me: Hider, input: Input): void {
   if (s.phase === "hide") {
     const others = () => othersOf(s.things, me.key);
     if (input.be && input.be !== thing.kind && s.hand.includes(input.be)) {
-      const at = settle(room, others(), input.be, thing.pose);
-      thing.kind = input.be;
-      thing.pose = at ?? settle(room, others(), input.be, room.start)!;
-      me.mark = null;
+      // Here, or where they say it fits, or where they began. Another may be
+      // standing there by now: then it isn't to be.
+      const at =
+        settle(room, others(), input.be, thing.pose) ??
+        (input.stand && settle(room, others(), input.be, input.stand)) ??
+        settle(room, others(), input.be, room.start);
+      if (at) {
+        thing.kind = input.be;
+        thing.pose = at;
+        me.mark = null;
+      }
     }
     if (input.stand) {
       const at = settle(room, others(), thing.kind, input.stand);
@@ -327,9 +338,9 @@ function hide(s: State, room: Room, me: Hider, input: Input): void {
     me.mark = input.mark;
     thing.out = input.mark.out;
   }
-  if (s.phase !== "seek" || me.isFound) return;
   thing.isStirring = false;
-  if (input.turn !== undefined) {
+  if (s.phase !== "seek" || me.isFound) return;
+  if (input.turn !== undefined && s.rules.canTurn) {
     const off = wrap(input.turn - thing.pose.turn);
     if (Math.abs(off) > 0.01) {
       const by = Math.sign(off) * Math.min(Math.abs(off), SWIVEL * STEP);
