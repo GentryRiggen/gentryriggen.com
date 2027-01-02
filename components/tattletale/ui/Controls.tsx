@@ -20,6 +20,7 @@ import {
   PeekGlyph,
   PutGlyph,
   StepGlyph,
+  WholeGlyph,
 } from "./Glyphs";
 import { at, type Frames } from "./Hud";
 import KeepQuiet from "./KeepQuiet";
@@ -29,6 +30,8 @@ interface ControlsProps {
   frames: Frames;
   game: RefObject<Game | null>;
   way: Way;
+  /** What the whole of it is called. */
+  place: string;
   /** Nobody is counting yet. */
   isPlanning: boolean;
   onReady: () => void;
@@ -69,6 +72,7 @@ export default function Controls({
   frames,
   game,
   way,
+  place,
   isPlanning,
   onReady,
   onShow,
@@ -78,6 +82,7 @@ export default function Controls({
   const feet = useRef<HTMLDivElement>(null);
   const fast = useRef<HTMLButtonElement>(null);
   const find = useRef<HTMLButtonElement>(null);
+  const out = useRef<HTMLButtonElement>(null);
   const gran = useRef<HTMLButtonElement>(null);
 
   useLayoutEffect(() => {
@@ -134,11 +139,19 @@ export default function Controls({
           fast.current!.setAttribute("aria-pressed", is);
       }
 
+      // Out again: there as long as you are in a room, and in one place.
+      there(out.current, g.isIn);
+
       // Back to you.
       bodyPoint(r.house, kid.at, v);
       const me = eye.toScreen(v.x, v.y + 0.5, v.z);
       const isGone = me.x < 0 || me.x > w || me.y < 0 || me.y > h;
-      if (there(find.current, g.isPlaying && (g.isMoved || isGone)))
+      if (
+        there(
+          find.current,
+          g.isPlaying && !g.isIn && !g.eye.isInside && (g.isMoved || isGone)
+        )
+      )
         (
           find.current!.firstElementChild!.lastElementChild as HTMLElement
         ).style.transform = isGone
@@ -283,6 +296,18 @@ export default function Controls({
       <div
         className={`absolute bottom-2 left-1 flex flex-col items-start gap-2 ${SAFE_INSETS}`}
       >
+        <button
+          ref={out}
+          type="button"
+          hidden
+          data-testid="go-out"
+          aria-label={`See the whole ${place}`}
+          className={`${KEY} w-auto! min-w-15 px-1 max-sm:absolute max-sm:bottom-[calc(100dvh-8.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]`}
+          {...tap(() => game.current?.goOut())}
+        >
+          <WholeGlyph className="size-7" />
+          <span className={KEY_WORD}>Whole {place}</span>
+        </button>
         <button
           ref={find}
           type="button"

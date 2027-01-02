@@ -3,6 +3,7 @@ import {
   DirectionalLight,
   FrontSide,
   Group,
+  MathUtils,
   Mesh,
   type Object3D,
   Scene,
@@ -70,7 +71,15 @@ import { ThoughtCloud } from "./bubble";
 import { Cast, TWOS } from "./cast";
 import type { Eye } from "./eye";
 import type { Mode } from "./Game";
-import { floorY, TALL, thingPoint, youPoint, Z_WALK, Z_WALL } from "./layout";
+import {
+  floorY,
+  FRONT,
+  TALL,
+  thingPoint,
+  youPoint,
+  Z_WALK,
+  Z_WALL,
+} from "./layout";
 import { KidPuppet, waiting } from "../puppets/kid";
 import { Weather } from "./weather";
 
@@ -78,6 +87,9 @@ import { Weather } from "./weather";
 
 /** How much lamplight hangs in the air. */
 const AIR = 0.017;
+
+/** The lens the dots in the air were measured with. */
+const LENS = Math.tan((19 * Math.PI) / 360);
 
 const grey = new Color();
 /** What she is after. */
@@ -122,6 +134,12 @@ export class Look {
   /** What moves by itself, out of doors. */
   private readonly live: Live;
   private readonly dots: IUniform = { value: 1 };
+  private tall = 1;
+  private aside = 0;
+  /** The front part of each room, which slides out once you go in. */
+  private readonly fores: Stuffed[];
+  /** What has backs, which are only drawn from inside a room. */
+  private readonly set3: Stuffed[] = [];
   /** How far the picture leans, in radians. */
   lean = 0;
   private readonly motes: ReturnType<typeof buildMotes>;
@@ -155,6 +173,7 @@ export class Look {
   private edge: Stuffed | null = null;
   private lit: Stuffed[] = [];
   private isShown = false;
+  private isIn = false;
   /** What it would look like there: see-through, and true to size. */
   ghost: { kind: Own; seat: Seat } | null = null;
   private seen: { kind: Own; mesh: Object3D; made: Stuffed[] } | null = null;
@@ -187,10 +206,17 @@ export class Look {
     );
     this.scene.add(this.motes.points);
     this.outside = this.piece(dress.outside(), "set");
-    const { solid, soft } = dress.build(house);
+    const { solid, soft, fores } = dress.build(house);
+    this.fores = fores.map((c) => {
+      const m = new Mesh(c.done(0.002), stuffOf(this.set, { isFore: true }));
+      m.visible = false;
+      m.receiveShadow = true;
+      return m;
+    });
     this.scene.add(
       this.piece(solid, "set"),
       this.piece(soft, "cloth"),
+      ...this.fores,
       this.outside
     );
     this.bits = new Bits(stuffOf(this.set));
@@ -313,7 +339,10 @@ export class Look {
       craft.done(as === "thing" ? 0.002 : 0.006, as === "set"),
       stuffOf(this.set, { isDouble: as === "cloth" })
     );
-    if (as === "set") m.material.shadowSide = FrontSide;
+    if (as === "set") {
+      m.material.shadowSide = FrontSide;
+      this.set3.push(m);
+    }
     m.castShadow = true;
     m.receiveShadow = true;
     return m;
@@ -695,15 +724,65 @@ export class Look {
       ((this.isRich ? AIR : 0) - air.value) * (1 - Math.exp(-dt * 3));
     this.motes.power.value = this.weather.isCalm ? 0 : air.value / AIR;
     const g = this.cast.gran.root.position;
-    const size = Math.max(0.78, 74 / eye.scale / 0.62);
-    this.cloud.group.position.set(
+    const size = eye.isInside ? 0.62 : Math.max(0.78, 74 / eye.scale / 0.62);
+    const { cloud } = this;
+    cloud.group.position.set(
       Math.max(0.9, Math.min(17.4, g.x + this.cast.gran.root.scale.x * 0.16)),
       g.y + 1.66 + 0.5 * size,
       // Before every eave and awning, or they would cut it in two.
       1.9
     );
-    this.cloud.size = size;
+    cloud.size = size;
+    cloud.group.rotation.y = 0;
+    if (eye.isInside) this.beside(eye);
     return isPose;
+  }
+
+  /** In a room with her: by her head, under the ceiling, turned to you. */
+  private beside(eye: Eye): void {
+    const g = this.cast.gran.root.position;
+    const { group, half } = this.cloud;
+    const turn = eye.turn;
+    // On whichever side of her there is more room for it.
+    const isRight = eye.toScreen(g.x, g.y + 1.5, g.z).x < eye.width * 0.56;
+    // A phone held upright has none beside her: over her head, then.
+    const isNarrow = eye.aspect < 0.8;
+    const wide = isNarrow ? 0.22 : Math.min(0.95, half + 0.42);
+    const want = wide * (isRight ? 1 : -1);
+    this.aside += (want - this.aside) * 0.12;
+    const { aside } = this;
+    group.position.set(
+      g.x + Math.cos(turn) * aside,
+      g.y + (isNarrow ? 2.28 : 1.72),
+      g.z - Math.sin(turn) * aside
+    );
+    group.rotation.y = turn;
+  }
+
+  /** What the camera is in decides what there is to draw. */
+  seenFrom(eye: Eye): void {
+    const { uniforms } = this.set;
+    (uniforms.uWay.value as Vector4).copy(eye.way);
+    // Dots in the air are so many pixels wide, however wide the lens is.
+    this.dots.value =
+      (this.tall * LENS) / Math.tan((eye.camera.fov * Math.PI) / 360);
+    const isIn = eye.depth > 0;
+    if (isIn !== this.isIn) {
+      this.isIn = isIn;
+      for (const { geometry: o } of this.set3)
+        o.setDrawRange(0, isIn ? Infinity : (o.userData.fronts as number));
+    }
+    // Its front part slides out to meet you, and is all there when you are.
+    const k = MathUtils.smoothstep(eye.depth, 0.25, 0.9);
+    this.fores.forEach((m, i) => {
+      m.visible = k > 0 && this.house.rooms[i] === eye.inRoom;
+      if (!m.visible) return;
+      m.scale.z = k;
+      m.position.z = (1 - k) * (FRONT - 0.1);
+    });
+    this.outside.visible = eye.depth < 0.97;
+    // Once all of the picture is in the room, nothing before it is.
+    uniforms.uInside.value = eye.depth > 0.97 ? 1 : 0;
   }
 
   private pose(r: Round, time: number): void {
@@ -811,7 +890,7 @@ export class Look {
   }
 
   resize(h: number, ratio: number): void {
-    this.dots.value = h * ratio;
+    this.tall = h * ratio;
   }
 
   /** A device that can't keep up: coarser shadows, and less snow. */

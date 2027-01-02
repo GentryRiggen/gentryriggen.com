@@ -1,7 +1,10 @@
 import { next } from "../../rng";
 import { bodyOf, partsOf, tallOf } from "../solid";
 import { aim, faceFor, isFree, magnet, slide, surfaceOf } from "../place";
-import { PLACES, roomOf } from "../places";
+import { fitOf } from "../belong";
+import { nameFor, totalOf } from "../mark";
+import { PLACES, placeOf, roomOf } from "../places";
+import { HALF_TALL, HALF_WIDE, middleOf, offGaze, shownFrom } from "../sight";
 import { wayTo } from "../way";
 import type { Pose, Room } from "../types";
 
@@ -28,6 +31,51 @@ describe.each(places)("$id", ({ id, room, kinds }) => {
     for (const a of [room.door, ...room.stops])
       for (const b of room.stops)
         expect([a, b, wayTo(room, a, b) !== null]).toEqual([a, b, true]);
+  });
+
+  test("nowhere to stand is out of sight of everywhere she looks from", () => {
+    const { eye } = placeOf(id).seeker;
+    // Something middling: what she can see of it, standing there.
+    const kind = names.includes("bin") ? "bin" : names[0];
+    const views = room.stops.flatMap(({ x, z, looks }) =>
+      looks.map((turn) => ({ x, z, y: eye, turn, tilt: -0.24 }))
+    );
+    let all = 0;
+    const unseen: Pose[] = [];
+    for (const s of room.shelves)
+      for (let x = s.x0 + 0.1; x < s.x1; x += 0.2)
+        for (let z = s.z0 + 0.1; z < s.z1; z += 0.2) {
+          const pose = { x, y: s.y, z, turn: 0, on: s.id };
+          if (!isFree(room, [], kind, pose)) continue;
+          all += 1;
+          const mid = middleOf(room, { kind, pose });
+          const isSeen = views.some((v) => {
+            const { across, up } = offGaze(v, mid);
+            return (
+              Math.abs(across) < HALF_WIDE &&
+              Math.abs(up) < HALF_TALL &&
+              shownFrom(room, v, kind, pose) >= 0.3
+            );
+          });
+          if (!isSeen) unseen.push(pose);
+        }
+    // One in a hundred may be: and then she walks right by it.
+    expect(unseen.length).toBeLessThanOrEqual(all * 0.01);
+    const isBy = (p: Pose) =>
+      room.stops.some((s) => Math.hypot(s.x - p.x, s.z - p.z) < 1.8);
+    expect(unseen.filter((p) => !isBy(p))).toEqual([]);
+  });
+
+  test("where you start is a poor place to stay, whatever you are", () => {
+    const things = room.things.map((t, key) => ({ ...t, key }));
+    const good = names.filter((kind) => {
+      const me = { key: -1, kind, pose: room.start };
+      // In plain sight, and as loud as most things are.
+      return (
+        nameFor(totalOf(0.94, 0.38, fitOf(room, things, me).all, true)) > 2
+      );
+    });
+    expect(good).toEqual([]);
   });
 
   test("everything in it stands where it says, in nothing else", () => {

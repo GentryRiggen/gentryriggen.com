@@ -8,6 +8,40 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.16.1",
+    date: "2027-01-02",
+    title: "Gran looks harder",
+    highlights: [
+      "Gran is much better at looking in her living room. She goes to the oddest thing first, and she looks in every corner, by the door too",
+      "Staying where you start, out in the middle of the rug, doesn't fool her any more. Find a good spot!",
+      "Really clever places are as good as ever: near something like you, turned the same way, and not out on your own",
+      "Every round is a bit different, so she may miss you once and spot you the next time",
+    ],
+  },
+  {
+    version: "0.16.0",
+    date: "2027-01-02",
+    title: "Tap in, tap out",
+    highlights: [
+      "Go right into the house! Tap the room you are in, or tap yourself, and you're in there. Drag to look all the way round",
+      "Hide from in there, and watch Gran come in through the door",
+      "Want to see the whole house again? Tap the little house, or pinch. You can go in and out as often as you like, even while she's looking for you",
+      "It works in every room of Gran's house and all over the boat",
+      "Listen! In a room you hear that room up close, and the rest of the house through the walls",
+      "You get a photo after every round now, when you just hide too",
+    ],
+  },
+  {
+    version: "0.15.0",
+    date: "2027-01-02",
+    title: "Hide, Seek, or With a friend",
+    highlights: [
+      "A new start screen! Pick a place, then tap Hide, Seek or With a friend. That's it, you're playing",
+      "Now you can be the one who looks: tap Seek and find who is hiding in Gran's living room",
+      "Every night is a lantern now. Win all three flames!",
+    ],
+  },
+  {
     version: "0.14.2",
     date: "2027-01-02",
     title: "Play together",

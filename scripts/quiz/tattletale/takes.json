@@ -2210,5 +2210,75 @@
     "pitch": 137.1,
     "alike": 0.99,
     "heard": "Our side isn't working just now. Try again in a little bit."
+  },
+  "front-hide-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|front-hide-1|Hide. Somebody will come looking for you.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 137.1,
+    "alike": 0.98,
+    "heard": "Hide. Somebody will come looking for you."
+  },
+  "front-seek-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|front-seek-1|Seek. Somebody is hiding, and you find them.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 134.1,
+    "alike": 0.98,
+    "heard": "Seek. Somebody is hiding, and you find them."
+  },
+  "front-friend-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|front-friend-1|Play with a friend, each on your own iPad.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 145.5,
+    "alike": 0.98,
+    "heard": "Play with a friend. Each on your own iPad."
+  },
+  "front-thing-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|front-thing-1|Be one of her things.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 137.5,
+    "alike": 0.97,
+    "heard": "Be one of her things."
+  },
+  "front-hiding-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|front-hiding-1|Or just hide, as yourself.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 137.1,
+    "alike": 0.97,
+    "heard": "or just hide as yourself."
+  },
+  "to-house-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|to-house-1|Gran's house. Six nights, and each one is harder.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 141.2,
+    "alike": 0.99,
+    "heard": "Gran's house. Six nights, and each one is harder."
+  },
+  "to-boat-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|to-boat-1|Gran's boat. Hold on when it rolls.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 137.1,
+    "alike": 0.98,
+    "heard": "Gran's boat. Hold on when it rolls."
+  },
+  "to-museum-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|to-museum-1|The museum, at night. The dinosaur is awake.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 146.8,
+    "alike": 0.99,
+    "heard": "The museum at night. The dinosaur is awake."
+  },
+  "to-armoury-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|to-armoury-1|The armory. One of the suits of armor can walk.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 137.1,
+    "alike": 0.97,
+    "heard": "The Armory. One of the suits of armor can walk."
+  },
+  "to-gran-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|to-gran-1|The living room. You can walk all around in it.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 135.6,
+    "alike": 0.98,
+    "heard": "The living room. You can walk all around in it."
   }
 }

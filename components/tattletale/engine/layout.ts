@@ -17,6 +17,8 @@ export const STOREY = 2.8;
 export const TALL = 2.58;
 export const BACK = -1.55;
 export const FRONT = 1.15;
+/** How far the front part of a room goes, once you are in it. */
+export const END = 4.4;
 /** Furniture along the wall, loose things, and everybody walking. */
 export const Z_WALL = -1.02;
 export const Z_THING = -0.12;

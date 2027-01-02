@@ -1,6 +1,7 @@
 import type { ClueKind, Odd, RoomId, SpotKind, UseId } from "../types";
 import { ABOARD } from "./aboard";
 import { ANSWERS } from "./answers";
+import { FRONT } from "./front";
 import { TOGETHER_WORDS } from "./together";
 import { WHAT } from "./what";
 
@@ -10,7 +11,8 @@ import { WHAT } from "./what";
  * else is ever put into a line, so no number and no name.
  *
  * `what-` (what.ts) is for somebody looking round, `net-` (together.ts) for
- * playing together, `answer-` (answers.ts) for a thing that was poked.
+ * playing together, `front-` and `to-` (front.ts) for the title, `answer-`
+ * (answers.ts) for a thing that was poked.
  *
  * The screens ask for a cue, never for a line; the version not heard for
  * longest comes. After a change run `npm run voices:tattletale`.
@@ -241,6 +243,7 @@ const HOUSE = {
   ...WHAT,
   ...ABOARD.house,
   ...TOGETHER_WORDS,
+  ...FRONT,
   ...ANSWERS,
   "tell-doubted": ["It was you. She wouldn't believe it."],
   "tell-never": ["She was this close. She never noticed."],
