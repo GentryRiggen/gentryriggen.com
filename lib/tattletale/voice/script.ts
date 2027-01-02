@@ -226,12 +226,18 @@ const HOUSE = {
   "how-pocket": ["These are yours tonight. Where would one look right?"],
   "how-be": ["Tap one, and be it right here."],
   "how-hide": ["Or just hide. Tap the curtain, or a table."],
+  "how-hiding": ["Just hiding tonight. Find a good place to tuck into."],
   "how-drag": ["Drag one to where you want it."],
   "how-next": ["That one is no good now. Be another, or just hide."],
   "how-still": ["Now stay still."],
   "how-look": ["Look round first. Nobody is counting yet."],
   "how-ready": ["Got a plan? Press Ready, and she counts."],
-  "how-hold": ["Hold Shh. Keep the giggle in."],
+  "how-breathe": ["Breathe in while it grows. Let go when it sinks."],
+  "how-balance": ["Slide, and keep the cup level."],
+  "how-titters": ["Giggles! Catch them before they pop."],
+  "how-sneeze": [
+    "Here comes a sneeze. Put a finger under your nose, just in time.",
+  ],
   "how-out": ["Hop out when you want to be you again."],
   "how-run": ["She's seen you. Run, and hide again!"],
   "how-clock": ["The clock is lit. Tap it to run home, or stay hidden."],
@@ -312,6 +318,10 @@ export const SPOT_NAMES: Record<SpotKind, string> = {
   understairs: "Under the stairs",
   bath: "Behind the shower curtain",
   screen: "Behind the screen",
+  sacks: "Behind the sacks",
+  armchair: "Behind the armchair",
+  den: "In the den",
+  theatre: "Behind the puppet theatre",
 };
 
 export const ROOM_NAMES: Record<RoomId, string> = {

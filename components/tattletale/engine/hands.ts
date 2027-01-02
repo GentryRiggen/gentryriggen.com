@@ -130,6 +130,11 @@ export class Hands {
   private wasKeys = false;
   private wasPad = new Set<number>();
   private goal: Hit | null = null;
+  /** Where the keys have slid to. */
+  private leant = 0;
+  /** The cup that the keys are leaning, and whether they still are. */
+  private cup: Round["kid"]["quiet"] = null;
+  private isLeaning = false;
   way: Way = "look";
   /** Picked out of the ten with a controller. */
   chosen: number | null = null;
@@ -476,6 +481,22 @@ export class Hands {
   hush(isOn: boolean): void {
     this.send({ do: "hold", isOn });
   }
+  /** In the small games: slide, and touch one of the titters. */
+  lean(to: number): void {
+    this.leant = Math.max(-1, Math.min(1, to));
+    this.send({ do: "lean", to: this.leant });
+  }
+  pop(i: number): void {
+    this.send({ do: "catch", i });
+  }
+  /** With a key or a button: whatever it is that wants a press. */
+  private squeeze(r: Round, isDown: boolean): void {
+    this.hush(isDown);
+    const q = r.kid.quiet;
+    if (!isDown || q?.id !== "titters") return;
+    const i = q.all.findIndex((b) => !b.went && q.t >= b.at);
+    if (i >= 0) this.pop(i);
+  }
   shuffle(way: -1 | 0 | 1): void {
     this.send({ do: "stick", x: way, y: 0, isRun: false });
   }
@@ -488,7 +509,7 @@ export class Hands {
     this.wasKeys = false;
     this.goal = null;
     if (!this.round()) return;
-    this.hush(false);
+    this.send({ do: "hold", isOn: false, isAway: true });
     this.shuffle(0);
   }
 
@@ -512,7 +533,7 @@ export class Hands {
     const own = digit && r.pocket[(Number(digit[1]) + 9) % 10];
     if (own) {
       if (isDown) this.be(own.kind);
-    } else if (code === "Space") this.hush(isDown);
+    } else if (code === "Space") this.squeeze(r, isDown);
     else if (isDown && code === "KeyL") this.onKey("way");
     else if (isDown && code === "KeyF") this.onKey("find");
     else if (isDown && code === "KeyC") this.arms(r);
@@ -577,6 +598,20 @@ export class Hands {
       if (isOn) this.camera.pan(-x * 700 * dt, y * 700 * dt);
       return;
     }
+    // While there is a cup to keep level, left and right are for that.
+    if (r.kid.quiet?.id === "balance") {
+      if (this.cup !== r.kid.quiet) this.leant = r.kid.touch.lean;
+      this.cup = r.kid.quiet;
+      if (isOn) this.lean(this.leant + x * 2.4 * dt);
+      if (this.wasKeys) this.shuffle(0);
+      this.wasKeys = false;
+      this.isLeaning = isOn;
+      return;
+    }
+    this.cup = null;
+    // Still leaning as it ends isn't walking off: let go of it first.
+    if (this.isLeaning && isOn) return;
+    this.isLeaning = false;
     if (isOn || this.wasKeys) this.send({ do: "stick", x, y, isRun });
     this.wasKeys = isOn;
   }
@@ -599,7 +634,7 @@ export class Hands {
   private buttons(pad: Gamepad, r: Round): void {
     const does: readonly ((isDown: boolean) => void)[] = [
       (isDown) => isDown && this.act(r),
-      (isDown) => this.hush(isDown),
+      (isDown) => this.squeeze(r, isDown),
       (isDown) => isDown && this.arms(r),
       (isDown) => void (isDown && this.onKey("way")),
       (isDown) => isDown && this.choose(r, -1),

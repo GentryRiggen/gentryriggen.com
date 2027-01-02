@@ -406,6 +406,45 @@ still gets away 43% of the time on night 4 (the aim was 20). With ten things and
 24 kinds, luck alone often finds the right room, and a second chance does the rest.
 Stricter rules caught the careful child too, which is worse.
 
+## Keeping quiet, and just hiding (0.7.0)
+
+**Keeping quiet** was holding one button, the dullest part of a round. Now, when
+Gran comes near or uses you and the giggle rises, one of four small games comes by
+the thumb (`lib/tattletale/quiet.ts`; never the same one twice running):
+
+- **Breathe**: hold while the disc swells, let go while it sinks.
+- **Balance**: slide to keep a wobbling cup level.
+- **Titters**: touch each giggle before it pops.
+- **The sneeze**: a finger under your nose just as it comes. Too soon and you run out.
+  (Never a pinched nose: children copy it, and holding a sneeze in shut can hurt.)
+
+A few seconds, one finger (or Space and the arrows). Kept up, the giggle goes down
+with a "phew" and leaves you alone for a while. A slip is a titter: she stops,
+stares, and may come and look, but it finds nobody by itself. Only one slip more
+than the night forgives (`slips`) is a giggle out loud. The night, the size of the
+thing and how she is using you make it quicker (`hush`, `hardnessOf` in
+`kid.ts`). It says nothing of what she thinks. It sits in the right-hand corner,
+or in the left one if you are hiding under it. The games use `kid.luck`, never
+Gran's dice: how you play one changes nothing in what she would have done.
+
+Bots have hands now (`fingers.ts`: quick, sure, small, none). A small child's
+hand keeps about 70 to 94% of them on night 1, a sure one 82% or more anywhere.
+Never keeping quiet loses about 70% of the rounds on night 5.
+
+**Just hiding** is a round of its own beside Play on the title (`Round.sort`): no
+things, and nothing she has counted. Fifteen places, four of them new: behind the
+flour sacks, the armchair and the puppet theatre, and in a den made of a blanket.
+None of them shuts. Marks, nights, her memory and the clock are as in any round.
+
+With more places it showed that she only ever looked behind the one nearest to her,
+so the coats and the screen were safe nearly every time. Now she picks among those in a room,
+a near one sooner. `nights.sim.test.ts` checks that there is none she never looks
+behind.
+
+How often the bot that only hides gets away, nights 1 to 6, 200 rounds: 100, 97,
+89, 78, 72, 57. **The weak spot:** the attic is far from everything, so its two
+places are the best ones for a first try; going back to them wears them out.
+
 **Next**: small games for keeping quiet (holding one button is the dullest part of
 a round), and a round with nothing but hiding places.
 

@@ -1,7 +1,7 @@
 import { Group, Mesh, type BufferGeometry, type ShaderMaterial } from "three";
 import { KINDS } from "@/lib/tattletale/kinds";
 import { FOLD } from "@/lib/tattletale/kid";
-import type { House, KindId, Round } from "@/lib/tattletale/types";
+import type { House, KindId, Round, SpotKind } from "@/lib/tattletale/types";
 import { ball, Craft, felt, knit, paint, ring, rod } from "../craft/mesh";
 import { egg, melt, press, sculpt } from "../craft/sculpt";
 import type { Model } from "../models/things";
@@ -101,6 +101,15 @@ export interface Shop {
   things: Map<number, Stuffed>;
   bits: Bits;
 }
+
+/** Behind something low you duck, and come up again: ducked, and up. */
+const LOW: Partial<Record<SpotKind, readonly [number, number]>> = {
+  sofa: [-0.28, 0.05],
+  armchair: [-0.3, 0.08],
+  sacks: [-0.3, 0.04],
+  den: [-0.34, -0.2],
+  theatre: [-0.42, 0.02],
+};
 
 export class Cast {
   readonly group = new Group();
@@ -421,7 +430,7 @@ export class Cast {
         pop * (k < 0.15 ? 0.5 : 1),
         2 - pop
       );
-      const puff = kid.isHolding ? 0.07 : 0;
+      const puff = kid.quiet && kid.touch.isDown ? 0.07 : 0;
       g.scale.x *= 1 + puff;
       g.scale.y *= 1 - puff * 0.4;
       g.material.uniforms.uGlowUp.value = KINDS[kid.as].isLight
@@ -464,8 +473,9 @@ export class Cast {
     const way = kind === "bath" ? -1 : 1;
     p.tip = way * (-0.34 * out + Math.sin(time * 1.4) * 0.03 * out);
     p.headTip = way * 0.2 * out;
-    if (kind === "sofa") {
-      p.sink = out ? 0.05 : -0.28;
+    const low = LOW[kind];
+    if (low) {
+      p.sink = low[out];
       p.tip = 0;
     }
   }

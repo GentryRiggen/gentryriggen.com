@@ -120,17 +120,24 @@ export function decide(
       clue: first.clue,
     };
 
-  // The nearest thing to look behind.
-  const spot = v.house.spots
-    .filter((s) => roomAt(v.house, s).id === v.room)
-    .sort((a, b) => Math.abs(a.x - v.at.x) - Math.abs(b.x - v.at.x))[0];
+  // Something to look behind: a near one sooner, but never always the same.
   const isBusy = isOff(v);
-  if (spot && !been.hasChecked && !isBusy) {
-    const hid = oftenAt(v.mind.memory.hid, spot);
-    const isFresh = !v.mind.cleared.some(
-      (c) => c.target === spot.id && v.t - c.at < 45
-    );
-    if (isFresh && next(rng) < v.night.habit + hid * 0.2)
+  if (!been.hasChecked && !isBusy) {
+    const spot = v.house.spots
+      .filter(
+        (s) =>
+          roomAt(v.house, s).id === v.room &&
+          !v.mind.cleared.some((c) => c.target === s.id && v.t - c.at < 45)
+      )
+      .map((s) => ({
+        s,
+        far: Math.abs(s.x - v.at.x) * 0.5 + between(rng, 0, 2.4),
+      }))
+      .sort((a, b) => a.far - b.far)[0]?.s;
+    if (
+      spot &&
+      next(rng) < v.night.habit + oftenAt(v.mind.memory.hid, spot) * 0.2
+    )
       return { go: "spot", spot: spot.id, at: spot };
   }
   if (

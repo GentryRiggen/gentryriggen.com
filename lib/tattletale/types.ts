@@ -3,6 +3,9 @@
  * a lamp, and Gran. Everywhere is a floor and an x. No three.js, no React.
  */
 
+import type { Quiet, QuietId, Touch } from "./quiet";
+import type { Rng } from "./rng";
+
 export type KindId =
   | "chair"
   | "lamp"
@@ -95,7 +98,23 @@ export interface Door {
 }
 
 export type SpotKind =
-  "curtain" | "table" | "sofa" | "coats" | "understairs" | "bath" | "screen";
+  | "curtain"
+  | "table"
+  | "sofa"
+  | "coats"
+  | "understairs"
+  | "bath"
+  | "screen"
+  | "sacks"
+  | "armchair"
+  | "den"
+  | "theatre";
+
+/**
+ * With ten things to be, or with none: only real places to hide, as nobody but
+ * yourself. The same house, the same nights and the same Gran.
+ */
+export type Sort = "things" | "hiding";
 
 /** Something to be tucked behind, or under. */
 export interface Spot {
@@ -213,9 +232,19 @@ export interface Kid {
   stick: { x: number; y: number; isRun: boolean } | null;
   /** 0 to 1: at 1 it gets out. */
   giggle: number;
-  /** 1 to 0 while it is held in. */
-  breath: number;
-  isHolding: boolean;
+  /** The small game of keeping it in, while one is on. */
+  quiet: Quiet | null;
+  lastQuiet: QuietId | null;
+  /** What your finger does in it. */
+  touch: Touch;
+  /** Titters that got out since she came near. */
+  slips: number;
+  /** Seconds before it can start again. */
+  calm: number;
+  /** Seconds since she was last near. */
+  alone: number;
+  /** Deals the games. Gran's dice are her own, and never know of it. */
+  luck: Rng;
   /** What is still on your feet, in steps. */
   wet: number;
   wetWith: Spill["kind"];
@@ -434,7 +463,12 @@ export type Command =
   | { do: "put"; f: number; x: number; y: number }
   | { do: "drop" }
   | { do: "self" }
-  | { do: "hold"; isOn: boolean }
+  /** Away: the game was paused under that finger. */
+  | { do: "hold"; isOn: boolean; isAway?: boolean }
+  /** Slide, in the games that want it: -1 to 1. */
+  | { do: "lean"; to: number }
+  /** That titter, before it pops. */
+  | { do: "catch"; i: number }
   | { do: "stick"; x: number; y: number; isRun: boolean }
   | { do: "squeak"; isRun: boolean }
   /** Count faster, or as she was. Nothing but you ever asks for it. */
@@ -463,6 +497,10 @@ export type RoundEvent =
   | { is: "secret"; at: Place; who: "kid" | "gran" }
   | { is: "squeak"; at: Place }
   | { is: "unplug"; key: number }
+  /** Time to keep quiet; kept; and a small one that got out. */
+  | { is: "hush"; id: QuietId; at: Place }
+  | { is: "phew"; id: QuietId; at: Place }
+  | { is: "titter"; id: QuietId; at: Place }
   | { is: "lift"; key: number; at: Place }
   | { is: "put"; key: number; at: Place }
   | { is: "clue"; clue: Clue }
@@ -539,6 +577,9 @@ export interface Night {
   habit: number;
   /** How fast a giggle grows. */
   tickle: number;
+  /** How hard it is to keep a giggle in, 0 to 1, and how many slips are only a titter. */
+  hush: number;
+  slips: number;
   clues: readonly ClueKind[];
   hasSpills: boolean;
   hasDog: boolean;
@@ -546,6 +587,7 @@ export interface Night {
 }
 
 export interface Round {
+  sort: Sort;
   house: House;
   night: Night;
   seed: number;

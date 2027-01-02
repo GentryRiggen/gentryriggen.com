@@ -1,5 +1,6 @@
 "use client";
 
+import type { Sort } from "@/lib/tattletale/types";
 import { NIGHTS } from "@/lib/tattletale/nights";
 import type { Save } from "@/lib/tattletale/save";
 import { NO_MARKS } from "@/lib/tattletale/story";
@@ -8,13 +9,13 @@ import type { HouseCue } from "@/lib/tattletale/voice/script";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { MARKS } from "./Glyphs";
 import SnowName from "./SnowName";
-import { DISPLAY, FOCUS, MAIN, SHADE, TEXT } from "./style";
+import { DISPLAY, FOCUS, MAIN, QUIET, SHADE, TEXT } from "./style";
 
 interface TitleProps {
   save: Save;
   night: number;
   onNight: (n: number) => void;
-  onPlay: () => void;
+  onPlay: (sort: Sort) => void;
 }
 
 /** A night's share of the wire, and how it hangs. */
@@ -44,7 +45,7 @@ export default function Title({ save, night, onNight, onPlay }: TitleProps) {
           </span>
           {SCRIPT[`night-${night}` as HouseCue][0]}
         </p>
-        <div className="flex flex-col items-center gap-3 sm:flex-row sm:gap-16 short:flex-row short:gap-14">
+        <div className="flex flex-col items-center gap-3 sm:flex-row sm:gap-12 short:flex-row short:gap-10">
           <div
             className="relative flex items-end"
             role="group"
@@ -118,14 +119,24 @@ export default function Title({ save, night, onNight, onPlay }: TitleProps) {
               )}
             </svg>
           </div>
-          <button
-            type="button"
-            data-testid="play"
-            onClick={onPlay}
-            className={MAIN}
-          >
-            Play
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              data-testid="play"
+              onClick={() => onPlay("things")}
+              className={MAIN}
+            >
+              Play
+            </button>
+            <button
+              type="button"
+              data-testid="play-hiding"
+              onClick={() => onPlay("hiding")}
+              className={QUIET}
+            >
+              Just hiding
+            </button>
+          </div>
         </div>
       </div>
     </div>

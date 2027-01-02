@@ -551,6 +551,34 @@ export function hearGiggle(r: Round, say: Say): void {
   think(r, { go: "target", target, at, clue }, 0.8, say);
 }
 
+/** How long a titter keeps her wondering. */
+const WONDERS = 7;
+
+/**
+ * Only a titter: was that something? She stops, and then has a poke about in
+ * here, at whatever she likes the look of least.
+ */
+export function hearTitter(r: Round, say: Say): void {
+  const { gran, kid } = r;
+  const at = { f: kid.at.f, x: kid.at.x };
+  const d = gran.doing;
+  if (gapTo(r) > 8) {
+    hear(r, at, 0.6, "noise", say);
+    return;
+  }
+  gran.keen = Math.max(gran.keen, now(r) + WONDERS);
+  gran.hasPoked = false;
+  // What she is in the middle of she sees through: no titter calls her off.
+  if (d.do === "look" || d.do === "check") {
+    bubble(r, "huh", 1.1);
+    return;
+  }
+  if (d.do !== "go" || gran.at.link) return;
+  if (d.intent.go === "target" || d.intent.go === "spot") return;
+  gran.doing = { do: "stare", left: 1.1, key: -9 };
+  bubble(r, "huh", 1.1);
+}
+
 /** One step of Gran. */
 export function stepGran(r: Round, say: Say): void {
   const { gran, kid, house, night } = r;

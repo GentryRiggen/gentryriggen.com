@@ -1,3 +1,5 @@
+import { quietly, SURE } from "../fingers";
+import { GRANS_HOUSE } from "../house/gran";
 import {
   camper,
   clever,
@@ -12,6 +14,7 @@ import {
   shuffler,
   streak,
   swapper,
+  type BotMaker,
 } from "../testing/bots";
 
 /**
@@ -51,6 +54,34 @@ describe("the nights", () => {
     expect(nights[2]).toBeGreaterThan(nights[3]);
     expect(nights[3]).toBeGreaterThan(nights[5]);
     expect(nights[5]).toBeGreaterThanOrEqual(42);
+  });
+
+  it("is a whole game of its own with only hiding places", () => {
+    const nights = [1, 2, 3, 4, 5, 6].map(
+      (n) => score(hider, n, N, 1, "hiding").away
+    );
+    for (const n of [0, 1, 2]) expect(nights[n]).toBeGreaterThanOrEqual(78);
+    expect(nights[2]).toBeGreaterThan(nights[4]);
+    expect(nights[4]).toBeGreaterThan(nights[5]);
+    expect(nights[5]).toBeGreaterThanOrEqual(38);
+  });
+
+  it("has no place she never looks", () => {
+    for (const { id } of GRANS_HOUSE.spots) {
+      const sitter: BotMaker = () => {
+        const quiet = quietly(SURE);
+        return (r, rng) => [
+          ...quiet(r, rng),
+          ...(r.tick === 0
+            ? [{ do: "hide" as const, spot: id, isRun: false }]
+            : []),
+        ];
+      };
+      expect([id, score(sitter, 6, 40, 1, "hiding").found > 5]).toEqual([
+        id,
+        true,
+      ]);
+    }
   });
 
   it("gets harder, and never hopeless", () => {

@@ -39,6 +39,10 @@ const SPOTS: Record<`what-spot-${SpotKind}`, readonly string[]> = {
   "what-spot-understairs": ["Under the stairs. You could hide there."],
   "what-spot-bath": ["The shower curtain. You could hide behind it."],
   "what-spot-screen": ["The screen. You could hide behind it."],
+  "what-spot-sacks": ["Sacks of flour. You could hide behind them."],
+  "what-spot-armchair": ["The armchair. You could hide behind it."],
+  "what-spot-den": ["A den, out of a blanket. You could hide in it."],
+  "what-spot-theatre": ["A puppet theatre. You could hide behind it."],
   "what-spot-table": ["A table. You could hide under it."],
 };
 
