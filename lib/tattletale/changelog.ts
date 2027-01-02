@@ -8,6 +8,20 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.9.0",
+    date: "2027-01-01",
+    title: "All aboard",
+    highlights: [
+      "Gran has a boat! Pick it on the title: three decks, a slide down to the sun deck, a loose panel, and a ship's bell to run home to",
+      "The boat rolls. When it creaks and leans, loose things slide a little, and so do you, unless you stand against a wall or next to something",
+      "So move when the sea does. Gran can't always tell which one it was",
+      "Eight new things to be: a life ring, a lantern, some rope, a deck chair, the captain's hat, a pelican, a telescope and an accordion",
+      "New places to hide as yourself: under a bunk, and behind the snack counter, the flags or a sail",
+      "Six nights aboard, each with a trick of its own. On night 3 the curtains swing, so watch your feet",
+      "Every night is open from the start, and each house keeps its own lights. The ones you have are safe",
+    ],
+  },
+  {
     version: "0.8.0",
     date: "2027-01-01",
     title: "Lamplight",

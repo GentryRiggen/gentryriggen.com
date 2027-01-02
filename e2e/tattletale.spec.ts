@@ -167,8 +167,7 @@ test("the boat is another house: its own nights, kept apart, and a sea", async (
     "aria-pressed",
     "true"
   );
-  await page.getByTestId("night-2").click();
-  await play(page);
+  await play(page, 2);
   const r = await page.evaluate(() => {
     const { game } = window.__tattletale!;
     return { id: game.round.house.id, night: game.round.night.n };
@@ -460,6 +459,9 @@ test("marks follow the account, and another player's stay their own", async ({
     )
     .toContain('"never":true');
 
+  // Two of these drawn in software at once is more than one machine can do.
+  await tablet.context().close();
+
   // Played on a second device before signing in there: joined.
   const phone = await device(4);
   await signIn(phone, "ann@example.com");
@@ -480,7 +482,6 @@ test("marks follow the account, and another player's stay their own", async ({
   await expect(phone.getByTestId("play")).toBeVisible(SLOW);
   await phone.waitForTimeout(3000);
   expect(server.keysOf("bob@example.com", "tattletale")).toBeNull();
-  await tablet.context().close();
   await phone.context().close();
 });
 
