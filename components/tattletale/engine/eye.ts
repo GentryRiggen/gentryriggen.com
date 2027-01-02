@@ -293,7 +293,7 @@ export class Eye {
   private swoop(pose: Pose): number {
     const { into, v } = this;
     const { from, to } = this.put;
-    const k = into * into * into * (into * (into * 6 - 15) + 10);
+    const k = into * into * (3 - 2 * into);
     const mix = (a: number, b: number, t: number) => a + (b - a) * t;
     const out = v.subVectors(from, to).clone();
     const far = out.length();

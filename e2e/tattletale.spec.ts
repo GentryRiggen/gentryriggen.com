@@ -353,7 +353,15 @@ test("a tap on yourself goes into the room, and the sign goes out", async ({
       return window.__tattletale!.place(f, x);
     });
   await expect(page.getByTestId("go-out")).toBeHidden();
-  const at = await you();
+  // The picture glides to you first.
+  let at = await you();
+  await expect
+    .poll(async () => {
+      const was = at;
+      at = await you();
+      return Math.hypot(at.x - was.x, at.y - was.y);
+    }, SLOW)
+    .toBeLessThan(0.5);
   await page.mouse.click(at.x, at.y);
   await expect.poll(isIn, SLOW).toBe(true);
   await settled(1);
