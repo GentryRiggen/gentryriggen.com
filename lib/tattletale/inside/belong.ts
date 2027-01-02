@@ -33,6 +33,8 @@ const fade = (v: number, a: number, b: number) => clamp((b - v) / (b - a));
 const habitOf = (kind: KindId) =>
   HABITS[kind as Indoor] ?? { on: ["floor"] as Ground[] };
 
+/** So far apart is close enough. */
+const HAND = 0.1;
 /** One thing by itself on a shelf or a table: nobody minds that. */
 const ALONE = 0.6;
 
@@ -81,7 +83,10 @@ export function fitOf(room: Room, things: readonly Stands[], me: Stands): Fit {
     const isKin = t.kind === kind;
     const isFriend = habit.with?.includes(t.kind as Indoor);
     const much =
-      (isKin ? 1 : isFriend ? 0.9 : 0.6) * fade(gap, isKin ? 0.35 : 0.2, 1.1);
+      (isKin ? 1 : isFriend ? 0.9 : 0.6) *
+      // A hand's breadth between them is how things are put.
+      fade(gap, HAND, 1.1) *
+      (0.9 + 0.1 * clamp(gap / 0.02));
     if (isKin && gap < 1.1) {
       const off = Math.abs(wrap(t.pose.turn - pose.turn));
       like = like === null ? off : Math.min(like, off);
@@ -94,8 +99,8 @@ export function fitOf(room: Room, things: readonly Stands[], me: Stands): Fit {
       const dz = t.pose.z - pose.z;
       line = fade(
         Math.abs(dx * Math.sin(s.face) + dz * Math.cos(s.face)),
-        0.015,
-        0.13
+        0.01,
+        0.12
       );
     }
   }
@@ -114,7 +119,7 @@ export function fitOf(room: Room, things: readonly Stands[], me: Stands): Fit {
     ? 1
     : Math.max(
         wrong === null ? 0.45 : fade(wrong, 0.1, 1.2),
-        like === null ? 0 : fade(like, 0.1, 0.9) * 0.95
+        like === null ? 0 : fade(like, 0.05, 0.9) * 0.97
       );
 
   // What is furthest out is what is noticed.

@@ -199,9 +199,31 @@ function worth(seen: Seen, mind: Mind): number | null {
   return best;
 }
 
+/** With this many seconds left she takes a guess, if she has any pokes. */
+const LAST = 16;
+/** And how much of that is only a feeling. */
+const FEELING = 0.45;
+
+/** One of what she can see: odd or not, and never the same one twice. */
+function guess(seen: Seen, mind: Mind): number | null {
+  let best: number | null = null;
+  let most = -1;
+  for (const key of seen.lit ?? []) {
+    const e = mind.eyed[key];
+    const isOut = seen.things.find((t) => t.key === key)?.isCleared !== false;
+    if (!e || isOut) continue;
+    const much = e.odd + next(mind.dice) * FEELING;
+    if (much > most) {
+      most = much;
+      best = key;
+    }
+  }
+  return best;
+}
+
 /** Will she poke it? The odder it stands there, the surer she is. */
 const sure = (odd: number, pokes: number): number =>
-  (0.1 + 0.9 * ramp(odd, 0.1, 0.48)) * (pokes > 1 ? 1 : 0.8);
+  (0.2 + 0.8 * ramp(odd, 0.06, 0.42)) * (pokes > 1 ? 1 : 0.8);
 
 /** `glare` is what is before her eyes and how loud it is: see `glaring`. */
 export function think(
@@ -231,7 +253,8 @@ export function think(
     look(room, seen, glare, mind, me);
     const d = mind.doing.do;
     if (d === "walk" || d === "scan") {
-      const key = worth(seen, mind);
+      const isLast = me.pokes > 0 && seen.left !== null && seen.left < LAST;
+      const key = isLast ? guess(seen, mind) : worth(seen, mind);
       const t = key === null ? null : seen.things.find((o) => o.key === key)!;
       const at = t && besides(room, eye, eye.y, t);
       if (t && at && go(room, mind, eye, at)) {
@@ -334,7 +357,8 @@ export function think(
       if (faceTo(middleOf(t), QUICK)) doing.t += dt;
       if (doing.t < doing.long) break;
       const odd = mind.eyed[t.key]?.odd ?? 0;
-      if (me.pokes > 0 && next(mind.dice) < sure(odd, me.pokes)) {
+      const isLast = seen.left !== null && seen.left < LAST;
+      if (me.pokes > 0 && (next(mind.dice) < sure(odd, me.pokes) || isLast)) {
         input.poke = t.key;
         mind.doing = { do: "poke", key: t.key, t: 0 };
       } else {
