@@ -3,6 +3,7 @@
 import { useCallback, useRef } from "react";
 import type { Happened } from "@/lib/tattletale/inside/types";
 import type { TattleSound } from "../audio/tattleSound";
+import { earsOf } from "./ears";
 import type { Play } from "./engine/play";
 import type { Stage } from "./engine/Stage";
 import type { PlaceSounds, Says } from "./places/types";
@@ -43,17 +44,20 @@ export function useHeard(
         const cue = says[what];
         if (cue && doing !== undefined) sound.say(cue, isBig);
       };
-      const make = (what: Says, at: number, gain: number) => {
+      const make = (
+        what: keyof PlaceSounds["noises"],
+        at: number,
+        gain: number,
+        after = 0
+      ) => {
         const noise = noises[what];
-        if (noise) sound.noise(noise, at, gain);
+        if (noise) sound.noise(noise, at, gain * ears.gain, after, ears.wall);
       };
       const eye = seen.seekers[0]?.eye;
       const me = stage.hand.pose;
       if (!eye) return;
-      const camera = stage.camera.matrixWorld.elements;
-      const [cx, cz] = [eye.x - camera[12], eye.z - camera[14]];
-      const far = Math.hypot(cx, cz) || 1;
-      const pan = ((cx * camera[0] + cz * camera[2]) / far) * 0.8;
+      const ears = earsOf(stage, eye, me);
+      const { pan } = ears;
       const gap = Math.hypot(eye.x - me.x, eye.z - me.z);
       const near = Math.max(0, 1 - gap / 4.5);
       if (seen.phase !== o.phase) {
@@ -93,14 +97,14 @@ export function useHeard(
       }
       o.told = 0;
       if (seen.phase !== "seek") return;
-      standsAt(sound, pan * 0.7, 0.55 + near * 0.4);
+      standsAt(sound, pan * 0.7, (0.55 + near * 0.4) * (0.4 + 0.6 * ears.gain));
       sound.heat(near * near, 0);
       o.gone += Math.hypot(eye.x - o.x, eye.z - o.z);
       o.x = eye.x;
       o.z = eye.z;
       if (o.gone > STRIDE) {
         o.gone = 0;
-        sound.noise(noises.step, pan, 0.25 + near * 0.75);
+        make("step", pan, 0.3 + near * 0.7);
       }
       if (doing !== undefined && doing !== o.doing) {
         if (doing === "stare") {
@@ -117,7 +121,7 @@ export function useHeard(
           make("heard", pan, 0.6);
           say("heard", true);
         }
-        if (h.what === "poke") sound.noise(noises.poke, pan, 0.9, 0.15);
+        if (h.what === "poke") make("poke", pan, 0.9, 0.15);
         if (h.what === "wrong") {
           make("wrong", pan, 0.7);
           say("wrong", true);

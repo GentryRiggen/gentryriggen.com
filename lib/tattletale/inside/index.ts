@@ -17,7 +17,6 @@ export type {
   Thing,
 } from "./types";
 export {
-  ARM,
   glaring,
   newState,
   rulesFor,
