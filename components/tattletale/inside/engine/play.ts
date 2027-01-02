@@ -60,8 +60,9 @@ export class Solo implements Play {
   }
 
   /** What she is up to, for what she says to herself. */
-  get doing(): Mind["doing"]["do"] {
-    return this.mind.doing.do;
+  get doing(): string {
+    const { seeker } = placeOf(this.state.room);
+    return seeker.doing?.(this.mind) ?? this.mind.doing.do;
   }
 
   send(input: Input): void {

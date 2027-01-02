@@ -230,7 +230,7 @@ def mask():
             d = C.smin(d, E((s * 0.062, -0.03, 0.008), (0.03, 0.026, 0.02))(x, y, z), 0.018)
             d = C.smin(d, E((s * 0.045, 0.018, 0.018), (0.024, 0.0135, 0.014))(x, y, z), 0.004)
             d = np.maximum(d, -E((s * 0.045, 0.018, 0.034), (0.0085, 0.0085, 0.02))(x, y, z))
-        smile = C.chain(C.curve([(-0.05, -0.052, 0.022), (-0.025, -0.072, 0.033), (0, -0.077, 0.036), (0.025, -0.072, 0.033), (0.05, -0.052, 0.022)], 5), 0.0065)
+        smile = C.chain(C.curve([(-0.05, -0.052, 0.022), (-0.025, -0.072, 0.033), (0, -0.077, 0.036), (0.025, -0.072, 0.033), (0.05, -0.052, 0.022)], 5), [0.0065] * 6)
         d = np.maximum(d, -smile(x, y, z))
         return np.maximum(d, -(z + 0.032))
 
@@ -281,6 +281,16 @@ def post():
 
 K.MAKE = {k: (f, 1) for k, f in dict(amphora=amphora, urn=urn, statue=statue, bust=bust, horse=horse, elephant=elephant, ammonite=ammonite, egg=egg, shell=shell, mask=mask, ship=ship, post=post).items()}
 K.COLS, K.ROWS = 4, 3
+
+
+def load(name):
+    """As it was baked: its file holds one mesh, whatever the scan called it."""
+    with bpy.data.libraries.load(os.path.join(K.HERE, name + ".blend")) as (src, dst):
+        dst.meshes = list(src.meshes)[:1]
+    return dst.meshes[0]
+
+
+K.load = load
 
 if __name__ == "__main__":
     K.run(sys.argv[sys.argv.index("--") + 1 :])

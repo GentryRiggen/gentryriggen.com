@@ -1,0 +1,25 @@
+{
+  "pictures": {
+    "atlas_color": ["color", 2048, 220],
+    "atlas_normal": ["normal", 1024],
+    "atlas_orm": ["data", 1024],
+    "floor_color": ["color", 2048, 220],
+    "floor_orm": ["data", 1024],
+    "blocks_color": ["color", 1024, 220],
+    "blocks_normal": ["normal", 1024],
+    "marble_color": ["color", 1024],
+    "plaster_normal": ["normal", 512],
+    "velvet_normal": ["normal", 512],
+    "walnut_color": ["color", 1024],
+    "walnut_orm": ["data", 512],
+    "walnut_normal": ["normal", 1024],
+    "sky_color": ["color", 1024],
+    "bones_color": ["color", 2048, 230],
+    "bones_normal": ["normal", 2048],
+    "bones_orm": ["data", 1024],
+    "kinds_color": ["color", 2048, 235],
+    "kinds_normal": ["normal", 2048],
+    "kinds_orm": ["data", 1024]
+  },
+  "extras": ["bones"]
+}

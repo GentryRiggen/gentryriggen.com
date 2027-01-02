@@ -352,10 +352,19 @@ export class Stage {
   }
 
   /** Where the middle of your foot is on the screen. */
-  private footAt(): { x: number; y: number } {
+  footAt(): { x: number; y: number } {
     const { pose } = this.hand;
     v.set(pose.x, pose.y, pose.z).project(this.camera);
     return { x: ((v.x + 1) / 2) * this.w, y: ((1 - v.y) / 2) * this.h };
+  }
+
+  /**
+   * While somebody looks for you, in the room is close to yourself, and not
+   * through your eyes: for a place where you go about.
+   */
+  isClose = false;
+  private get hasEyes(): boolean {
+    return this.mode === "watch" && !this.isClose;
   }
 
   /** A place's own hands for one finger, in place of these; two still turn. */
@@ -528,7 +537,7 @@ export class Stage {
           0.14,
           Math.min(1.3, this.peekAt.zoom * times)
         );
-    } else if (this.mode === "watch" && this.view === "eyes") {
+    } else if (this.hasEyes && this.view === "eyes") {
       // What you look at follows the finger, as if you pulled the room.
       const k = (this.peek.fov / this.h) * (Math.PI / 180);
       if (this.isSeeker) {
@@ -557,7 +566,7 @@ export class Stage {
     this.pinchedAt = now;
     this.pinched *= times;
     const { wanted, home } = this.orbit;
-    const isEyes = this.mode === "watch" && this.view === "eyes";
+    const isEyes = this.hasEyes && this.view === "eyes";
     if (this.view === "out") {
       if (times < 1 && wanted.far < home.far * ENTER) this.swing("eyes");
     } else if (isEyes ? this.pinched > PINCH : wanted.far > home.far * LEAVE)
@@ -571,7 +580,7 @@ export class Stage {
   private pinched = 1;
   private pinchedAt = 0;
   /** How you last stood before yourself, for when you come in again. */
-  private close = { ...CLOSE };
+  close = { ...CLOSE };
 
   /** Out, or in the room: `setView` changes it. */
   view: View = "out";
@@ -584,7 +593,7 @@ export class Stage {
    */
   setView(view: View, isNow = false): void {
     const isNew = view !== this.view;
-    const isHunt = this.mode === "watch";
+    const isHunt = this.hasEyes;
     if (isNew && view === "out" && !isHunt) {
       const { turn, tilt, far } = this.orbit.wanted;
       this.close = { turn, tilt, far: far < NEAR ? far : this.close.far };
@@ -675,7 +684,7 @@ export class Stage {
     if (this.extras?.update(dt, seen)) this.isStale = true;
     if (this.mode === "watch") {
       if (this.isSeeker) this.walker.push(this.steer.x, -this.steer.y);
-      else if (this.steer.x || this.steer.y)
+      else if (!this.takes && (this.steer.x || this.steer.y))
         this.look2(this.steer.x * -460 * dt, this.steer.y * -380 * dt, 0, 1);
     } else if (this.steer.x || this.steer.y) {
       if (!this.held) this.held = { ...this.footAt(), dx: 0, dy: 0 };
@@ -742,7 +751,9 @@ export class Stage {
   private seekers(seen: Seen, dt: number): boolean {
     const who = seen.seekers[this.seekerAt()];
     const isIn =
-      who !== undefined && seen.phase !== "hide" && this.mode === "watch";
+      who !== undefined &&
+      (this.figure.isAlways === true ||
+        (seen.phase !== "hide" && this.mode === "watch"));
     const { root } = this.figure;
     if (root.visible !== isIn) {
       root.visible = isIn;
@@ -755,6 +766,7 @@ export class Stage {
       poke: target ? middleOf(this.room, target) : null,
       isStaring: this.isStaring,
       isCounting: seen.phase === "count",
+      mood: this.play.doing,
     });
   }
 
@@ -970,7 +982,7 @@ export class Stage {
         fov: 46 * zoom,
       };
     }
-    if (this.mode !== "watch" || this.view !== "eyes") return null;
+    if (!this.hasEyes || this.view !== "eyes") return null;
     let gaze: Gaze;
     let fov = this.fov;
     if (this.isSeeker) {

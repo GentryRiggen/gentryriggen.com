@@ -82,6 +82,8 @@ export interface PlaceSeeker {
   pokes: number;
   sense: Sense;
   think?: Think;
+  /** In a word, what they are up to, where `think` is the place's own. */
+  doing?: (mind: Mind) => string;
   /** You, when it is you who looks: a child's eyes and legs, if not said. */
   asYou?: { eye: number; walk: number };
 }

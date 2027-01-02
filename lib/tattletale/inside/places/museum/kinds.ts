@@ -19,7 +19,7 @@ const ALL = {
   ammonite: on("An ammonite", { ...FLOOR, with: ["shell", "egg"] }),
   egg: on("A dinosaur's egg", { ...ROUND, with: ["ammonite"] }),
   shell: on("A giant shell", { ...FLOOR, with: ["ammonite"] }),
-  mask: on("A mask", { ...FLOOR, with: ["bust"] }),
+  mask: on("A golden sun", { ...FLOOR, with: ["bust"] }),
   ship: on("A little ship", { ...FLOOR, with: ["mask"] }),
   post: on("A post with a rope", ROUND),
 } as const;

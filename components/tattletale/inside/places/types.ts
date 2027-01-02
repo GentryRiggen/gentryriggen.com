@@ -15,11 +15,15 @@ export interface Doing {
   /** They have stopped to look at something. */
   isStaring: boolean;
   isCounting: boolean;
+  /** What they are up to, in the place's own words, if the game is them. */
+  mood?: string;
 }
 
 /** Whoever looks for you, in the room. */
 export interface SeekerBody {
   readonly root: Group;
+  /** They are there all the time, before anybody seeks and after. */
+  readonly isAlways?: boolean;
   /** True if they look any different. */
   update(dt: number, eye: Gaze, doing: Doing): boolean;
   dispose(): void;
