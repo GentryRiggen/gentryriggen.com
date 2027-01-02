@@ -1,5 +1,7 @@
+import { execFileSync } from "node:child_process";
 import {
   lintPlan,
+  ONLY_WHEN,
   readsDisk,
   sayTests,
   testPlan,
@@ -79,6 +81,18 @@ describe("which unit tests a pull request runs", () => {
     // What the slow one reads has changed.
     const both = sayTests({ ...asked, changed: ["scripts/quiz/deploy.sh"] });
     expect(both.tests).toContain(slow);
+  });
+
+  it("holds back only tests that are there", () => {
+    const tests = execFileSync("git", ["ls-files", "*.test.ts"], {
+      encoding: "utf8",
+    }).split("\n");
+    for (const { test, when } of ONLY_WHEN) {
+      const held = tests.filter((path) => test.test(path));
+      expect([test, held.length > 0]).toEqual([test, true]);
+      // A change to the test itself is one that runs it.
+      expect(held.every((path) => when.test(path))).toBe(true);
+    }
   });
 
   it("has a test that is a sim no more, but not one only moved", () => {

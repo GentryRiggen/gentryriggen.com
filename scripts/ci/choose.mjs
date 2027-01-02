@@ -55,13 +55,33 @@ export function readsDisk(path, source) {
 }
 
 /**
- * Slow tests of one thing that read only that thing's own files: they run
- * when it changes. Everything else that reads files always runs.
+ * Slow tests of one game that read only that game's own files: they run when
+ * anything of it changes. Everything else that reads files always runs.
  */
-const ONLY_WHEN = [
+export const ONLY_WHEN = [
   {
-    test: "scripts/quiz/__tests__/cloudSetup.test.ts",
+    test: /^scripts\/quiz\/__tests__\/cloudSetup\.test\.ts$/,
     when: /^(scripts\/quiz\/|functions\/quiz\/|\.github\/workflows\/|firestore\.rules$|firebase)/,
+  },
+  {
+    test: /^lib\/quiz\/voice\/__tests__\/clips\.test\.ts$/,
+    when: /quiz|dunno/,
+  },
+  {
+    test: /^components\/floodgate\/audio\/__tests__\/sound\.test\.ts$/,
+    when: /floodgate/,
+  },
+  {
+    test: /^components\/tides-out\/audio\/__tests__\/openWorld\.test\.ts$/,
+    when: /tides-out/,
+  },
+  {
+    test: /^components\/tattletale\/audio\/__tests__\/music\.test\.ts$/,
+    when: /tattletale/,
+  },
+  {
+    test: /^lib\/shipwreck\/sim\/__tests__\/(\w+Golden|torpedoSpec)\.test\.ts$/,
+    when: /shipwreck/,
   },
 ];
 
@@ -81,12 +101,14 @@ export function unlistedSims(diff) {
  */
 export function sayTests({ changed, related, always, sims, total }) {
   const isRelated = new Set(related);
-  const held = ONLY_WHEN.filter(
-    ({ test, when }) =>
-      always.includes(test) &&
-      !isRelated.has(test) &&
-      !changed.some((path) => when.test(path))
-  ).map(({ test }) => test);
+  const held = always.filter(
+    (path) =>
+      !isRelated.has(path) &&
+      ONLY_WHEN.some(
+        ({ test, when }) =>
+          test.test(path) && !changed.some((one) => when.test(one))
+      )
+  );
   const guards = always.filter((t) => !isRelated.has(t) && !held.includes(t));
   const tests = [...related, ...guards].sort();
   const list = (paths) => [...paths].sort().map((path) => `  ${path}`);
