@@ -90,7 +90,7 @@ const lensFor = ({ as, focus }: Shown): Lens | null => {
     case "place":
       return { focus, blur: 0.3, near: 0.6, grain: GRAIN, corners: 0.7 };
     case "house":
-      return { focus, blur: 0.8, grain: GRAIN, corners: 0.7 };
+      return { focus, blur: 0.4, near: 0.5, grain: GRAIN, corners: 0.7 };
     case "eyes":
       return { focus: 3.2, blur: 0.18, near: 0.3, grain: GRAIN, corners: 0.8 };
     case "photo":
@@ -175,10 +175,10 @@ class RealLook implements Look {
       gl,
       [
         glow(0, 0.0015),
-        glow(1, 0.0016),
+        glow(1, 0.0008),
         glow(6, 0.0009),
         glow(7, 0.0009),
-        glow(4, 0.0016),
+        glow(4, 0.0012),
       ],
       MOON
     );
@@ -187,12 +187,9 @@ class RealLook implements Look {
   }
 
   private async load(onProgress: (share: number) => void): Promise<void> {
-    const a = await loadRoom(this.gl, onProgress);
+    const a = await loadRoom(this.gl, onProgress, () => this.isGone);
+    if (!a) return;
     this.assets = a;
-    if (this.isGone) {
-      this.free();
-      return;
-    }
     const u = this.shared;
     const h = a.env.height;
     const mip = Math.log2(h) - 2;
@@ -311,6 +308,10 @@ class RealLook implements Look {
       this.shape(kind),
       this.materials.make("kinds", "AIR")
     );
+  }
+
+  picture(kind: KindId): string {
+    return `/tattletale/rooms/real/icons/${kind}.webp`;
   }
 
   open(gone: ReadonlySet<string>): void {

@@ -135,8 +135,10 @@ function meanAt({ grid }: RoomInfo, half: Uint16Array, at: Vec): number {
 
 export async function loadRoom(
   renderer: THREE.WebGLRenderer,
-  onProgress: (share: number) => void
-): Promise<RoomAssets> {
+  onProgress: (share: number) => void,
+  /** Nobody wants it any more: then the card is never touched again. */
+  isOff: () => boolean
+): Promise<RoomAssets | null> {
   const ktx = new KTX2Loader()
     .setTranscoderPath(`${BASE}basis/`)
     .detectSupport(renderer);
@@ -170,6 +172,10 @@ export async function loadRoom(
     ),
   ]);
   ktx.dispose();
+  if (isOff()) {
+    for (const t of Object.values(tex)) t.dispose();
+    return null;
+  }
 
   const [nx, ny, nz] = info.grid.n;
   const count = nx * ny * nz * 4;
