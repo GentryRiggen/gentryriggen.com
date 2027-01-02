@@ -50,7 +50,7 @@ def group(which, only=None):
             o.hide_render = o["group"] != which or (only is not None and not o.name.startswith(only))
     f = which == "fire"
     for m, v in room.EMIT.items():
-        on = (m == "ember") == f
+        on = (m == "ember") == f and not (only and m == "fairy")
         MATS[m].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = v if on else 0
     bpy.context.scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0 if f else 0.25
 
@@ -258,6 +258,7 @@ def probes(samples, say):
     me.update()
     # What comes straight from a lamp the game works out for itself, exactly, with
     # its shadows; the grid has what comes off walls and floor, and the night sky.
+    whole = bake_vertices(o, samples // 2, say, "whole")
     r = bake_vertices(o, samples, say, "probes", direct=False)
     r["room"] += bake_vertices(o, samples, say, "sky", groups=("room",), only="sky", indirect=False)["room"]
     bpy.data.objects.remove(o)
@@ -265,6 +266,7 @@ def probes(samples, say):
     N = len(P)
     res = {}
     # A probe inside the furniture sees nothing: borrow from its neighbours.
+    r["whole"] = whole["room"] + whole["fire"] * 0.55
     amb = {g: r[g].reshape(N, 6, 4, 3).mean(2) for g in r}
     blocked = np.zeros(N, bool)
     sc = bpy.context.scene
@@ -297,10 +299,11 @@ def probes(samples, say):
             a[new] = acc[new] / cnt[new][:, None]
             ok |= new
         res[g] = a.reshape(N, 6, 3)
-    # Four volumes: red, green, blue and fire, each (mean, x, y, z).
+    # Five volumes, each (mean, x, y, z): red, green, blue and fire without what
+    # comes straight from a lamp; then how light it is there, all told.
     def l1(c):
         return np.stack([c.mean(1), (c[:, 0] - c[:, 1]) / 2, (c[:, 2] - c[:, 3]) / 2, (c[:, 4] - c[:, 5]) / 2], 1)
-    vols = [l1(res["room"][:, :, k]) for k in range(3)] + [l1(res["fire"] @ LUM)]
+    vols = [l1(res["room"][:, :, k]) for k in range(3)] + [l1(res["fire"] @ LUM), l1(res["whole"] @ LUM)]
     np.concatenate([v.astype(np.float16).ravel() for v in vols]).tofile(os.path.join(OUT, "probes.bin"))
 
 

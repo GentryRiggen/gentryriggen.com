@@ -82,7 +82,10 @@ async function surface({ from }) {
 }
 
 const jobs = [
-  ...Object.entries({ ...kinds, ...models }).map(([id, m]) => [id, () => model(id, m)]),
+  ...Object.entries({ ...kinds, ...models }).map(([id, m]) => [
+    id,
+    () => model(id, m),
+  ]),
   ...Object.values(surfaces).map((s) => [s.from, () => surface(s)]),
 ];
 await Promise.all(

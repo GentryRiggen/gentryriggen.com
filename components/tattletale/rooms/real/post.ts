@@ -200,14 +200,8 @@ const BLUR = /* glsl */ `
   }
 `;
 
-const FINAL = /* glsl */ `
-  ${HEAD}
-  ${DEPTH}
-  ${COC}
-  uniform sampler2D tMap, tAo, tAir, tBloom, tBlur;
-  uniform vec2 uAirTexel, uBlurTexel;
-  uniform float uExposure, uTime, uBloom, uGrain, uHasBlur;
-
+/** From light to what a screen shows. */
+const TONE = /* glsl */ `
   // AgX, as in three.js (after Troy Sobotka), with a look of our own.
   vec3 curve(vec3 x) {
     vec3 x2 = x * x, x4 = x2 * x2;
@@ -230,6 +224,29 @@ const FINAL = /* glsl */ `
     c = pow(max(c, 0.0), vec3(2.2));
     return saturate(TO709 * c);
   }
+  vec3 print(vec3 c) {
+    c = agx(max(c, 0.0));
+    return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+  }
+`;
+
+/** The same light and colours, and nothing done to them. */
+const PLAIN = /* glsl */ `
+  ${HEAD}
+  ${TONE}
+  uniform sampler2D tMap;
+  uniform float uExposure;
+  void main() { gl_FragColor = vec4(print(texture2D(tMap, vUv).rgb * uExposure), 1.0); }
+`;
+
+const FINAL = /* glsl */ `
+  ${HEAD}
+  ${DEPTH}
+  ${COC}
+  uniform sampler2D tMap, tAo, tAir, tBloom, tBlur;
+  uniform vec2 uAirTexel, uBlurTexel;
+  uniform float uExposure, uTime, uBloom, uGrain, uHasBlur, uCorners;
+  ${TONE}
   void main() {
     float d = texture2D(tDepth, vUv).r;
     float z = viewZ(d);
@@ -261,9 +278,8 @@ const FINAL = /* glsl */ `
     c += (texture2D(tBloom, vUv).rgb - c * 0.5) * uBloom;
     c = max(c, 0.0) * uExposure;
     vec2 q = vUv - 0.5;
-    c *= 1.0 - dot(q, q) * 0.85;
-    c = agx(c);
-    c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+    c *= 1.0 - dot(q, q) * uCorners;
+    c = print(c);
     float g = fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 61.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
     float l = dot(c, vec3(0.333));
     c += g * uGrain * (0.35 + 1.1 * sqrt(l) * (1.0 - l));
@@ -278,22 +294,41 @@ export interface Lens {
   blur: number;
   /** The most that near things may blur. */
   near?: number;
+  /** Grain, as on film. */
+  grain: number;
+  /** How much darker the corners are. */
+  corners: number;
 }
 
-/** Everything between the drawn room and the screen. */
+/** What one size of picture is made in. */
+interface Trays {
+  main: THREE.WebGLRenderTarget;
+  /** Only for one with a lens: the rest is the same light and colours. */
+  fine?: {
+    ao: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
+    air: THREE.WebGLRenderTarget;
+    blur: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
+    bloom: THREE.WebGLRenderTarget[];
+    up: THREE.WebGLRenderTarget[];
+  };
+  bytes: number;
+}
+
+const all = ({ main, fine }: Trays): THREE.WebGLRenderTarget[] => [
+  main,
+  ...(fine
+    ? [...fine.ao, fine.air, ...fine.blur, ...fine.bloom, ...fine.up]
+    : []),
+];
+
+/** Everything between the drawn room and the picture of it. */
 export class Post {
   private scene = new THREE.Scene();
   private cam = new THREE.Camera();
   private quad: THREE.Mesh;
-  private main!: THREE.WebGLRenderTarget;
-  private ao!: THREE.WebGLRenderTarget[];
-  private air!: THREE.WebGLRenderTarget;
-  private blur!: THREE.WebGLRenderTarget[];
-  private bloom: THREE.WebGLRenderTarget[] = [];
-  private up: THREE.WebGLRenderTarget[] = [];
+  private trays = new Map<string, Trays>();
   private mats: Record<string, THREE.ShaderMaterial>;
   exposure = 1;
-  bytes = 0;
 
   constructor(
     private r: THREE.WebGLRenderer,
@@ -332,6 +367,7 @@ export class Post {
         uniforms,
         depthTest: false,
         depthWrite: false,
+        toneMapped: false,
       });
     const v2 = () => ({ value: new THREE.Vector2() });
     this.mats = {
@@ -383,12 +419,19 @@ export class Post {
         uBloom: { value: 0.16 },
         uGrain: { value: 0.034 },
         uHasBlur: { value: 1 },
+        uCorners: { value: 0.85 },
       }),
+      plain: make(PLAIN, { tMap: { value: null }, uExposure: { value: 1 } }),
     };
   }
 
-  setSize(w: number, h: number) {
-    this.release();
+  /** Bytes on the graphics card. */
+  get bytes(): number {
+    return [...this.trays.values()].reduce((n, t) => n + t.bytes, 0);
+  }
+
+  private make(w: number, h: number, isFine: boolean): Trays {
+    let bytes = 0;
     const rt = (x: number, y: number, more: THREE.RenderTargetOptions = {}) => {
       const t = new THREE.WebGLRenderTarget(Math.max(2, x), Math.max(2, y), {
         type: THREE.HalfFloatType,
@@ -396,45 +439,52 @@ export class Post {
         ...more,
       });
       t.texture.generateMipmaps = false;
-      this.bytes += t.width * t.height * 8 * (t.samples ? 1 : 1);
+      bytes += t.width * t.height * 8;
       return t;
     };
-    this.bytes = 0;
-    this.main = rt(w, h, { samples: 4, depthBuffer: true });
-    this.main.depthTexture = new THREE.DepthTexture(
-      w,
-      h,
-      THREE.UnsignedIntType
-    );
-    this.bytes += w * h * 4;
+    const main = rt(w, h, { samples: 4, depthBuffer: true });
+    main.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
+    // Its own, and four of everything until they are put together.
+    bytes += w * h * (4 + 4 * 12);
+    if (!isFine) return { main, bytes };
     const hw = Math.ceil(w / 2),
       hh = Math.ceil(h / 2);
-    this.ao = [rt(hw, hh), rt(hw, hh)];
-    this.air = rt(Math.ceil(w / 4), Math.ceil(h / 4));
-    this.blur = [rt(hw, hh), rt(hw, hh)];
+    const bloom: THREE.WebGLRenderTarget[] = [];
+    const up: THREE.WebGLRenderTarget[] = [];
     let x = hw,
       y = hh;
     for (let i = 0; i < 6; i++) {
-      this.bloom.push(rt(x, y));
-      if (i < 5) this.up.push(rt(x, y));
+      bloom.push(rt(x, y));
+      if (i < 5) up.push(rt(x, y));
       x = Math.ceil(x / 2);
       y = Math.ceil(y / 2);
     }
+    const fine: Trays["fine"] = {
+      ao: [rt(hw, hh), rt(hw, hh)],
+      air: rt(Math.ceil(w / 4), Math.ceil(h / 4)),
+      blur: [rt(hw, hh), rt(hw, hh)],
+      bloom,
+      up,
+    };
+    return { main, fine, bytes };
   }
 
-  private release() {
-    this.main?.depthTexture?.dispose();
-    for (const t of [
-      this.main,
-      ...(this.ao ?? []),
-      this.air,
-      ...(this.blur ?? []),
-      ...this.bloom,
-      ...this.up,
-    ])
-      t?.dispose();
-    this.bloom = [];
-    this.up = [];
+  /** What `name` is made in, at this size from now on. */
+  size(name: string, w: number, h: number, isFine: boolean): Trays {
+    const had = this.trays.get(name);
+    if (had && had.main.width === w && had.main.height === h) return had;
+    this.drop(name);
+    const t = this.make(w, h, isFine);
+    this.trays.set(name, t);
+    return t;
+  }
+
+  drop(name: string): void {
+    const t = this.trays.get(name);
+    if (!t) return;
+    t.main.depthTexture?.dispose();
+    for (const one of all(t)) one.dispose();
+    this.trays.delete(name);
   }
 
   private pass(
@@ -454,15 +504,36 @@ export class Post {
     this.r.render(this.scene, this.cam);
   }
 
+  /**
+   * The picture: `scene`, and `over` in the same air (flames, steam), and then
+   * the lens. Without one it is only light put on a screen.
+   */
   render(
+    name: string,
     scene: THREE.Scene,
+    over: THREE.Scene | null,
     camera: THREE.PerspectiveCamera,
+    to: THREE.WebGLRenderTarget | null,
     time: number,
-    lens: Lens
-  ) {
-    const { r, main } = this;
+    lens: Lens | null
+  ): void {
+    const { r } = this;
+    const trays = this.trays.get(name)!;
+    const { main, fine } = trays;
     r.setRenderTarget(main);
+    r.clear();
+    const was = r.autoClear;
+    r.autoClear = false;
     r.render(scene, camera);
+    if (over) r.render(over, camera);
+    r.autoClear = was;
+    if (!fine || !lens) {
+      this.pass("plain", to, {
+        tMap: main.texture,
+        uExposure: this.exposure,
+      });
+      return;
+    }
     const tDepth = main.depthTexture;
     const eye = {
       tDepth,
@@ -470,7 +541,7 @@ export class Post {
       uInvProj: camera.projectionMatrixInverse,
       uInvView: camera.matrixWorld,
     };
-    const [a0, a1] = this.ao;
+    const [a0, a1] = fine.ao;
     const p = camera.projectionMatrix.elements;
     this.pass("ao", a0, {
       ...eye,
@@ -479,7 +550,7 @@ export class Post {
     });
     this.pass("aoBlur", a1, { tMap: a0.texture, uStep: [1 / a0.width, 0] });
     this.pass("aoBlur", a0, { tMap: a1.texture, uStep: [0, 1 / a0.height] });
-    this.pass("air", this.air, {
+    this.pass("air", fine.air, {
       ...eye,
       uEye: camera.position,
       uTime: time,
@@ -490,7 +561,7 @@ export class Post {
       uLens: lens.blur,
       uNear: lens.near ?? 1,
     };
-    const [b0, b1] = this.blur;
+    const [b0, b1] = fine.blur;
     if (blurred) {
       this.pass("gatherIn", b0, { ...eye, ...focus, tMap: main.texture });
       this.pass("blur", b1, {
@@ -500,7 +571,7 @@ export class Post {
       });
     }
     let from: THREE.WebGLRenderTarget = main;
-    this.bloom.forEach((t, i) => {
+    fine.bloom.forEach((t, i) => {
       this.pass("down", t, {
         tMap: from.texture,
         uTexel: [1 / from.width, 1 / from.height],
@@ -508,32 +579,34 @@ export class Post {
       });
       from = t;
     });
-    for (let i = this.up.length - 1; i >= 0; i--) {
-      this.pass("up", this.up[i], {
+    for (let i = fine.up.length - 1; i >= 0; i--) {
+      this.pass("up", fine.up[i], {
         tMap: from.texture,
-        tAdd: this.bloom[i].texture,
+        tAdd: fine.bloom[i].texture,
         uTexel: [0.5 / from.width, 0.5 / from.height],
       });
-      from = this.up[i];
+      from = fine.up[i];
     }
-    this.pass("final", null, {
+    this.pass("final", to, {
       ...eye,
       ...focus,
       tMap: main.texture,
       tAo: a0.texture,
-      tAir: this.air.texture,
+      tAir: fine.air.texture,
       tBloom: from.texture,
       tBlur: b1.texture,
-      uAirTexel: [1 / this.air.width, 1 / this.air.height],
+      uAirTexel: [1 / fine.air.width, 1 / fine.air.height],
       uBlurTexel: [1 / b0.width, 1 / b0.height],
       uExposure: this.exposure,
       uTime: time,
       uHasBlur: blurred ? 1 : 0,
+      uGrain: lens.grain,
+      uCorners: lens.corners,
     });
   }
 
   dispose() {
-    this.release();
+    for (const name of [...this.trays.keys()]) this.drop(name);
     this.quad.geometry.dispose();
     for (const m of Object.values(this.mats)) m.dispose();
   }

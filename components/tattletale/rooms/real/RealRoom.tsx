@@ -28,7 +28,7 @@ export default function RealRoom() {
     const onResize = () => mine?.resize();
     const onKey = (e: KeyboardEvent) => {
       const p = PLACES[Number(e.key) - 1];
-      if (p) mine?.look(p.name);
+      if (p) mine?.goTo(p.name);
     };
     const onHide = () => {
       if (document.hidden) mine?.stop();
@@ -38,10 +38,10 @@ export default function RealRoom() {
       try {
         const { Stage } = await import("./stage");
         if (isGone) return;
-        mine = new Stage(el, isStill);
+        mine = new Stage(el, isStill, setShare);
         stage.current = mine;
         mine.walk.onStick = setStick;
-        await mine.load(setShare);
+        await mine.load();
         if (isGone) return;
         mine.start();
         setState("ready");
@@ -109,7 +109,7 @@ export default function RealRoom() {
               key={p.name}
               type="button"
               aria-label={p.label}
-              onClick={() => stage.current?.look(p.name)}
+              onClick={() => stage.current?.goTo(p.name)}
               className="h-11 w-11 rounded-full text-base text-[#f3dcb6]/70 hover:text-[#f3dcb6] focus-visible:outline-2 focus-visible:outline-[#f3dcb6]"
             >
               {i + 1}

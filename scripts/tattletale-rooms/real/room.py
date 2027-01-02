@@ -226,8 +226,8 @@ def shell():
     ]
     for r in runs:
         lm(sweep("skirting", SKIRT, at(0, r), "paint", side=-1), 0.8)
-    # The dado rail stops at the window's casing.
-    for r in (runs[0], [(3.86, BR[2]), (BR[1], BR[2]), (BR[1], 0), (6, 0), (6, 1.6)], [(6, 3.54), (6, 5), (0, 5), (0, 3.21)]):
+    # The dado rail stops at the window's casing, and behind the bookcases.
+    for r in ([(0, 1.89), (0, 0), (1.1, 0)], [(5.16, 0), (6, 0), (6, 1.6)], [(6, 3.54), (6, 5), (0, 5), (0, 3.21)]):
         lm(sweep("dado", RAIL, at(DADO, r), "paint", side=-1), 0.8)
     for pl, fx, a, f in (
         ("z", 0, (0, BR[0]), 1),
