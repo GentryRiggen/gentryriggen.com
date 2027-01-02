@@ -175,7 +175,15 @@ test("looking moves the picture and never you, and nobody counts", async ({
   await expect
     .poll(async () => (await shot()).x, SLOW)
     .toBeGreaterThan(from.x + 0.5);
-  // A tap says what it is.
+  // It glides on a little by itself, and then a tap says what it is.
+  let at = NaN;
+  await expect
+    .poll(async () => {
+      const was = at;
+      at = (await shot()).x;
+      return Math.abs(at - was);
+    }, SLOW)
+    .toBeLessThan(0.001);
   const key = await page.evaluate(() => {
     const t = window.__tattletale!;
     const isSeen = (p: { x: number; y: number }) =>
@@ -184,7 +192,7 @@ test("looking moves the picture and never you, and nobody counts", async ({
   });
   const p = await page.evaluate((k) => window.__tattletale!.at(k), key);
   await page.mouse.click(p.x, p.y);
-  await expect(page.getByTestId("look-at")).toBeVisible(SLOW);
+  await expect(page.getByTestId("look-at").locator("svg")).toBeVisible(SLOW);
   const now = await round(page);
   expect([now.mode, now.x, now.as]).toEqual(["plan", was.x, null]);
   // By key: in dev, Next's own badge lies over that corner.
@@ -282,10 +290,10 @@ test("one held over the house stays in hand while you become another", async ({
   );
   // On the way to be the first of them, with the second under a finger.
   const own = (await page.getByTestId(`own-${second}`).boundingBox())!;
-  await page.getByTestId(`own-${first}`).click();
   await page.mouse.move(own.x + own.width / 2, own.y + own.height / 2);
   await page.mouse.down();
   await page.mouse.move(600, 420, { steps: 6 });
+  await page.evaluate((k) => window.__tattletale!.game.hands.be(k), first);
   await skip(page, 2);
   await expect.poll(async () => (await round(page)).as, SLOW).toBe(first);
   await page.mouse.move(560, 420, { steps: 3 });
