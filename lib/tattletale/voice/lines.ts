@@ -1,6 +1,6 @@
+import { ALOUD } from "../round";
 import {
   type Cue,
-  MOST_COUNTED,
   numberWord,
   SCRIPT,
   type Speaker,
@@ -20,7 +20,7 @@ export const LINES: Readonly<Record<LineId, Line>> = Object.fromEntries([
     ([cue, says]) =>
       says.map((say, i) => [`${cue}-${i + 1}`, { who: speakerOf(cue), say }])
   ),
-  ...Array.from({ length: MOST_COUNTED }, (_, i) => {
+  ...Array.from({ length: ALOUD }, (_, i) => {
     const word = numberWord(i + 1);
     const say = `${word[0].toUpperCase()}${word.slice(1)}.`;
     return [countId(i + 1), { who: "gran", say }];
@@ -31,17 +31,15 @@ export function countId(n: number): LineId {
   return `count-${n}`;
 }
 
-/** The version heard longest ago; those never heard come first, in order. */
-export function lineFor(cue: Cue, heard: ReadonlyMap<LineId, number>): LineId {
-  let best = `${cue}-1`;
-  let least = Infinity;
-  SCRIPT[cue].forEach((_, i) => {
-    const id = `${cue}-${i + 1}`;
-    const at = heard.get(id) ?? 0;
-    if (at < least) {
-      least = at;
-      best = id;
-    }
-  });
-  return best;
+/** The version heard longest ago; any of those never heard comes first. */
+export function lineFor(
+  cue: Cue,
+  heard: ReadonlyMap<LineId, number>,
+  random: () => number = Math.random
+): LineId {
+  const ids = SCRIPT[cue].map((_, i) => `${cue}-${i + 1}`);
+  const at = (id: LineId) => heard.get(id) ?? 0;
+  const least = Math.min(...ids.map(at));
+  const old = ids.filter((id) => at(id) === least);
+  return old[Math.floor(random() * old.length)];
 }

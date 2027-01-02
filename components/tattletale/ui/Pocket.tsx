@@ -156,7 +156,7 @@ export default function Pocket({
   if (isOver) return null;
   const isTucked = as !== null && !isOpen;
   const size =
-    "h-14 w-13 max-sm:h-15 max-sm:w-[min(3.75rem,15.5vw)] max-[820px]:w-11 max-sm:max-[820px]:w-[min(3.75rem,15.5vw)] short:h-13 short:w-11";
+    "h-14 w-13 max-sm:h-15 max-sm:w-[min(3.75rem,15.5vw)] max-[820px]:w-11 max-sm:max-[820px]:w-[min(3.75rem,15.5vw)] short:h-13 short:w-11 short:max-[740px]:w-9";
   const picture = (src: string) => (
     // eslint-disable-next-line @next/next/no-img-element -- drawn just now, in the game
     <img

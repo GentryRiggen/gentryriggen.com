@@ -15,7 +15,7 @@ const SAW: readonly ClueKind[] = [
 export const NIGHTS: readonly Night[] = [
   {
     n: 1,
-    count: 40,
+    count: 30,
     hunt: 48,
     chime: 26,
     calls: [15],
@@ -38,7 +38,7 @@ export const NIGHTS: readonly Night[] = [
   },
   {
     n: 2,
-    count: 36,
+    count: 28,
     hunt: 54,
     chime: 28,
     calls: [13, 32],
@@ -61,7 +61,7 @@ export const NIGHTS: readonly Night[] = [
   },
   {
     n: 3,
-    count: 34,
+    count: 26,
     hunt: 58,
     chime: 32,
     calls: [12, 32],
@@ -84,7 +84,7 @@ export const NIGHTS: readonly Night[] = [
   },
   {
     n: 4,
-    count: 34,
+    count: 24,
     hunt: 62,
     chime: 36,
     calls: [11, 32],
@@ -107,7 +107,7 @@ export const NIGHTS: readonly Night[] = [
   },
   {
     n: 5,
-    count: 32,
+    count: 22,
     hunt: 62,
     chime: 37,
     calls: [11, 31],
@@ -130,7 +130,7 @@ export const NIGHTS: readonly Night[] = [
   },
   {
     n: 6,
-    count: 28,
+    count: 20,
     hunt: 66,
     chime: 38,
     calls: [10, 27, 44],

@@ -5,12 +5,14 @@ import { isUsingKid } from "@/lib/tattletale/gran/act";
 import { gapTo } from "@/lib/tattletale/gran/view";
 import { BALL, isHid } from "@/lib/tattletale/kid";
 import { KINDS } from "@/lib/tattletale/kinds";
+import { canHurry } from "@/lib/tattletale/round";
 import type { Round } from "@/lib/tattletale/types";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
 import type { Game } from "../engine/Game";
 import type { Way } from "../engine/hands";
 import { bodyPoint, floorY, thingPoint } from "../engine/layout";
 import {
+  FastGlyph,
   GlassesGlyph,
   HandGlyph,
   HatGlyph,
@@ -74,6 +76,7 @@ export default function Controls({
   const put = useRef<HTMLButtonElement>(null);
   const feet = useRef<HTMLDivElement>(null);
   const shh = useRef<HTMLButtonElement>(null);
+  const fast = useRef<HTMLButtonElement>(null);
   const giggle = useRef<SVGCircleElement>(null);
   const breath = useRef<SVGCircleElement>(null);
   const find = useRef<HTMLButtonElement>(null);
@@ -126,8 +129,15 @@ export default function Controls({
         // Nobody shuffles about behind a curtain.
         feet.current!.dataset.still = String(!kid.as);
 
+      // Count faster: in the corner Shh has once there is a giggle to keep in.
+      if (there(fast.current, isPlay && canHurry(r))) {
+        const is = String(r.isHurried);
+        if (fast.current!.getAttribute("aria-pressed") !== is)
+          fast.current!.setAttribute("aria-pressed", is);
+      }
+
       // Shh.
-      if (there(shh.current, isPlay && isIn && !r.ending)) {
+      if (there(shh.current, isPlay && isIn && !r.ending && !canHurry(r))) {
         const isNear = r.phase === "hunt" && (gapTo(r) < 3.6 || isUsingKid(r));
         const isOn = isNear || kid.giggle > 0.05 || kid.isHolding;
         shh.current!.dataset.on = String(isOn);
@@ -332,6 +342,19 @@ export default function Controls({
       </div>
 
       <div className={`absolute right-2 bottom-2 ${SAFE_INSETS}`}>
+        <button
+          ref={fast}
+          type="button"
+          hidden
+          data-testid="fast-forward"
+          aria-pressed="false"
+          className={`${KEY} w-20! aria-pressed:text-[#ffdc98]`}
+          {...tap(() => hands()?.hurry())}
+        >
+          <FastGlyph className="size-7" />
+          <span className={KEY_WORD}>Fast forward</span>
+          <span className={`${THREAD} hidden group-aria-pressed:block`} />
+        </button>
         <button
           ref={shh}
           type="button"

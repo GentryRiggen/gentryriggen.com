@@ -292,8 +292,16 @@ Written while it was built; where it differs from the above, this is right.
 
 - **Three storeys**, not three floors and an attic: nine rooms, with the
   children's room and the attic on top. No windows anywhere in the house.
-- **A hunt is 46 to 60 s**, not 75, and the count skips ("skip a few") once you
-  are hidden and still. Waiting was the dull part.
+- **A hunt is 46 to 60 s**, not 75. Waiting was the dull part.
+- **Gran hardly speaks while she counts** (0.5.1; every number aloud was
+  "obnoxious"). A warm opening, a remark or two at least 8 s apart, then the last
+  five out loud, softly (`voice/counting.ts`). Her remarks never hint, and have
+  no number in them: that sounds like skipping.
+- **She never skips a number** (0.5.1). She used to rush once you were hidden and
+  still, and one of the players didn't like it. Every number shows, one a second,
+  from 30 on night 1 down to 20 on night 6. **Fast forward** counts four times as
+  fast, still every number, and only ever because you touched it: nothing turns
+  it on for you, it ends at five, and the next round starts without it.
 - **Gran calls "Coo-ee!"** once to three times a hunt, and you can't help peeping
   back: she learns which room you are in, not what you are. So the far end of the
   attic isn't a free win. From night 3 she also hears running while she counts.

@@ -20,6 +20,8 @@ const STAY_MS = 600;
 const MOST_MS = 7000;
 /** A line may wait this long for its turn. */
 const WAIT_MS = 2200;
+/** Five, four, three: to herself, more than to you. */
+const SOFT = 0.65;
 
 const readMs = (words: string) => 1100 + 55 * words.length;
 
@@ -105,7 +107,7 @@ export function createSpeaker(
     else after(STAY_MS, () => show(null));
   };
 
-  const play = (id: LineId, isShown: boolean): void => {
+  const play = (id: LineId, isShown: boolean, loud = 1): void => {
     const asked = Date.now();
     heardAt.set(id, asked);
     turn += 1;
@@ -130,7 +132,7 @@ export function createSpeaker(
         if (mine !== turn || Date.now() - asked > LATE_MS) return;
         const at = placeOf(who);
         const gain = ctx.createGain();
-        gain.gain.value = at.gain;
+        gain.gain.value = at.gain * loud;
         const source = ctx.createBufferSource();
         source.buffer = buffer;
         const nodes: AudioNode[] = [source, gain];
@@ -173,7 +175,7 @@ export function createSpeaker(
       if (isBusy && !playing) return;
       if (waiting) return;
       cut();
-      play(countId(n), false);
+      play(countId(n), false, SOFT);
     },
     hush() {
       turn += 1;

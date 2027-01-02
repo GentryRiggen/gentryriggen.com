@@ -1,6 +1,8 @@
 import { isHid } from "@/lib/tattletale/kid";
 import { KINDS } from "@/lib/tattletale/kinds";
+import { ALOUD, FAST } from "@/lib/tattletale/round";
 import type { Place, Round, RoundEvent } from "@/lib/tattletale/types";
+import { Counting } from "@/lib/tattletale/voice/counting";
 import type { Eye } from "../engine/eye";
 import type { Mood } from "./band";
 import { heatOf, isChase } from "./music/heat";
@@ -19,7 +21,8 @@ const GIGGLES = 2.4;
 
 export class Ear {
   private ticked = 0;
-  private counted = -1;
+  private isTock = true;
+  private readonly counting = new Counting();
   private tittered = 0;
   private wagged = -9;
   private spoke = -9;
@@ -33,7 +36,7 @@ export class Ear {
   ) {}
 
   open(): void {
-    this.counted = -1;
+    this.counting.open();
     this.mood = "plan";
     this.spoke = -9;
     this.wasHolding = false;
@@ -62,6 +65,10 @@ export class Ear {
     for (const e of events) {
       if (!isTold) this.strike(e, r);
       switch (e.is) {
+        case "hurry":
+          // Unless she would be talking over her own counting.
+          if (r.toCount > ALOUD + 3 * FAST) say("hurry");
+          break;
         case "hunt":
           say("ready", true);
           break;
@@ -211,27 +218,21 @@ export class Ear {
 
     if (r.phase === "count") {
       const n = Math.ceil(r.toCount);
-      if (n !== this.counted && n > 0) {
-        const isFirst = this.counted < 0;
-        this.counted = n;
-        if (isFirst) sound.say("hello", true);
-        else if (!r.isSettled) sound.count(n);
-        else if (!sound.isSpeaking && n > 5) sound.say("few");
-      }
+      const call = this.counting.hear(n, this.time, r.isHurried);
+      if (typeof call === "number") sound.count(call);
+      else if (call === "hello") sound.say(call, true);
+      else if (call && !sound.isSpeaking) sound.say(call);
     }
-    sound.heat(heatOf(r), 1 - r.toCount / r.night.count);
+    sound.heat(heatOf(r), 1 - r.toCount / r.night.count, r.isHurried);
     // The long clock: the band keeps it, or it keeps itself.
     const [clockPan, clockNear] = this.from(r, r.house.clock);
     sound.clock = { pan: clockPan, gain: 0.45 + clockNear * 0.55 };
-    this.ticked += dt;
+    this.ticked += dt * (r.isHurried ? FAST : 1);
     if (r.phase !== "over" && this.ticked > 1) {
       this.ticked %= 1;
+      this.isTock = !this.isTock;
       if (!sound.hasBeat)
-        sound.noise(
-          Math.floor(this.time) % 2 ? "tick" : "tock",
-          clockPan,
-          sound.clock.gain
-        );
+        sound.noise(this.isTock ? "tock" : "tick", clockPan, sound.clock.gain);
     }
     if (isHunt && isIn && kid.giggle > 0.3) {
       this.tittered += dt;

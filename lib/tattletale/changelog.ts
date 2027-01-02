@@ -22,6 +22,17 @@ export const CHANGELOG: readonly GameRelease[] = [
     ],
   },
   {
+    version: "0.5.1",
+    date: "2027-01-01",
+    title: "Gran counts nicely",
+    highlights: [
+      "Gran counts every single number and never skips one. They go by over her head while the clock ticks",
+      "She doesn't read them all out any more. She has a kind word as she starts, another now and then, and says the last five: five, four, three, two, one",
+      "Her counts are shorter: 30 on the first night, and 20 on the last",
+      "Can't wait? Touch Fast forward and she counts faster, still every number. Touch it again and she slows down. She only ever hurries if you ask",
+    ],
+  },
+  {
     version: "0.5.0",
     date: "2027-01-01",
     title: "Ten things in your pocket",
