@@ -225,7 +225,8 @@ grown-up would watch, never a toddler app, and like no other game here.
 
 Mostly the house: clock, kettle, floorboards, Gran's slippers by floor (panned, so
 you can hear where she is), muffled when you are a thing. Gran's voice is recorded
-through the repo's Kokoro setup (`scripts/quiz/voice`), warm and theatrical;
+ahead of time, sweet but stern when she needs to be (since 0.6.0 "Gran A", which
+Gentry chose out of four; whose voice that is: `scripts/quiz/tattletale/README.md`);
 captions small, never over a character.
 
 **Music** (0.3; Gentry, after playing 0.1: "there needs to be music", "the
@@ -302,7 +303,7 @@ Written while it was built; where it differs from the above, this is right.
   from 30 on night 1 down to 20 on night 6. **Fast forward** counts four times as
   fast, still every number, and only ever because you touched it: nothing turns
   it on for you, it ends at five, and the next round starts without it.
-- **Gran calls "Coo-ee!"** once to three times a hunt, and you can't help peeping
+- **Gran calls out** ("Come out, come out, wherever you are!") once to three times a hunt, and you can't help peeping
   back: she learns which room you are in, not what you are. So the far end of the
   attic isn't a free win. From night 3 she also hears running while she counts.
 - **The clock is home only once it is lit.** It lights part-way through the hunt
