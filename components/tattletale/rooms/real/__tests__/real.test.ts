@@ -57,3 +57,26 @@ test("nothing she looks from is inside anything", () => {
   );
   expect(inside.map((p) => p.id)).toEqual([]);
 });
+
+// The best place to be a thing is beside another: there has to be room.
+test.each([
+  ["teddy", "left-1"],
+  ["vase", "left-2"],
+  ["duck", "right-2"],
+  ["books", "right-2"],
+  ["teapot", "right-3"],
+  ["vase", "right-3"],
+  ["clock", "mantel"],
+  ["vase", "mantel"],
+  ["clock", "hall"],
+])("a %s fits beside the one on %s", (kind, on) => {
+  const { pose } = REAL.things.find(
+    (t) => t.kind === kind && t.pose.on === on
+  )!;
+  const s = surfaceOf(REAL, on);
+  let room = 0;
+  for (let x = s.x0; x <= s.x1; x += 0.01)
+    if (isFree(REAL, crowd(-1), kind, { ...pose, x })) room += 1;
+  // A few centimetres to move about in, and not only to the dot.
+  expect(room).toBeGreaterThanOrEqual(5);
+});

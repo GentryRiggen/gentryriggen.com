@@ -185,7 +185,7 @@ const SOLIDS: Row[] = [
   ["curtain-70", 5.794, 5.928, 2.365, 2.424, 3.5, 3.59],
   ["fender-1", 2.361, 3.839, 0.186, 0.194, 0.713, 0.824],
   ["books-1", 1.05, 1.424, 0.121, 0.358, 0.16, 0.324],
-  ["books-2", 1.62, 2.084, 0.531, 0.79, 0.135, 0.322],
+  ["books-2", 1.77, 2.099, 0.531, 0.79, 0.135, 0.322],
   ["books-3", 1.05, 1.327, 0.941, 1.189, 0.135, 0.322],
   ["books-4", 1.88, 2.099, 0.941, 1.182, 0.146, 0.32],
   ["books-5", 1.05, 1.458, 1.351, 1.604, 0.132, 0.321],
@@ -195,11 +195,10 @@ const SOLIDS: Row[] = [
   ["carved-wooden-elephant-3", 1.203, 1.239, 1.792, 1.865, 0.204, 0.243],
   ["books-7", 4.09, 4.575, 0.121, 0.382, 0.137, 0.323],
   ["books-8", 4.09, 5.169, 0.461, 0.701, 0.131, 0.323],
-  ["books-9", 4.09, 4.43, 0.761, 1.007, 0.136, 0.32],
-  ["books-10", 4.09, 4.395, 1.161, 1.378, 0.143, 0.324],
-  ["books-11", 5.068, 5.157, 1.161, 1.349, 0.134, 0.322],
-  ["books-12", 4.44, 5.195, 1.581, 1.816, 0.137, 0.326],
-  ["books-13", 4.09, 5.198, 1.921, 2.081, 0.135, 0.324],
+  ["books-9", 4.09, 4.233, 0.761, 1.005, 0.136, 0.32],
+  ["books-10", 5.11, 5.189, 1.161, 1.378, 0.165, 0.324],
+  ["books-11", 4.438, 5.179, 1.581, 1.838, 0.134, 0.325],
+  ["books-12", 4.09, 5.196, 1.921, 2.081, 0.137, 0.326],
   ["brass-goblets-1", 4.196, 4.304, 1.687, 1.752, 0.218, 0.254],
   ["brass-goblets-2", 4.196, 4.304, 1.687, 1.752, 0.146, 0.182],
   ["brass-goblets-3", 4.232, 4.268, 1.606, 1.685, 0.182, 0.218],
@@ -499,8 +498,7 @@ const SOLIDS: Row[] = [
   ["lampbase-3", 5.391, 5.609, 0, 0.043, 4.448, 4.535],
   ["lampbase-4", 5.391, 5.435, 0, 0.043, 4.578, 4.752],
   ["lampbase-5", 5.435, 5.522, 0, 0.087, 4.535, 4.578],
-  ["brass-candleholders-1", 2.465, 2.535, 1.245, 1.495, 0.435, 0.505],
-  ["brass-candleholders-2", 3.705, 3.775, 1.245, 1.495, 0.425, 0.495],
+  ["brass-candleholders-1", 3.7, 3.77, 1.245, 1.495, 0.425, 0.495],
   ["vintage-oil-lamp-1", 4.796, 5.004, 0.615, 0.712, 1.021, 1.104],
   ["vintage-oil-lamp-2", 4.837, 5.004, 0.615, 0.712, 0.896, 0.979],
   ["vintage-oil-lamp-3", 4.921, 4.963, 0.772, 0.944, 0.937, 1.063],
@@ -769,16 +767,16 @@ const shelves: Surface[] = [
 /** What lives here: on what, where, and how it is turned. */
 const THINGS: [Indoor, string, number, number, number][] = [
   ["books", "left-0", 1.84, 0.185, 0.05],
-  ["teddy", "left-1", 1.32, 0.16, 0.12],
-  ["vase", "left-2", 1.6, 0.18, 0.3],
+  ["teddy", "left-1", 1.205, 0.16, 0.12],
+  ["vase", "left-2", 1.45, 0.18, 0],
   ["clock", "left-3", 1.79, 0.19, -0.04],
   ["wool", "right-0", 4.92, 0.208, 0.2],
-  ["duck", "right-2", 4.62, 0.185, 0.35],
-  ["books", "right-2", 5, 0.185, -0.06],
-  ["teapot", "right-3", 4.59, 0.215, 0.3],
-  ["vase", "right-3", 4.94, 0.19, 1.2],
-  ["clock", "mantel", 3.1, 0.47, 0],
-  ["vase", "mantel", 3.482, 0.497, 2],
+  ["duck", "right-2", 4.375, 0.185, 0.35],
+  ["books", "right-2", 5.04, 0.185, -0.06],
+  ["teapot", "right-3", 4.29, 0.205, 0.15],
+  ["vase", "right-3", 4.995, 0.19, 1.571],
+  ["clock", "mantel", 3.435, 0.47, 0],
+  ["vase", "mantel", 2.54, 0.49, 1.571],
   ["books", "round", 4.68, 1.26, 0.5],
   ["teapot", "low", 2.58, 2.72, 0.5],
   ["gramophone", "chest", 0.32, 4.26, 1.571],
@@ -800,8 +798,8 @@ const THINGS: [Indoor, string, number, number, number][] = [
   ["hatstand", "floor", -2.66, 0.36, 0.3],
   ["umbrellas", "floor", -0.43, 1.73, 0.4],
   ["boots", "floor", -2.7, 2.94, 1.571],
-  ["vase", "hall", -1.42, 0.2, 0.7],
-  ["clock", "hall", -1.88, 0.2, 0.05],
+  ["vase", "chest", 0.3, 3.76, 0.7],
+  ["clock", "hall", -1.97, 0.2, 0.05],
   ["cushion", "bench", -2.82, 4.3, 1.571],
   ["chair", "floor", -2.66, 2.3, 1.571],
   ["pumpkin", "floor", -2.74, 1, 0.2],
@@ -873,7 +871,7 @@ export const REAL: Room = {
 };
 
 /**
- * How much room each of the real models takes up, as in ../bodies.json: a few
+ * How much room each of the real models takes up, felt from it by kinds.py: a few
  * boxes, one on top of the other. Bottom, top, then from and to in x and in z.
  */
 export const REAL_BODIES: Readonly<Record<Indoor, readonly number[][]>> = {

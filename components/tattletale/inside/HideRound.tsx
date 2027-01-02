@@ -3,8 +3,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { placeOf } from "@/lib/tattletale/inside/places";
 import { thingOf, TOGETHER } from "@/lib/tattletale/inside/session";
-import type { Hider, Seen } from "@/lib/tattletale/inside/types";
-import type { KindId } from "@/lib/tattletale/inside/types";
+import type { Hider, KindId, Seen } from "@/lib/tattletale/inside/types";
 import { useCaption, useTattleSound } from "../audio/useTattleSound";
 import { SHADE, TEXT } from "../ui/style";
 import type { Exposure, Photo } from "./engine/booth";
@@ -93,7 +92,7 @@ export default function HideRound({
   /** Whoever lives here looks for you, and not a friend. */
   const isGran = play.doing !== undefined;
   const who = isGran ? placeOf(seen.room).seeker : null;
-   
+
   const Over = made.current?.Over;
   const isPlacing =
     phase === "hide" &&
