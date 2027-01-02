@@ -143,16 +143,19 @@ function meanAt({ grid }: RoomInfo, half: Uint16Array, at: Vec): number {
 export const fetchRoom = (): Promise<unknown> =>
   Promise.all(
     [
-      "room.json",
-      "room.glb",
-      "kinds.glb",
-      "env.webp",
-      "probes.bin",
-      "basis/basis_transcoder.js",
-      "basis/basis_transcoder.wasm",
-      ...PICTURES.map((n) => `${n}.ktx2`),
-    ].map((name) =>
-      fetch(BASE + name)
+      // As loadRoom asks for them, or they would be fetched twice.
+      `${BASE}basis/basis_transcoder.js`,
+      `${BASE}basis/basis_transcoder.wasm`,
+      ...[
+        "room.json",
+        "room.glb",
+        "kinds.glb",
+        "env.webp",
+        "probes.bin",
+        ...PICTURES.map((n) => `${n}.ktx2`),
+      ].map(fileOf),
+    ].map((url) =>
+      fetch(url)
         .then((r) => r.arrayBuffer())
         .catch(() => undefined)
     )

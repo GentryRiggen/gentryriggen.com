@@ -74,7 +74,7 @@ export default function Tale({
             : "Found you!"
           : `${who?.they ?? "They"} never found you!`}
       </h2>
-      <Snaps of={snaps} isOn={isOn} />
+      <Snaps of={snaps} isOn={isOn} isOver={!!ending} />
       {me.looks > 0 && (
         <p
           data-testid="looks"

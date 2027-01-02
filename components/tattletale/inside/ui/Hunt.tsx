@@ -95,7 +95,8 @@ export default function Hunt({
             <span className={KEY_WORD}>Squeak</span>
           </button>
         </div>
-        <Dial onGrip={onGrip} onTurn={onTurn} />
+        {/* A friend would see it swing round (canTurn). */}
+        {who && <Dial onGrip={onGrip} onTurn={onTurn} />}
       </div>
     </>
   );

@@ -60,7 +60,15 @@ export default function SeekRound({
   const [canPoke, setCanPoke] = useState(false);
   const [end, setEnd] = useState<Snap[] | null>(null);
   const late = useRef(0);
-  const heard = useRef({ n: 0, phase: "", gone: 0, count: 0, told: 0 });
+  // Whoever comes back in the middle of one isn't played what they missed.
+  const [{ happened }] = useState(play.seen);
+  const heard = useRef({
+    n: happened[happened.length - 1]?.n ?? 0,
+    phase: "",
+    gone: 0,
+    count: 0,
+    told: 0,
+  });
   const went = useRef(new Nearest());
   /** Which answer is next, and the one that is being given. */
   const answers = useRef(Math.floor(Math.random() * 8));
@@ -95,7 +103,6 @@ export default function SeekRound({
       if (now.phase === "seek") keys(s, dt);
       if (now.phase !== h.phase) {
         h.phase = now.phase;
-        h.n = 0;
         if (now.phase === "count") sound.play("count");
         if (now.phase === "seek") sound.play("hunt");
         if (now.phase === "over") {
@@ -210,12 +217,14 @@ export default function SeekRound({
         <div
           data-testid="tale"
           data-won={isWon}
-          className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-[rgba(8,10,20,.72)] p-6"
+          className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-[rgba(8,10,20,.72)] p-6 short:gap-2 short:p-3"
         >
-          <h2 className={`text-5xl max-sm:text-4xl ${DISPLAY} ${SHADE}`}>
+          <h2
+            className={`text-5xl max-sm:text-4xl short:text-3xl ${DISPLAY} ${SHADE}`}
+          >
             {isWon ? "Found!" : "They hid too well!"}
           </h2>
-          {end && <Snaps of={end} isOn />}
+          {end && <Snaps of={end} isOn isOver={!!ending} />}
           {ending}
           <Next
             again="Seek again"
