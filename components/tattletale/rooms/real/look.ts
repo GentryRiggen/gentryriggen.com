@@ -8,7 +8,7 @@ import {
   type Shown,
 } from "../../inside/engine/look";
 import { Air } from "./air";
-import { loadRoom, type RoomAssets } from "./assets";
+import { fileOf, loadRoom, type RoomAssets } from "./assets";
 import { LAMPS, MOON, Shadows } from "./lamps";
 import { Materials, type Uniforms } from "./materials";
 import { Post, type Lens } from "./post";
@@ -311,7 +311,7 @@ class RealLook implements Look {
   }
 
   picture(kind: KindId): string {
-    return `/tattletale/rooms/real/icons/${kind}.webp`;
+    return fileOf(`icons/${kind}.webp`);
   }
 
   open(gone: ReadonlySet<string>): void {

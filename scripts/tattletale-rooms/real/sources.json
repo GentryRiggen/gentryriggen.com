@@ -61,7 +61,8 @@
       }
     },
     "ornate_mirror_01": {
-      "size": 512
+      "size": 512,
+      "mirror": true
     },
     "lantern_chandelier_01": {
       "size": 512

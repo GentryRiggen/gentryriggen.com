@@ -243,3 +243,20 @@ const total = fs
   .readdirSync(DEST, { recursive: true })
   .reduce((s, f) => s + fs.statSync(path.join(DEST, f)).size, 0);
 console.log("total", (total / 1e6).toFixed(2), "MB");
+
+// What is in them, in eight letters: the game asks for them by it, so nobody
+// gets half an old room out of their browser.
+const sum = crypto.createHash("sha1");
+for (const f of fs.readdirSync(DEST, { recursive: true }).sort()) {
+  const at = path.join(DEST, f);
+  if (fs.statSync(at).isFile()) sum.update(f).update(fs.readFileSync(at));
+}
+fs.writeFileSync(
+  path.resolve(
+    import.meta.dirname,
+    "../../../components/tattletale/rooms/real/bake.ts"
+  ),
+  `/** Which bake the files are of. Written by scripts/tattletale-rooms/real/pack.mjs. */
+export const BAKE = "${sum.digest("hex").slice(0, 8)}";
+`
+);
