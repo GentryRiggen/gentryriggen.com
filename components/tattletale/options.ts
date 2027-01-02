@@ -24,7 +24,7 @@ export function isFirst(what: string): boolean {
   return true;
 }
 
-/** Where you were last, by its `FrontId`: that is where you come back to. */
+/** The place that was picked, by its `FrontId`: it stays so until another is. */
 export const lastPlace = createStoredSetting<string | null>({
   key: "tattletale:ui:place",
   parse: (raw) => raw,

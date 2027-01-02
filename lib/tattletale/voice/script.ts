@@ -4,6 +4,7 @@ import { ANSWERS } from "./answers";
 import { FRONT } from "./front";
 import { TOGETHER_WORDS } from "./together";
 import { WHAT } from "./what";
+import { WHYS } from "./whys";
 
 /**
  * Everything that is said. Gran talks to herself, and the house (`tell-`,
@@ -11,8 +12,9 @@ import { WHAT } from "./what";
  * else is ever put into a line, so no number and no name.
  *
  * `what-` (what.ts) is for somebody looking round, `net-` (together.ts) for
- * playing together, `front-` and `to-` (front.ts) for the title, `answer-`
- * (answers.ts) for a thing that was poked.
+ * playing together, `front-` and `to-` (front.ts) for the title, `why-` and
+ * `end-` (whys.ts) for the photo when a round is over, `answer-` (answers.ts)
+ * for a thing that was poked.
  *
  * The screens ask for a cue, never for a line; the version not heard for
  * longest comes. After a change run `npm run voices:tattletale`.
@@ -245,6 +247,7 @@ const HOUSE = {
   ...TOGETHER_WORDS,
   ...FRONT,
   ...ANSWERS,
+  ...WHYS,
   "tell-doubted": ["It was you. She wouldn't believe it."],
   "tell-never": ["She was this close. She never noticed."],
   "tell-swap": ["You took its place. She never noticed."],
@@ -252,27 +255,29 @@ const HOUSE = {
   "tell-cover": ["Tucked away, and so quiet. Clever."],
   "tell-kin": ["One more of the same. She never noticed."],
   "tell-home": ["And you ran for it."],
-  "how-pocket": ["These are yours tonight. Where would one look right?"],
-  "how-be": ["Tap one, and be it right here."],
-  "how-hide": ["Or just hide. Tap the curtain, or a table."],
-  "how-hiding": ["Just hiding tonight. Find a good place to tuck into."],
-  "how-drag": ["Drag one to where you want it."],
-  "how-next": ["That one is no good now. Be another, or just hide."],
+  // What to do, as it comes up: one at a time, five words at the most, and
+  // never what a button in plain view says already.
+  "how-pocket": ["These are yours tonight."],
+  "how-be": ["Tap one to be it."],
+  "how-hide": ["Tap a place to hide."],
+  "how-hiding": ["Find a good hiding place."],
+  "how-drag": ["Drag one where it fits."],
+  "how-next": ["Now be something else."],
   "how-still": ["Now stay still."],
-  "how-look": ["Look around first. Nobody is counting yet."],
-  "how-ready": ["Got a plan? Press Ready, and she counts."],
-  "how-breathe": ["Breathe in while it grows. Let go when it sinks."],
-  "how-balance": ["Slide, and keep the cup level."],
-  "how-titters": ["Giggles! Catch them before they pop."],
-  "how-sneeze": [
-    "Here comes a sneeze. Put a finger under your nose, just in time.",
-  ],
-  "how-out": ["Hop out when you want to be you again."],
-  "how-run": ["She's seen you. Run, and hide again!"],
-  "how-clock": ["The clock is lit. Tap it to run home, or stay hidden."],
-  "how-walk": ["Tap where you want to go. Tap again to run."],
-  "how-carry": ["Tap the hand, and carry it off."],
-  "how-put": ["Now tap where it should go."],
+  "how-room": ["Tap your room to go in."],
+  "how-look": ["Look around first."],
+  "how-breathe": ["Hold on, then let go."],
+  "how-balance": ["Keep the cup level."],
+  "how-titters": ["Catch all the giggles!"],
+  "how-sneeze": ["Finger under your nose!"],
+  "how-run": ["Run, and hide again!"],
+  "how-clock": ["Run home! Tap the clock!"],
+  "how-walk": ["Tap where to go."],
+  "how-put": ["Tap where it should go."],
+  "in-drag": ["Drag to move."],
+  "in-look": ["Two fingers look around."],
+  "in-go": ["Tap to walk."],
+  "in-turn": ["Drag to look around."],
   "night-1": ["Gran knows where everything lives."],
   "night-2": ["Tonight, she has counted some things."],
   "night-3": ["Tonight, she remembers."],

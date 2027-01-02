@@ -70,7 +70,7 @@ const lensFor = ({ as, focus }: Shown): Lens | null => {
     case "house":
       return { focus, blur: 0.4, near: 0.5, grain: GRAIN, corners: 0.7 };
     case "eyes":
-      return { focus: 3.2, blur: 0.18, near: 0.3, grain: GRAIN, corners: 0.8 };
+      return { focus, blur: 0.18, near: 0.3, grain: GRAIN, corners: 0.8 };
     case "photo":
       return { focus, blur: 0, grain: 0, corners: 0.25 };
     default:

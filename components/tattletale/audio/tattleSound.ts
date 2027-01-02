@@ -20,7 +20,6 @@ const MOST = 26;
 /** How long a noise may take, at most; a tick of the clock is over at once. */
 const LONGEST_MS = 3600;
 const TICK_MS = 400;
-/** What of a noise comes through a wall: only what is lower than this. */
 
 interface Rig {
   engine: VoiceEngine;
@@ -179,15 +178,8 @@ export class TattleSound {
     return this.isMusicOn && this.rig !== null && this.band.isPlaying;
   }
 
-  /** One sound, from over there; `wall` is how much of one is between. */
-  noise(
-    id: Noise,
-    pan = 0,
-    gain = 1,
-    after = 0,
-    behind: number | boolean = 0
-  ): void {
-    const wall = Number(behind);
+  /** One sound, from over there. */
+  noise(id: Noise, pan = 0, gain = 1, after = 0, wall = 0): void {
     const rig = this.isEffectsOn ? this.now() : null;
     // The clock goes fast when she is near: it mustn't take a footstep's place.
     const isClock = id === "tick" || id === "tock";

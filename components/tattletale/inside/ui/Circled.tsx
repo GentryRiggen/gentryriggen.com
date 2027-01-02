@@ -9,10 +9,10 @@ interface CircledProps {
   isOn: boolean;
 }
 
-const PENCIL = "#e8402c";
+export const PENCIL = "#e8402c";
 
 /** Round and a bit more, as anybody draws one. */
-function loop(x: number, y: number, rx: number, ry: number): string {
+export function loop(x: number, y: number, rx: number, ry: number): string {
   const at = (a: number, k: number) =>
     `${(x + Math.cos(a) * rx * k).toFixed(1)} ${(y + Math.sin(a) * ry * k).toFixed(1)}`;
   const dots = Array.from({ length: 30 }, (_, i) => {

@@ -30,7 +30,8 @@ import type {
   Thing,
 } from "@/lib/tattletale/inside/types";
 import type { KindId } from "@/lib/tattletale/inside/types";
-import { hitAt } from "@/lib/tattletale/inside/solid";
+import { aheadOf, hitAt } from "@/lib/tattletale/inside/solid";
+import { lookedAt } from "@/lib/tattletale/inside/beside";
 import { HALF_TALL, middleOf } from "@/lib/tattletale/inside/sight";
 import { Pace } from "../../engine/pace";
 import { aim, Dark, fovFor } from "./dark";
@@ -103,6 +104,8 @@ const LOOKS = [
 
 /** As wide as a thing sees, up and down, in degrees. */
 const THING_FOV = 64;
+/** Metres: what is sharp when nothing near is looked at. */
+const FAR_SHARP = 3.2;
 
 const v = new Vector3();
 
@@ -502,7 +505,8 @@ export class Stage {
     const isOk = this.walker.goTo(
       this.rayAt(x, y),
       this.play.seen.things,
-      this.peeking > 0.5 ? null : this.gone
+      this.peeking > 0.5 ? null : this.gone,
+      this.play.seen.lit
     );
     this.onMoment({ what: "go", isOk });
   }
@@ -703,7 +707,18 @@ export class Stage {
       const { eye } = seen.seekers[this.seekerAt()];
       const isWalking = this.walker.update(dt, eye);
       this.play.send(this.walker.input);
-      this.aimed = this.walker.reach(seen.things, seen.lit);
+      const from = this.walker.eye;
+      const at = lookedAt(this.room, this.walker.eye, seen.things, seen.lit);
+      // Poked already: then it isn't the next one along either, till they turn.
+      this.aimed = at?.isCleared ? null : at;
+      const mid = at && middleOf(this.room, at);
+      const far = mid
+        ? Math.hypot(mid.x - from.x, mid.y - from.y, mid.z - from.z)
+        : aheadOf(this.room, from, FAR_SHARP);
+      if (Math.abs(far - this.sharp) > 0.01) {
+        this.sharp += (far - this.sharp) * (1 - Math.exp(-dt * 7));
+        this.isStale = true;
+      }
       if (isWalking || isNews) this.isStale = true;
     }
     if (this.seekers(seen, dt)) this.isStale = true;
@@ -841,7 +856,7 @@ export class Stage {
     if (this.peeking > 0.5)
       return {
         as: this.mode === "peek" ? "place" : "eyes",
-        focus: this.mode === "peek" ? this.peekFar : 2.5,
+        focus: this.mode === "peek" ? this.peekFar : this.sharp,
       };
     const { orbit } = this;
     return {
@@ -850,6 +865,8 @@ export class Stage {
     };
   }
   private peekFar = 2.5;
+  /** How far off is sharpest to your own eyes: what you might poke, if any. */
+  private sharp = FAR_SHARP;
 
   /** Over you, if you hide; over what you are about to poke, if you seek. */
   private pins(isOut: boolean): void {

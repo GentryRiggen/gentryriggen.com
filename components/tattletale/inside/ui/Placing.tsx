@@ -6,7 +6,7 @@ import { KEY, KEY_WORD, MAIN, THREAD } from "../../ui/style";
 import type { Photo } from "../engine/booth";
 import Dial from "./Dial";
 import Nudge from "./Nudge";
-import { AlbumSign, PeekSign } from "./signs";
+import { AlbumSign, CameraSign, PeekSign } from "./signs";
 import Stars from "./Stars";
 import WholeKey from "./WholeKey";
 
@@ -81,7 +81,7 @@ export default function Placing({
       <div
         className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 max-md:flex-wrap ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
-        <div className="flex items-end gap-1">
+        <div className="flex flex-col items-start gap-2">
           <WholeKey place={place} isIn={isIn} onOut={onOut} />
           {isIn && <Nudge onNudge={onNudge} />}
         </div>
@@ -106,10 +106,11 @@ export default function Placing({
             <button
               type="button"
               data-testid="click"
+              aria-label="Take a photo"
               onClick={onClick}
               className={`${MAIN} max-sm:px-6`}
             >
-              Click!
+              <CameraSign className="size-9 short:size-8" />
             </button>
           </div>
           {isIn && <Dial onGrip={onGrip} onTurn={onTurn} />}

@@ -57,13 +57,3 @@ export function NoiseSign({ className }: SignProps) {
     </svg>
   );
 }
-
-/** All of it, cut open: the same as in the house itself (ui/Glyphs.tsx). */
-export function WholeSign({ className }: SignProps) {
-  return (
-    <svg {...line} className={className}>
-      <path d="M4 13.500L16 4l12 9.500M6.500 12v16h19V12" />
-      <path d="M6.500 20h19M6.500 13.200h19M14 13.200V20M19 20v8" />
-    </svg>
-  );
-}

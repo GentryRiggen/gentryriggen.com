@@ -1491,39 +1491,39 @@
     "heard": "And you ran for it."
   },
   "how-pocket-1": {
-    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-pocket-1|These are yours tonight. Where would one look right?|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
-    "take": 4,
-    "pitch": 140.4,
-    "alike": 0.99,
-    "heard": "These are yours tonight. Where would one look right?"
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-pocket-1|These are yours tonight.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 139.1,
+    "alike": 0.97,
+    "heard": "These are yours tonight."
   },
   "how-be-1": {
-    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-be-1|Tap one, and be it right here.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-be-1|Tap one to be it.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
     "take": 0,
-    "pitch": 137.1,
-    "alike": 0.98,
-    "heard": "Tap 1 and be it right here."
+    "pitch": 135.6,
+    "alike": 0.97,
+    "heard": "Tap one to be it."
   },
   "how-hide-1": {
-    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-hide-1|Or just hide. Tap the curtain, or a table.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-hide-1|Tap a place to hide.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
     "take": 4,
-    "pitch": 136.8,
-    "alike": 0.97,
-    "heard": "or just hide, tap the curtain or a table."
+    "pitch": 138.3,
+    "alike": 0.96,
+    "heard": "Tap a place to hide."
   },
   "how-drag-1": {
-    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-drag-1|Drag one to where you want it.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
-    "take": 2,
-    "pitch": 139.5,
-    "alike": 0.96,
-    "heard": "Drag one to where you want it."
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-drag-1|Drag one where it fits.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 141.6,
+    "alike": 0.97,
+    "heard": "Drag one where it fits."
   },
   "how-next-1": {
-    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-next-1|That one is no good now. Be another, or just hide.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
-    "take": 2,
-    "pitch": 137.1,
-    "alike": 0.99,
-    "heard": "That one is no good now. Be another, or just hide."
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-next-1|Now be something else.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 138.7,
+    "alike": 0.97,
+    "heard": "Now be something else."
   },
   "how-still-1": {
     "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-still-1|Now stay still.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
@@ -1533,11 +1533,11 @@
     "heard": "Now stay still."
   },
   "how-look-1": {
-    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-look-1|Look around first. Nobody is counting yet.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
-    "take": 2,
-    "pitch": 142,
-    "alike": 0.99,
-    "heard": "Look around first. Nobody is counting yet."
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-look-1|Look around first.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 141.2,
+    "alike": 0.97,
+    "heard": "Look around first."
   },
   "how-ready-1": {
     "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-ready-1|Got a plan? Press Ready, and she counts.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
@@ -1561,25 +1561,25 @@
     "heard": "Hop out when you want to be you again."
   },
   "how-run-1": {
-    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-run-1|She's seen you. Run, and hide again!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
-    "take": 7,
-    "pitch": 136.4,
-    "alike": 0.99,
-    "heard": "She's seen you. Run and hide again."
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-run-1|Run, and hide again!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 134.5,
+    "alike": 0.96,
+    "heard": "Run. And hide again."
   },
   "how-clock-1": {
-    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-clock-1|The clock is lit. Tap it to run home, or stay hidden.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
-    "take": 2,
-    "pitch": 138.7,
-    "alike": 0.98,
-    "heard": "The clock is lit. Tap it to run home or stay hidden."
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-clock-1|Run home! Tap the clock!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 151.4,
+    "alike": 0.95,
+    "heard": "Run home. Tap the clock."
   },
   "how-walk-1": {
-    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-walk-1|Tap where you want to go. Tap again to run.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
-    "take": 5,
-    "pitch": 134.8,
-    "alike": 0.97,
-    "heard": "Tap where you want to go. Tap again to run."
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-walk-1|Tap where to go.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 147.2,
+    "alike": 0.96,
+    "heard": "Tap where to go."
   },
   "how-carry-1": {
     "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-carry-1|Tap the hand, and carry it off.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
@@ -1589,11 +1589,11 @@
     "heard": "Tap the hand and carry it off."
   },
   "how-put-1": {
-    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-put-1|Now tap where it should go.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
-    "take": 2,
-    "pitch": 140.4,
-    "alike": 0.97,
-    "heard": "Now tap where it should go."
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-put-1|Tap where it should go.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 141.6,
+    "alike": 0.95,
+    "heard": "Tap where it should go."
   },
   "night-1-1": {
     "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|night-1-1|Gran knows where everything lives.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
@@ -1694,39 +1694,39 @@
     "heard": "Flower. Run through it and your feet leave prints."
   },
   "how-hiding-1": {
-    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-hiding-1|Just hiding tonight. Find a good place to tuck into.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
-    "take": 2,
-    "pitch": 134.8,
-    "alike": 0.98,
-    "heard": "Just hiding tonight. Find a good place to tuck into."
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-hiding-1|Find a good hiding place.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 135.2,
+    "alike": 0.96,
+    "heard": "Find a good hiding place."
   },
   "how-breathe-1": {
-    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-breathe-1|Breathe in while it grows. Let go when it sinks.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
-    "take": 2,
-    "pitch": 129.7,
-    "alike": 0.99,
-    "heard": "Breathe in while it grows. Let go when it sinks."
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-breathe-1|Hold on, then let go.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 137.1,
+    "alike": 0.98,
+    "heard": "Hold on, then let go."
   },
   "how-balance-1": {
-    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-balance-1|Slide, and keep the cup level.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
-    "take": 7,
-    "pitch": 142.9,
-    "alike": 0.98,
-    "heard": "Slide and keep the cup level."
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-balance-1|Keep the cup level.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 140.8,
+    "alike": 0.97,
+    "heard": "Keep the cup level."
   },
   "how-titters-1": {
-    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-titters-1|Giggles! Catch them before they pop.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
-    "take": 0,
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-titters-1|Catch all the giggles!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
     "pitch": 134.8,
-    "alike": 0.98,
-    "heard": "Giggles catch them before they pop."
+    "alike": 0.94,
+    "heard": "Catch all the giggles."
   },
   "how-sneeze-1": {
-    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-sneeze-1|Here comes a sneeze. Put a finger under your nose, just in time.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
-    "take": 5,
-    "pitch": 138.7,
-    "alike": 0.99,
-    "heard": "Here comes a sneeze. Put a finger under your nose, just in time."
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-sneeze-1|Finger under your nose!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 128.3,
+    "alike": 0.98,
+    "heard": "finger under your nose."
   },
   "clue-feet-1": {
     "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|clue-feet-1|Curtains don't have feet.|Female, in her 70s with a British accent, a sweet grandmother. Low pitch, warm timbre, conversational pacing, stern firm tone at medium intensity.|197|8|0.5",
@@ -1995,18 +1995,18 @@
     "heard": "A loose panel. There's a breeze coming from behind it."
   },
   "how-bell-1": {
-    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-bell-1|The bell is lit. Tap it to run home, or stay hidden.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
-    "take": 4,
-    "pitch": 134.1,
-    "alike": 0.99,
-    "heard": "The bell is lit. Tap it to run home, or stay hidden."
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-bell-1|Run home! Tap the bell!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 151.9,
+    "alike": 0.96,
+    "heard": "Run home. Tap the bell."
   },
   "how-sea-1": {
-    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-sea-1|The boat rolls, and loose things slide. Stay by a wall, and you won't.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-sea-1|Stay close to a wall.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
     "take": 0,
-    "pitch": 141.2,
-    "alike": 0.98,
-    "heard": "The boat rolls, and loose things slide. Stay by a wall, and you won't."
+    "pitch": 149.5,
+    "alike": 0.94,
+    "heard": "Stay close to a wall."
   },
   "boat-1-1": {
     "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|boat-1-1|Tonight, the boat rolls. Loose things slide.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
@@ -2280,5 +2280,271 @@
     "pitch": 135.6,
     "alike": 0.98,
     "heard": "The living room. You can walk all around in it."
+  },
+  "answer-poke-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|answer-poke-1|Hey! That tickles.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 145.5,
+    "alike": 0.94,
+    "heard": "Hey, that tickles."
+  },
+  "answer-poke-2": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|answer-poke-2|Nope. It's only me.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 143.7,
+    "alike": 0.97,
+    "heard": "Nope. It's only me."
+  },
+  "answer-poke-3": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|answer-poke-3|Excuse me. I was asleep.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 137.1,
+    "alike": 0.97,
+    "heard": "Excuse me, I was asleep."
+  },
+  "answer-poke-4": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|answer-poke-4|Not me! Try next door.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 134.8,
+    "alike": 0.99,
+    "heard": "Not me. Try next door."
+  },
+  "answer-poke-5": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|answer-poke-5|Nice poke. Wrong one.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 137.9,
+    "alike": 0.98,
+    "heard": "Nice poke. Wrong one."
+  },
+  "answer-poke-6": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|answer-poke-6|Ooh. Cold finger!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 136.4,
+    "alike": 0.98,
+    "heard": "Ooh, cold finger."
+  },
+  "answer-poke-7": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|answer-poke-7|I'm real. I promise.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 139.1,
+    "alike": 0.97,
+    "heard": "I'm real. I promise."
+  },
+  "answer-poke-8": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|answer-poke-8|Sorry! It wasn't me.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 136.4,
+    "alike": 0.98,
+    "heard": "Sorry, it wasn't me."
+  },
+  "why-kin-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-kin-1|You looked just like the others!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 148.1,
+    "alike": 0.97,
+    "heard": "You looked just like the others."
+  },
+  "why-friends-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-friends-1|You stood with its friends!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 7,
+    "pitch": 144.6,
+    "alike": 0.96,
+    "heard": "You stood with its friends."
+  },
+  "why-color-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-color-1|The very same color. Clever!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 137.1,
+    "alike": 0.97,
+    "heard": "the very same color, clever."
+  },
+  "why-size-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-size-1|Just the right size!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 147.2,
+    "alike": 0.96,
+    "heard": "Just the right size."
+  },
+  "why-company-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-company-1|Close to the other things. Clever!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 136,
+    "alike": 0.96,
+    "heard": "close to the other things. Clever."
+  },
+  "why-crowd-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-crowd-1|So many things around you!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 136.4,
+    "alike": 0.96,
+    "heard": "So many things around you."
+  },
+  "why-table-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-table-1|Up on the table. Just right!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 2,
+    "pitch": 142,
+    "alike": 0.99,
+    "heard": "Up on the table. Just right."
+  },
+  "why-by-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-by-1|Tucked in beside something big!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 132.6,
+    "alike": 0.98,
+    "heard": "tucked in beside something big."
+  },
+  "why-wall-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-wall-1|Right up against the wall!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 136,
+    "alike": 0.95,
+    "heard": "right up against the wall."
+  },
+  "why-cover-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-cover-1|Only a bit of you showed!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 136,
+    "alike": 0.97,
+    "heard": "Only a bit of you showed."
+  },
+  "why-dim-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-dim-1|It was nice and dark there!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 137.9,
+    "alike": 0.96,
+    "heard": "It was nice and dark there."
+  },
+  "why-wrong-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-wrong-1|It doesn't live in that room.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 136.4,
+    "alike": 0.96,
+    "heard": "It doesn't live in that room."
+  },
+  "why-way-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-way-1|You were right in the way.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 134.1,
+    "alike": 0.94,
+    "heard": "You were right in the way."
+  },
+  "why-floor-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-floor-1|It belongs up on a table.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 142.9,
+    "alike": 0.97,
+    "heard": "It belongs up on a table."
+  },
+  "why-alone-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-alone-1|You were all by yourself.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 141.6,
+    "alike": 0.96,
+    "heard": "You were all by yourself."
+  },
+  "why-gap-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-gap-1|A little too far from the rest.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 144.1,
+    "alike": 0.99,
+    "heard": "a little too far from the rest."
+  },
+  "why-edge-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-edge-1|You were hanging off the edge.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 140.4,
+    "alike": 0.98,
+    "heard": "You were hanging off the edge."
+  },
+  "why-squash-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-squash-1|You were stuck inside something.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 153.8,
+    "alike": 0.98,
+    "heard": "You were stuck inside something."
+  },
+  "why-lamp-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-lamp-1|You were right under the lamp.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 6,
+    "pitch": 143.7,
+    "alike": 0.99,
+    "heard": "You were right under the lamp."
+  },
+  "why-first-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|why-first-1|You were the first thing she saw.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 138.3,
+    "alike": 0.98,
+    "heard": "You were the first thing she saw."
+  },
+  "end-luck-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|end-luck-1|Good spot. Bad luck!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 141.2,
+    "alike": 0.97,
+    "heard": "Good spot. Bad luck."
+  },
+  "end-caught-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|end-caught-1|She found you!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 133.7,
+    "alike": 0.92,
+    "heard": "She found you."
+  },
+  "end-away-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|end-away-1|You got away!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 157.9,
+    "alike": 0.95,
+    "heard": "You got away."
+  },
+  "end-never-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|end-never-1|She never found you!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 138.7,
+    "alike": 0.97,
+    "heard": "She never found you."
+  },
+  "end-home-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|end-home-1|Home free!|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 162.2,
+    "alike": 0.94,
+    "heard": "Home free."
+  },
+  "in-drag-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|in-drag-1|Drag to move.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 137.1,
+    "alike": 0.94,
+    "heard": "Drag to move."
+  },
+  "in-look-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|in-look-1|Two fingers look around.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 3,
+    "pitch": 139.1,
+    "alike": 0.98,
+    "heard": "Two fingers look around."
+  },
+  "in-go-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|in-go-1|Tap to walk.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 1,
+    "pitch": 138.3,
+    "alike": 0.95,
+    "heard": "Tap to walk."
+  },
+  "in-turn-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|in-turn-1|Drag to look around.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 132.6,
+    "alike": 0.97,
+    "heard": "Drag to look around."
+  },
+  "how-room-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-room-1|Tap your room to go in.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 135.6,
+    "alike": 0.97,
+    "heard": "Tap your room to go in."
   }
 }

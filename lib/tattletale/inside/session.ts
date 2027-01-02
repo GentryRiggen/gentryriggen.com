@@ -4,6 +4,7 @@ import { placeOf } from "./places";
 import { asTurned, othersOf, wayOut, type Turned } from "./solid";
 import { inSight, middleOf, offGaze, shownFrom } from "./sight";
 import { tuckIn } from "./tuck";
+import { armTo } from "./way";
 import type {
   Happened,
   Hider,
@@ -78,8 +79,6 @@ export function rulesFor(room: string, how: How): Rules {
   return how === "together" ? { ...all, canTurn: false } : all;
 }
 
-/** How near you have to be to poke it. */
-export const ARM = 1.35;
 const POKE = 1.15;
 /** How fast you can turn while they look, in radians a second. */
 const SWIVEL = 0.7;
@@ -474,7 +473,11 @@ function seek(
     const thing = s.things.find((t) => t.key === input.poke);
     if (!thing || thing.isCleared) return;
     const off = offGaze(eye, middleOf(room, thing));
-    if (off.gap > ARM || (Math.abs(off.across) > 0.7 && off.gap > 0.4)) return;
+    if (
+      off.gap > armTo(room, thing.pose) ||
+      (Math.abs(off.across) > 0.7 && off.gap > 0.4)
+    )
+      return;
     me.poking = { key: thing.key, t: 0 };
     tell(s, { what: "poke", key: thing.key, by: id });
   }

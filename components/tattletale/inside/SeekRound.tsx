@@ -8,7 +8,7 @@ import { useCaption, useTattleSound } from "../audio/useTattleSound";
 import { DISPLAY, SHADE } from "../ui/style";
 import type { Play } from "./engine/play";
 import type { Moment, Stage } from "./engine/Stage";
-import Hint from "./ui/Hint";
+import Hint, { isHint } from "./ui/Hint";
 import Next from "./ui/Next";
 import Poker from "./ui/Poker";
 import Snaps, { type Snap } from "./ui/Snaps";
@@ -170,8 +170,8 @@ export default function SeekRound({
         }
         if (e.what === "found") sound.noise("giggle", 0, 1);
         if (e.what === "noise") {
-          const { pan, gain, isWalled } = earsOf(s, e, s.walker.eye);
-          sound.noise("squeak", pan, gain, 0, isWalled);
+          const { pan, gain, wall } = earsOf(s, e, s.walker.eye);
+          sound.noise("squeak", pan, gain, 0, wall);
         }
       }
       late.current += dt;
@@ -192,10 +192,12 @@ export default function SeekRound({
   const isWon = foundAll(seen);
   return (
     <div data-phase={seen.phase} className="contents">
-      {seen.phase === "seek" && !caption && !said && (
+      {seen.phase === "seek" && !said && (
         <Hint
-          of={canPoke ? ["go", "turn", "poke"] : ["go", "turn"]}
+          of={["go", "turn"]}
           known={album.known}
+          sound={sound}
+          caption={caption}
           className="bottom-24 max-md:bottom-32 short:bottom-16"
         />
       )}
@@ -207,7 +209,7 @@ export default function SeekRound({
           canPoke={canPoke}
           onOut={() => inOut.go("out")}
           onPoke={poke}
-          caption={said ?? caption}
+          caption={said ?? (isHint(caption) ? null : caption)}
         />
       )}
       {seen.phase === "seek" && Over && (

@@ -1,3 +1,4 @@
+import { isClear } from "./solid";
 import type { Room } from "./types";
 
 /** How to walk from here to there, round whatever stands in the way. */
@@ -11,7 +12,9 @@ interface Floor {
   h: number;
   x0: number;
   z0: number;
-  isShut: readonly boolean[];
+  isShut: boolean[];
+  /** The nearest place to stand and see what is there, once asked. */
+  reach: Map<string, Spot & { gap: number }>;
 }
 export interface Spot {
   x: number;
@@ -47,9 +50,35 @@ function floorOf(room: Room): Floor {
           )
       );
     }
-  const floor = { w, h, x0: b.x0, z0: b.z0, isShut };
+  const floor = { w, h, x0: b.x0, z0: b.z0, isShut, reach: new Map() };
+  shutPockets(floor, room.stops);
   floors.set(room.id, floor);
   return floor;
+}
+
+/** A gap behind the furniture that nobody can walk to is no place to stand. */
+function shutPockets(f: Floor, stops: readonly Spot[]) {
+  const line = stops.map((at) => cellOf(f, at));
+  const isOpen = new Set(line);
+  for (const c of line)
+    for (const next of besideOf(f, c))
+      if (!isOpen.has(next) && (!f.isShut[next] || f.isShut[c])) {
+        isOpen.add(next);
+        line.push(next);
+      }
+  for (let c = 0; c < f.isShut.length; c += 1)
+    if (!isOpen.has(c)) f.isShut[c] = true;
+}
+
+/** The cells on its four sides. */
+function besideOf(f: Floor, c: number): number[] {
+  const [i, j] = [c % f.w, Math.floor(c / f.w)];
+  const out: number[] = [];
+  if (i < f.w - 1) out.push(c + 1);
+  if (i > 0) out.push(c - 1);
+  if (j < f.h - 1) out.push(c + f.w);
+  if (j > 0) out.push(c - f.w);
+  return out;
 }
 
 const cellOf = (f: Floor, at: Spot): number =>
@@ -64,6 +93,44 @@ export const canStand = (room: Room, at: Spot): boolean => {
   const f = floorOf(room);
   return !f.isShut[cellOf(f, at)];
 };
+
+/** As far as anybody reaches, to poke something: see `armTo`. */
+export const ARM = 1.35;
+const LEAN = 0.4;
+/** Where their eyes are, and what is looked for: the small of it. */
+const EYES = 1.1;
+const LOW = 0.12;
+/**
+ * How near you have to be to poke what stands there. In behind the furniture
+ * they lean over: nobody may be where nobody can ever reach.
+ */
+export const armTo = (room: Room, at: Spot & { y?: number }): number =>
+  Math.max(ARM, nearestTo(room, at).gap + LEAN);
+
+/** The nearest place to stand with what is there in plain sight. */
+export function nearestTo(
+  room: Room,
+  at: Spot & { y?: number }
+): Spot & { gap: number } {
+  const f = floorOf(room);
+  const mine = cellOf(f, at);
+  const y = at.y ?? 0;
+  const key = `${mine} ${y.toFixed(2)}`;
+  const known = f.reach.get(key);
+  if (known) return known;
+  const me = { ...spotOf(f, mine), y: y + LOW };
+  const all: (Spot & { gap: number })[] = [];
+  for (let c = 0; c < f.isShut.length; c += 1) {
+    if (f.isShut[c]) continue;
+    const o = spotOf(f, c);
+    all.push({ ...o, gap: Math.hypot(o.x - me.x, o.z - me.z) });
+  }
+  all.sort((a, b) => a.gap - b.gap);
+  const best =
+    all.find((o) => isClear(room, { x: o.x, y: EYES, z: o.z }, me)) ?? all[0];
+  f.reach.set(key, best);
+  return best;
+}
 
 /** Nothing in the way, as straight as that. */
 function isStraight(f: Floor, a: Spot, b: Spot): boolean {
@@ -86,16 +153,7 @@ export function wayTo(room: Room, from: Spot, to: Spot): Spot[] | null {
   back[begin] = begin;
   for (let n = 0; n < line.length && back[goal] < 0; n += 1) {
     const c = line[n];
-    const [i, j] = [c % f.w, Math.floor(c / f.w)];
-    for (const [di, dj] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      const [x, y] = [i + di, j + dj];
-      if (x < 0 || y < 0 || x >= f.w || y >= f.h) continue;
-      const next = y * f.w + x;
+    for (const next of besideOf(f, c)) {
       if (back[next] >= 0 || (f.isShut[next] && !f.isShut[c])) continue;
       back[next] = c;
       line.push(next);
