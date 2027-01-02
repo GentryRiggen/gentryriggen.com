@@ -589,8 +589,8 @@ const OWN = {
     g.fillStyle = "#f4dca6";
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.font = "700 10.4px Georgia, 'Times New Roman', serif";
-    g.fillText("NOSY PARKER", 50, 50.7);
+    g.font = "700 12.4px Georgia, 'Times New Roman', serif";
+    g.fillText("THE SNOOP", 50, 50.7);
     O(g, "#d9583f", 6.5, 50, 2.2);
     O(g, "#d9583f", 93.5, 50, 2.2);
   },

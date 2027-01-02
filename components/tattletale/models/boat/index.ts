@@ -16,7 +16,7 @@ import { buildCompanions } from "./stairs";
 import { floorY, TALL } from "../../engine/layout";
 
 /**
- * Gran's holiday boat, the Nosy Parker: a small old passenger boat, cut open
+ * Gran's holiday boat, The Snoop: a small old passenger boat, cut open
  * down the side. Her lines are in `lines.ts`; what is round her in `sea.ts`.
  */
 
@@ -93,7 +93,13 @@ export const BOAT_DRESS: Dress = {
     chartroom: "#5a639c",
   },
   door: buildHatch,
-  opens: {},
+  // Nearly flat to the wall, where there is a place to hide just inside.
+  opens: {
+    "captain-foyer": 1.22,
+    "foyer-saloon": 1.22,
+    "galley-stores": 1.22,
+    "wheelhouse-chartroom": 1.22,
+  },
   cover: buildVeil,
   home: buildHome,
   halo: [0, 1.72, -0.95],

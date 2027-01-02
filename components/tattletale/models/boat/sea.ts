@@ -639,13 +639,14 @@ export function buildSea(kit: Kit): Live & { own: Record<string, IUniform> } {
 
   const hue = new Color();
   let beamOn = first.beam;
+  let isPlain = false;
   return {
     group,
     own,
     swung: () => 0,
     goPlain: () => {
       rain.geometry.setDrawRange(0, 400);
-      flock.visible = false;
+      isPlain = true;
     },
     step(now: Now) {
       const to = seaOf(now.night);
@@ -659,6 +660,8 @@ export function buildSea(kit: Kit): Live & { own: Record<string, IUniform> } {
       own.uRain.value = is.rain * (now.isCalm ? 0.4 : 1);
       own.uSpark.value = is.spark;
       rain.visible = is.rain + is.spray > 0.02;
+      // Gulls go home when it rains.
+      flock.visible = !isPlain && is.rain < 0.4;
       // The rails go round on twos, as everything here does.
       own.uGo.value += now.dt * (0.8 + is.high * 0.5) * calm;
       beamOn += (is.beam - beamOn) * k;
