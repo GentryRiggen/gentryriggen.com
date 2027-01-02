@@ -491,7 +491,7 @@ export default function Tattletale() {
     sound.hush();
     sound.noise("tap");
     const to = frontFor(front, side);
-    lastPlace.set(to.id);
+    // The one that was picked stays picked, wherever this is played.
     if (!to.house) return;
     setScreen("nights");
     sound.say(nightCue(to.house, night), true);

@@ -2483,5 +2483,12 @@
     "pitch": 132.6,
     "alike": 0.97,
     "heard": "Drag to look around."
+  },
+  "how-room-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-room-1|Tap your room to go in.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 0,
+    "pitch": 135.6,
+    "alike": 0.97,
+    "heard": "Tap your room to go in."
   }
 }

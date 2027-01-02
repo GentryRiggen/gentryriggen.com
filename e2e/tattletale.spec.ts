@@ -335,8 +335,9 @@ test("one tap each: Seek is you who looks, and a friend is the way in", async ({
       SLOW
     )
     .toBe("seek");
+  // Played somewhere else, and her house is still the one that is picked.
   await page.goto("/tattletale");
-  await expect(page.getByTestId("place-gran")).toHaveAttribute(
+  await expect(page.getByTestId("place-house")).toHaveAttribute(
     "aria-pressed",
     "true",
     SLOW
