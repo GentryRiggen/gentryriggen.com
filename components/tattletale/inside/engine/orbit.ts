@@ -101,7 +101,9 @@ export class Orbit {
     this.turn += (to.turn - this.turn) * k;
     this.tilt += (to.tilt - this.tilt) * k;
     this.far += (Math.max(this.least, to.far) - this.far) * k;
-    const out = smooth(4.5, 8.5, this.far);
+    // A narrow screen can't show all of the house: then keep to your end of it.
+    const wide = 0.2 + 0.8 * smooth(0.45, 1.3, this.camera.aspect);
+    const out = smooth(4.5, 8.5, this.far) * wide;
     this.at.lerpVectors(this.focus, this.whole, out);
     if (!isHeld) this.lift = this.rise();
     this.lifted += (this.lift - this.lifted) * (1 - Math.exp(-dt * 7));
