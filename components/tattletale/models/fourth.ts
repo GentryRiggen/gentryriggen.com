@@ -50,6 +50,9 @@ function piece(
 const hasDoor = (house: House, room: Room, at: number): boolean =>
   house.doors.some((d) => d.f === room.f && Math.abs(d.x - at) < 0.01);
 
+/** In the moonlight from before the house paint looks grey: a warm one, then. */
+const POST = "#9c7a52";
+
 /** What runs along a wall, as far as the door if there is one. */
 function trims(
   c: Craft,
@@ -173,7 +176,7 @@ export function foreRoom(
     trims(c, room, s, bands, FROM, END);
     // The near post of the doorway.
     if (hasDoor(house, room, s < 0 ? room.x0 : room.x1))
-      c.add(block(0.2, LINTEL + 0.02, 0.2, 0.012), trim.color, trim.stuff, {
+      c.add(block(0.2, LINTEL + 0.02, 0.2, 0.012), POST, trim.stuff, {
         at: [s < 0 ? room.x0 : room.x1, y, FROM],
       });
   }

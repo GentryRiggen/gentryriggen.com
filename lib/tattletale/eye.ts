@@ -1,7 +1,7 @@
-import { goesBy, goesOn, goTogether, isSameColor } from "./belong";
+import { goesBy, goesOn, goTogether, hasFront, isSameColor } from "./belong";
 import { roomAt } from "./house/space";
 import { KINDS, suits } from "./kinds";
-import { coverAt, surfaceAt } from "./seat";
+import { behind, coverAt, surfaceAt } from "./seat";
 import type {
   House,
   KindId,
@@ -44,6 +44,11 @@ export interface Judged {
   blend: number;
   /** All of that in one: how much it stands out. 0.1 is hardly at all. */
   stands: number;
+  /**
+   * How much it seems to have stood there for years, 0 to 1: put just so by
+   * hand, in line with what it goes with or well behind it.
+   */
+  settled: number;
   /** What speaks for the place, and against it, the most first. */
   good: Why | null;
   bad: Why | null;
@@ -52,6 +57,8 @@ export interface Judged {
 const WRONG = 0.9;
 /** With everything else right, standing by nothing is worth this. */
 const BARE = 0.6;
+/** Put just so beside what it goes with, this much of the rest is forgiven. */
+const NEAT = 0.5;
 
 const clamp = (v: number): number => Math.max(0, Math.min(1, v));
 /** 0 up to a, 1 from b on, and smooth between. */
@@ -86,6 +93,10 @@ interface Near {
   x0: number;
   x1: number;
   isThing: boolean;
+  /** How much they are side by side, and not one behind the other. */
+  level: number;
+  /** How well the two are lined up, 0 to 1. */
+  line: number;
 }
 
 /** How well these two look side by side. */
@@ -113,10 +124,20 @@ function around(
     x1: number,
     goes: number,
     why: Why,
-    isThing = false
+    o: Standing | null = null
   ) => {
     const gap = Math.max(x0 - (t.x + half), t.x - half - x1);
-    if (gap < 1.2) out.push({ gap, goes, why, x0, x1, isThing });
+    if (gap < 1.2)
+      out.push({
+        gap,
+        goes,
+        why,
+        x0,
+        x1,
+        isThing: o !== null,
+        level: o ? 1 - Math.abs(behind(t, o)) : 1,
+        line: o ? lineOf(t, o) : 0,
+      });
   };
   const top = t.isUp ? surfaceAt(house, t.f, t.x) : null;
   for (const o of others) {
@@ -125,7 +146,7 @@ function around(
       continue;
     const { half: wide } = KINDS[o.kind];
     const { goes, why } = pair(t.kind, o.kind);
-    add(o.x - wide, o.x + wide, goes, why, true);
+    add(o.x - wide, o.x + wide, goes, why, o);
   }
   if (top) {
     const goes = goesOn(t.kind, Boolean(top.isBed)) ? 0.42 : 0.18;
@@ -136,6 +157,8 @@ function around(
       x0: top.x0,
       x1: top.x1,
       isThing: false,
+      level: 1,
+      line: 0,
     });
     return out;
   }
@@ -182,6 +205,45 @@ function closeness(n: Near, all: readonly Near[], t: Standing): number {
         : o.x0 - (t.x + KINDS[t.kind].half);
     if (apart < 0 || apart > 0.9) continue;
     best = Math.max(best, 0.94 * (1 - ramp(0.04, 0.34, Math.abs(apart - gap))));
+  }
+  return best;
+}
+
+/** How far from facing that way, 0 to half a turn. */
+const angle = (a: number): number =>
+  Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+
+/**
+ * In one line, and turned the same way: 1 for as if one hand had put them
+ * both there.
+ */
+function lineOf(t: Standing, o: Standing): number {
+  const off = Math.abs((t.back ?? 0) - (o.back ?? 0));
+  const turned =
+    hasFront(t.kind) && hasFront(o.kind)
+      ? angle((t.turn ?? 0) - (o.turn ?? 0))
+      : 0;
+  return (1 - ramp(0.1, 0.85, turned)) * (1 - ramp(0.05, 0.36, off));
+}
+
+/** How much of it one of her things stands before, 0 to about 1. */
+function hiddenBy(
+  others: readonly Standing[],
+  t: Standing
+): { much: number; by: KindId } | null {
+  if (!t.fit || t.spot) return null;
+  const { half, tall } = KINDS[t.kind];
+  let best: { much: number; by: KindId } | null = null;
+  for (const o of others) {
+    if (o === t || o.f !== t.f || o.isUp !== t.isUp || o.spot) continue;
+    const deep = behind(t, o);
+    if (deep <= 0) continue;
+    const { half: wide, tall: high } = KINDS[o.kind];
+    const both =
+      Math.min(t.x + half, o.x + wide) - Math.max(t.x - half, o.x - wide);
+    const much =
+      clamp(both / (half * 2)) * Math.min(1, high / tall) * deep * 0.85;
+    if (much > (best?.much ?? 0)) best = { much, by: o.kind };
   }
   return best;
 }
@@ -276,7 +338,10 @@ function faults(
     ? 1 - ramp(before.half - 0.1, before.half + 0.06, Math.abs(before.x - t.x))
     : 0;
   const lone = Math.max(ramp(0.2, 0.75, gap), front);
-  const way = inTheWay(house, t);
+  // Up against the wall there is room to walk past.
+  const fit = t.fit ?? 0;
+  const way =
+    inTheWay(house, t) * (1 - 0.45 * fit * ramp(0.05, 0.5, t.back ?? 0));
   return [
     { is: "way", much: 0.62 * way, odd: way > 0.5 ? "way" : null },
     { is: "floor", much: isTable ? 0.5 : 0, odd: isTable ? "floor" : null },
@@ -291,7 +356,7 @@ const squash = (all: readonly Near[], slack: number): number =>
     0,
     ...all
       .filter((n) => n.isThing)
-      .map((n) => ramp(slack, slack + 0.16, -n.gap))
+      .map((n) => n.level * ramp(slack, slack + 0.16, -n.gap))
   );
 
 export function judge(
@@ -303,10 +368,11 @@ export function judge(
   const isWrong = !suits(t.kind, room.id);
   const all = around(house, others, t, room);
   const cover = coveredBy(house, t);
-  const hidden = cover?.much ?? 0;
+  const before = hiddenBy(others, t);
+  const hidden = Math.max(cover?.much ?? 0, before?.much ?? 0);
   const wrongs = [
     { is: "wrong" as const, much: isWrong ? WRONG : 0, odd: null },
-    ...faults(house, t, all, hidden > 0.1),
+    ...faults(house, t, all, (cover?.much ?? 0) > 0.1),
   ].sort((a, b) => b.much - a.much);
   const score =
     wrongs[0].much + wrongs.slice(1).reduce((sum, w) => sum + w.much, 0) * 0.3;
@@ -318,8 +384,15 @@ export function judge(
   let best = 0;
   let close: Near | null = null;
   let things = 0;
+  // Lined up with what it goes with best, or all crooked beside it.
+  let neat = 0;
+  let most = 0;
   for (const n of all) {
     const much = n.goes * closeness(n, all, t);
+    if (n.isThing && much > most) {
+      most = much;
+      neat = much * n.line - 0.3 * much * (1 - n.line);
+    }
     apart *= 1 - much;
     if (n.isThing && n.gap < 0.6) things += 1;
     if (much > best) {
@@ -328,19 +401,34 @@ export function judge(
     }
   }
   const company = 1 - apart;
-  const lit = litAt(house, others, t, room) * (1 - hidden * 0.6);
-  const open = exposed(house, others, t, room) * (1 - hidden * 0.6);
+  const fit = t.fit ?? 0;
+  // Further back it is darker, and not what she sees first.
+  const deep = 1 - 0.35 * fit * ramp(0.05, 0.5, t.back ?? 0);
+  const lit = litAt(house, others, t, room) * (1 - hidden * 0.6) * deep;
+  const open = exposed(house, others, t, room) * (1 - hidden * 0.6) * deep;
   const blend = clamp(
     0.7 * (1 - (1 - company) * (1 - hidden * 0.95)) +
       0.12 * (1 - lit) +
       0.12 * (1 - open) +
       0.06 * (things > 2 ? 1 : 0)
   );
-  const stands = score + BARE * (1 - blend);
+  // With its face to the wall it says that somebody turned it.
+  const away = hasFront(t.kind)
+    ? 0.1 * fit * ramp(1.2, 2.6, angle(t.turn ?? 0))
+    : 0;
+  const stands = (score + BARE * (1 - blend)) * (1 - NEAT * fit * neat) + away;
 
   const fors: { why: Why; much: number }[] = [
     ...(close ? [{ why: close.why, much: best }] : []),
     { why: { is: "crowd" }, much: things > 2 ? 0.74 : 0 },
+    ...(before
+      ? [
+          {
+            why: { is: "cover", by: before.by } as Why,
+            much: before.much * 1.5,
+          },
+        ]
+      : []),
     ...(cover
       ? [{ why: { is: "cover", by: cover.by } as Why, much: hidden * 1.5 }]
       : []),
@@ -366,6 +454,14 @@ export function judge(
     score,
     blend,
     stands,
+    settled:
+      fit *
+      clamp(
+        1 -
+          (1 - clamp(neat / 0.62)) *
+            (1 - clamp((before?.much ?? 0) * 1.4)) *
+            (1 - 0.5 * ramp(0.05, 0.45, t.back ?? 0))
+      ),
     good: good.much > 0.2 ? good.why : null,
     bad: bad.much > 0.05 ? bad.why : null,
   };

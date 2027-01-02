@@ -135,3 +135,107 @@ describe("how it looks", () => {
     expect(other).toBeLessThan(stands("boots", 13.5, []));
   });
 });
+
+describe("put just so, from in the room", () => {
+  const at = (x: number, o: Partial<Seat> = {}): Seat => ({
+    ...floor(x),
+    fit: 1,
+    back: 0,
+    turn: 0,
+    ...o,
+  });
+  const row = (turn: number, back = 0) => [
+    thing(0, "chair", { x: 13.2, turn, back }),
+  ];
+  const stands = (kind: KindId, seat: Seat, things: Thing[]) =>
+    judge(GRANS_HOUSE, things, { kind, ...seat }).stands;
+  const beside = 13.2 + KINDS.chair.half * 2 + 0.1;
+
+  it("counts for nothing until you do it", () => {
+    const plain = stands("chair", floor(beside), row(0));
+    expect(stands("chair", floor(beside), row(0.6, 0.1))).toBe(plain);
+    const r = be("chair", floor(beside), row(0.6));
+    push(r, 1, 0.5);
+    expect([r.kid.back, r.kid.turn, r.kid.fit]).toEqual([0, 0, 0]);
+  });
+
+  it("is better turned as the next one is, and worse all crooked", () => {
+    const plain = stands("chair", floor(beside), row(0.5));
+    expect(stands("chair", at(beside, { turn: 0.5 }), row(0.5))).toBeLessThan(
+      plain * 0.7
+    );
+    expect(
+      stands("chair", at(beside, { turn: -1.6 }), row(0.5))
+    ).toBeGreaterThan(plain);
+    // All the way round is where you were.
+    expect(
+      stands("chair", at(beside, { turn: 0.5 + Math.PI * 2 }), row(0.5))
+    ).toBeCloseTo(stands("chair", at(beside, { turn: 0.5 }), row(0.5)), 6);
+  });
+
+  it("is hidden by what it stands behind, and not by what is behind it", () => {
+    const big = [thing(0, "horse", { x: 13.2 })];
+    const inIt = stands("teddy", at(13.2), big);
+    const behind = judge(GRANS_HOUSE, big, {
+      kind: "teddy",
+      ...at(13.2, { back: 0.5 }),
+    });
+    expect(behind.stands).toBeLessThan(inIt - 0.2);
+    expect(behind.good).toEqual({ is: "cover", by: "horse" });
+  });
+
+  it("changes a little with every little step back and round", () => {
+    const things = [
+      thing(0, "chair", { x: 13.2, turn: 0.4, back: 0.05 }),
+      thing(1, "horse", { x: 14.3, turn: -0.3 }),
+    ];
+    for (const x of [13.3, 13.95, 14.4]) {
+      let was = stands("chair", at(x, { back: -0.25 }), things);
+      for (let back = -0.24; back < 0.55; back += 0.01) {
+        const now = stands("chair", at(x, { back }), things);
+        expect(Math.abs(now - was)).toBeLessThan(0.06);
+        was = now;
+      }
+      was = stands("chair", at(x, { turn: -3 }), things);
+      for (let turn = -2.98; turn < 3; turn += 0.02) {
+        const now = stands("chair", at(x, { turn }), things);
+        expect(Math.abs(now - was)).toBeLessThan(0.03);
+        was = now;
+      }
+      was = stands("chair", at(x, { fit: 0, turn: 0.4 }), things);
+      for (let fit = 0.02; fit <= 1; fit += 0.02) {
+        const now = stands("chair", at(x, { fit, turn: 0.4 }), things);
+        expect(Math.abs(now - was)).toBeLessThan(0.03);
+        was = now;
+      }
+    }
+  });
+
+  it("goes after your hand, and stops at the floor's end and the next one", () => {
+    // At the near end of the landing there is nothing along the wall.
+    const from = GRANS_HOUSE.rooms.find((o) => o.id === "landing")!.x0 + 0.35;
+    const r = be("chair", { ...floor(from), f: 1 }, [
+      thing(0, "chair", { f: 1, x: from + 1 }),
+    ]);
+    const go = (c: { x: number; back: number; turn: number }, secs = 3) => {
+      step(r, [{ do: "fit", ...c }]);
+      for (let i = 0; i < secs * 30; i += 1) step(r, []);
+    };
+    go({ x: from + 3, back: 0, turn: 9 });
+    expect(r.kid.at.x).toBeCloseTo(from + 1 - KINDS.chair.half * 2, 3);
+    expect(r.kid.turn).toBeCloseTo(9, 3);
+    expect(r.kid.aim).toBeNull();
+    // Well behind it there is room to go by.
+    go({ x: from + 0.4, back: 9, turn: 0 });
+    expect(r.kid.back).toBeCloseTo(0.55, 2);
+    go({ x: from + 1, back: 9, turn: 0 });
+    expect(r.kid.at.x).toBeCloseTo(from + 1, 2);
+    // By the stairs there isn't: it comes forward, and stays before them.
+    go({ x: from + 2.4, back: 9, turn: 0 });
+    expect(r.kid.at.x).toBeCloseTo(from + 2.4, 2);
+    expect(r.kid.back).toBeLessThan(0.05);
+    // And as yourself again, nothing of it is left.
+    step(r, [{ do: "self" }]);
+    expect([r.kid.back, r.kid.turn, r.kid.fit]).toEqual([0, 0, 0]);
+  });
+});

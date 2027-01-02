@@ -1,4 +1,5 @@
 import { linkOf } from "@/lib/tattletale/house/space";
+import { seatNow } from "@/lib/tattletale/kid";
 import { riseOf } from "@/lib/tattletale/seat";
 import type {
   Body,
@@ -84,7 +85,9 @@ export function thingPoint(house: House, at: Seat, out: Vec): Vec {
   out.x = at.x;
   out.y = floorY(at.f) + riseOf(house, at);
   const spot = at.spot && house.spots.find((s) => s.id === at.spot);
-  out.z = spot ? TUCKED[spot.kind] : at.isUp ? Z_WALL + 0.12 : Z_THING;
+  out.z = spot
+    ? TUCKED[spot.kind]
+    : (at.isUp ? Z_WALL + 0.12 : Z_THING) - (at.back ?? 0);
   return out;
 }
 
@@ -120,5 +123,5 @@ export function kidPoint(r: Round, out: Vec): Vec {
   const spot = !kid.as && house.spots.find((s) => s.id === kid.spot);
   if (spot) return youPoint(spot, out);
   if (!kid.as || kid.at.link) return bodyPoint(house, kid.at, out);
-  return thingPoint(house, { ...kid.at, isUp: kid.isUp, spot: kid.spot }, out);
+  return thingPoint(house, seatNow(r), out);
 }

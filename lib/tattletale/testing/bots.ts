@@ -5,7 +5,8 @@ import { suits } from "../kinds";
 import { learn, newMemory } from "../memory";
 import { between, pick, shuffled, type Rng } from "../rng";
 import { newRound, step } from "../round";
-import { seatAt, settle } from "../seat";
+import { seatNow } from "../kid";
+import { deepest, seatAt, settle, standsAlong } from "../seat";
 import { NONE, quietly, SURE, type Finger } from "../fingers";
 import type {
   Command,
@@ -216,6 +217,50 @@ const placer =
   };
 export const careful = placer(true);
 export const careless = placer(false);
+
+/**
+ * The careful one, who then goes into the room: further back or nearer, round
+ * to face as the others do, half behind something, whatever looks best.
+ */
+export const insider: BotMaker = () => {
+  const inner = careful();
+  let was: string | null = null;
+  return (r, rng) => {
+    const out = inner(r, rng);
+    const { kid } = r;
+    if (!kid.as || kid.fold > 0) {
+      if (!kid.as) was = null;
+      return out;
+    }
+    const here = `${kid.as} ${kid.at.f}`;
+    if (was === here || out.length > 0) return out;
+    was = here;
+    const eyes: Rng = { s: r.seed + r.tick };
+    const seat = seatNow(r);
+    let best: Command | null = null;
+    let least = Infinity;
+    const turns = [0];
+    for (const t of r.things)
+      if (t.f === seat.f && Math.abs(t.x - seat.x) < 1.6)
+        turns.push((t.turn ?? 0) + between(eyes, -0.12, 0.12));
+    const [x0, x1] = standsAlong(r.house, kid.as, seat);
+    for (let x = seat.x - 0.6; x <= seat.x + 0.6; x += 0.1) {
+      if (x < x0 || x > x1) continue;
+      const [near, far] = deepest(r.house, kid.as, { ...seat, x });
+      for (let back = near; back <= far; back += 0.07)
+        for (const turn of turns) {
+          const at = { ...seat, x, back, turn, fit: 1 };
+          const stands =
+            judge(r.house, r.things, { kind: kid.as, ...at }).stands +
+            between(eyes, -SQUINT, SQUINT);
+          if (stands >= least) continue;
+          least = stands;
+          best = { do: "fit", x, back, turn };
+        }
+    }
+    return best ? [best] : out;
+  };
+};
 
 /** Takes a real one off to another room, and is it where it stood. */
 export const swapper =

@@ -1,6 +1,6 @@
 import { advance, linkOf, roomAt, route } from "../house/space";
 import { KINDS } from "../kinds";
-import { DT, isHid, kidRoom, putDown, unfold, type Say } from "../kid";
+import { DT, isHid, kidRoom, putDown, seatNow, unfold, type Say } from "../kid";
 import { looksOf } from "../eye";
 import { between, next } from "../rng";
 import type {
@@ -639,9 +639,7 @@ export function hearGiggle(r: Round, say: Say): void {
       {
         key: r.things.length,
         kind: kid.as,
-        ...at,
-        isUp: kid.isUp,
-        spot: kid.spot,
+        ...seatNow(r),
         isLit: false,
       },
     ];
@@ -777,9 +775,7 @@ export function stepGran(r: Round, say: Say): void {
         {
           key: d.key,
           kind: kid.as!,
-          ...at,
-          isUp: kid.isUp,
-          spot: kid.spot,
+          ...seatNow(r),
           isLit: false,
         },
       ];

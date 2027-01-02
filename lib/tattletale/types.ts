@@ -159,6 +159,15 @@ export interface Seat extends Place {
   isUp: boolean;
   /** Tucked behind, or under, this. */
   spot: SpotId | null;
+  /** How much further back than things there mostly stand; less is nearer. */
+  back?: number;
+  /** Turned so far to its left, in radians. */
+  turn?: number;
+  /**
+   * How much of that was done by hand, from in the room: 0 to 1. At 0 only
+   * the place counts, as it does from outside.
+   */
+  fit?: number;
 }
 
 /** Something flat that small things stand on. */
@@ -253,6 +262,12 @@ export interface Kid {
    */
   isUp: boolean;
   spot: SpotId | null;
+  /** As a thing, put just so from in the room (see `Seat`). */
+  back: number;
+  turn: number;
+  fit: number;
+  /** Where your finger wants you, in there. */
+  aim: { x: number; back: number; turn: number } | null;
   /** How high up the last tap was: on the table, or under it. */
   reach: number;
   legs: Leg[];
@@ -557,6 +572,8 @@ export type Command =
   /** That titter, before it pops. */
   | { do: "catch"; i: number }
   | { do: "stick"; x: number; y: number; isRun: boolean }
+  /** As a thing, from in the room: along to there, that far back, turned so. */
+  | { do: "fit"; x: number; back: number; turn: number }
   | { do: "squeak"; isRun: boolean }
   /** Count faster, or as she was. Nothing but you ever asks for it. */
   | { do: "hurry"; isOn: boolean }

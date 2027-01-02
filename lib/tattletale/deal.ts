@@ -2,7 +2,7 @@ import { judge } from "./eye";
 import { roomAt } from "./house/space";
 import { KINDS, kindsIn, suits } from "./kinds";
 import { between, next, shuffled, type Rng } from "./rng";
-import type { Anchor, House, KindId, Round, Thing } from "./types";
+import type { Anchor, House, KindId, Known, Round, Thing } from "./types";
 
 /** Sets the house out for a round: every thing somewhere it belongs. */
 export function deal(house: House, rng: Rng): Thing[] {
@@ -65,6 +65,47 @@ export function deal(house: House, rng: Rng): Thing[] {
   // Keys say nothing about kinds.
   return shuffled(rng, things).map((t, key) => ({ ...t, key }));
 }
+
+/**
+ * Nobody puts every chair down quite the same: two of a kind in one room are
+ * turned alike, and another room's another way. Only somebody in the room can
+ * do the same (`Seat.fit`). Off dice of its own.
+ */
+export function stood(
+  house: House,
+  things: readonly Thing[],
+  seed: number
+): Thing[] {
+  const rng: Rng = { s: (seed ^ 0x2f6e2b1) | 0 };
+  const ways = new Map<string, { back: number; turn: number }>();
+  return things.map((t) => {
+    const at = `${roomAt(house, t).id} ${t.kind}`;
+    const way = ways.get(at) ?? {
+      back: between(rng, -0.13, 0.08),
+      turn: between(rng, 0.14, 0.55) * (next(rng) < 0.5 ? -1 : 1),
+    };
+    ways.set(at, way);
+    return {
+      ...t,
+      back: way.back + between(rng, -0.02, 0.02),
+      turn: way.turn + between(rng, -0.04, 0.04),
+    };
+  });
+}
+
+/** What she remembers of a thing. */
+export const knownOf = (t: Known): Known => ({
+  key: t.key,
+  kind: t.kind,
+  f: t.f,
+  x: t.x,
+  isUp: t.isUp,
+  spot: t.spot,
+  back: t.back,
+  turn: t.turn,
+  fit: t.fit ?? 0,
+  isLit: t.isLit,
+});
 
 /** How many of each size there are in a pocket of ten. */
 const HAND = { small: 4, middle: 3, big: 3 } as const;
