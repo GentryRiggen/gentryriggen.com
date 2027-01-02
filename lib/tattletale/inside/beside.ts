@@ -7,6 +7,8 @@ import { ARM, canStand, armTo, nearestTo, type Spot } from "./way";
 
 /** As near as it is good to be. */
 const NEAR = 0.95;
+/** They stop so much short of where they were going, at the most. */
+const SHORT = 0.15;
 /** Room to stand beside something. */
 const ELBOWS = 0.16;
 /** So much of it has to show, or there is nothing to poke. */
@@ -58,7 +60,7 @@ export function standBy(
   }
   for (let i = 0; i < 24; i += 1)
     for (const r of thing
-      ? [NEAR * 0.7, NEAR, NEAR * 1.2, armTo(room, thing.pose) * 0.94]
+      ? [NEAR * 0.7, NEAR, NEAR * 1.2, armTo(room, thing.pose) - SHORT]
       : [0.2, 0.45, 0.8]) {
       const a = (i / 24) * Math.PI * 2;
       add(
