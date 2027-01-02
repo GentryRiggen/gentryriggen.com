@@ -28,10 +28,13 @@ export interface Mind {
     | { do: "poke"; key: number; t: number }
     | { do: "listen"; x: number; z: number; t: number }
     | { do: "hm"; t: number };
-  /** How much each has caught her eye, and how odd she finds it. */
+  /**
+   * How much each has caught her eye, and how odd she finds it: a little more
+   * or less than it is (`feel`), or every round would go the same way.
+   */
   eyed: Record<
     number,
-    { much: number; enough: number; odd: number; of: string; fit: Fit | null }
+    { much: number; enough: number; odd: number; of: string; fit: Fit | null; feel: number }
   >;
   /** Looked at properly, and let go. */
   done: number[];
@@ -54,6 +57,10 @@ const DOWN = -0.24;
 /** As near as she likes to be to look at something. */
 const CLOSE = 1;
 const ENOUGH = 1.25;
+/** How far off what she makes of a thing may be, twice over. */
+const FEEL = 0.12;
+/** What a first idea is worth, in oddness. */
+const IDEA = 0.3;
 
 export const newMind = (seed: number): Mind => ({
   dice: { s: seed },
@@ -133,6 +140,13 @@ function besides(room: Room, eye: Spot, tall: number, t: Thing): Spot | null {
   return best;
 }
 
+/** How much odder the first idea she was given makes it: nearby, and a sure one. */
+function ideaOf({ hunch }: Seen, t: Thing): number {
+  if (!hunch) return 0;
+  const far = gapOf(hunch, t.pose) / hunch.far;
+  return IDEA * Math.pow(hunch.far, -0.3) * clamp(1.5 - far);
+}
+
 /** A tenth of a second of looking at what is in front of her. */
 function look(
   room: Room,
@@ -158,13 +172,16 @@ function look(
       odd: 0,
       of: "",
       fit: null,
+      feel: between(mind.dice, -FEEL, FEEL) + between(mind.dice, -FEEL, FEEL),
     });
     // Worked out again once it has turned, or she knows more of what is near.
     const of = `${seen.things.length} ${t.kind} ${t.pose.turn}`;
     const fit = e.of === of && e.fit ? e.fit : fitOf(room, seen.things, t);
     e.of = of;
     e.fit = fit;
-    const odd = oddOf(glare[t.key] ?? 0.3, fit.all);
+    const odd = clamp(
+      oddOf(glare[t.key] ?? 0.3, fit.all) + e.feel + ideaOf(seen, t)
+    );
     e.odd = odd;
     const much = sense({
       thing: t,
@@ -202,6 +219,8 @@ function worth(seen: Seen, mind: Mind): number | null {
   return best;
 }
 
+/** As long as she has to look, mostly. */
+const LONG = 90;
 /** With this many seconds left she takes a guess, if she has any pokes. */
 const LAST = 16;
 /** And how much of that is only a feeling. */
@@ -224,9 +243,14 @@ function guess(seen: Seen, mind: Mind): number | null {
   return best;
 }
 
-/** Will she poke it? The odder it stands there, the surer she is. */
-const sure = (odd: number, pokes: number): number =>
-  (0.2 + 0.8 * ramp(odd, 0.06, 0.42)) * (pokes > 1 ? 1 : 0.8);
+/**
+ * Will she poke it? Only what is really odd, to begin with: she hasn't many
+ * pokes. The less time there is, the less it takes.
+ */
+const sure = (odd: number, left: number): number => {
+  const bar = 0.2 + 0.3 * clamp(left / LONG);
+  return ramp(odd, bar - 0.06, bar + 0.06);
+};
 
 /** `glare` is what is before her eyes and how loud it is: see `glaring`. */
 export function think(
@@ -361,7 +385,7 @@ export function think(
       if (doing.t < doing.long) break;
       const odd = mind.eyed[t.key]?.odd ?? 0;
       const isLast = seen.left !== null && seen.left < LAST;
-      if (me.pokes > 0 && (next(mind.dice) < sure(odd, me.pokes) || isLast)) {
+      if (me.pokes > 0 && (next(mind.dice) < sure(odd, seen.left ?? 0) || isLast)) {
         input.poke = t.key;
         mind.doing = { do: "poke", key: t.key, t: 0 };
       } else {
