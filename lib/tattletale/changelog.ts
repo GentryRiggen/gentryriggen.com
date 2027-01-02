@@ -8,6 +8,20 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.9.0",
+    date: "2027-01-01",
+    title: "All aboard",
+    highlights: [
+      "Gran has a boat! Pick it on the title: three decks, a slide down to the sun deck, a loose panel, and a ship's bell to run home to",
+      "The boat rolls. When it creaks and leans, loose things slide a little, and so do you, unless you stand against a wall or next to something",
+      "So move when the sea does. Gran can't always tell which one it was",
+      "Eight new things to be: a life ring, a lantern, some rope, a deck chair, the captain's hat, a pelican, a telescope and an accordion",
+      "New places to hide as yourself: under a bunk, and behind the snack counter, the flags or a sail",
+      "Six nights aboard, each with a trick of its own. On night 3 the curtains swing, so watch your feet",
+      "Every night is open from the start, and each house keeps its own lights. The ones you have are safe",
+    ],
+  },
+  {
     version: "0.8.0",
     date: "2027-01-01",
     title: "Lamplight",
@@ -20,6 +34,7 @@ export const CHANGELOG: readonly GameRelease[] = [
       "When Gran catches you, she tickles you properly",
       "The picture sets itself to suit your iPad or phone, and gets lighter while you drag it about, so it stays under your finger",
       "On a phone held upright, everything Gran has counted fits on the screen",
+      "The things Gran thinks of stand on her thought cloud now, and don't sink into it",
     ],
   },
   {
@@ -27,7 +42,7 @@ export const CHANGELOG: readonly GameRelease[] = [
     date: "2027-01-01",
     title: "Don't laugh!",
     highlights: [
-      "Keeping quiet is a game now. When Gran comes close, breathe with the ring, keep a cup of tea level, catch the giggles before they pop, or hold your nose just before a sneeze",
+      "Keeping quiet is a game now. When Gran comes close, breathe with the ring, keep a cup of tea level, catch the giggles before they pop, or put a finger under your nose just before a sneeze",
       "Get one wrong and only a titter gets out. She stops and wonders, but she hasn't found you yet",
       "Just hiding: a new way to play, beside Play. No things to be tonight, only good places to hide",
       "Four new places: a den made of a blanket, behind the puppet theatre, behind the big armchair and behind the flour sacks",

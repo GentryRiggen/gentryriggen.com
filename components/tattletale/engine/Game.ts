@@ -414,7 +414,10 @@ export class Game {
     this.gl.setSize(w, h, false);
     this.post?.resize(this.canvas.width, this.canvas.height);
     this.look.resize(h, this.gl.getPixelRatio());
-    this.eye.resize(w, h);
+    // The canvas wears the screen's own inset as a margin that does nothing; the
+    // buttons stand 12 off the edge as it is (SAFE_BOTTOM).
+    const bar = parseFloat(getComputedStyle(this.canvas).scrollMarginBottom);
+    this.eye.resize(w, h, Math.max(0, (bar || 0) - 12));
     this.isDirty = true;
   }
 

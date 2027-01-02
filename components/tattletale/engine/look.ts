@@ -236,10 +236,7 @@ export class Look {
   }
 
   /** Gran's sky, and the snow. */
-  private garden(
-    dress: Dress,
-    air: Readonly<Record<string, IUniform>>
-  ): Live {
+  private garden(dress: Dress, air: Readonly<Record<string, IUniform>>): Live {
     const group = new Group();
     const snow = buildSnow(1100, air);
     snow.uniforms.uScale = this.dots;

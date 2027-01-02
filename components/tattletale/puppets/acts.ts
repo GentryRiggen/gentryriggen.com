@@ -518,7 +518,7 @@ const USES: Record<UseId, Use> = {
   // Aboard. Like a wheel, away and back.
   roll(p, o, k, t, face) {
     near(p, t, face, 0.7);
-    const out = bump(0.14, 0.9, k) * 0.62 * -face;
+    const out = bump(0.14, 0.9, k) * 0.62 * face;
     const r = Math.max(0.2, t.tall / 2);
     o.thing!.turn = [0, 0, 0];
     o.thing!.at = [out, Math.abs(Math.sin(k * 20)) * 0.03, 0];
@@ -550,7 +550,8 @@ const USES: Record<UseId, Use> = {
   // On her head, and a salute.
   try(p, o, k, t, face) {
     near(p, t, face, 0.3);
-    const up = lift(o, k, t, [face * 0.02, 1.62 - t.tall * 0.5, -0.05]);
+    // Stand and all: that goes down the back of her collar.
+    const up = lift(o, k, t, [face * 0.02, 1.67 - t.tall, -0.5]);
     p.sink = -0.1 * up;
     p.leftAt =
       k > 0.08 && k < 0.34

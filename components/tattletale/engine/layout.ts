@@ -98,8 +98,8 @@ const ASIDE: Partial<Record<SpotKind, readonly [number, number]>> = {
   armchair: [0.16, 0.1],
   den: [0.02, 0],
   theatre: [0.02, 0.08],
-  counter: [0.1, 0.06],
-  sail: [0.18, 0],
+  counter: [-0.42, 0.02],
+  sail: [-0.5, 0],
   flags: [0.16, 0],
 };
 

@@ -415,7 +415,8 @@ the thumb (`lib/tattletale/quiet.ts`; never the same one twice running):
 - **Breathe**: hold while the disc swells, let go while it sinks.
 - **Balance**: slide to keep a wobbling cup level.
 - **Titters**: touch each giggle before it pops.
-- **The sneeze**: hold your nose just as it comes. Too soon and you run out.
+- **The sneeze**: a finger under your nose just as it comes. Too soon and you run out.
+  (Never a pinched nose: children copy it, and holding a sneeze in shut can hurt.)
 
 A few seconds, one finger (or Space and the arrows). Kept up, the giggle goes down
 with a "phew" and leaves you alone for a while. A slip is a titter: she stops,
@@ -501,3 +502,44 @@ Measured in Chrome on a Mac that was busy with other work, 1133 x 744 at 2, next
 0.6.0 on the live site: title 16.7 ms a frame (95th percentile 16.8) for both;
 looking round 16.9 (16.8), and 16.7 (16.7) for 0.6.0. What is drawn into takes
 226 MB, 145, 138, 59 and 35 by level (0.6.0: 216). Not tried on a real iPad.
+
+## Gran's boat (0.9.0)
+
+The children asked for more houses. A house is two things: data that plays (`lib/tattletale/house/`: rooms, ways, hiding places, what she owns, its nights) and a `Dress` that is seen (`components/tattletale/models/dress.ts`). The engine knows no house by name, so a third is a new one of each, a row in `HOUSES`, and its words in `voice/aboard.ts` (`HOUSE_WORDS`).
+
+**What is its own.** An old passenger boat, cut open. The bell is home. Two ways between the lower decks, one stair up to the wheelhouse, a slide down from the map room, and a way behind a loose panel. No way in or out of the boat, nothing open to the water, and none of its parts is something a child shouldn't climb into at home.
+
+**Its one rule: the sea** (`swell.ts`). Every 13 seconds or so (less, later) a long roll comes. It creaks and leans for a second, then whatever stands loose on the floor slides, half a step at most, until it comes up against something. Up on a table (they have a rim), tucked behind something, or already against a wall, it stays. You slide too, if you are a thing. So:
+
+- There is somewhere better to stand: against something, on the side it leans to.
+- There is a moment to move: a shuffle the way the sea goes, while it goes, looks like the sea, and your running isn't heard.
+- Gran has an honest doubt. She felt every roll, so she knows how far the sea can have taken a thing since she last looked (`driftSince`), and only what is beyond that was moved by somebody. She never knows more than that.
+
+The sea has dice of its own: it is the same whatever anybody does, and hers are never touched by it.
+
+**Six nights**, by a new trick each time:
+
+| Night | New                                                                                                 | Roll            |
+| ----- | --------------------------------------------------------------------------------------------------- | --------------- |
+| 1     | The sea                                                                                             | 0.45 every 13 s |
+| 2     | She has counted; wet and floury feet leave prints                                                   | 0.55            |
+| 3     | Curtains, coats, the sail and the flags swing in a roll: as yourself, your feet show if she is near |                 |
+| 4     | Biscuit, and two finds                                                                              |                 |
+| 5     | She comes down the slide (the only night sound that says "wheee")                                   |                 |
+| 6     | A rough sea, and all of it                                                                          |                 |
+
+How often bots get away, of 60 rounds a night (found at least once in brackets):
+
+| Bot                         | 1        | 2        | 3       | 4       | 5       | 6       |
+| --------------------------- | -------- | -------- | ------- | ------- | ------- | ------- |
+| Careless (anywhere)         | 98 (72)  | 87 (87)  | 72 (87) | 53 (87) | 37 (90) | 20 (85) |
+| Sensible (a place it suits) | 100 (8)  | 98 (12)  | 98 (15) | 95 (18) | 78 (38) | 77 (35) |
+| Hides as itself             | 100 (18) | 100 (42) | 78 (57) | 72 (68) | 57 (83) | 45 (85) |
+| Just hiding                 | 100 (25) | 98 (37)  | 88 (63) | 68 (80) | 53 (82) | 45 (87) |
+| Trickster (swaps)           | 100 (8)  | 100 (30) | 90 (37) | 77 (47) | 73 (40) | 57 (50) |
+
+`boat.sim.test.ts` holds it there.
+
+**On the title** the houses are a row of words with a thread of light under the one you are at; a third is another word. The nights, their lights and what Gran remembers of you are kept per house (the save is v2: `houses`, each a `Stay`). A v1 save becomes the stay at Gran's, whole.
+
+**The picture** leans about a degree and a half on a long roll, with the sea staying level, and not at all for somebody who asked for less movement: then it is the creak, and things sliding, that say so.
