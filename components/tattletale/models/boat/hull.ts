@@ -1017,8 +1017,8 @@ function sundeck(b: Bench): void {
   });
   awning(b.soft);
   // What the slide's hole would show of the sky, from the room over this.
-  b.solid.add(block(0.5, 0.86, 0.05, 0.01), "#e9dcc0", paint, {
-    at: [14.05, y + TALL - 0.72, BACK - 0.03],
+  b.solid.add(block(0.3, 0.86, 0.05, 0.01), "#e9dcc0", paint, {
+    at: [13.87, y + TALL - 0.72, BACK - 0.03],
   });
 }
 
