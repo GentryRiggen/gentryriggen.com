@@ -868,7 +868,7 @@ export const REAL: Room = {
     { id: "hall-back", x: -1.5, y: 1.45, z: 1.3 },
   ],
   door: { x: -1.9, z: 2.5, turn: 1.571 },
-  start: { x: 2.6, y: 0, z: 1.75, turn: 0, on: "floor" },
+  start: { x: 3.75, y: 0, z: 2.1, turn: 0, on: "floor" },
   model: "real",
 };
 

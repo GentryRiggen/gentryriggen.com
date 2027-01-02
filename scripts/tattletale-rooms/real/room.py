@@ -930,7 +930,7 @@ SPIES = [
     ("hall-back", -1.5, 1.3),
 ]
 DOOR = (-1.9, 2.5, QUARTER)
-START = (2.6, 1.75, 0)
+START = (3.75, 2.1, 0)
 
 
 def things():
