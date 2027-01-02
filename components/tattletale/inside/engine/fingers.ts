@@ -5,8 +5,8 @@
  * does nothing until both are gone.
  */
 export interface Does {
-  /** One finger has gone so far since it was put down. */
-  drag(dx: number, dy: number): void;
+  /** One finger has gone so far since it was put down, and where that was. */
+  drag(dx: number, dy: number, x0: number, y0: number): void;
   /** And let go; or it turned out to be the first of two. */
   drop(isUndone: boolean): void;
   /** Two have gone so far since the last time, and this much apart. */
@@ -103,7 +103,8 @@ export function watchFingers(el: HTMLElement, does: Does): () => void {
       first.y = f.y;
       return;
     }
-    does.drag(dx, dy);
+    const on = el.getBoundingClientRect();
+    does.drag(dx, dy, first.x - on.left, first.y - on.top);
   };
 
   const onUp = (e: PointerEvent) => {

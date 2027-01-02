@@ -22,6 +22,8 @@ interface TitleProps {
   onSide: (side: Side) => void;
   /** Which of the three is being told about, or none. */
   lit: Side | null;
+  /** Something is up there instead of the name, and this tall. */
+  news: number;
 }
 
 const PICTURE =
@@ -35,18 +37,31 @@ const OFF =
  * All there is to choose, on one screen and with no reading: where, as a row
  * of pictures, and how, as three. A tap on one of the three begins.
  */
-export default function Title({ front, onFront, onSide, lit }: TitleProps) {
+export default function Title({
+  front,
+  onFront,
+  onSide,
+  lit,
+  news,
+}: TitleProps) {
   return (
     <div
       data-testid="title"
       className={`absolute inset-0 flex flex-col gap-4 max-sm:gap-3 short:gap-2 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <div className="pointer-events-none">
+      {news > 0 ? (
+        <svg
+          aria-hidden="true"
+          width="1"
+          height={news}
+          className="flex-none max-sm:mt-13"
+        />
+      ) : (
         <SnowName
           isSnowy={HOUSE_WORDS[front.house ?? "gran"].isSnowy}
           className={`text-center text-[clamp(3rem,11vmin,5.75rem)] leading-none max-sm:text-[2.9rem] short:-mt-2 short:text-[2.5rem] ${DISPLAY}`}
         />
-      </div>
+      )}
       <div
         role="group"
         aria-label="Places"
@@ -91,7 +106,7 @@ export default function Title({ front, onFront, onSide, lit }: TitleProps) {
                   media="(orientation: portrait), (max-height: 32rem)"
                   srcSet={sidePicture(id, "wide")}
                 />
-                {/* eslint-disable-next-line @next/next/no-img-element -- as above */}
+                {}
                 <img
                   src={sidePicture(id, "tall")}
                   alt=""
@@ -113,7 +128,8 @@ export default function Title({ front, onFront, onSide, lit }: TitleProps) {
                   <span
                     className={`tattle-say pt-1.5 text-lg leading-tight text-balance text-[#ffdc98] max-sm:text-base short:text-sm ${TEXT} ${SHADE}`}
                   >
-                    {SCRIPT[said][0]}
+                    {/* Its name is above it already. */}
+                    {SCRIPT[said][0].replace(`${name}. `, "")}
                   </span>
                 )}
               </span>

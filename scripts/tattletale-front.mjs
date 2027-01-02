@@ -433,7 +433,7 @@ for (const name of ["thing", "hiding"])
         clear(spot.f, spot.x, 1.6);
         Object.assign(r.kid, { as: null, fold: 0, giggle: 0, spot: spot.id });
         at(spot.f, spot.x);
-        g.watch = { x: spot.x + 0.12, y: spot.f * 2.8 + 0.56, tall: 1.1 };
+        g.watch = { x: spot.x + 0.12, y: spot.f * 2.8 + 0.4, tall: 1.2 };
       }
       g.eye.cut(g.watch);
       g.isPaused = false;

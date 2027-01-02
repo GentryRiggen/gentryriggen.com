@@ -69,13 +69,13 @@ export class Walker {
     }
     for (const t of things) {
       // A finger is wide: a little round it counts too.
-      const { hx, hz } = reachOf(t.kind);
+      const { hx, hz } = reachOf(this.room, t.kind);
       const half = Math.max(hx, hz) + 0.03;
       const h = into(ray, {
         x0: t.pose.x - half,
         x1: t.pose.x + half,
         y0: t.pose.y,
-        y1: t.pose.y + tallOf(t.kind) + 0.03,
+        y1: t.pose.y + tallOf(this.room, t.kind) + 0.03,
         z0: t.pose.z - half,
         z1: t.pose.z + half,
       });
@@ -91,7 +91,7 @@ export class Walker {
     }
     if (!Number.isFinite(best)) return false;
     const mid = thing
-      ? middleOf(thing)
+      ? middleOf(this.room, thing)
       : { x: ray.x + ray.dx * best, y: 0, z: ray.z + ray.dz * best };
     const to = this.beside(mid, thing ? NEAR : 0);
     const way = to && wayTo(this.room, this.eye, to);
@@ -181,7 +181,7 @@ export class Walker {
     let least = 0.34;
     for (const t of things) {
       if (t.isCleared || !lit?.includes(t.key)) continue;
-      const off = offGaze(this.eye, middleOf(t));
+      const off = offGaze(this.eye, middleOf(this.room, t));
       if (off.gap > ARM) continue;
       const aside = Math.hypot(off.across, off.up * 0.8);
       if (aside >= least) continue;

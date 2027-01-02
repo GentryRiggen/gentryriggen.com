@@ -1,4 +1,4 @@
-import { roomOf } from "../rooms";
+import { roomOf } from "../places";
 import { newState, seenBy, STEP, step, thingOf, TOGETHER } from "../session";
 import { shuffled } from "../../rng";
 import { tuckIn } from "../tuck";

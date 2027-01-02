@@ -1,5 +1,5 @@
 import { thingOf } from "../../inside/session";
-import { roomOf } from "../../inside/rooms";
+import { roomOf } from "../../inside/places";
 import { tuckIn } from "../../inside/tuck";
 import type { Hider, Input, Pose, Seeker, Thing } from "../../inside/types";
 import { insideGame, type InsideState } from "../inside";

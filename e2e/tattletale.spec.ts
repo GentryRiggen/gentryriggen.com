@@ -42,16 +42,27 @@ const main = (page: Page) => page.getByTestId("tattletale");
 const isOn = (page: Page, screen: string) =>
   expect(main(page)).toHaveAttribute("data-screen", screen, SLOW);
 
-async function open(page: Page, size = { width: 1133, height: 744 }) {
+/** One of her houses, and its six nights. */
+async function toNights(page: Page, house = "house") {
+  await page.getByTestId(`place-${house}`).click(SLOW);
+  await page.getByTestId("side-hide").click();
+  await isOn(page, "nights");
+  await expect(main(page)).toHaveAttribute("data-ready", "true", SLOW);
+}
+
+async function open(
+  page: Page,
+  size = { width: 1133, height: 744 },
+  house?: string
+) {
   await page.setViewportSize(size);
   await page.goto("/tattletale");
-  await expect(main(page)).toHaveAttribute("data-ready", "true", SLOW);
-  await expect(page.getByTestId("play")).toBeVisible(SLOW);
+  await toNights(page, house);
 }
 
 async function play(page: Page, night = 1) {
   await page.getByTestId(`night-${night}`).click();
-  await page.getByTestId("play").click();
+  await page.getByTestId("play-things").click();
   await isOn(page, "play");
 }
 
@@ -152,7 +163,7 @@ test("one of the ten, dragged to a good place, and she walks past", async ({
 
   // It is kept.
   await page.reload();
-  await expect(page.getByTestId("play")).toBeVisible(SLOW);
+  await toNights(page);
   const save = await page.evaluate(() => window.__tattletale!.save());
   expect(save.rounds).toBe(1);
   expect(save.houses.gran.reached).toBe(2);
@@ -220,12 +231,7 @@ test("a keep-quiet game is shown first: whole twice, then until you play", async
 test("the boat is another house: its own nights, kept apart, and a sea", async ({
   page,
 }) => {
-  await open(page);
-  await page.getByTestId("house-boat").click();
-  await expect(page.getByTestId("house-boat")).toHaveAttribute(
-    "aria-pressed",
-    "true"
-  );
+  await open(page, undefined, "boat");
   await play(page, 2);
   const r = await page.evaluate(() => {
     const { game } = window.__tattletale!;
@@ -241,12 +247,12 @@ test("the boat is another house: its own nights, kept apart, and a sea", async (
 
   // And where you were last is where you are next time.
   await page.reload();
-  await expect(page.getByTestId("house-boat")).toHaveAttribute(
+  await expect(page.getByTestId("place-boat")).toHaveAttribute(
     "aria-pressed",
     "true",
     SLOW
   );
-  await page.getByTestId("house-gran").click();
+  await toNights(page);
   await play(page);
   expect(
     await page.evaluate(() => window.__tattletale!.game.round.house.id)
@@ -256,15 +262,13 @@ test("the boat is another house: its own nights, kept apart, and a sea", async (
 test("a way out of a round: asked once, then back where you chose", async ({
   page,
 }) => {
-  await open(page);
-  await expect(page.getByTestId("leave")).toHaveCount(0);
-  await page.getByTestId("house-boat").click();
+  await open(page, undefined, "boat");
   await play(page, 4);
   // Before she counts there is nothing to lose: one tap.
   await page.getByTestId("leave").click();
-  await isOn(page, "title");
+  await isOn(page, "nights");
 
-  await page.getByTestId("play").click();
+  await page.getByTestId("play-things").click();
   await ready(page);
   const tick = () => page.evaluate(() => window.__tattletale!.game.round.tick);
   await page.getByTestId("leave").click();
@@ -278,19 +282,61 @@ test("a way out of a round: asked once, then back where you chose", async ({
   await expect.poll(tick, SLOW).toBeGreaterThan(was);
   await page.getByTestId("leave").click();
   await page.getByTestId("leave-yes").click();
-  await isOn(page, "title");
-  for (const id of ["house-boat", "night-4"])
-    await expect(page.getByTestId(id)).toHaveAttribute("aria-pressed", "true");
+  await isOn(page, "nights");
+  await expect(page.getByTestId("night-4")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
 
   // And it is the first thing in the menu.
-  await page.getByTestId("play").click();
+  await page.getByTestId("play-things").click();
   await ready(page);
   await page.getByTestId("game-menu-open").click();
   await page.getByTestId("menu-leave").click();
+  await isOn(page, "nights");
+  // Once more, and it is the title, still on the boat.
+  await page.getByTestId("leave").click();
   await isOn(page, "title");
+  await expect(page.getByTestId("leave")).toHaveCount(0);
+  await expect(page.getByTestId("place-boat")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
   await page.getByTestId("game-menu-open").click();
   await expect(page.getByTestId("menu-notebook")).toBeVisible();
   await expect(page.getByTestId("menu-leave")).toHaveCount(0);
+});
+
+test("one tap each: Seek is you who looks, and a friend is the way in", async ({
+  page,
+}) => {
+  await page.goto("/tattletale");
+  // In her house there is only hiding, so these two go to her living room.
+  await page.getByTestId("place-house").click(SLOW);
+  await page.getByTestId("side-seek").click();
+  await expect(page).toHaveURL(/inside\?place=gran&side=seek$/, SLOW);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            (
+              window as unknown as {
+                __inside?: { play: { seen: { player: { role: string } } } };
+              }
+            ).__inside?.play.seen.player.role
+        ),
+      SLOW
+    )
+    .toBe("seek");
+  await page.goto("/tattletale");
+  await expect(page.getByTestId("place-gran")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+    SLOW
+  );
+  await page.getByTestId("side-friend").click();
+  await expect(page).toHaveURL(/together\?place=gran$/, SLOW);
 });
 
 test("looking moves the picture and never you, and nobody counts", async ({
@@ -520,7 +566,8 @@ test("marks follow the account, and another player's stay their own", async ({
     const context = await browser.newContext();
     await server.attach(context);
     const page = await context.newPage();
-    await open(page);
+    await page.goto("/tattletale");
+    await expect(page.getByTestId("title")).toBeVisible(SLOW);
     if (night) {
       await page.evaluate(
         ([key, n, m]) =>
@@ -531,7 +578,7 @@ test("marks follow the account, and another player's stay their own", async ({
         [KEY, night, mark] as const
       );
       await page.reload();
-      await expect(page.getByTestId("play")).toBeVisible(SLOW);
+      await expect(page.getByTestId("title")).toBeVisible(SLOW);
     }
     return page;
   };
@@ -545,8 +592,12 @@ test("marks follow the account, and another player's stay their own", async ({
     await expect(page).toHaveURL(/\/tattletale$/, SLOW);
   };
   const nights = (page: Page) => async () =>
-    page.evaluate(() =>
-      Object.keys(window.__tattletale?.save().houses.gran.marks ?? {}).join()
+    page.evaluate(
+      (key) =>
+        Object.keys(
+          JSON.parse(localStorage.getItem(key) ?? "{}").houses?.gran.marks ?? {}
+        ).join(),
+      KEY
     );
 
   const tablet = await device(1);
@@ -576,9 +627,9 @@ test("marks follow the account, and another player's stay their own", async ({
   await phone.goto("/account");
   await phone.getByTestId("account-sign-out").click();
   await phone.goto("/tattletale");
-  await expect(phone.getByTestId("play")).toBeVisible(SLOW);
+  await expect(phone.getByTestId("title")).toBeVisible(SLOW);
   await signIn(phone, "bob@example.com");
-  await expect(phone.getByTestId("play")).toBeVisible(SLOW);
+  await expect(phone.getByTestId("title")).toBeVisible(SLOW);
   await phone.waitForTimeout(3000);
   expect(server.keysOf("bob@example.com", "tattletale")).toBeNull();
   await phone.context().close();
@@ -590,16 +641,19 @@ for (const [name, size] of [
   ["a phone on its side", { width: 844, height: 390 }],
 ] as const)
   test(`everything fits on ${name}`, { tag: "@smoke" }, async ({ page }) => {
-    await open(page, size);
-    for (const id of [
-      "house-gran",
-      "house-boat",
-      "night-1",
-      "night-6",
-      "play",
-      "play-hiding",
-    ])
-      await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
+    const fits = async (...ids: string[]) => {
+      for (const id of ids)
+        await expect(page.getByTestId(id)).toBeInViewport({
+          ratio: 1,
+          ...SLOW,
+        });
+    };
+    await page.setViewportSize(size);
+    await page.goto("/tattletale");
+    await fits("place-house", "place-gran", "place-boat");
+    await fits("side-hide", "side-seek", "side-friend");
+    await toNights(page);
+    await fits("night-1", "night-6", "play-things", "play-hiding");
     await play(page);
     await expect(page.getByTestId("hud")).toBeVisible();
     await expect(page.getByTestId("leave")).toBeInViewport({ ratio: 1 });

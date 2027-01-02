@@ -1,12 +1,12 @@
-/** Where a game can be played together, and which room of the rules that is. */
-const PLACES = { gran: "real" } as const;
+import { PLACES, placeOf as known } from "@/lib/tattletale/inside/places";
+import type { PlaceId } from "@/lib/tattletale/inside/places/types";
 
-export type TogetherPlace = keyof typeof PLACES;
+/** Where a game can be played together: everywhere that there is. */
+export type TogetherPlace = PlaceId;
 
 /** Anything that isn't one of them is Gran's. */
 export const placeOf = (id: string | null | undefined): TogetherPlace =>
-  id && Object.prototype.hasOwnProperty.call(PLACES, id)
-    ? (id as TogetherPlace)
-    : "gran";
+  known(id ?? "").id;
 
-export const roomIn = (place: TogetherPlace): string => PLACES[place];
+/** Which room of the rules that is. */
+export const roomIn = (place: TogetherPlace): string => PLACES[place]!.room.id;

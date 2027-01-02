@@ -1,6 +1,6 @@
-import type { KindId } from "../types";
-import { HABITS, type Indoor } from "./sizes";
-import type { Ground, Mark } from "./types";
+import { habitOf } from "./belong";
+import { placeOf } from "./places";
+import type { Ground, KindId, Mark } from "./types";
 
 /** The few words on a photo. Gran's own are in voice/script.ts. */
 
@@ -12,7 +12,8 @@ const LIVES: Readonly<Record<Ground, string>> = {
 };
 
 /** What gave you away, in a line; the picture says it too. */
-export function hintOf(mark: Mark, kind: KindId): string {
+export function hintOf(where: string, mark: Mark, kind: KindId): string {
+  const { room, seeker } = placeOf(where);
   if (mark.seen === 0) return "All hidden. Dare to be seen?";
   switch (mark.why) {
     case "color":
@@ -20,12 +21,14 @@ export function hintOf(mark: Mark, kind: KindId): string {
     case "showing":
       return "All of you shows.";
     case "ground":
-      return LIVES[HABITS[kind as Indoor]?.on[0] ?? "floor"];
+      return LIVES[habitOf(room, kind).on[0]];
     case "alone":
       return "All by yourself.";
     case "turned":
       return "Turned a funny way.";
+    case "line":
+      return "Out of line.";
     default:
-      return "She would walk right by.";
+      return `${seeker.they} would walk right by.`;
   }
 }

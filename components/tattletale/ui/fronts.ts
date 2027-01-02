@@ -1,13 +1,12 @@
+import { pictureOf } from "../inside/places";
+import { PLACES } from "@/lib/tattletale/inside/places";
+import type { PlaceId } from "@/lib/tattletale/inside/places/types";
 import type { HouseId } from "@/lib/tattletale/types";
 import { HOUSE_WORDS } from "@/lib/tattletale/voice/aboard";
 import type { HouseCue } from "@/lib/tattletale/voice/script";
 
-/**
- * Where you can play: one row for each, in the order the title shows them. A
- * place is in here when it can be played, and not before: what isn't there
- * isn't shown, and nothing is ever grey.
- */
-export type FrontId = "house" | "gran" | "boat" | "museum" | "armoury";
+/** One of the houses with six nights (hers is "house"), or a real place. */
+export type FrontId = "house" | "boat" | PlaceId;
 export type Side = "hide" | "seek" | "friend";
 
 export interface Front {
@@ -30,30 +29,32 @@ export interface Front {
 const SMALL = "/tattletale-houses/v1";
 const FRONT = "/tattletale-front/v1";
 
+const house = (id: FrontId, which: HouseId): Front => ({
+  id,
+  name: HOUSE_WORDS[which].name,
+  said: `to-${id}`,
+  picture: `${SMALL}/${which}.webp`,
+  back: `${FRONT}/back-${id}.webp`,
+  house: which,
+});
+const [hers, ...others] = Object.values(PLACES).map(({ id, title }): Front => ({
+  id,
+  name: title,
+  said: `to-${id}`,
+  picture: pictureOf(id),
+  back: id === "gran" ? `${FRONT}/back-gran.webp` : pictureOf(id),
+}));
+
+/**
+ * Where you can play, in the order the title shows it. A new place is a line
+ * in the two lists of places (lib/tattletale/inside/places has how) and comes
+ * here by itself. What isn't there isn't shown, and nothing is ever grey.
+ */
 export const FRONTS: readonly Front[] = [
-  {
-    id: "house",
-    name: HOUSE_WORDS.gran.name,
-    said: "to-house",
-    picture: `${SMALL}/gran.webp`,
-    back: `${FRONT}/back-house.webp`,
-    house: "gran",
-  },
-  {
-    id: "gran",
-    name: "Gran's living room",
-    said: "to-gran",
-    picture: `${SMALL}/inside.webp`,
-    back: `${FRONT}/back-gran.webp`,
-  },
-  {
-    id: "boat",
-    name: HOUSE_WORDS.boat.name,
-    said: "to-boat",
-    picture: `${SMALL}/boat.webp`,
-    back: `${FRONT}/back-boat.webp`,
-    house: "boat",
-  },
+  house("house", "gran"),
+  hers,
+  house("boat", "boat"),
+  ...others,
 ];
 
 /** The three ways to play. A picture each, for a tall tile and a wide one. */

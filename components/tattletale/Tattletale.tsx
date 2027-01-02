@@ -163,6 +163,7 @@ export default function Tattletale() {
   const [isWanted, setIsWanted] = useState(false);
   if (!isWanted && save && (front.house || screen !== "title"))
     setIsWanted(true);
+  const [news, setNews] = useState(0);
   /** A way to play was pressed before the house was up. */
   const [waiting, setWaiting] = useState<Sort | null>(null);
 
@@ -658,6 +659,7 @@ export default function Tattletale() {
                 onFront={onFront}
                 onSide={onSide}
                 lit={lit}
+                news={news}
               />
             </div>
           )}
@@ -684,12 +686,13 @@ export default function Tattletale() {
 
           <Notices
             screen={
-              save && (screen === "title" || screen === "done") ? screen : null
+              save && screen !== "play" && screen !== "tell" ? screen : null
             }
             isCovered={page !== null}
             isUpdateReady={isUpdateReady}
             onUpdate={update}
             isWorthKeeping={save !== null && marksWon(save) > 0}
+            onTall={setNews}
           />
           <div
             className={`pointer-events-none absolute top-0 right-0 z-10 ${SAFE_TOP} pr-[max(0.75rem,env(safe-area-inset-right))]`}

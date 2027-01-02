@@ -1,11 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import GameShell from "@/components/game-kit/GameShell";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import { createTestHooks, TEST_HOOKS_ENABLED } from "@/lib/game-kit/testHooks";
-import type { KindId } from "@/lib/tattletale/types";
+import type { KindId } from "@/lib/tattletale/inside/types";
 import { TATTLETALE_VERSION } from "@/lib/tattletale/version";
 import { tattleDisplay, tattleText } from "../fonts";
 import { type Play, Solo, SoloSeek } from "./engine/play";
@@ -17,15 +17,23 @@ const asked = (name: string): string | undefined =>
     ? (new URLSearchParams(location.search).get(name) ?? undefined)
     : undefined;
 
-const newPlay = (isSeek: boolean): Play =>
+const newPlay = (place: string | null, isSeek: boolean): Play =>
   new (isSeek ? SoloSeek : Solo)({
-    room: asked("room") ?? "real",
+    room: place ?? asked("room") ?? "gran",
     seed: Number(asked("seed") ?? Math.floor(Math.random() * 2 ** 31)),
     hand: asked("things")?.split(",") as KindId[] | undefined,
   });
 
-function Rounds({ isSeek }: { isSeek: boolean }) {
-  const [play, setPlay] = useState(() => newPlay(isSeek));
+/**
+ * Gran looks for you, or with `?side=seek` on the address you for her, in
+ * `?place=`. Asked of the router: as this comes up, `location` is still where
+ * you were. `?seek` is how it was written once.
+ */
+function Rounds() {
+  const q = useSearchParams();
+  const place = q.get("place");
+  const isSeek = q.get("side") === "seek" || q.has("seek");
+  const [play, setPlay] = useState(() => newPlay(place, isSeek));
   const router = useRouter();
   // A new version is offered on the title, where this leads back to.
   useGameUpdate("tattletale", {
@@ -35,7 +43,7 @@ function Rounds({ isSeek }: { isSeek: boolean }) {
   return (
     <Round
       play={play}
-      onAgain={() => setPlay(newPlay(isSeek))}
+      onAgain={() => setPlay(newPlay(place, isSeek))}
       onLeave={() => router.push("/tattletale")}
     />
   );
@@ -47,26 +55,17 @@ const PICTURE_MODULES = {
   craft: () => import("../craft/mesh"),
 };
 
-const never = () => () => undefined;
-
-/** Gran looks for you, or with `?side=seek` on the address you for her. */
+/** A real room, and a round in it: you hide, or you seek. */
 export default function Inside() {
-  const side = useSyncExternalStore(
-    never,
-    () => {
-      const q = new URLSearchParams(location.search);
-      // `?seek` is how it was written once.
-      return q.get("side") === "seek" || q.has("seek") ? "seek" : "hide";
-    },
-    () => null
-  );
   useEffect(() => createTestHooks("__pictures", PICTURE_MODULES), []);
   return (
     <GameShell
       testId="inside"
       className={`bg-[#0c0f19] text-[#fbf0d9] ${tattleDisplay.variable} ${tattleText.variable}`}
     >
-      {side && <Rounds isSeek={side === "seek"} />}
+      <Suspense>
+        <Rounds />
+      </Suspense>
     </GameShell>
   );
 }

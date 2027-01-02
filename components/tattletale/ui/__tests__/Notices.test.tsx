@@ -7,7 +7,7 @@ jest.mock("@/components/account/CloudInvite", () => ({
     isDue ? <p data-testid="invite" /> : null,
 }));
 
-type On = "title" | "done" | null;
+type On = "title" | "nights" | "done" | null;
 const at = (
   on: On,
   isUpdateReady = true,
@@ -20,11 +20,12 @@ const at = (
     isUpdateReady={isUpdateReady}
     onUpdate={onUpdate}
     isWorthKeeping
+    onTall={() => {}}
   />
 );
 const isShown = () =>
-  screen.queryByTestId("update-pill-card")?.parentElement?.className !==
-    "hidden" && screen.queryByTestId("update-pill-card") !== null;
+  screen.queryByTestId("update-pill-card") !== null &&
+  !screen.getByTestId("update-pill-card").closest(".hidden");
 
 it("waits for a round to end, and Later is for the whole visit", () => {
   const update = jest.fn();
@@ -41,16 +42,16 @@ it("waits for a round to end, and Later is for the whole visit", () => {
   }
 });
 
-it("invites on the title only, one card at a time", () => {
-  const { rerender } = render(at("title"));
+it("invites over the lit house only, one card at a time", () => {
+  const { rerender } = render(at("nights"));
   expect(screen.queryByTestId("invite")).toBeNull();
-  for (const on of ["done", null] as On[]) {
+  for (const on of ["title", "done", null] as On[]) {
     rerender(at(on, false));
     expect(screen.queryByTestId("invite")).toBeNull();
   }
-  rerender(at("title", false));
+  rerender(at("nights", false));
   expect(screen.getByTestId("invite")).toBeVisible();
   // The menu over it hides it, and doesn't use it up.
-  rerender(at("title", false, () => {}, true));
+  rerender(at("nights", false, () => {}, true));
   expect(screen.getByTestId("invite").parentElement).toHaveClass("hidden");
 });
