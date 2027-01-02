@@ -484,6 +484,8 @@ def load(name):
 
 
 K.load = load
+# Nobody stands on him: no boxes of what he takes up.
+K.measure = lambda me: []
 # Small, as he is never very near: 2048 by 1280 in all.
 K.CELL, K.COLS, K.ROWS = 256, 8, 5
 K.MAKE = {n: (maker(n), b[5]) for n, b in BONES.items()}

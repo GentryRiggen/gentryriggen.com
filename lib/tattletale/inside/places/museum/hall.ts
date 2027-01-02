@@ -12,8 +12,8 @@ export const HIGH = 8.4;
 
 /** Where he stood until tonight, and where his bone belongs. */
 export const STAND = { x0: 5.3, x1: 8.7, z0: 3.5, z1: 5.5, y: 0.26 };
-/** His bone, on its cushion at the far end. */
-export const CUSHION = { x: 13.05, z: 4.5, y: 0.16, r: 0.42 };
+/** His bone, on its cushion at the far end: in nobody's way. */
+export const CUSHION = { x: 13.05, z: 4.5, y: 0.11, r: 0.36 };
 /** Where he puts you down. */
 export const START = { x: 0.75, z: 4.5 };
 
@@ -81,13 +81,7 @@ export const SOLIDS: readonly Box[] = [
   ]),
   ...PLINTHS,
   ...CASES_X.map((x, i) =>
-    box(
-      `case-${i}`,
-      [x - 0.8, x + 0.8],
-      [0, GLASS.from],
-      [0.06, 0.66],
-      "case"
-    )
+    box(`case-${i}`, [x - 0.8, x + 0.8], [0, GLASS.from], [0.06, 0.66], "case")
   ),
   box(
     "stand",
@@ -96,7 +90,6 @@ export const SOLIDS: readonly Box[] = [
     [STAND.z0, STAND.z1],
     "stand"
   ),
-  about("cushion", CUSHION.x, CUSHION.z, 0.3, 0.3, CUSHION.y, "cushion"),
 ];
 
 const QUARTER = Math.PI / 2;
@@ -155,7 +148,7 @@ const THINGS: readonly { kind: string; pose: Pose }[] = [
   ...row(["ammonite", "ammonite", "ammonite"], "row-a", 3.55, 2, 0.5),
   ...row(["egg", "egg", "egg", "egg"], "row-b", 9.38, 2, 0.38),
   ...row(["mask", "mask", "mask"], "row-c", 3.55, 7, 0.5),
-  ...row(["elephant", "shell", "elephant"], "row-d", 9.45, 7, 0.5),
+  ...row(["elephant", "shell", "elephant"], "row-d", 9.4, 7, 0.55),
   put("bust", "block-a", 1.75, 4.05),
   put("bust", "block-a", 1.75, 4.95),
   put("ship", "block-b", 3.95, 4.5),
@@ -175,7 +168,7 @@ const THINGS: readonly { kind: string; pose: Pose }[] = [
   ...row(["statue", "statue"], "floor", 11, 1.15, 0.85),
   ...row(["horse", "horse"], "floor", 10.4, 7.9, 0.85),
   put("horse", "floor", 3.2, 3.25),
-  put("amphora", "floor", 3.35, 5.75),
+  put("amphora", "floor", 3.1, 5.75),
   put("urn", "floor", 12.6, 7.6),
   // The rope round his stand.
   ...row(["post", "post", "post", "post"], "floor", 5.05, 3.22, 1.3),

@@ -1,0 +1,71 @@
+{
+  "models": {
+    "fancy_picture_frame_01": {
+      "size": 512
+    },
+    "fancy_picture_frame_02": {
+      "size": 512
+    },
+    "hanging_picture_frame_03": {
+      "size": 512,
+      "sizes": {
+        "hanging_picture_frame_03_artwork": 256
+      }
+    },
+    "brass_vase_02": {
+      "size": 256
+    },
+    "ceramic_vase_04": {
+      "size": 256
+    },
+    "brass_goblets": {
+      "size": 256,
+      "skip": ["brass_goblets_02", "brass_goblets_03"]
+    },
+    "brass_pot_01": {
+      "size": 256
+    },
+    "book_encyclopedia_set_01": {
+      "size": 512
+    }
+  },
+  "kinds": {
+    "antique_ceramic_vase_01": {},
+    "brass_vase_01": {},
+    "brass_vase_03": {},
+    "marble_bust_01": {},
+    "horse_statue_01": {},
+    "carved_wooden_elephant": {},
+    "gothic_statue": {},
+    "lambis_shell": {},
+    "ship_pinnace": {},
+    "dutch_ship_medium": {},
+    "ceramic_vase_02": {},
+    "concrete_cat_statue": {}
+  },
+  "surfaces": {
+    "marble": {
+      "from": "marble_01",
+      "size": 1024
+    },
+    "walnut": {
+      "from": "european_walnut_veneer_04",
+      "size": 1024,
+      "mul": [0.42, 0.27, 0.18]
+    },
+    "plaster": {
+      "from": "beige_wall_001",
+      "size": 512,
+      "maps": ["nor", "rough"]
+    },
+    "velvet": {
+      "from": "velour_velvet",
+      "size": 512,
+      "maps": ["nor"]
+    },
+    "stone": {
+      "from": "white_sandstone_blocks_02",
+      "size": 1024
+    }
+  }
+}
