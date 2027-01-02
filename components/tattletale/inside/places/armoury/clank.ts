@@ -127,7 +127,7 @@ class Spring {
   }
 }
 const KEYS = ["lean", "twist", "sink", "nod", "tip", "wing"] as const;
-const HANDS = ["left", "blade", "right", "finger"] as const;
+type HandName = "left" | "blade" | "right" | "finger";
 
 /** What this look has beside what any has: its own files and stuffs. */
 type Steel = Look & {
@@ -339,7 +339,7 @@ export class SirClank implements SeekerBody {
     return s.to(want, dt);
   }
 
-  private hand(name: (typeof HANDS)[number], p: Pose, dt: number): Vector3 {
+  private hand(name: HandName, p: Pose, dt: number): Vector3 {
     const fast = this.march > 0.5 && name === "right" ? 24 : 12;
     return new Vector3(
       this.eased(`${name}0`, p[name][0], dt, fast),

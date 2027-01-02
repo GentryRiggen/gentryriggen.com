@@ -1,2 +1,2 @@
 /** Which bake the files are of. Written by scripts/tattletale-rooms/real/pack.mjs. */
-export const BAKE = "6a582d09";
+export const BAKE = "84372d33";
