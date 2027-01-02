@@ -16,6 +16,7 @@ import { HOUSES } from "@/lib/tattletale/house";
 import { learn } from "@/lib/tattletale/memory";
 import { NIGHTS } from "@/lib/tattletale/nights";
 import { afterRound } from "@/lib/tattletale/save";
+import type { QuietId } from "@/lib/tattletale/quiet";
 import { marksWon } from "@/lib/tattletale/score";
 import { type Beat, isWon, marksOf } from "@/lib/tattletale/story";
 import type {
@@ -37,6 +38,7 @@ import type { Hit, Way } from "./engine/hands";
 import { pointers } from "./engine/pointers";
 import { tattleDisplay, tattleText } from "./fonts";
 import { TATTLETALE_MENU } from "./menuLook";
+import { lessons, note } from "./lessons";
 import { captions, told } from "./options";
 import {
   readSave,
@@ -110,6 +112,7 @@ export default function Tattletale() {
   const [beats, setBeats] = useState<readonly Beat[]>([]);
   const [beat, setBeat] = useState(0);
   const [isHeld, setIsHeld] = useState(false);
+  const [isShown, setIsShown] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
 
   const shell = useRef<HTMLDivElement>(null);
@@ -221,6 +224,7 @@ export default function Tattletale() {
   const onEvents = (events: readonly RoundEvent[], r: Round) => {
     ear.current?.hear(events, r);
     hints.hear(events, r);
+    for (const e of events) if (e.is === "phew") note(e.id, "kept");
     if (events.some((e) => e.is === "over")) finish(r);
   };
   const onHeld = (b: Beat) => {
@@ -240,7 +244,8 @@ export default function Tattletale() {
       }
     }
     if (g.mode === "plan") sound.play("plan");
-    else if (g.mode === "play") sound.play(ear.current!.beat(g.round, dt));
+    else if (g.mode === "play")
+      sound.play(ear.current!.beat(g.round, g.waits ? 0 : dt));
   };
   const onLook = (hit: Hit) => {
     const r = game.current?.round;
@@ -254,6 +259,13 @@ export default function Tattletale() {
   const onWay = (next: Way) => {
     setWay(next);
     setLooked(null);
+  };
+  /** Time has stopped, and a hand shows you how to keep quiet. */
+  const onShow = (id: QuietId | null) => {
+    setIsShown(id !== null);
+    if (!id) return;
+    hints.clear();
+    sound.say(`how-${id}`, true);
   };
   /** She turns to the clock. */
   const onReady = () => {
@@ -512,7 +524,10 @@ export default function Tattletale() {
                 />
               )}
               {(isPlanning || way === "look") && <Counted all={counted} />}
-              <Words said={said} caption={hasCaptions ? caption : null} />
+              <Words
+                said={said}
+                caption={hasCaptions && !isShown ? caption : null}
+              />
               <Pocket
                 key={round}
                 frames={frames}
@@ -527,6 +542,7 @@ export default function Tattletale() {
                 way={way}
                 isPlanning={isPlanning}
                 onReady={onReady}
+                onShow={onShow}
               />
             </>
           )}
@@ -607,6 +623,7 @@ export default function Tattletale() {
               onStartOver={() => {
                 startOver();
                 told.set([]);
+                lessons.set({});
                 toTitle();
               }}
               onClose={() => setPage(null)}

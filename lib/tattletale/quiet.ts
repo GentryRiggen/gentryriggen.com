@@ -158,13 +158,17 @@ function sneeze(rng: Rng, hard: number): Sneeze {
 
 const MAKE = { breathe, balance, titters, sneeze };
 
+/** That one, and no other: to show how it goes (lesson.ts). */
+export const quietOf = (id: QuietId, rng: Rng, hard: number): Quiet =>
+  MAKE[id](rng, clamp(hard, 0, 1));
+
 /** The next one: any but the last. */
 export function newQuiet(rng: Rng, last: QuietId | null, hard: number): Quiet {
   const [id] = shuffled(
     rng,
     QUIET_IDS.filter((o) => o !== last)
   );
-  return MAKE[id](rng, clamp(hard, 0, 1));
+  return quietOf(id, rng, hard);
 }
 
 /** It is swelling: breathe in, and hold. */
