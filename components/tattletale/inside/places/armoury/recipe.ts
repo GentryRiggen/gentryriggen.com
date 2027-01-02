@@ -53,12 +53,7 @@ const STUFF: Recipe["stuff"] = {
     orm: "clank_orm",
     oneSided: true,
   },
-  plume: {
-    color: [0.42, 0.016, 0.014],
-    rough: 0.85,
-    sheen: true,
-    double: true,
-  },
+  plume: { color: [0.3, 0.009, 0.011], rough: 0.9, double: true },
   stone: {
     map: "stone_color",
     normal: "stone_normal",

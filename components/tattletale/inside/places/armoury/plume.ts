@@ -108,6 +108,7 @@ export class Plume {
   private barbs(back: Matrix4): void {
     let k = 0;
     const here = new Vector3();
+    const before = new Vector3();
     const points = LINKS - 1;
     for (const [f, { long }] of FEATHERS.entries()) {
       const at = this.at[f];
@@ -122,12 +123,15 @@ export class Plume {
           .normalize();
         across.set(along.z, 0, -along.x).normalize();
         over.copy(across).cross(along).normalize();
-        if (over.y < 0) over.negate();
+        const isOver = over.y < 0;
+        if (isOver) over.negate();
         const full = long * Math.pow(Math.sin(Math.PI * (0.1 + 0.8 * t)), 0.6);
         for (const side of SIDES) {
           // No two lie quite the same way.
           const odd = Math.sin(b * 12.9898 + side * 4.1 + f * 7.7);
           const wide = 0.0085 + 0.003 * odd;
+          // Wound so that its front is the side its normal is on.
+          const first = side > 0 === isOver ? -1 : 1;
           for (let j = 0; j <= BITS; j += 1) {
             const u = j / BITS;
             tip
@@ -137,11 +141,13 @@ export class Plume {
               .addScaledVector(over, full * (0.5 + 0.22 * odd) * u * (1.1 - u));
             // And the end of it curls over.
             tip.y -= full * 0.55 * u * u * u;
-            n.copy(over)
-              .addScaledVector(across, side * (0.25 + u * 0.8))
-              .normalize();
+            // Square to it as it really lies, on the side it is wound for.
+            if (j === 0) n.copy(across).multiplyScalar(side);
+            else n.copy(tip).sub(before);
+            n.cross(along).multiplyScalar(first).normalize();
+            before.copy(tip);
             const thin = wide * (1 - u * u * 0.85);
-            for (const e of [-1, 1]) {
+            for (const e of [first, -first]) {
               v.copy(tip)
                 .addScaledVector(along, e * thin)
                 .applyMatrix4(back);
