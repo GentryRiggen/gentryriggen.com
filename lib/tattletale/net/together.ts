@@ -30,12 +30,17 @@ export type Trouble =
   /** The maker went home. */
   | "bye"
   /** The maker was lost, and didn't come back. */
-  | "lost";
+  | "lost"
+  /** Nobody came for so long that the number was taken down. */
+  | "slept";
 
 export type Where =
   | { at: "front"; trouble: Trouble | null }
-  /** The number is up, and people are coming in. */
-  | { at: "making"; number: string; isUp: boolean }
+  /**
+   * People are coming in by the number, once it is up; until then there is
+   * none. `isNew`: the one before ran out.
+   */
+  | { at: "making"; number: string; isUp: boolean; isNew: boolean }
   | { at: "joining"; isLooking: boolean; trouble: Trouble | null }
   /** In, as a guest or as the maker of a game under way. */
   | { at: "in" }
@@ -49,15 +54,25 @@ export interface Now {
   isMakerAway: boolean;
   /** Somebody just went home. */
   left: PlayerId | null;
+  /** What the maker should know of, with the game still there. */
+  note: "old" | "offline" | null;
 }
 
 /** Between looks at the door: at first, and when it has been a while. */
 const LOOK_MS = 550;
 const LATER_MS = 1600;
 const SOON = 60_000;
-/** A game that nobody has come to is taken down; the rules have ten minutes. */
+/** A number is good for this long; the rules have ten minutes. */
 const DOOR_MS = 9 * 60_000;
+/** Then another takes its place, this many in all. */
+const DOORS = 3;
+/** So many at one door, and it is somebody playing with the knocker. */
+const KNOCKS = 12;
+/** First words kept for a wire that nobody has taken yet. */
+const EARLY = 8;
 const ANSWER_MS = 20_000;
+/** Pictures are drawn again this long after we said we were put down. */
+const WOKEN_MS = 1000;
 /** After the last of what it has to clear away. */
 const TIDY_MS = 5000;
 
@@ -100,6 +115,7 @@ function keep(back: string | null): void {
 /** A door left open at `id`: whoever knocks gets a wire of their own. */
 class Door {
   private isShut = false;
+  private knocked = 0;
   private readonly seen = new Map<SeatNo, string>();
   constructor(
     private readonly place: MeetingPlace,
@@ -108,14 +124,17 @@ class Door {
     private readonly onLink: (link: Link) => void
   ) {}
 
+  /** Until it is shut, or is used up and shuts itself. */
   async watch(forMs: number): Promise<void> {
     const from = Date.now();
-    while (!this.isShut && Date.now() - from < forMs) {
-      for (const knock of (await this.place.knocks(this.id)) ?? [])
-        if (!this.isShut && this.seen.get(knock.seat) !== knock.key) {
-          this.seen.set(knock.seat, knock.key);
-          void this.let(knock);
-        }
+    while (!this.isShut && Date.now() - from < forMs && this.knocked < KNOCKS) {
+      for (const knock of (await this.place.knocks(this.id)) ?? []) {
+        if (this.isShut || this.knocked >= KNOCKS) break;
+        if (this.seen.get(knock.seat) === knock.key) continue;
+        this.seen.set(knock.seat, knock.key);
+        this.knocked += 1;
+        void this.let(knock);
+      }
       await wait(Date.now() - from < SOON ? LOOK_MS : LATER_MS);
     }
     this.shut();
@@ -126,7 +145,9 @@ class Door {
     const link = new PeerLink();
     // Its first word may come before anybody has asked for it.
     const early: string[] = [];
-    link.onSure = (text) => void early.push(text);
+    link.onSure = (text) => {
+      if (early.length < EARLY) early.push(text);
+    };
     const words = await unseal(offer, keys, key, id, "offer");
     const answer = words && (await link.answer(words));
     const isSaid =
@@ -212,19 +233,24 @@ export class Together<State, Input, View> {
     room: null,
     isMakerAway: false,
     left: null,
+    note: null,
   };
   private readonly place = new MeetingPlace();
-  /** The account is deleted a while after the last game, not between two. */
+  /** The account goes as soon as nobody is being looked for. */
   private tidying: ReturnType<typeof setTimeout> | undefined;
   private maker: MakerRoom<State, Input, View> | null = null;
   private guest: GuestRoom<State, Input, View> | null = null;
   private door: Door | null = null;
-  private readonly backDoors = new Map<PlayerId, Door>();
+  /** By the way back they are for; null while one is being opened. */
+  private readonly backDoors = new Map<string, Door | null>();
+  /** Which number is the latest: one that comes later is not wanted. */
+  private hung = 0;
   private ready: ReturnType<typeof prepare> | null = null;
   private readonly listeners = new Set<() => void>();
   /** Which visit this is: what was asked for in another comes too late. */
   private visit = 0;
   private keptAt = 0;
+  private asleepAt: number | null = null;
 
   constructor(private readonly game: Netted<State, Input, View>) {}
 
@@ -245,6 +271,9 @@ export class Together<State, Input, View> {
 
   /** For every picture drawn, and for every one that isn't. */
   frame(dt: number, take: () => Input): void {
+    // Said to be going, and still here: nothing is drawn for a page that isn't.
+    if (this.asleepAt !== null && Date.now() - this.asleepAt > WOKEN_MS)
+      this.sleep(false);
     (this.maker ?? this.guest)?.frame(dt, take);
     // A page can go without a word: it must know the way from a moment ago.
     if (!this.guest || Date.now() - this.keptAt < 5000) return;
@@ -257,58 +286,113 @@ export class Together<State, Input, View> {
   async make(): Promise<void> {
     if (!canConnect()) return this.fail("cannot");
     const visit = this.restart();
+    // A game that was left can't say anything to the next one.
+    const ours = <A extends unknown[]>(run: (...args: A) => void) => {
+      return (...args: A) => {
+        if (visit === this.visit) run(...args);
+      };
+    };
     const maker = (this.maker = new MakerRoom(this.game, {
-      onRoom: () => this.set({ room: maker.room }),
-      onMissing: (player, back) => void this.leaveOpen(player, back),
-      onSettled: (player) => {
-        this.backDoors.get(player)?.shut();
-        this.backDoors.delete(player);
-      },
-      onLeft: (player) => this.set({ left: player }),
+      onRoom: ours(() => {
+        const { room } = maker;
+        const is = this.now.room?.players.length ?? 0;
+        this.set({ room, ...(room.players.length > is && { left: null }) });
+      }),
+      onMissing: ours((back: string) => void this.leaveOpen(back)),
+      onSettled: ours((back: string) => {
+        this.backDoors.get(back)?.shut();
+        this.backDoors.delete(back);
+        this.tidySoon();
+      }),
+      onLeft: ours((player: PlayerId) => this.set({ left: player })),
+      onOld: ours(() => this.set({ note: "old" })),
     }));
     this.set({ me: MAKER, room: maker.room });
-    const keys = newKeys();
+    await this.hang();
+  }
+
+  /** Another number for the same game: for whoever is late, or was lost. */
+  async openAgain(): Promise<void> {
+    const { maker } = this;
+    if (!maker || this.door) return;
+    maker.gather();
+    if (maker.room.stage === "lobby") await this.hang();
+  }
+
+  /** Hangs a number up, and another when that one is used up. */
+  private async hang(): Promise<void> {
+    const { visit, maker } = this;
+    const mine = (this.hung += 1);
+    const isWanted = () =>
+      visit === this.visit &&
+      mine === this.hung &&
+      maker?.room.stage === "lobby";
+    for (let n = 0; n < DOORS && maker; n += 1) {
+      const hanging = { at: "making", isNew: n > 0 } as const;
+      this.set({
+        where: { ...hanging, number: "", isUp: false },
+        left: null,
+        note: null,
+      });
+      const door = await this.openOne(maker, visit);
+      if (!isWanted()) return door?.shut();
+      if (!door) return this.noNumber("offline");
+      this.door = door;
+      this.set({ where: { ...hanging, number: door.id, isUp: true } });
+      await door.watch(DOOR_MS);
+      if (!isWanted() || this.door !== door) return;
+      this.door = null;
+    }
+    this.noNumber("slept");
+  }
+
+  private async openOne(
+    maker: MakerRoom<State, Input, View>,
+    visit: number
+  ): Promise<Door | null> {
+    const keys = await newKeys();
     for (let tries = 0; tries < 3; tries += 1) {
       const number = newNumber();
-      this.set({ where: { at: "making", number, isUp: false } });
-      const [is, mine] = await Promise.all([
-        keys.then((k) => this.place.open(number, k.shown)),
-        keys,
-      ]);
-      if (visit !== this.visit)
-        return void (is === "ok" && this.place.close(number));
-      if (is === "taken") continue;
-      if (is === "error") break;
-      const door = (this.door = new Door(this.place, number, mine, (link) =>
-        maker.welcome(link)
-      ));
-      this.set({ where: { at: "making", number, isUp: true } });
-      await door.watch(DOOR_MS);
-      // Nobody at all in all that time.
-      if (visit === this.visit && maker.room.players.length === 1)
-        this.toFront(null);
-      return;
+      const is = await this.place.open(number, keys.shown);
+      if (is === "error") return null;
+      if (is === "ok")
+        return new Door(this.place, number, keys, (link) =>
+          visit === this.visit ? maker.welcome(link) : link.close()
+        );
     }
-    if (visit === this.visit) this.fail("offline");
+    return null;
+  }
+
+  /** Nobody else can come in; whoever is in already can still play. */
+  private noNumber(why: "offline" | "slept"): void {
+    if (this.maker?.room.players.length === 1) return this.fail(why);
+    this.set({
+      where: { at: "in" },
+      note: why === "offline" ? "offline" : null,
+    });
+    this.tidySoon();
   }
 
   /** Somebody dropped out: a door only they know of. */
-  private async leaveOpen(player: PlayerId, back: string): Promise<void> {
+  private async leaveOpen(back: string): Promise<void> {
     const { visit, maker } = this;
+    this.backDoors.set(back, null);
     const keys = await newKeys();
     const isWanted = () =>
-      visit === this.visit && maker?.room.missing.includes(player);
+      visit === this.visit && maker?.isAwaited(back) === true;
     while (isWanted()) {
       if ((await this.place.open(back, keys.shown)) === "ok") break;
       await wait(1000);
     }
     if (!isWanted()) return void this.place.close(back);
-    this.backDoors.get(player)?.shut();
     const door = new Door(this.place, back, keys, (link) =>
-      maker?.welcomeBack(player, link)
+      visit === this.visit ? maker?.welcomeBack(back, link) : link.close()
     );
-    this.backDoors.set(player, door);
+    this.backDoors.set(back, door);
     await door.watch(WAIT_MS);
+    if (visit !== this.visit || this.backDoors.get(back) !== door) return;
+    this.backDoors.delete(back);
+    this.tidySoon();
   }
 
   seek(player: PlayerId): void {
@@ -317,13 +401,20 @@ export class Together<State, Input, View> {
 
   /** The maker's Start, or anybody's Again. */
   start(): void {
-    this.set({ left: null });
+    this.set({ left: null, note: null });
     if (this.guest) return this.guest.again();
     this.maker?.start();
     if (this.maker?.room.stage !== "round") return;
     // Nobody new from here on.
     this.door?.shut();
+    this.door = null;
     this.set({ where: { at: "in" } });
+    this.tidySoon();
+  }
+
+  /** The room is on the screen here, for this round. */
+  drawn(): void {
+    (this.maker ?? this.guest)?.drawn();
   }
 
   stopWaiting(): void {
@@ -372,21 +463,28 @@ export class Together<State, Input, View> {
   }
 
   private sit(link: Link, back: string | null): void {
+    const { visit } = this;
     const guest = (this.guest ??= new GuestRoom<State, Input, View>(
       this.game,
       {
         onRoom: () => {
+          if (visit !== this.visit) return;
           const { room, me, isMakerAway } = guest;
           this.set({ where: { at: "in" }, room, me, isMakerAway });
           keep(guest.wayBack);
         },
-        onMissing: (way) => void this.findWayBack(way),
-        onEnd: (why: End) => this.toFront(why),
+        onMissing: (way) => {
+          if (visit === this.visit) void this.findWayBack(way);
+        },
+        onEnd: (why: End) => {
+          if (visit === this.visit) this.toFront(why);
+        },
       },
       undefined,
       back
     ));
     guest.join(link);
+    this.tidySoon();
   }
 
   /** The wire broke: in again by our own door, for as long as they wait. */
@@ -419,30 +517,52 @@ export class Together<State, Input, View> {
   // ---- Away, and out
 
   sleep(isAsleep: boolean): void {
+    this.asleepAt = isAsleep ? Date.now() : null;
     (this.maker ?? this.guest)?.sleep(isAsleep);
     if (isAsleep && this.guest) keep(this.guest.wayBack);
   }
 
   private restart(): number {
-    this.clear(true);
-    clearTimeout(this.tidying);
-    this.set({ left: null, isMakerAway: false, room: null, me: MAKER });
+    this.clear();
+    this.set({
+      left: null,
+      note: null,
+      isMakerAway: false,
+      room: null,
+      me: MAKER,
+    });
     return this.visit;
   }
 
-  private clear(isForGood: boolean): void {
+  private clear(): void {
     this.visit += 1;
     this.door?.shut();
     this.door = null;
-    for (const d of this.backDoors.values()) d.shut();
+    for (const d of this.backDoors.values()) d?.shut();
     this.backDoors.clear();
     void this.ready?.then(({ link }) => link.close()).catch(() => {});
     this.ready = null;
     this.maker?.leave();
-    this.guest?.leave(isForGood);
+    this.guest?.leave();
     this.maker = this.guest = null;
+    this.tidySoon();
+  }
+
+  /**
+   * Once nobody is being looked for the account is no use, and it is deleted,
+   * a while after the last of what it has to clear away.
+   */
+  private tidySoon(): void {
     clearTimeout(this.tidying);
-    this.tidying = setTimeout(() => void this.place.leave(), TIDY_MS);
+    this.tidying = setTimeout(() => {
+      const { at } = this.now.where;
+      const isMeeting =
+        at === "making" ||
+        at === "joining" ||
+        at === "back" ||
+        this.backDoors.size > 0;
+      if (!isMeeting) void this.place.leave();
+    }, TIDY_MS);
   }
 
   private fail(why: Trouble): void {
@@ -450,9 +570,14 @@ export class Together<State, Input, View> {
   }
 
   private toFront(trouble: Trouble | null): void {
-    this.clear(true);
+    this.clear();
     keep(null);
-    this.set({ where: { at: "front", trouble }, room: null, left: null });
+    this.set({
+      where: { at: "front", trouble },
+      room: null,
+      left: null,
+      note: null,
+    });
   }
 
   /** Home. */
@@ -460,11 +585,29 @@ export class Together<State, Input, View> {
     this.toFront(null);
   }
 
-  /** The page is going away, and may be back. */
-  goingAway(): void {
-    if (this.guest) keep(this.guest.wayBack);
-    this.clear(false);
-    // Kept whole by the browser and shown again, it starts from here.
-    this.set({ where: FRONT, room: null, left: null, isMakerAway: false });
+  /**
+   * The page may be going for good or only for a moment, and nobody can tell:
+   * iOS may say so when another app is opened. So nothing ends here. A guest
+   * says it is gone, and finds its own way back; the maker says it is away,
+   * and if it never comes back, the others stop waiting by themselves.
+   */
+  going(): void {
+    if (this.guest) {
+      keep(this.guest.wayBack);
+      this.guest.going();
+    } else if (this.maker) this.sleep(true);
+  }
+
+  /** The screens are gone. */
+  close(): void {
+    this.going();
+    this.clear();
+    this.set({
+      where: FRONT,
+      room: null,
+      left: null,
+      note: null,
+      isMakerAway: false,
+    });
   }
 }

@@ -23,6 +23,11 @@ export class Shared implements Play {
     Object.assign(this.mine, input);
   }
 
+  /** Once the room is on the screen: the clock waits for it (LOAD_MS). */
+  drawn(): void {
+    this.table.drawn();
+  }
+
   /** What is done in the next step. */
   take = (): Input => {
     const now = this.mine;

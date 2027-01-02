@@ -94,6 +94,13 @@ async function ipad(
       // Every wire this page makes, for a test to cut.
       const pcs: RTCPeerConnection[] = [];
       Object.assign(window, { pcs });
+      // And every line that was said out loud.
+      Object.assign(window, { spoken: 0 });
+      const begin = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        (window as unknown as { spoken: number }).spoken += 1;
+        return begin.apply(this, args);
+      };
       const Real = window.RTCPeerConnection;
       window.RTCPeerConnection = class extends Real {
         constructor(config?: RTCConfiguration) {
@@ -183,8 +190,8 @@ async function shoot(name: string, ...pages: Page[]): Promise<void> {
   await sheet.context().close();
 }
 
-async function make(page: Page): Promise<string> {
-  await page.getByTestId("make").click();
+/** The number, once it is up. */
+async function up(page: Page): Promise<string> {
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -194,6 +201,11 @@ async function make(page: Page): Promise<string> {
     )
     .toBe(true);
   return (await page.getByTestId("number").getAttribute("data-number"))!;
+}
+
+async function make(page: Page): Promise<string> {
+  await page.getByTestId("make").click();
+  return up(page);
 }
 
 async function type(page: Page, number: string): Promise<void> {
@@ -208,6 +220,12 @@ async function together(a: Page, b: Page): Promise<void> {
   await expect(a.getByTestId("hat-1")).toBeVisible();
 }
 
+/** Out of a round: it asks first, as a thumb may have slipped. */
+async function goHome(page: Page): Promise<void> {
+  await page.getByTestId("leave").click();
+  await page.getByTestId("leave-yes").click();
+}
+
 const room = (page: Page) =>
   page.evaluate(() => window.__together!.table.now.room);
 const view = (page: Page) => page.evaluate(() => window.__together!.table.view);
@@ -218,9 +236,12 @@ test("two find each other by a number, play, swap and go home", async ({
   const [a, b] = [await ipad(browser), await ipad(browser)];
   await shoot("01-front", a, b);
   const from = Date.now();
-  const number = await make(a);
+  await a.getByTestId("make").click();
+  // No digits before it can be found.
+  expect(await a.getByTestId("number").getAttribute("data-number")).toBe("");
+  const number = await up(a);
   expect(number).toMatch(/^[1-9]{6}$/);
-  const up = Date.now() - from;
+  const took = Date.now() - from;
   await b.getByTestId("join").click();
   await type(b, number.slice(0, 3));
   await shoot("02-the-number", a, b);
@@ -229,13 +250,15 @@ test("two find each other by a number, play, swap and go home", async ({
   await expect(b.getByTestId("lobby-words")).toHaveText("You're in!");
   await expect(a.getByTestId("hat-1")).toBeVisible();
   console.log(
-    `number up after ${up} ms; in ${Date.now() - last} ms after the last digit`
+    `number up after ${took} ms; in ${Date.now() - last} ms after the last digit`
   );
   await a.waitForTimeout(700);
+  await expect(a.getByTestId("finger")).toBeVisible();
   await shoot("03-in", a, b);
 
   // Blue looks first; the maker hides.
   await a.getByTestId("hat-1").click();
+  await expect(a.getByTestId("finger")).toBeHidden();
   await a.getByTestId("start").click();
   await expect(b.getByTestId("count")).toBeVisible();
   await expect(a.getByTestId("act")).toBeVisible();
@@ -296,7 +319,12 @@ test("two find each other by a number, play, swap and go home", async ({
   await b.getByTestId("again").click();
   await expect(a.getByTestId("count")).toBeVisible();
   expect(await room(b)).toMatchObject({ seeker: 0, round: 2 });
-  await b.getByTestId("out").click();
+  // The house has told both what to do, in words they needn't read.
+  for (const p of [a, b])
+    expect(
+      await p.evaluate(() => (window as unknown as { spoken: number }).spoken)
+    ).toBeGreaterThan(2);
+  await goHome(b);
   await expect(b.getByTestId("make")).toBeVisible();
   await expect(a.getByTestId("lobby-words")).toHaveText("Blue went home");
   await a.context().close();
@@ -357,7 +385,7 @@ test("when the one who made it goes home, everybody is told kindly", async ({
 }) => {
   const [a, b] = [await ipad(browser), await ipad(browser)];
   await underWay(a, b);
-  await a.getByTestId("out").click();
+  await goHome(a);
   await expect(b.getByText("Red hat went home. That was fun!")).toBeVisible();
   await expect(b.getByTestId("make")).toBeVisible();
   await shoot("10-red-went-home", a, b);
@@ -421,8 +449,118 @@ test("three of them, an iPad on its end and a phone", async ({ browser }) => {
   await a.waitForTimeout(900);
   await shoot("15-three-play", a, b, c);
   // One goes home: the other two go on.
-  await c.getByTestId("out").click();
+  await goHome(c);
   await expect.poll(async () => (await room(a))!.players).toEqual([0, 1]);
   await expect(b.getByTestId("clock")).toBeVisible();
   for (const p of [a, b, c]) await p.context().close();
+});
+
+test("the maker left alone hangs up another number", async ({ browser }) => {
+  const [a, b] = [await ipad(browser), await ipad(browser)];
+  await underWay(a, b);
+  await goHome(b);
+  await expect(a.getByTestId("lobby-words")).toHaveText("Blue went home");
+  await a.waitForTimeout(700);
+  await shoot("16-alone-again", a, b);
+  await a.getByTestId("new-number").click();
+  const number = await up(a);
+  await b.getByTestId("join").click();
+  await type(b, number);
+  await expect(b.getByTestId("lobby-words")).toHaveText("You're in!");
+  await a.getByTestId("start").click();
+  await expect(b.getByTestId("clock")).toBeVisible();
+  await a.context().close();
+  await b.context().close();
+});
+
+test("a hat that is lost before Start goes at once, and comes back", async ({
+  browser,
+}) => {
+  const [a, b] = [await ipad(browser), await ipad(browser)];
+  await together(a, b);
+  const from = Date.now();
+  await b.reload();
+  await expect.poll(async () => (await room(a))!.players).toEqual([0]);
+  await expect.poll(async () => (await room(a))!.players).toEqual([0, 1]);
+  console.log(`a new page in the lobby: back in ${Date.now() - from} ms`);
+  await expect(a.getByTestId("start")).toBeEnabled();
+  await expect(b.getByTestId("lobby-words")).toHaveText("You're in!");
+  await a.context().close();
+  await b.context().close();
+});
+
+test("two releases of the game say so to both", async ({ browser }) => {
+  const [a, b] = [await ipad(browser), await ipad(browser)];
+  await b.evaluate(() => {
+    const { send } = RTCDataChannel.prototype;
+    RTCDataChannel.prototype.send = function (text: unknown) {
+      const old = String(text).replace(/"v":"[^"]*"/, '"v":"0.1.0"');
+      send.call(this, old as never);
+    };
+  });
+  const number = await make(a);
+  await b.getByTestId("join").click();
+  await type(b, number);
+  await expect(b.getByText("One of you has an older game.")).toBeVisible();
+  await expect(a.getByText("One of you has an older game.")).toBeVisible();
+  await a.waitForTimeout(500);
+  await shoot("17-older-game", a, b);
+  await a.context().close();
+  await b.context().close();
+});
+
+test("the clock waits for an iPad that is still getting the room", async ({
+  browser,
+}) => {
+  const [a, b] = [await ipad(browser), await ipad(browser)];
+  await together(a, b);
+  await b.evaluate(() => {
+    const { table } = window.__together!;
+    const drawn = table.drawn.bind(table);
+    table.drawn = () => void setTimeout(drawn, 4000);
+  });
+  await a.getByTestId("start").click();
+  await expect(a.getByTestId("loading")).toBeVisible();
+  await a.waitForTimeout(1500);
+  await shoot("18-getting-the-room", a, b);
+  const { left } = (await view(a))!;
+  await a.waitForTimeout(1000);
+  expect((await view(a))!.left).toBe(left);
+  await expect(a.getByTestId("loading")).toBeHidden({ timeout: 8_000 });
+  await expect.poll(async () => (await view(a))!.left).toBeLessThan(left);
+  await a.context().close();
+  await b.context().close();
+});
+
+test("another app in front for a moment ends it for nobody", async ({
+  browser,
+}) => {
+  const [a, b] = [await ipad(browser), await ipad(browser)];
+  await underWay(a, b);
+  const away = (page: Page) =>
+    page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent("pagehide"));
+    });
+  for (const page of [a, b]) {
+    await away(page);
+    await page.waitForTimeout(600);
+    await expect(a.getByTestId("waiting")).toBeHidden({ timeout: 20_000 });
+    await expect(b.getByTestId("waiting")).toBeHidden({ timeout: 20_000 });
+    for (const p of [a, b])
+      expect(await room(p)).toMatchObject({
+        players: [0, 1],
+        round: 1,
+        stage: "round",
+        missing: [],
+      });
+  }
+  await a.context().close();
+  await b.context().close();
+});
+
+test("the first screen has the game's own way out", async ({ browser }) => {
+  const a = await ipad(browser);
+  await a.getByTestId("leave").click();
+  await a.waitForURL(/\/tattletale$/);
+  await a.context().close();
 });

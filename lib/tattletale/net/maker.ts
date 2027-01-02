@@ -1,18 +1,21 @@
 import type { Link } from "./link";
-import { type Patch, diff, heard, inputsOf, slim } from "./pack";
+import { type Patch, diff, Flood, heard, inputsOf, slim } from "./pack";
 import { newWayBack } from "./number";
 import {
   ASLEEP_MS,
   BEAT_MS,
+  BUSY_MS,
   GAP_MS,
+  HELLO_MS,
   KEEP,
+  LOAD_MS,
   MAKER,
   MOST_STEPS,
   nextSeeker,
-  PROTOCOL,
   type Room,
   SILENT_MS,
   snapEvery,
+  SPEAKS,
   WAIT_MS,
 } from "./room";
 import { type Json, type Netted, PLAYER_IDS, type PlayerId } from "./types";
@@ -35,7 +38,11 @@ interface Seat<Input> {
   base: number;
   heardAt: number;
   saidAt: number;
-  isAsleep: boolean;
+  /** Put down on purpose, and when. */
+  awayAt: number | null;
+  /** It has the room on the screen, and no more to fetch or unpack. */
+  isDrawn: boolean;
+  flood: Flood;
   /** When it went missing. */
   lostAt: number | null;
 }
@@ -43,16 +50,27 @@ interface Seat<Input> {
 export interface MakerHooks {
   /** Something in `room` is new. */
   onRoom(): void;
-  /** That one's wire is gone: leave the door at `back` open. */
-  onMissing(player: PlayerId, back: string): void;
+  /** One of ours has lost their wire: leave the door at `back` open. */
+  onMissing(back: string): void;
   /** And won't be coming, or is in again: the door can shut. */
-  onSettled(player: PlayerId): void;
+  onSettled(back: string): void;
   /** Left, or was waited for long enough. */
   onLeft(player: PlayerId): void;
+  /** Somebody with another release of the game was turned away. */
+  onOld(): void;
 }
 
-/** More steps behind than this, and those with nothing in them are let go. */
+/** More steps behind than this, and those with nothing done in them go. */
 const BEHIND = 8;
+/** A moment for the last word to get out. */
+const LAST_MS = 150;
+
+function turnAway(link: Link, why: "old" | "full" | "bye"): void {
+  link.onSure = link.onQuick = () => {};
+  link.onLost = () => {};
+  link.sure(JSON.stringify({ t: why }));
+  setTimeout(() => link.close(), LAST_MS);
+}
 
 export class MakerRoom<State, Input, View> {
   readonly me = MAKER;
@@ -62,10 +80,18 @@ export class MakerRoom<State, Input, View> {
     stage: "lobby",
     round: 0,
     missing: [],
+    loading: [],
   };
   view: View | null = null;
   private state: State | null = null;
   private readonly seats = new Map<PlayerId, Seat<Input>>();
+  /** Wires that haven't said who they are, and since when. */
+  private readonly callers = new Map<Link, number>();
+  /** Lost in the lobby: their way back, and the hat they had. */
+  private readonly strays = new Map<string, PlayerId>();
+  private hasLeft = false;
+  /** When the clock began to wait for pictures. */
+  private loadAt = 0;
   private tick = 0;
   private over = 0;
   private at: number;
@@ -87,69 +113,104 @@ export class MakerRoom<State, Input, View> {
 
   // ---- Who is in
 
-  /** Somebody new. They are in once they have said hello. */
+  /** Somebody new, by the number. They are in once they have said hello. */
   welcome(link: Link): void {
-    let player: PlayerId | null = null;
+    this.meet(link, null);
+  }
+
+  /** Somebody by a door that only one of ours was told of. */
+  welcomeBack(back: string, link: Link): void {
+    this.meet(link, back);
+  }
+
+  /** Whether that door is still worth keeping open. */
+  isAwaited(back: string): boolean {
+    return (
+      this.strays.has(back) ||
+      [...this.seats.values()].some((s) => s.back === back && s.lostAt !== null)
+    );
+  }
+
+  private meet(link: Link, back: string | null): void {
+    if (this.hasLeft) return link.close();
+    this.callers.set(link, this.now());
+    link.onQuick = () => {};
+    link.onLost = () => void this.callers.delete(link);
     link.onSure = (text) => {
+      // Shut already: it was too long about it, or we have begun or gone.
+      if (!this.callers.delete(link)) return;
       const word = heard(text);
-      if (player !== null) return this.hear(player, word);
-      if (word?.t !== "hi") return;
-      if (word.v !== PROTOCOL) return link.sure('{"t":"old"}');
-      const free = PLAYER_IDS.find(
-        (p) => p !== MAKER && !this.room.players.includes(p)
+      if (word?.t !== "hi") return link.close();
+      if (word.v !== SPEAKS) {
+        this.hooks.onOld();
+        return turnAway(link, "old");
+      }
+      for (const [player, seat] of this.seats)
+        if (seat.back === back) return this.sitBack(player, seat, link);
+      const { stage, players } = this.room;
+      const was = back === null ? undefined : this.strays.get(back);
+      const free = [was, ...PLAYER_IDS].find(
+        (p) => p !== undefined && p !== MAKER && !players.includes(p)
       );
-      if (free === undefined || this.room.stage === "round")
-        return link.sure('{"t":"full"}');
-      player = free;
-      const seat: Seat<Input> = {
-        link,
-        back: newWayBack(),
-        queue: [],
-        next: null,
-        last: this.game.idle,
-        told: new Map(),
-        base: -1,
-        heardAt: this.now(),
-        saidAt: 0,
-        isAsleep: false,
-        lostAt: null,
-      };
-      this.seats.set(free, seat);
-      this.wire(free, seat, link);
-      this.set({
-        players: [...this.room.players, free].sort((a, b) => a - b),
-      });
+      if (stage !== "lobby" || free === undefined)
+        return turnAway(link, "full");
+      if (back !== null) this.settle(back);
+      this.sit(free, link);
     };
   }
 
-  /** One of ours, back by their own door. */
-  welcomeBack(player: PlayerId, link: Link): void {
-    link.onSure = (text) => {
-      const seat = this.seats.get(player);
-      const word = heard(text);
-      if (word?.t !== "hi" || word.v !== PROTOCOL || !seat) return;
-      seat.link?.close();
-      Object.assign(seat, {
-        link,
-        queue: [],
-        next: null,
-        last: this.game.idle,
-        told: new Map(),
-        base: -1,
-        heardAt: this.now(),
-        isAsleep: false,
-        lostAt: null,
-      });
-      this.wire(player, seat, link);
-      this.hooks.onSettled(player);
-      this.set({ missing: this.room.missing.filter((p) => p !== player) });
-      if (this.room.stage === "over") this.tellLast(player);
+  private fresh(link: Link) {
+    return {
+      link,
+      queue: [],
+      next: null,
+      last: this.game.idle,
+      told: new Map(),
+      base: -1,
+      heardAt: this.now(),
+      awayAt: null,
+      lostAt: null,
+      isDrawn: this.room.stage !== "round",
+      flood: new Flood(),
     };
+  }
+
+  private sit(player: PlayerId, link: Link): void {
+    const seat = { ...this.fresh(link), back: newWayBack(), saidAt: 0 };
+    this.seats.set(player, seat);
+    this.wire(player, seat, link);
+    this.set({
+      players: [...this.room.players, player].sort((a, b) => a - b),
+    });
+  }
+
+  private sitBack(player: PlayerId, seat: Seat<Input>, link: Link): void {
+    seat.link?.close();
+    Object.assign(seat, this.fresh(link));
+    this.wire(player, seat, link);
+    this.hooks.onSettled(seat.back);
+    const { missing, loading, stage } = this.room;
+    if (stage === "round" && loading.length === 0) this.loadAt = this.now();
+    this.set({
+      missing: missing.filter((p) => p !== player),
+      // It may be a page that was loaded again, with nothing to show yet.
+      ...(stage === "round" && !loading.includes(player)
+        ? { loading: [...loading, player] }
+        : {}),
+    });
+    this.tellAll(player);
   }
 
   private wire(player: PlayerId, seat: Seat<Input>, link: Link): void {
-    link.onSure = (text) => this.hear(player, heard(text));
-    link.onQuick = (text) => this.hearQuick(seat, text);
+    const unless = (isSure: boolean, hear: (text: string) => void) => {
+      return (text: string) => {
+        if (seat.link !== link) return;
+        if (seat.flood.hears(text, isSure, this.now())) this.drop(player);
+        else hear(text);
+      };
+    };
+    link.onSure = unless(true, (text) => this.hear(player, heard(text)));
+    link.onQuick = unless(false, (text) => this.hearQuick(seat, text));
     link.onLost = () => {
       if (seat.link === link) this.miss(player);
     };
@@ -162,33 +223,58 @@ export class MakerRoom<State, Input, View> {
     seat.link?.close();
     seat.link = null;
     seat.lostAt = this.now();
-    this.hooks.onMissing(player, seat.back);
+    this.hooks.onMissing(seat.back);
+    if (this.room.stage === "lobby") return this.stray(player, seat);
     this.set({ missing: [...new Set([...this.room.missing, player])] });
+  }
+
+  /** Nobody waits in the lobby: the hat goes at once, and the door stays. */
+  private stray(player: PlayerId, seat: Seat<Input>): void {
+    this.strays.set(seat.back, player);
+    this.remove(player);
+  }
+
+  private settle(back: string): void {
+    this.strays.delete(back);
+    this.hooks.onSettled(back);
   }
 
   private drop(player: PlayerId): void {
     const seat = this.seats.get(player);
     if (!seat) return;
+    this.settle(seat.back);
+    this.remove(player);
+  }
+
+  private remove(player: PlayerId): void {
+    const seat = this.seats.get(player);
+    if (!seat) return;
     this.seats.delete(player);
     seat.link?.close();
+    seat.link = null;
     const { room } = this;
     const players = room.players.filter((p) => p !== player);
     // Nobody left to look, or nobody left to look for.
     const isSpoilt =
       room.stage === "round" && (player === room.seeker || players.length < 2);
     if (isSpoilt) this.view = this.state = null;
-    this.hooks.onSettled(player);
+    const isLobby = isSpoilt || (room.stage === "over" && players.length < 2);
     this.set({
       players,
       missing: room.missing.filter((p) => p !== player),
-      ...(isSpoilt || (room.stage === "over" && players.length < 2)
-        ? { stage: "lobby" }
-        : {}),
+      loading: isLobby ? [] : room.loading.filter((p) => p !== player),
+      ...(isLobby ? { stage: "lobby" } : {}),
       ...(player === room.seeker && (isSpoilt || room.stage === "lobby")
         ? { seeker: nextSeeker(players, player) }
         : {}),
     });
     this.hooks.onLeft(player);
+    if (isLobby) this.noneMissing();
+  }
+
+  private noneMissing(): void {
+    for (const [p, seat] of [...this.seats])
+      if (seat.lostAt !== null) this.stray(p, seat);
   }
 
   /** Enough waiting: on without whoever is missing. */
@@ -196,11 +282,36 @@ export class MakerRoom<State, Input, View> {
     for (const p of [...this.room.missing]) this.drop(p);
   }
 
+  /** Back to the hats after a round, so that somebody new can come in. */
+  gather(): void {
+    const { stage, players, seeker } = this.room;
+    if (stage !== "over") return;
+    this.view = this.state = null;
+    this.set({
+      stage: "lobby",
+      loading: [],
+      seeker: nextSeeker(players, seeker),
+    });
+    this.noneMissing();
+  }
+
   private set(change: Partial<Room>): void {
     this.room = { ...this.room, ...change };
     const text = JSON.stringify({ t: "room", room: this.room });
     for (const { link } of this.seats.values()) link?.sure(text);
     this.hooks.onRoom();
+  }
+
+  /** That one has drawn the room: one fewer for the clock to wait for. */
+  private up(player: PlayerId): void {
+    const { loading } = this.room;
+    if (loading.includes(player))
+      this.set({ loading: loading.filter((p) => p !== player) });
+  }
+
+  /** And so has this device. */
+  drawn(): void {
+    this.up(MAKER);
   }
 
   // ---- What they say
@@ -213,9 +324,14 @@ export class MakerRoom<State, Input, View> {
     // The page is going: perhaps only to come back.
     else if (word.t === "gone") this.miss(player);
     else if (word.t === "away" || word.t === "here") {
-      seat.isAsleep = word.t === "away";
+      const isAway = word.t === "away";
+      if (isAway === (seat.awayAt !== null)) return;
+      seat.awayAt = isAway ? this.now() : null;
       const others = this.room.missing.filter((p) => p !== player);
-      this.set({ missing: seat.isAsleep ? [...others, player] : others });
+      this.set({ missing: isAway ? [...others, player] : others });
+    } else if (word.t === "ready" && word.n === this.room.round) {
+      seat.isDrawn = true;
+      this.up(player);
     } else if (word.t === "again" && this.room.stage === "over") this.start();
   }
 
@@ -250,12 +366,12 @@ export class MakerRoom<State, Input, View> {
   private take(seat: Seat<Input>): Input {
     if (seat.next === null || seat.queue.length === 0)
       return this.game.still(seat.last);
-    while (
-      seat.queue.length > BEHIND &&
-      JSON.stringify(this.game.still(seat.queue[0])) ===
-        JSON.stringify(seat.queue[0])
-    ) {
-      seat.queue.shift();
+    // A wire was held up, and it all came at once: one step for two, until it
+    // is made up. Nothing that was done is lost by it, only some of the way.
+    while (seat.queue.length > BEHIND) {
+      const both = this.game.merge(seat.queue[0], seat.queue[1]);
+      if (both === null) break;
+      seat.queue.splice(0, 2, both);
       seat.next += 1;
     }
     seat.last = seat.queue.shift()!;
@@ -271,8 +387,12 @@ export class MakerRoom<State, Input, View> {
   }
 
   start(): void {
-    const { players, stage, seeker, missing } = this.room;
-    if (stage === "round" || players.length < 2 || missing.length) return;
+    const { players, stage, seeker } = this.room;
+    if (stage === "round" || players.length < 2) return;
+    // Nobody comes in from here on but those who were in.
+    for (const link of this.callers.keys()) link.close();
+    this.callers.clear();
+    for (const back of [...this.strays.keys()]) this.settle(back);
     const looks = stage === "over" ? nextSeeker(players, seeker) : seeker;
     this.state = this.game.newState(players, looks, this.seed());
     this.was = null;
@@ -284,9 +404,18 @@ export class MakerRoom<State, Input, View> {
         last: this.game.idle,
         told: new Map(),
         base: -1,
+        isDrawn: false,
       });
     this.over = 0;
-    this.set({ stage: "round", seeker: looks, round: this.room.round + 1 });
+    this.loadAt = this.now();
+    this.set({
+      stage: "round",
+      seeker: looks,
+      round: this.room.round + 1,
+      loading: players,
+    });
+    // Something to draw, before the clock starts.
+    for (const p of this.seats.keys()) this.tellAll(p);
   }
 
   /**
@@ -296,16 +425,36 @@ export class MakerRoom<State, Input, View> {
   frame(dt: number, take: () => Input): void {
     const now = this.now();
     // Asleep ourselves: nobody has been silent, we weren't listening.
-    if (now - this.at > GAP_MS)
-      for (const seat of this.seats.values()) seat.heardAt = now;
+    if (now - this.at > GAP_MS) {
+      for (const seat of this.seats.values()) {
+        seat.heardAt = now;
+        if (seat.awayAt !== null) seat.awayAt = now;
+      }
+      for (const link of this.callers.keys()) this.callers.set(link, now);
+    }
     this.at = now;
+    for (const [link, since] of [...this.callers])
+      if (now - since > HELLO_MS) {
+        this.callers.delete(link);
+        link.close();
+      }
     for (const [player, seat] of [...this.seats]) {
       if (seat.lostAt !== null) {
         if (now - seat.lostAt > WAIT_MS) this.drop(player);
-      } else if (now - seat.heardAt > (seat.isAsleep ? ASLEEP_MS : SILENT_MS))
+      } else if (
+        // Away is away, however often its wire says that it still works.
+        seat.awayAt !== null
+          ? now - seat.awayAt > ASLEEP_MS
+          : now - seat.heardAt > (seat.isDrawn ? SILENT_MS : BUSY_MS)
+      )
         this.miss(player);
     }
-    if (this.room.stage === "round" && this.room.missing.length === 0)
+    const { loading } = this.room;
+    // Long enough. But not without ourselves: nothing runs without us.
+    if (loading.some((p) => p !== MAKER) && now - this.loadAt > LOAD_MS)
+      this.set({ loading: loading.filter((p) => p === MAKER) });
+    const { stage, missing } = this.room;
+    if (stage === "round" && !missing.length && !this.room.loading.length)
       this.play(dt, take);
     for (const seat of this.seats.values())
       if (now - seat.saidAt > BEAT_MS) {
@@ -335,7 +484,7 @@ export class MakerRoom<State, Input, View> {
         this.view = this.last;
         this.over = 0;
         this.set({ stage: "over" });
-        for (const p of this.seats.keys()) this.tellLast(p);
+        for (const p of this.seats.keys()) this.tellAll(p);
         return;
       }
     }
@@ -369,12 +518,12 @@ export class MakerRoom<State, Input, View> {
     }
   }
 
-  /** How it ended can't be lost on the way. */
-  private tellLast(player: PlayerId): void {
+  /** The whole of it: how it begins and how it ended can't be lost. */
+  private tellAll(player: PlayerId): void {
     if (this.state === null) return;
     this.seats.get(player)?.link?.sure(
       JSON.stringify({
-        t: "last",
+        t: "view",
         n: this.room.round,
         view: slim(this.game.seenBy(this.state, player)),
       })
@@ -390,11 +539,11 @@ export class MakerRoom<State, Input, View> {
   }
 
   leave(): void {
-    for (const { link } of this.seats.values()) {
-      link?.sure('{"t":"bye"}');
-      // A moment for the word to get out.
-      if (link) setTimeout(() => link.close(), 150);
-    }
+    this.hasLeft = true;
+    for (const link of this.callers.keys()) link.close();
+    this.callers.clear();
+    for (const { link } of this.seats.values()) if (link) turnAway(link, "bye");
     this.seats.clear();
+    this.strays.clear();
   }
 }

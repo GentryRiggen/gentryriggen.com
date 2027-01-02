@@ -29,6 +29,7 @@ function table(guests: number, weather = BAD, seed = 11) {
       onMissing: () => {},
       onSettled: () => {},
       onLeft: () => {},
+      onOld: () => {},
     },
     time.read,
     () => seed
@@ -57,7 +58,11 @@ function table(guests: number, weather = BAD, seed = 11) {
     for (let t = 0; t < s; t += 1 / 60) {
       time.advance(1000 / 60);
       maker.frame(1 / 60, take(0));
-      others.forEach(({ guest }, i) => guest.frame(1 / 60, take(i + 1)));
+      if (maker.view) maker.drawn();
+      others.forEach(({ guest }, i) => {
+        guest.frame(1 / 60, take(i + 1));
+        if (guest.view) guest.drawn();
+      });
       each();
     }
   };

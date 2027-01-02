@@ -123,6 +123,19 @@ export function insideGame(
     ticks: Math.round(1 / STEP),
     idle: {},
     still: () => ({}),
+    merge: (old, next) => {
+      const { be, stand, mark, isReady, poke, isNoisy, look, turn } = old;
+      const isDone = [be, stand, mark, isReady, poke].some(
+        (v) => v !== undefined
+      );
+      if (isDone || isNoisy) return null;
+      // Where they look is said once; walking is said for as long as it lasts.
+      return {
+        ...(look && { look }),
+        ...(turn !== undefined && { turn }),
+        ...next,
+      };
+    },
 
     newState: (players, seeker, seed) => ({
       who: [...players],

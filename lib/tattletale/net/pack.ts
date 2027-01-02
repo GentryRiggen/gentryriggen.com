@@ -125,6 +125,27 @@ export function inputsOf(runs: unknown, most: number): Json[] {
   return out;
 }
 
+/** One of ours says about 30 quick words a second, and hardly any sure ones. */
+const A_SECOND = 100;
+/** What may come at once, when a wire or a device has been held up. */
+const AT_ONCE = 600;
+/** What one sure word counts for: each may be told to everybody. */
+const SURE = 20;
+const MOST_TEXT = 20_000;
+
+/** Somebody saying far more than any of ours would. */
+export class Flood {
+  private much = 0;
+  private at = 0;
+  /** True: enough of that. */
+  hears(text: string, isSure: boolean, now: number): boolean {
+    this.much = Math.max(0, this.much - ((now - this.at) / 1000) * A_SECOND);
+    this.at = now;
+    this.much += text.length > MOST_TEXT ? AT_ONCE : isSure ? SURE : 1;
+    return this.much > AT_ONCE;
+  }
+}
+
 /** Reads a word from the wire; null if it isn't one. */
 export function heard(text: string): { [key: string]: Json } | null {
   try {

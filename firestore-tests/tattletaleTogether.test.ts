@@ -14,7 +14,9 @@ import {
   getDoc,
   getDocs,
   limit,
+  onSnapshot,
   query,
+  serverTimestamp,
   setDoc,
   updateDoc,
   writeBatch,
@@ -84,9 +86,17 @@ const spend = (
     game,
     isMaker,
     n,
+    at: serverTimestamp(),
     expireAt: minutes(24 * 60),
     ...patch,
   });
+/** At the door: the try that was paid is used up by it. */
+const sit = (db: Db, uid: string, seat = "1", patch: object = {}) => {
+  const both = writeBatch(db);
+  both.update(doc(db, `ttTries/${uid}`), { seat });
+  both.set(doc(db, `ttMeet/${GAME}/seats/${seat}`), knock(uid, patch));
+  return both.commit();
+};
 const past = (path: string, data: object) =>
   env.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), path), data);
@@ -118,7 +128,7 @@ describe("two devices", () => {
       "host",
       "key",
     ]);
-    await assertSucceeds(setDoc(doc(brother, seat), knock("brother")));
+    await assertSucceeds(sit(brother, "brother"));
     await assertSucceeds(getDoc(doc(maker, seat)));
     await assertSucceeds(updateDoc(doc(maker, seat), { answer: SEALED }));
     await assertSucceeds(getDoc(doc(brother, seat)));
@@ -129,8 +139,8 @@ describe("two devices", () => {
   it("get back in by an id nobody could guess, with no tries spent", async () => {
     const maker = who("maker");
     const brother = who("brother");
-    // Not there yet: an answer, not a refusal.
-    await assertSucceeds(getDoc(doc(brother, `ttMeet/${BACK}`)));
+    // Not there yet: no different from any other number.
+    await assertFails(getDoc(doc(brother, `ttMeet/${BACK}`)));
     await assertSucceeds(
       setDoc(doc(maker, `ttMeet/${BACK}`), meeting("maker"))
     );
@@ -149,7 +159,7 @@ describe("somebody trying numbers", () => {
     await assertFails(getDoc(doc(stranger, "ttMeet/123456")));
     await assertSucceeds(spend(stranger, "stranger", "123456", 1));
     // Nothing there; and the one that is there wasn't paid for.
-    await assertSucceeds(getDoc(doc(stranger, "ttMeet/123456")));
+    await assertFails(getDoc(doc(stranger, "ttMeet/123456")));
     await assertFails(getDoc(doc(stranger, `ttMeet/${GAME}`)));
     await assertFails(
       setDoc(doc(stranger, `ttMeet/${GAME}/seats/1`), knock("stranger"))
@@ -159,9 +169,7 @@ describe("somebody trying numbers", () => {
   it("can't tell a game is there from the way a seat is refused", async () => {
     await makeGame();
     const brother = await findGame();
-    await assertSucceeds(
-      setDoc(doc(brother, `ttMeet/${GAME}/seats/1`), knock("brother"))
-    );
+    await assertSucceeds(sit(brother, "brother"));
     const stranger = who("stranger");
     for (const path of [
       `ttMeet/${GAME}/seats/1`,
@@ -194,6 +202,7 @@ describe("somebody trying numbers", () => {
       game: GAME,
       isMaker: false,
       n: 1,
+      at: serverTimestamp(),
       expireAt: minutes(24 * 60),
     });
     both.set(doc(db, `ttMeet/${GAME}/seats/1`), knock("stranger"));
@@ -205,9 +214,10 @@ describe("somebody trying numbers", () => {
     await findGame();
     await assertFails(spend(who("stranger"), "brother", "123456", 2));
     await assertFails(spend(who("saved-up", 3), "saved-up", GAME, 1));
-    await past("ttTries/saved-up", { game: GAME, isMaker: false, n: 1 });
+    const paid = { game: GAME, isMaker: false, n: 1, at: minutes(0) };
+    await past("ttTries/saved-up", paid);
     await assertFails(getDoc(doc(who("saved-up", 3), `ttMeet/${GAME}`)));
-    await past("ttTries/mail", { game: GAME, isMaker: false, n: 1 });
+    await past("ttTries/mail", paid);
     await assertFails(
       getDoc(doc(who("mail", 0, "password"), `ttMeet/${GAME}`))
     );
@@ -229,7 +239,7 @@ describe("somebody trying numbers", () => {
     const db = who("stranger");
     await assertFails(spend(db, "stranger", "123456", 1, false, { x: 1 }));
     // Nor one that would be cleared away while it still counts, or never.
-    for (const expireAt of [minutes(0), minutes(170), minutes(49 * 60), "no"])
+    for (const expireAt of [minutes(0), minutes(89), minutes(49 * 60), "no"])
       await assertFails(
         spend(db, "stranger", "123456", 1, false, { expireAt })
       );
@@ -242,7 +252,7 @@ describe("nobody lists anything", () => {
   it("not the players, not the admin", async () => {
     const maker = await makeGame();
     const brother = await findGame();
-    await setDoc(doc(brother, `ttMeet/${GAME}/seats/1`), knock("brother"));
+    await sit(brother, "brother");
     for (const db of [
       maker,
       brother,
@@ -295,9 +305,7 @@ describe("a game waiting", () => {
     await past(`ttMeet/${GAME}`, meeting("maker", { expireAt: minutes(-1) }));
     const brother = await findGame();
     await assertFails(getDoc(doc(brother, `ttMeet/${GAME}`)));
-    await assertFails(
-      setDoc(doc(brother, `ttMeet/${GAME}/seats/1`), knock("brother"))
-    );
+    await assertFails(sit(brother, "brother"));
     const next = who("next");
     await spend(next, "next", GAME, 4, true);
     await assertSucceeds(setDoc(doc(next, `ttMeet/${GAME}`), meeting("next")));
@@ -305,9 +313,7 @@ describe("a game waiting", () => {
 
   it("can't be joined when it isn't there", async () => {
     const brother = await findGame();
-    await assertFails(
-      setDoc(doc(brother, `ttMeet/${GAME}/seats/1`), knock("brother"))
-    );
+    await assertFails(sit(brother, "brother"));
   });
 });
 
@@ -316,7 +322,7 @@ describe("a seat at the door", () => {
   async function bothThere() {
     const maker = await makeGame();
     const brother = await findGame();
-    await assertSucceeds(setDoc(doc(brother, seat), knock("brother")));
+    await assertSucceeds(sit(brother, "brother"));
     return { maker, brother };
   }
 
@@ -331,10 +337,10 @@ describe("a seat at the door", () => {
   it("is never written over, by another or by its own", async () => {
     const { maker, brother } = await bothThere();
     const other = await findGame("other");
-    await assertFails(setDoc(doc(other, seat), knock("other")));
+    await assertFails(sit(other, "other"));
     await assertFails(deleteDoc(doc(other, seat)));
     await assertFails(updateDoc(doc(other, seat), { answer: SEALED }));
-    await assertFails(setDoc(doc(brother, seat), knock("brother")));
+    await assertFails(sit(brother, "brother"));
     await assertFails(updateDoc(doc(brother, seat), { answer: SEALED }));
     await assertFails(
       updateDoc(doc(brother, seat), { offer: "t".repeat(900) })
@@ -346,16 +352,13 @@ describe("a seat at the door", () => {
     await assertSucceeds(updateDoc(doc(maker, seat), { answer: SEALED }));
     // Once.
     await assertFails(updateDoc(doc(maker, seat), { answer: "t".repeat(900) }));
-    // And there is room for the other.
-    await assertSucceeds(
-      setDoc(doc(other, `ttMeet/${GAME}/seats/2`), knock("other"))
-    );
+    // And there is room for the other, on the try that got them nowhere.
+    await assertSucceeds(sit(other, "other", "2"));
   });
 
   it("takes two sealed halves and nothing else, two minutes at most", async () => {
     await makeGame();
     const brother = await findGame();
-    const at = doc(brother, seat);
     for (const patch of [
       { expireAt: minutes(3) },
       { expireAt: minutes(-1) },
@@ -363,26 +366,24 @@ describe("a seat at the door", () => {
       { host: "brother" },
       { key: "k" },
       { offer: "s" },
-      { offer: "s".repeat(8001) },
+      { offer: "s".repeat(6801) },
       { offer: "v=0 o=- 192.168.1.7 " + SEALED },
       { offer: { ip: "192.168.1.7" } },
       { answer: SEALED },
       { name: "a name" },
     ])
-      await assertFails(setDoc(at, knock("brother", patch)));
-    await assertFails(
-      setDoc(doc(brother, `ttMeet/${GAME}/seats/4`), knock("brother"))
+      await assertFails(sit(brother, "brother", "1", patch));
+    await assertFails(sit(brother, "brother", "4"));
+    await assertFails(sit(brother, "brother", "01"));
+    await assertSucceeds(
+      sit(brother, "brother", "1", { offer: "s".repeat(6800) })
     );
-    await assertFails(
-      setDoc(doc(brother, `ttMeet/${GAME}/seats/01`), knock("brother"))
-    );
-    await assertSucceeds(setDoc(at, knock("brother")));
   });
 
   it("is not for the maker to take", async () => {
     const maker = await makeGame();
     await spend(maker, "maker", GAME, 5);
-    await assertFails(setDoc(doc(maker, seat), knock("maker")));
+    await assertFails(sit(maker, "maker"));
   });
 
   it("is shut and free again after its time", async () => {
@@ -392,12 +393,98 @@ describe("a seat at the door", () => {
     await assertFails(getDoc(doc(maker, seat)));
     await assertFails(getDoc(doc(who("gone"), seat)));
     await assertFails(updateDoc(doc(maker, seat), { answer: SEALED }));
-    await assertSucceeds(setDoc(doc(brother, seat), knock("brother")));
+    await assertSucceeds(sit(brother, "brother"));
   });
 
   it("is still cleared away after the game is gone", async () => {
     const { maker, brother } = await bothThere();
     await assertSucceeds(deleteDoc(doc(maker, `ttMeet/${GAME}`)));
     await assertSucceeds(deleteDoc(doc(brother, seat)));
+  });
+});
+
+/** What the security review of 2027-01-01 got in by. */
+describe("one try", () => {
+  const heardOf = (db: Db, path: string) =>
+    new Promise<string>((done) => {
+      const off = onSnapshot(
+        doc(db, path),
+        (s) => done(s.exists() ? "there" : "empty"),
+        (e) => done(e.code)
+      );
+      setTimeout(off, 3000);
+    });
+
+  it("is a look, not a place to stand and watch a number from", async () => {
+    const stranger = who("stranger");
+    await assertSucceeds(spend(stranger, "stranger", GAME, 1));
+    expect(await heardOf(stranger, `ttMeet/${GAME}`)).toBe("permission-denied");
+    await makeGame();
+    await assertSucceeds(getDoc(doc(stranger, `ttMeet/${GAME}`)));
+    // Half a minute on it is used up, and a slow iPad has had time enough.
+    const at = (s: number) =>
+      past("ttTries/late", {
+        game: GAME,
+        isMaker: false,
+        n: 1,
+        at: minutes(-s / 60),
+      });
+    const late = who("late");
+    await at(25);
+    await assertSucceeds(getDoc(doc(late, `ttMeet/${GAME}`)));
+    await at(31);
+    await assertFails(getDoc(doc(late, `ttMeet/${GAME}`)));
+    await assertFails(sit(late, "late"));
+  });
+
+  it("says when it was paid as the server has it, and no other way", async () => {
+    const db = who("stranger");
+    for (const at of [minutes(5), minutes(-1), "now"])
+      await assertFails(spend(db, "stranger", GAME, 1, false, { at }));
+  });
+
+  it("takes one seat once", async () => {
+    const maker = await makeGame();
+    const stranger = await findGame("stranger");
+    // Not without using it up, nor by saying it is another seat's.
+    await assertFails(
+      setDoc(doc(stranger, `ttMeet/${GAME}/seats/1`), knock("stranger"))
+    );
+    const wrong = writeBatch(stranger);
+    wrong.update(doc(stranger, "ttTries/stranger"), { seat: "2" });
+    wrong.set(doc(stranger, `ttMeet/${GAME}/seats/1`), knock("stranger"));
+    await assertFails(wrong.commit());
+    await assertSucceeds(sit(stranger, "stranger"));
+    for (const seat of ["2", "3"])
+      await assertFails(sit(stranger, "stranger", seat));
+    // Cleared and taken again is a second time.
+    await assertSucceeds(deleteDoc(doc(stranger, `ttMeet/${GAME}/seats/1`)));
+    await assertFails(sit(stranger, "stranger"));
+    await assertFails(
+      updateDoc(doc(stranger, "ttTries/stranger"), { seat: "1" })
+    );
+    // Another try is another knock.
+    await assertSucceeds(spend(stranger, "stranger", GAME, 2));
+    await assertSucceeds(sit(stranger, "stranger"));
+    await assertSucceeds(getDoc(doc(maker, `ttMeet/${GAME}/seats/1`)));
+  });
+
+  it("changes nothing else when it is used up", async () => {
+    const db = await findGame("stranger");
+    const mine = doc(db, "ttTries/stranger");
+    for (const change of [
+      { seat: "1", n: 0 },
+      { seat: "1", at: serverTimestamp() },
+      { seat: "1", game: "123456" },
+      { seat: 1 },
+      { seat: "4" },
+      { n: 1 },
+    ])
+      await assertFails(updateDoc(mine, change));
+  });
+
+  it("can't be saved up for more than an hour", async () => {
+    await assertFails(spend(who("saved-up", 1.1), "saved-up", GAME, 1));
+    await assertSucceeds(spend(who("fresh", 0.9), "fresh", GAME, 1));
   });
 });

@@ -4,15 +4,16 @@ import { isWayBack } from "./number";
 import {
   ASLEEP_MS,
   BEAT_MS,
+  BUSY_MS,
   GAP_MS,
   KEEP,
   MAKER,
   MOST_STEPS,
-  PROTOCOL,
   readRoom,
   type Room,
   SILENT_MS,
   snapEvery,
+  SPEAKS,
 } from "./room";
 import { type Json, type Netted, PLAYER_IDS, type PlayerId } from "./types";
 
@@ -39,6 +40,8 @@ const LATE = 0.1;
 const LATER = 0.15;
 /** Farther from where the maker has us than this, and it is no slip. */
 const JUMP = 0.6;
+/** Told this many things in a row that mean nothing to us: it isn't our game. */
+const STRANGE = 40;
 /** What is sent again until it is known to have come. */
 const AGAIN = 60;
 
@@ -65,6 +68,9 @@ export class GuestRoom<State, Input, View> {
   private late = 0;
   private over = 0;
   private sentAt = 0;
+  private strange = 0;
+  /** The last round we had on the screen. */
+  private drawnRound = -1;
   private heardAt: number;
   private at: number;
   /** The same two, in steps. */
@@ -98,10 +104,13 @@ export class GuestRoom<State, Input, View> {
     this.isMakerAway = false;
     this.forget();
     this.at = this.heardAt = this.now();
-    link.onSure = (text) => this.hear(heard(text));
-    link.onQuick = (text) => this.hearQuick(heard(text));
-    link.onLost = () => this.miss();
-    link.sure(JSON.stringify({ t: "hi", v: PROTOCOL }));
+    const ifOurs = (hear: (text: string) => void) => (text: string) => {
+      if (this.link === link) hear(text);
+    };
+    link.onSure = ifOurs((text) => this.hear(heard(text)));
+    link.onQuick = ifOurs((text) => this.hearQuick(heard(text)));
+    link.onLost = ifOurs(() => this.miss()) as () => void;
+    link.sure(JSON.stringify({ t: "hi", v: SPEAKS }));
   }
 
   private forget(): void {
@@ -145,8 +154,9 @@ export class GuestRoom<State, Input, View> {
         this.view = null;
       }
       this.room = room;
+      this.ready();
       this.hooks.onRoom();
-    } else if (word.t === "last" && word.n === this.room?.round) {
+    } else if (word.t === "view" && word.n === this.room?.round) {
       const { view } = word;
       if (!this.game.isView(view)) return;
       this.forget();
@@ -171,7 +181,12 @@ export class GuestRoom<State, Input, View> {
     } catch {
       return;
     }
-    if (!this.game.isView(view)) return;
+    if (!this.game.isView(view)) {
+      this.strange += 1;
+      if (this.strange > STRANGE) this.end("old");
+      return;
+    }
+    this.strange = 0;
     if (!newest) this.playing = tick - this.behind;
     this.snaps.push({ tick, view });
     if (this.snaps.length > KEEP / 3) this.snaps.shift();
@@ -206,10 +221,14 @@ export class GuestRoom<State, Input, View> {
     this.at = now;
     const { link, room } = this;
     if (!link) return;
-    if (now - this.heardAt > (this.isMakerAway ? ASLEEP_MS : SILENT_MS))
-      return this.miss();
+    const isLoading = room !== null && room.loading.length > 0;
+    const most = this.isMakerAway ? ASLEEP_MS : isLoading ? BUSY_MS : SILENT_MS;
+    if (now - this.heardAt > most) return this.miss();
     const isOn =
-      room?.stage === "round" && room.missing.length === 0 && !this.isMakerAway;
+      room?.stage === "round" &&
+      room.missing.length === 0 &&
+      !isLoading &&
+      !this.isMakerAway;
     if (isOn && this.own) this.play(dt, take);
     if (now - this.sentAt < (isOn ? 1000 / 31 : BEAT_MS)) return;
     this.sentAt = now;
@@ -263,6 +282,19 @@ export class GuestRoom<State, Input, View> {
     this.view = view;
   }
 
+  /** The room is on the screen here: the clock needn't wait for us. */
+  drawn(): void {
+    if (!this.room) return;
+    this.drawnRound = this.room.round;
+    this.ready();
+  }
+
+  private ready(): void {
+    const { room, drawnRound } = this;
+    if (room?.round === drawnRound && room.loading.includes(this.me))
+      this.link?.sure(JSON.stringify({ t: "ready", n: drawnRound }));
+  }
+
   again(): void {
     this.link?.sure('{"t":"again"}');
   }
@@ -271,12 +303,16 @@ export class GuestRoom<State, Input, View> {
     this.link?.sure(isAsleep ? '{"t":"away"}' : '{"t":"here"}');
   }
 
-  /** `isForGood`: no; the page is only going, and may be back. */
-  leave(isForGood: boolean): void {
+  /** The page may be going, and may be back: ours to find again. */
+  going(): void {
+    this.link?.sure('{"t":"gone"}');
+  }
+
+  leave(): void {
     const { link } = this;
     if (!link) return;
     this.link = null;
-    link.sure(isForGood ? '{"t":"bye"}' : '{"t":"gone"}');
+    link.sure('{"t":"bye"}');
     link.onLost = () => {};
     setTimeout(() => link.close(), 150);
   }

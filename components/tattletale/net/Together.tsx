@@ -1,18 +1,23 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import GameShell from "@/components/game-kit/GameShell";
+import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
+import UpdatePill from "@/components/update/UpdatePill";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
 import { MeetingPlace, setMeetingServer } from "@/lib/tattletale/net/meet";
 import { Together as Table } from "@/lib/tattletale/net/together";
 import { TOY, type ToyView } from "@/lib/tattletale/net/toy";
 import type { PlayerId } from "@/lib/tattletale/net/types";
+import { TATTLETALE_VERSION } from "@/lib/tattletale/version";
 import { tattleDisplay, tattleText } from "../fonts";
-import { FOCUS, GLOW } from "../ui/style";
-import { Front, Joining, Lobby, Making, Waiting } from "./Meeting";
+import Leave, { AskLeave } from "../ui/Leave";
+import { Front, Joining, Loading, Lobby, Making, Waiting } from "./Meeting";
 import Night from "./Night";
+import { tellingOf, useTelling } from "./useTelling";
 import { Hands } from "./toy/hands";
 
 // The rooms are heavy, and the first screen mustn't wait for them.
@@ -57,13 +62,20 @@ function useAwake(isOn: boolean): void {
 export default function Together() {
   const [table] = useState(() => new Table(TOY));
   const [hands] = useState(() => new Hands());
+  const router = useRouter();
   const now = useSyncExternalStore(
     table.subscribe,
     table.snapshot,
     table.snapshot
   );
   const [frames] = useState(() => new Set<(view: ToyView) => void>());
-  const { where, room, me, left, isMakerAway } = now;
+  const { where, room, me, left, isMakerAway, note } = now;
+  /** In which round the way out was pressed: it asks once. */
+  const [asked, setAsked] = useState<number | null>(null);
+  const { isUpdateReady, update } = useGameUpdate("tattletale", {
+    saveNow: () => {},
+    version: TATTLETALE_VERSION,
+  });
   const isIn = room !== null;
   useAwake(isIn);
 
@@ -78,7 +90,7 @@ export default function Together() {
     });
     return () => {
       off();
-      table.goingAway();
+      table.close();
     };
   }, [table, hands]);
 
@@ -108,9 +120,10 @@ export default function Together() {
     onVisible: () => table.sleep(false),
   });
   useEffect(() => {
-    const bye = () => table.goingAway();
-    window.addEventListener("pagehide", bye);
-    return () => window.removeEventListener("pagehide", bye);
+    // Perhaps only another app opened in front: nothing ends here.
+    const going = () => table.going();
+    window.addEventListener("pagehide", going);
+    return () => window.removeEventListener("pagehide", going);
   }, [table]);
 
   const isPlaying =
@@ -128,6 +141,28 @@ export default function Together() {
     : isMakerAway
       ? [0]
       : (room?.missing ?? []).filter((p) => p !== me);
+  const isWaiting =
+    isBack || (isIn && missing.length > 0 && room.stage !== "lobby");
+  const isLoading =
+    isPlaying &&
+    !isWaiting &&
+    room.stage === "round" &&
+    room.loading.length > 0;
+  // Going on without somebody is the maker's to say. The others may only give
+  // up on the maker, or on their own way back.
+  const mayStop = isMaker || isBack || isMakerAway;
+  useTelling(tellingOf(now, isWaiting));
+
+  const isMidRound = isPlaying && room.stage === "round";
+  const isAsked = isMidRound && asked === room.round;
+  const leave = () => {
+    if (where.at === "front") {
+      router.push("/tattletale");
+      return;
+    }
+    if (isMidRound && !isBack) return setAsked(room.round);
+    table.leave();
+  };
   return (
     <GameShell
       testId="together"
@@ -145,6 +180,8 @@ export default function Together() {
         <Making
           number={where.number}
           isUp={where.isUp}
+          isNew={where.isNew}
+          note={note}
           room={room}
           onSeeker={seek}
           onStart={start}
@@ -162,6 +199,8 @@ export default function Together() {
           room={room}
           me={me}
           left={left}
+          note={note}
+          onNumber={() => void table.openAgain()}
           onStart={isMaker ? start : undefined}
           onSeeker={isMaker ? seek : undefined}
         />
@@ -174,31 +213,39 @@ export default function Together() {
           frames={frames}
           onAgain={start}
           onHome={() => table.leave()}
+          onDrawn={() => table.drawn()}
+          onNumber={isMaker ? () => void table.openAgain() : undefined}
         />
       )}
-      {(isBack || (isIn && missing.length > 0 && where.at !== "making")) && (
+      {isLoading && <Loading players={room.loading} />}
+      {isWaiting && (
         <Waiting
           missing={missing}
           isUs={isBack}
-          onStop={() => table.stopWaiting()}
+          onStop={mayStop ? () => table.stopWaiting() : undefined}
         />
       )}
-      {where.at !== "front" && (
-        <button
-          type="button"
-          data-testid="out"
-          aria-label="Go home"
-          onClick={() => table.leave()}
-          className={`absolute top-[max(0.5rem,env(safe-area-inset-top))] left-[max(0.5rem,env(safe-area-inset-left))] flex size-13 cursor-pointer touch-manipulation items-center justify-center text-[#fbf0d9] transition-[scale] active:scale-90 motion-reduce:transition-none short:size-11 ${GLOW} ${FOCUS}`}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            className="w-8 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
-          >
-            <path d="M15 5l-7 7 7 7" />
-          </svg>
-        </button>
+      <Leave onLeave={leave} />
+      {isAsked && (
+        <AskLeave
+          onLeave={() => {
+            setAsked(null);
+            table.leave();
+          }}
+          onStay={() => setAsked(null)}
+        />
+      )}
+      {/* Kept and only hidden in a game, so Later is for the visit. */}
+      {isUpdateReady && (
+        <UpdatePill
+          onUpdate={update}
+          className={
+            where.at === "front"
+              ? "pointer-events-none absolute inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 flex justify-center px-4"
+              : "hidden"
+          }
+          accentClassName="bg-[#ffb64a] text-[#2c1a16] hover:bg-[#ffc56e] focus-visible:ring-amber-200"
+        />
       )}
     </GameShell>
   );

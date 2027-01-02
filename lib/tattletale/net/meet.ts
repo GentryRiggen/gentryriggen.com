@@ -18,8 +18,8 @@ import { isWayBack } from "./number";
  * REST. What may be written and read there is in firestore.rules (ttMeet,
  * ttTries). Nothing here throws, and nothing read is trusted.
  *
- * The account is an anonymous one for this visit only: kept in memory, never
- * on the device, and deleted on the way out.
+ * The account is an anonymous one for finding each other and nothing more: kept
+ * in memory, never on the device, and deleted as soon as it is done with.
  */
 
 const LIVE = "https://firestore.googleapis.com";
@@ -31,8 +31,10 @@ const ACCOUNT = "tattletale:together";
 const TRIES = 20;
 const MAKING = 4;
 const GAME_MS = 9.5 * 60_000;
-/** An account lasts an hour, and a game must end with whoever put it up. */
+/** The rules know an account for an hour, and a game must end with its maker. */
 const FRESH_MS = 40 * 60_000;
+/** A try is good for half a minute; with less than this left, pay again. */
+const PAID_MS = 20_000;
 const SEAT_MS = 100_000;
 /** A day: right even for an iPad whose clock is hours out. */
 const TRIES_MS = 24 * 3_600_000;
@@ -79,7 +81,7 @@ const text = (fields: unknown, name: string, shape: RegExp): string | null => {
   return typeof v === "string" && shape.test(v) ? v : null;
 };
 const KEY = /^[\w-]{87}$/;
-const SEALED = /^[\w-]{100,8000}$/;
+const SEALED = /^[\w-]{100,6800}$/;
 const UID = /^[\w:-]{1,128}$/;
 
 async function patiently(
@@ -96,10 +98,13 @@ async function patiently(
 }
 
 export class MeetingPlace {
-  private spent = 0;
-  private spender = "";
-  /** When this account was first used. */
+  /** The account there is now, when it was first used, and its tries. */
+  private held: AuthSession | null = null;
   private since = 0;
+  private spent = 0;
+  private asked: Promise<unknown> = Promise.resolve();
+  /** When the last try was paid. */
+  private paidAt = 0;
   /** How far the server's clock is ahead of ours. */
   private ahead = 0;
 
@@ -119,6 +124,18 @@ export class MeetingPlace {
   }
 
   private async session(): Promise<AuthSession | null> {
+    const asked = this.signIn();
+    this.asked = asked;
+    const session = await asked;
+    if (session && session.uid !== this.held?.uid) {
+      this.since = Date.now();
+      this.spent = 0;
+    }
+    if (session) this.held = session;
+    return session;
+  }
+
+  private async signIn(): Promise<AuthSession | null> {
     try {
       if (this.deps.getSession) return await this.deps.getSession();
       if (!this.isOnline()) return null;
@@ -224,22 +241,26 @@ export class MeetingPlace {
     for (let again = 0; again < 2; again += 1) {
       const session = await this.session();
       if (!session) return false;
-      if (session.uid !== this.spender) {
-        this.spender = session.uid;
-        this.spent = 0;
-        this.since = Date.now();
-      }
       const cost = isMaker ? MAKING : 1;
       if (this.spent + cost <= TRIES) {
         const status = await this.commit(
-          this.set(`ttTries/${session.uid}`, {
-            game: { stringValue: id },
-            isMaker: { booleanValue: isMaker },
-            n: { integerValue: String(this.spent + cost) },
-            expireAt: this.due(TRIES_MS),
-          })
+          this.set(
+            `ttTries/${session.uid}`,
+            {
+              game: { stringValue: id },
+              isMaker: { booleanValue: isMaker },
+              n: { integerValue: String(this.spent + cost) },
+              expireAt: this.due(TRIES_MS),
+            },
+            {
+              updateTransforms: [
+                { fieldPath: "at", setToServerValue: "REQUEST_TIME" },
+              ],
+            }
+          )
         );
         if (status === 200) {
+          this.paidAt = Date.now();
           this.spent += cost;
           return true;
         }
@@ -254,17 +275,25 @@ export class MeetingPlace {
     return false;
   }
 
+  /** Done with this account: the next word is another's. */
   private renew(): void {
-    this.spender = "";
+    const old = this.held;
+    this.held = null;
     if (this.deps.renew) this.deps.renew();
     else dropCachedToken(ACCOUNT);
+    if (old) void this.forget(old);
+  }
+
+  /** The rules won't know an old account much longer. */
+  private freshen(): void {
+    if (this.held && Date.now() - this.since > FRESH_MS) this.renew();
   }
 
   // ---- The maker's side
 
   /** Puts a game up. "taken": other people have that number. */
   async open(id: string, key: string): Promise<"ok" | "taken" | "error"> {
-    if (this.spender && Date.now() - this.since > FRESH_MS) this.renew();
+    this.freshen();
     if (!(await this.pay(id, true))) return "error";
     const session = await this.session();
     if (!session) return "error";
@@ -309,10 +338,11 @@ export class MeetingPlace {
 
   /** "none": nobody is there (or it is over). */
   async look(id: string): Promise<Waiting | "none" | "error"> {
+    this.freshen();
     if (!(await this.pay(id, false))) return "error";
     const path = `ttMeet/${id}`;
     const found = await this.read(path);
-    // Run out: the rules refuse it, and a try for it was just paid.
+    // Not there, or run out: the rules say no more than that.
     if (found === "refused") return "none";
     if (found === null) return "error";
     const fields = found.get(path);
@@ -322,17 +352,29 @@ export class MeetingPlace {
     return host && key ? { host, key } : "none";
   }
 
-  /** Leaves `offer` at the first free seat. */
+  /** Leaves `offer` at the first free seat, which uses up the try. */
   async knock(
     id: string,
     game: Waiting,
     key: string,
     offer: string
   ): Promise<SeatNo | "full" | "error"> {
+    // Ours was long in coming: what was paid for the look has run out.
+    if (Date.now() - this.paidAt > PAID_MS && !(await this.pay(id, false)))
+      return "error";
     const session = await this.session();
     if (!session) return "error";
     for (const seat of SEATS) {
       const status = await this.commit(
+        ...(isWayBack(id)
+          ? []
+          : [
+              this.set(
+                `ttTries/${session.uid}`,
+                { seat: { stringValue: String(seat) } },
+                { updateMask: { fieldPaths: ["seat"] } }
+              ),
+            ]),
         this.set(`ttMeet/${id}/seats/${seat}`, {
           host: { stringValue: game.host },
           guest: { stringValue: session.uid },
@@ -365,14 +407,16 @@ export class MeetingPlace {
     await this.commit({ delete: this.name(`ttMeet/${id}`) });
   }
 
-  /** On the way out: the account goes too. */
+  /** Nothing more to say here: the account goes. */
   async leave(): Promise<void> {
-    // Never make one just to delete it.
-    if (!this.spender && !this.deps.deleteAccount) return;
-    const session = await this.session();
-    if (!session) return;
-    this.renew();
-    if (this.deps.deleteAccount) return this.deps.deleteAccount(session);
+    // One that is only now being made would be left behind.
+    await this.asked;
+    if (this.held) this.renew();
+  }
+
+  private async forget({ uid, idToken }: AuthSession): Promise<void> {
+    if (this.deps.deleteAccount)
+      return this.deps.deleteAccount({ uid, idToken });
     if (this.deps.getSession) return;
     const { apiKey } = this.deps.config ?? firebaseConfig;
     try {
@@ -380,7 +424,7 @@ export class MeetingPlace {
         method: "POST",
         keepalive: true,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken: session.idToken }),
+        body: JSON.stringify({ idToken }),
       });
     } catch {
       // It holds nothing, and no device remembers it.

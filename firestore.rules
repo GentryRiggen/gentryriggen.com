@@ -1022,16 +1022,19 @@ service cloud.firestore {
     // it (the keys never leave them). Both delete it once they are connected.
     // ttTries/{uid}: numbers are few enough to guess, so looking is rationed.
     // Before a look (or a make, which costs four) the player writes here which
-    // game it is for; an account has 20 and then is no use, and it must be a
-    // new one (two hours), so none can be saved up. Firebase makes at most 100
-    // accounts an hour for one address.
+    // game it is for, and has half a minute to do it in. An account has 20 and
+    // then is no use, and it must be a new one (an hour), so few can be saved
+    // up. Firebase makes at most 100 accounts an hour for one address. Going to
+    // the door uses the try up (`seat`), so one try is one seat, once.
+    // An empty number is refused, and never answered: an answer could be
+    // listened to until a game came there.
     // Nothing here is ever listable, by the admin either.
 
     function ttSignedIn() {
       return request.auth != null
         && request.auth.token.firebase.sign_in_provider == 'anonymous'
         && timestamp.value(request.auth.token.auth_time * 1000)
-          > request.time - duration.value(2, 'h');
+          > request.time - duration.value(1, 'h');
     }
 
     function ttNumber(id) {
@@ -1042,12 +1045,23 @@ service cloud.firestore {
       return id.matches('^[0-9a-f]{64}$');
     }
 
-    // Spent a try on this very game. A way back can't be guessed: no ration.
+    // Spent a try on this very game, just now.
+    function ttPaid(id, isMaker) {
+      let d = get(/databases/$(database)/documents/ttTries/$(request.auth.uid)).data;
+      return d.game == id && d.isMaker == isMaker
+        && request.time < d.at + duration.value(30, 's');
+    }
+
+    // A way back can't be guessed: no ration.
     function ttMay(id, isMaker) {
-      return ttWayBack(id)
-        || (ttNumber(id)
-          && get(/databases/$(database)/documents/ttTries/$(request.auth.uid)).data.game == id
-          && get(/databases/$(database)/documents/ttTries/$(request.auth.uid)).data.isMaker == isMaker);
+      return ttWayBack(id) || (ttNumber(id) && ttPaid(id, isMaker));
+    }
+
+    // And hasn't been to the door on it: this very write uses it up.
+    function ttMayKnock(id, seat) {
+      return ttWayBack(id) || (ttNumber(id) && ttPaid(id, false)
+        && !('seat' in get(/databases/$(database)/documents/ttTries/$(request.auth.uid)).data)
+        && getAfter(/databases/$(database)/documents/ttTries/$(request.auth.uid)).data.get('seat', '') == seat);
     }
 
     // An uncompressed P-256 public key, base64url.
@@ -1055,8 +1069,9 @@ service cloud.firestore {
       return v is string && v.matches('^[A-Za-z0-9_-]{87}$');
     }
 
+    // Real ones are about 1,000 to 3,500 (seal.ts, MOST_WORDS).
     function ttSealed(v) {
-      return v is string && v.size() <= 8000 && v.matches('^[A-Za-z0-9_-]{100,}$');
+      return v is string && v.size() <= 6800 && v.matches('^[A-Za-z0-9_-]{100,}$');
     }
 
     function ttSoon(v, minutes) {
@@ -1066,22 +1081,26 @@ service cloud.firestore {
 
     function ttTry(before) {
       let d = request.resource.data;
-      return d.keys().hasOnly(['game', 'isMaker', 'n', 'expireAt'])
-        && d.keys().hasAll(['game', 'isMaker', 'n', 'expireAt'])
+      return d.keys().hasOnly(['game', 'isMaker', 'n', 'at', 'expireAt'])
+        && d.keys().hasAll(['game', 'isMaker', 'n', 'at', 'expireAt'])
+        && d.at == request.time
         && d.game is string && ttNumber(d.game)
         && d.isMaker is bool
         && d.n is int && d.n == before + (d.isMaker ? 4 : 1) && d.n <= 20
         // Cleared away in the end, but never while the account is still any use:
         // without its count it would have twenty more.
         && d.expireAt is timestamp
-        && d.expireAt > request.time + duration.value(3, 'h')
+        && d.expireAt > request.time + duration.value(90, 'm')
         && d.expireAt <= request.time + duration.value(48, 'h');
     }
 
     match /ttTries/{uid} {
       allow create: if ttSignedIn() && request.auth.uid == uid && ttTry(0);
       allow update: if ttSignedIn() && request.auth.uid == uid
-        && ttTry(resource.data.n);
+        && (ttTry(resource.data.n)
+          || (!('seat' in resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seat'])
+            && request.resource.data.seat in ['1', '2', '3']));
       // Never deleted by a player: that would hand out new tries.
       allow read, delete: if false;
     }
@@ -1115,7 +1134,7 @@ service cloud.firestore {
 
     match /ttMeet/{id} {
       allow get: if ttSignedIn() && ttMay(id, false)
-        && (resource == null || resource.data.expireAt > request.time);
+        && resource.data.expireAt > request.time;
       allow create: if ttSignedIn() && ttMay(id, true) && ttMeeting();
       // Somebody's old number, run out: free for another game.
       allow update: if ttSignedIn() && ttMay(id, true) && ttMeeting()
@@ -1132,10 +1151,10 @@ service cloud.firestore {
             : request.auth.uid in [resource.data.host, resource.data.guest]
               && resource.data.expireAt > request.time);
         allow create: if ttSignedIn() && seat in ['1', '2', '3']
-          && ttMay(id, false) && ttKnock(id);
+          && ttMayKnock(id, seat) && ttKnock(id);
         allow update: if ttSignedIn()
           && ((resource.data.expireAt <= request.time
-              && ttMay(id, false) && ttKnock(id))
+              && ttMayKnock(id, seat) && ttKnock(id))
             || (resource.data.host == request.auth.uid
               && resource.data.expireAt > request.time
               && !('answer' in resource.data)

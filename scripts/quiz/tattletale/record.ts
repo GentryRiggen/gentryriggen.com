@@ -116,6 +116,7 @@ const SEEDS: Record<LineId, number> = {
   "call-1": 11,
   "gasp-2": 11,
   "lost-2": 11,
+  "net-type-1": 11,
 };
 const SEED = 197;
 const TEMP = 0.5;

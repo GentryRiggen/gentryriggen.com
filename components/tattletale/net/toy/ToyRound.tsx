@@ -20,6 +20,10 @@ interface ToyRoundProps {
   frames: Set<(view: ToyView) => void>;
   onAgain: () => void;
   onHome: () => void;
+  /** The room is on the screen, for this round. */
+  onDrawn: () => void;
+  /** The maker may let somebody else in between rounds. */
+  onNumber?: () => void;
 }
 
 /** What is said about a round, which changes far less than it does. */
@@ -43,14 +47,18 @@ export default function ToyRound({
   frames,
   onAgain,
   onHome,
+  onDrawn,
+  onNumber,
 }: ToyRoundProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [told, setTold] = useState<Told | null>(null);
   const isSeeker = me === room.seeker;
   const round = useRef(room.round);
+  const drawn = useRef(onDrawn);
   useEffect(() => {
     round.current = room.round;
-  }, [room.round]);
+    drawn.current = onDrawn;
+  }, [room.round, onDrawn]);
 
   useEffect(() => {
     const stage = new Stage(canvas.current!);
@@ -58,9 +66,11 @@ export default function ToyRound({
     let was = "";
     let begun = 0;
     const onFrame = (view: ToyView) => {
-      if (begun !== round.current) hands.begin(view, me);
+      const isFirst = begun !== round.current;
+      if (isFirst) hands.begin(view, me);
       begun = round.current;
       stage.draw(view, me, hands.orbit);
+      if (isFirst) drawn.current();
       const mine = view.bodies[me];
       const next: Told = {
         phase: view.phase,
@@ -179,7 +189,7 @@ export default function ToyRound({
                 type="button"
                 data-testid="act"
                 onClick={() => hands.act()}
-                className={MAIN}
+                className={`min-h-16! ${MAIN}`}
               >
                 {isSeeker ? "Poke" : told.isThing ? "Be you" : "Be a thing"}
               </button>
@@ -209,7 +219,7 @@ export default function ToyRound({
                 type="button"
                 data-testid="again"
                 onClick={onAgain}
-                className={MAIN}
+                className={`min-h-16! ${MAIN}`}
               >
                 Swap
               </button>
@@ -217,10 +227,20 @@ export default function ToyRound({
                 type="button"
                 data-testid="home"
                 onClick={onHome}
-                className={QUIET}
+                className={`min-h-16! ${QUIET}`}
               >
                 Go home
               </button>
+              {onNumber && (
+                <button
+                  type="button"
+                  data-testid="new-number"
+                  onClick={onNumber}
+                  className={`min-h-16! ${QUIET}`}
+                >
+                  New number
+                </button>
+              )}
             </div>
           </div>
         </div>

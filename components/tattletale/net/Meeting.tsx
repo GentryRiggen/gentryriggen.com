@@ -3,25 +3,26 @@
 import { useEffect, useRef, useState } from "react";
 import { KEYS, typed } from "@/lib/tattletale/net/number";
 import type { Room } from "@/lib/tattletale/net/room";
-import type { Trouble } from "@/lib/tattletale/net/together";
+import type { Now, Trouble } from "@/lib/tattletale/net/together";
 import type { PlayerId } from "@/lib/tattletale/net/types";
-import { DISPLAY, FOCUS, GLOW, MAIN, QUIET, SHADE, TEXT } from "../ui/style";
+import {
+  DISPLAY,
+  FOCUS,
+  GLOW,
+  MAIN as GOLD,
+  QUIET as WORDS_ONLY,
+  SHADE,
+  TEXT,
+} from "../ui/style";
 import Hat, { HATS } from "./hats";
 import HatRow from "./HatRow";
 import HungNumber, { isWhole } from "./HungNumber";
 import Wire from "./Wire";
+import { say, wordsFor } from "./words";
 
-/** What went wrong, in few and kind words, and never anybody's fault. */
-export const WORDS: Readonly<Record<Trouble, string>> = {
-  nobody: "Nobody is there. Try the number once more.",
-  offline: "No internet just now. Try again in a moment.",
-  blocked: "These two can't reach each other. Try the same Wi-Fi.",
-  old: "One of you has an older game. Close it, open it again, and try once more.",
-  full: "They have started already. Ask for a new game.",
-  cannot: "This one can't play together. Try another iPad.",
-  bye: "Red hat went home. That was fun!",
-  lost: "Red hat got lost on the way. Make a new game?",
-};
+/** The smallest who play this are six: nothing to press is under 64 px. */
+const MAIN = `min-h-16! ${GOLD}`;
+const QUIET = `min-h-16! ${WORDS_ONLY}`;
 
 const PRESS =
   "cursor-pointer touch-manipulation transition-[scale,opacity,translate] duration-150 active:scale-92 motion-reduce:transition-none";
@@ -69,7 +70,7 @@ export function Front({ trouble, onMake, onJoin }: FrontProps) {
         role="status"
         className={`min-h-14 pt-3 short:min-h-9 short:pt-1 ${SAY}`}
       >
-        {trouble && WORDS[trouble]}
+        {trouble ? wordsFor(trouble) : say("net-front")}
       </p>
       <div className="w-full max-w-3xl">
         <Wire>
@@ -84,22 +85,45 @@ export function Front({ trouble, onMake, onJoin }: FrontProps) {
 }
 
 interface MakingProps {
+  /** "" until it is up: nobody may type one that isn't there yet. */
   number: string;
   isUp: boolean;
+  /** The one before ran out. */
+  isNew: boolean;
+  note: Now["note"];
   room: Room;
   onSeeker: (player: PlayerId) => void;
   onStart: () => void;
 }
 
 /** The number for the others to type, and the others as they come. */
-export function Making({ number, isUp, room, onSeeker, onStart }: MakingProps) {
+export function Making({
+  number,
+  isUp,
+  isNew,
+  note,
+  room,
+  onSeeker,
+  onStart,
+}: MakingProps) {
   const isReady = room.players.length > 1;
+  const words = note
+    ? wordsFor(note)
+    : isReady
+      ? say("net-came")
+      : !isUp
+        ? say("net-making")
+        : say(isNew ? "net-new" : "net-number");
   return (
     <div className={`${PAGE} justify-between ${PAD}`}>
       <div className="flex w-full max-w-4xl flex-col items-center pt-14 short:max-w-2xl short:pt-3">
         <HungNumber number={number} isLooking={!isUp} />
-        <p className={`pt-1 short:pt-0 ${SAY}`}>
-          Tap “Find a game” on the other iPad, and type this.
+        <p
+          role="status"
+          data-testid="making-words"
+          className={`pt-1 short:pt-0 ${SAY}`}
+        >
+          {words}
         </p>
       </div>
       <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-end sm:gap-12 short:flex-row short:gap-8">
@@ -115,9 +139,8 @@ export function Making({ number, isUp, room, onSeeker, onStart }: MakingProps) {
           <button
             type="button"
             data-testid="start"
-            disabled={room.missing.length > 0}
             onClick={onStart}
-            className={`tattle-land disabled:opacity-40 ${MAIN}`}
+            className={`tattle-land ${MAIN}`}
           >
             Start
           </button>
@@ -171,10 +194,10 @@ export function Joining({ isLooking, trouble, onFind }: JoiningProps) {
           className={`min-h-16 pt-3 short:pt-1 ${SAY}`}
         >
           {isLooking
-            ? "Looking for them…"
+            ? say("net-looking")
             : trouble && isWhole(number)
-              ? WORDS[trouble]
-              : "Type the number on the other iPad."}
+              ? wordsFor(trouble)
+              : say("net-type")}
         </p>
       </div>
       <div
@@ -207,7 +230,7 @@ export function Joining({ isLooking, trouble, onFind }: JoiningProps) {
           onClick={back}
           disabled={number === "" || isLooking}
           aria-label="Take the last one back"
-          className={`col-start-2 mx-auto flex h-13 w-20 items-center justify-center text-[#fbf0d9] transition-opacity disabled:opacity-0 short:absolute short:bottom-3 short:left-1/4 ${GLOW} ${PRESS} ${FOCUS}`}
+          className={`col-start-2 mx-auto flex h-16 w-20 items-center justify-center text-[#fbf0d9] transition-opacity disabled:opacity-0 short:absolute short:bottom-3 short:left-1/4 ${GLOW} ${PRESS} ${FOCUS}`}
         >
           <svg
             viewBox="0 0 32 24"
@@ -225,15 +248,25 @@ export function Joining({ isLooking, trouble, onFind }: JoiningProps) {
 interface LobbyProps {
   room: Room;
   me: PlayerId;
-  /** Only the maker starts. */
+  /** Only the maker starts, and hangs up another number. */
   onStart?: () => void;
+  onNumber?: () => void;
+  note: Now["note"];
   onSeeker?: (player: PlayerId) => void;
   /** Who went home just now. */
   left: PlayerId | null;
 }
 
 /** In, and not begun. */
-export function Lobby({ room, me, onStart, onSeeker, left }: LobbyProps) {
+export function Lobby({
+  room,
+  me,
+  onStart,
+  onNumber,
+  onSeeker,
+  left,
+  note,
+}: LobbyProps) {
   const isAlone = room.players.length < 2;
   return (
     <div className={`${PAGE} justify-between ${PAD}`}>
@@ -242,10 +275,16 @@ export function Lobby({ room, me, onStart, onSeeker, left }: LobbyProps) {
           data-testid="lobby-words"
           className={`tattle-hang text-center text-[clamp(2.75rem,10vmin,5.5rem)] leading-none text-[#fbf0d9] ${DISPLAY} ${SHADE}`}
         >
-          {left !== null ? `${HATS[left].name} went home` : "You're in!"}
+          {left !== null
+            ? `${HATS[left].name} went home`
+            : onStart
+              ? "Who looks?"
+              : "You're in!"}
         </h1>
-        {!onStart && (
-          <p className={`pt-4 short:pt-2 ${SAY}`}>Red hat starts the game.</p>
+        {(note || !onStart) && (
+          <p className={`pt-4 short:pt-2 ${SAY}`}>
+            {note ? wordsFor(note) : "Red hat starts the game."}
+          </p>
         )}
       </div>
       <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-end sm:gap-12 short:flex-row">
@@ -256,15 +295,27 @@ export function Lobby({ room, me, onStart, onSeeker, left }: LobbyProps) {
           missing={room.missing}
           onSeeker={onSeeker}
         />
-        {onStart && !isAlone && (
-          <button
-            type="button"
-            data-testid="start"
-            onClick={onStart}
-            className={MAIN}
-          >
-            Start
-          </button>
+        {onStart && (
+          <div className="flex items-center">
+            {!isAlone && (
+              <button
+                type="button"
+                data-testid="start"
+                onClick={onStart}
+                className={MAIN}
+              >
+                Start
+              </button>
+            )}
+            <button
+              type="button"
+              data-testid="new-number"
+              onClick={onNumber}
+              className={isAlone ? MAIN : QUIET}
+            >
+              New number
+            </button>
+          </div>
         )}
       </div>
     </div>
@@ -275,7 +326,8 @@ interface WaitingProps {
   missing: readonly PlayerId[];
   /** It is our own way that is lost. */
   isUs: boolean;
-  onStop: () => void;
+  /** Left out when it isn't ours to say: only the maker goes on without one. */
+  onStop?: () => void;
 }
 
 /** Everything stands still until they are back. */
@@ -295,16 +347,37 @@ export function Waiting({ missing, isUs, onStop }: WaitingProps) {
       <h2
         className={`text-center text-4xl leading-tight text-balance text-[#fbf0d9] ${DISPLAY} ${SHADE}`}
       >
-        {isUs ? "Finding the way back…" : `Waiting for ${who}`}
+        {isUs ? say("net-back") : `Waiting for ${who}`}
       </h2>
-      <button
-        type="button"
-        data-testid="stop-waiting"
-        onClick={onStop}
-        className={QUIET}
-      >
-        Stop waiting
-      </button>
+      {onStop && (
+        <button
+          type="button"
+          data-testid="stop-waiting"
+          onClick={onStop}
+          className={QUIET}
+        >
+          Stop waiting
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Nothing runs until everybody has the room in front of them. */
+export function Loading({ players }: { players: readonly PlayerId[] }) {
+  return (
+    <div
+      role="status"
+      data-testid="loading"
+      // Only if it takes a while: most of the time it is there at once.
+      className={`tattle-in [animation-delay:.6s] ${PAGE} justify-center gap-4 bg-[#0b1638] ${PAD}`}
+    >
+      <div className="flex gap-3">
+        {players.map((p) => (
+          <Hat key={p} player={p} className={`tattle-look w-24 ${GLOW}`} />
+        ))}
+      </div>
+      <p className={SAY}>{say("net-loading")}</p>
     </div>
   );
 }

@@ -1,10 +1,14 @@
+import { TATTLETALE_VERSION } from "../version";
 import type { Json, PlayerId } from "./types";
 import { PLAYER_IDS } from "./types";
 
 /** What everybody in a game knows of it, whoever runs it. */
 
-/** Raised when two versions can't understand each other. */
-export const PROTOCOL = 1;
+/**
+ * Said in the first word. Two that aren't the same release don't try: they may
+ * not know the same things, rooms or rules, and that is found out too late.
+ */
+export const SPEAKS: string = TATTLETALE_VERSION;
 
 export type Stage = "lobby" | "round" | "over";
 
@@ -16,6 +20,8 @@ export interface Room {
   round: number;
   /** Gone for a moment: everything waits for them. */
   missing: readonly PlayerId[];
+  /** Haven't drawn the room yet: the clock waits for them, for a while. */
+  loading: readonly PlayerId[];
 }
 
 export const MAKER: PlayerId = 0;
@@ -29,6 +35,12 @@ export const BEAT_MS = 400;
 export const SILENT_MS = 3000;
 /** Put down on purpose (another app, the lid shut): its wire may outlive it. */
 export const ASLEEP_MS = 20_000;
+/** Busy putting up a room, a device may say nothing for this long. */
+export const BUSY_MS = 20_000;
+/** And the clock waits for it no longer than this. */
+export const LOAD_MS = 40_000;
+/** A new wire that hasn't said who it is by now is nobody we know. */
+export const HELLO_MS = 5000;
 /** How long everybody waits for one who is gone. */
 export const WAIT_MS = 45_000;
 /** A longer gap than this between two frames: this device was asleep. */
@@ -51,13 +63,15 @@ export function readRoom(raw: Json | undefined): Room | null {
     return null;
   const all = players(raw.players);
   const missing = players(raw.missing);
+  const loading = players(raw.loading);
   const { seeker, stage, round } = raw;
   return all &&
     missing &&
+    loading &&
     isPlayer(seeker) &&
     (stage === "lobby" || stage === "round" || stage === "over") &&
     Number.isInteger(round)
-    ? { players: all, missing, seeker, stage, round: round as number }
+    ? { players: all, missing, loading, seeker, stage, round: round as number }
     : null;
 }
 

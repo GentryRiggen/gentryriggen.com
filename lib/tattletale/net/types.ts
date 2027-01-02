@@ -37,6 +37,11 @@ export interface Netted<State, Input, View> extends Session<State, Input> {
   readonly idle: Input;
   /** The same, standing still and doing nothing: for when no word has come. */
   still(input: Input): Input;
+  /**
+   * One step that does for both, when there are too many to catch up with;
+   * null if something done in `old` would be lost.
+   */
+  merge(old: Input, next: Input): Input | null;
   /** From another device, so anything at all: what to make of it, or null. */
   readInput(raw: Json): Input | null;
   /** Somebody else's word for how things are: is it one of ours? */

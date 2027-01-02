@@ -28,7 +28,11 @@ const STUN: RTCIceServer[] = [
 ];
 /** As long as anybody looks for addresses. */
 const GATHER_MS = 1800;
-/** After one from outside, the rest (another network, IPv6) come at once. */
+/**
+ * With one from in here and one from outside, the rest (another network, IPv6)
+ * come at once. Both: in one house the one from in here is what matters, and
+ * Safari can be slow to hand over the name it hides that behind.
+ */
 const LATER_MS = 250;
 /** Offered and answered, and still nothing: it can't be done from here. */
 export const OPEN_MS = 12_000;
@@ -122,6 +126,7 @@ export class PeerLink implements Link {
     const { pc } = this;
     return new Promise((resolve) => {
       let later: ReturnType<typeof setTimeout> | undefined;
+      const kinds = new Set<string>();
       const done = () => {
         clearTimeout(most);
         clearTimeout(later);
@@ -135,8 +140,11 @@ export class PeerLink implements Link {
       };
       pc.onicecandidate = ({ candidate }) => {
         if (candidate === null) done();
-        else if (/ typ srflx /.test(candidate.candidate))
-          later ??= setTimeout(done, LATER_MS);
+        else {
+          kinds.add(/ typ (\w+)/.exec(candidate.candidate)?.[1] ?? "");
+          if (kinds.has("host") && kinds.has("srflx"))
+            later ??= setTimeout(done, LATER_MS);
+        }
       };
       if (pc.iceGatheringState === "complete") done();
     });

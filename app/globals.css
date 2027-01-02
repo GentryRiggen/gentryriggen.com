@@ -5026,10 +5026,32 @@ button:focus-visible {
 .tattle-look {
   animation: tattle-look 1.1s ease-in-out infinite;
 }
+@keyframes tattle-tap {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(34px, 52px);
+  }
+  22%,
+  70% {
+    opacity: 1;
+    transform: translate(6px, 12px);
+  }
+  38%,
+  52% {
+    opacity: 1;
+    transform: translate(-6px, -8px) scale(0.92);
+  }
+}
+.tattle-tap {
+  transform: translate(6px, 12px);
+  animation: tattle-tap 1.9s ease-in-out 0.7s infinite backwards;
+}
 @media (prefers-reduced-motion: reduce) {
   .tattle-hang,
   .tattle-land,
-  .tattle-look {
+  .tattle-look,
+  .tattle-tap {
     animation: none;
   }
 }

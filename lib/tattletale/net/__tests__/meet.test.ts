@@ -39,7 +39,7 @@ function server(say: (call: Call, n: number) => [number, unknown]) {
       });
     }) as unknown as typeof fetch,
   };
-  return { place: new MeetingPlace(deps), calls };
+  return { place: new MeetingPlace(deps), calls, deps };
 }
 const KEY = "B".repeat(87);
 const at = "projects/demo/databases/(default)/documents/";
@@ -93,19 +93,25 @@ describe("the meeting place", () => {
 
   it("sits down at the first free seat, and says when there is none", async () => {
     const taken = new Set(["1"]);
-    const { place, calls } = server((c) => [
-      taken.has(c.body.writes![0].update!.name.slice(-1)) ? 403 : 200,
-      {},
-    ]);
+    const { place, calls } = server((c) => {
+      const at = c.body.writes!.at(-1)!.update!.name;
+      return [
+        at.includes("/seats/") && taken.has(at.slice(-1)) ? 403 : 200,
+        {},
+      ];
+    });
     const game = { host: "red", key: KEY };
     expect(await place.knock("482915", game, KEY, "box")).toBe(2);
     // Two minutes at most, as the rules have it.
-    const { expireAt } = calls[1].body.writes![0].update!.fields as {
+    const [used, sat] = calls.at(-1)!.body.writes!;
+    const { expireAt } = sat.update!.fields as {
       expireAt: { timestampValue: string };
     };
     expect(Date.parse(expireAt.timestampValue) - Date.now()).toBeLessThan(
       120_000
     );
+    // In the same breath the try is used up, by that seat.
+    expect(used.update!.fields).toEqual({ seat: { stringValue: "2" } });
     taken.add("2").add("3");
     expect(await place.knock("482915", game, KEY, "box")).toBe("full");
   });
@@ -138,6 +144,82 @@ describe("the meeting place", () => {
     const ahead = Date.parse(expireAt.timestampValue) - Date.now();
     expect(ahead).toBeGreaterThan(3_600_000);
     expect(ahead).toBeLessThan(3_600_000 + 600_000);
+  });
+
+  it("pays again when its own side of it was long in coming", async () => {
+    const { place, calls } = server((c) =>
+      c.to === "commit"
+        ? [200, {}]
+        : [
+            200,
+            doc("ttMeet/482915", {
+              host: { stringValue: "red" },
+              key: { stringValue: KEY },
+            }),
+          ]
+    );
+    const clock = jest.spyOn(Date, "now");
+    const from = 1_800_000_000_000;
+    clock.mockReturnValue(from);
+    const game = await place.look("482915");
+    if (typeof game === "string") throw new Error(game);
+    clock.mockReturnValue(from + 5000);
+    expect(await place.knock("482915", game, KEY, "box")).toBe(1);
+    expect(calls).toHaveLength(3);
+    await place.look("482915");
+    clock.mockReturnValue(from + 27_000);
+    expect(await place.knock("482915", game, KEY, "box")).toBe(1);
+    // A try, a look, and then another try before the seat.
+    expect(calls.slice(3).map((c) => c.to)).toEqual([
+      "commit",
+      "read",
+      "commit",
+      "commit",
+    ]);
+    clock.mockRestore();
+  });
+
+  it("leaves no account behind, whatever it was for", async () => {
+    const gone: string[] = [];
+    const { place, deps } = server((c) =>
+      c.to === "commit" ? [200, {}] : [200, [{ missing: c.body.documents![0] }]]
+    );
+    deps.deleteAccount = ({ uid }) => void gone.push(uid);
+    await place.leave();
+    expect(gone).toEqual([]);
+    // Only opened "Find a game", and went home again.
+    await place.ready();
+    await place.leave();
+    expect(gone).toEqual(["u0"]);
+    // Out of tries.
+    for (let i = 0; i < 21; i += 1) await place.look("482915");
+    expect(gone).toEqual(["u0", "u1"]);
+    await place.leave();
+    expect(gone).toEqual(["u0", "u1", "u2"]);
+    // In by the way back alone; and one that was still on its way.
+    await place.look("a".repeat(64));
+    await place.leave();
+    void place.ready();
+    await place.leave();
+    expect(gone).toEqual(["u0", "u1", "u2", "u3", "u4"]);
+  });
+
+  it("takes a new account when the rules will soon not know the old", async () => {
+    const { place, calls } = server((c) =>
+      c.to === "commit" ? [200, {}] : [200, [{ missing: c.body.documents![0] }]]
+    );
+    const clock = jest.spyOn(Date, "now");
+    clock.mockReturnValue(1_800_000_000_000);
+    await place.open("482915", KEY);
+    clock.mockReturnValue(1_800_000_000_000 + 50 * 60_000);
+    // Coming back after a drop, late in a long evening.
+    await place.look("a".repeat(64));
+    await place.open("482916", KEY);
+    clock.mockRestore();
+    const names = calls
+      .filter(isTry)
+      .map((c) => c.body.writes![0].update!.name.split("/").pop());
+    expect(names).toEqual(["u0", "u1"]);
   });
 
   it("makes no account outside a real browser", async () => {

@@ -222,6 +222,7 @@ export const TOY: Netted<ToyState, ToyInput, ToyView> = {
   ticks: 60,
   idle: { f: 0, s: 0, yaw: 0, pitch: 0, act: false },
   still: (i) => ({ ...i, f: 0, s: 0, act: false }),
+  merge: (old, next) => (old.act ? null : next),
 
   newState(players, seeker, seed) {
     const r: Rng = { s: seed };

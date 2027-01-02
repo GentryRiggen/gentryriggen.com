@@ -652,6 +652,24 @@
           ]
         },
         {
+          "source": "/tattletale/together",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "/tattletale/together.html",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
           "source": "/tattletale/versions",
           "headers": [
             {
