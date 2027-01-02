@@ -168,6 +168,14 @@ test("looking moves the picture and never you, and nobody counts", async ({
   await expect
     .poll(async () => (await shot()).x, SLOW)
     .toBeGreaterThan(from.x + 0.5);
+  // It glides on a little after the finger is off.
+  await expect
+    .poll(async () => {
+      const { x } = await shot();
+      await page.waitForTimeout(150);
+      return Math.abs((await shot()).x - x);
+    }, SLOW)
+    .toBeLessThan(0.002);
   // A tap says what it is.
   const key = await page.evaluate(() => {
     const t = window.__tattletale!;
@@ -177,7 +185,12 @@ test("looking moves the picture and never you, and nobody counts", async ({
   });
   const p = await page.evaluate((k) => window.__tattletale!.at(k), key);
   await page.mouse.click(p.x, p.y);
-  await expect(page.getByTestId("look-at")).toBeVisible(SLOW);
+  // The mark is drawn from a point, so it has no size of its own.
+  await expect(page.getByTestId("look-at")).toHaveCSS(
+    "visibility",
+    "visible",
+    SLOW
+  );
   const now = await round(page);
   expect([now.mode, now.x, now.as]).toEqual(["plan", was.x, null]);
   // By key: in dev, Next's own badge lies over that corner.

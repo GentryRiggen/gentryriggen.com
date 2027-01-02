@@ -1,15 +1,22 @@
 import {
   BackSide,
   Color,
+  CustomBlending,
   DataArrayTexture,
   DoubleSide,
   FrontSide,
   LinearFilter,
+  Matrix4,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
   ShaderMaterial,
+  SrcAlphaFactor,
   UniformsLib,
   UniformsUtils,
+  Vector2,
   Vector3,
   Vector4,
+  ZeroFactor,
   type IUniform,
 } from "three";
 import type { House } from "@/lib/tattletale/types";
@@ -56,6 +63,8 @@ uniform float uFuzz;
 uniform float uWind;
 uniform float uTwos;
 uniform float uPile;
+uniform mat4 uLitAt;
+varying vec4 vLit;
 #include <common>
 #include <shadowmap_pars_vertex>
 void main() {
@@ -83,6 +92,7 @@ void main() {
   #include <project_vertex>
   vec4 worldPosition = modelMatrix * vec4(transformed, 1.0);
   vWorld = worldPosition.xyz;
+  vLit = uLitAt * worldPosition;
   vNormalW = normalize(mat3(modelMatrix) * normal);
   #include <shadowmap_vertex>
 }`;
@@ -115,6 +125,20 @@ uniform float uLift;
 uniform float uOutline;
 uniform float uSee;
 uniform float uTwos;
+uniform float uAurora;
+// What the lamps don't reach, and the last picture: see engine/lamplight.ts.
+uniform sampler2D uLit;
+uniform float uLitOn;
+uniform vec2 uLitSize;
+uniform sampler2D uMirror;
+uniform float uMirrorOn;
+uniform mat4 uLitAt;
+uniform float uDeep;
+uniform float uAir;
+/** The lantern Gran has at her waist: where, how bright, and in which room. */
+uniform vec4 uHers;
+uniform float uHersRoom;
+varying vec4 vLit;
 varying vec3 vWorld;
 varying vec3 vOwn;
 varying vec3 vOwnNormal;
@@ -131,6 +155,13 @@ uniform float uShell;
 #include <shadowmap_pars_fragment>
 #include <shadowmask_pars_fragment>
 
+/** Under a lamp shade it is bright, and beside it less so. */
+float cone(vec3 from, vec3 way, float far, vec3 lamp) {
+  vec3 p = from + way * clamp(dot(lamp - from, way), 0.0, far);
+  float down = lamp.y - p.y;
+  return smoothstep(-0.12, 0.35, down) * smoothstep(0.55 + down * 1.0, 0.15 + down * 0.45, abs(p.x - lamp.x));
+}
+
 float scaleOf(float s) {
   if (s < 0.5) return 1.9;
   if (s < 1.5) return 0.8;
@@ -138,6 +169,14 @@ float scaleOf(float s) {
   if (s < 3.5) return 2.6;
   if (s < 4.5) return 1.5;
   return 1.1;
+}
+
+/** Lamplight hanging in the air, all along the line from your eye to here. */
+float hang(vec3 from, vec3 way, float far, vec3 lamp) {
+  vec3 to = lamp - from;
+  float mid = dot(to, way);
+  float off = sqrt(max(0.0, dot(to, to) - mid * mid) + 0.05);
+  return (atan((far - mid) / off) + atan(mid / off)) / off;
 }
 
 /** What a shiny thing sees round it: warm room, dark corners, a bright pane. */
@@ -196,6 +235,25 @@ void main() {
   float y = here.y - level * ${STOREY.toFixed(3)};
   bool isOut = vWorld.y < -0.02 || (room >= 0 && (vWorld.z > ${(FRONT + 0.02).toFixed(3)} || y > ${(TALL + 0.9).toFixed(3)}));
 
+  // The dark that was felt out, and the last picture, are a picture old.
+  vec4 seen = vec4(1.0);
+  vec2 was = vLit.xy / vLit.w * 0.5 + 0.5;
+  bool isSeen = was.x > 0.0 && was.x < 1.0 && was.y > 0.0 && was.y < 1.0;
+  if (uLitOn > 0.0 && isSeen) {
+    // It is half the size: of those round about, the ones as far back as this.
+    vec4 sum = vec4(0.0);
+    float all = 0.0;
+    for (int i = 0; i < 5; i += 1) {
+      vec2 o = i == 0 ? vec2(0.0) : vec2(i < 3 ? 1.3 : -1.3, i == 1 || i == 3 ? 1.3 : -1.3);
+      vec2 u = was + o / uLitSize;
+      float w = 1.0 / (0.006 + abs(texture2D(uMirror, u).a - vWorld.z));
+      sum += texture2D(uLit, u) * w;
+      all += w;
+    }
+    seen = mix(seen, sum / all, uLitOn);
+  }
+  vec3 air = vec3(0.0);
+
   vec3 V = normalize(cameraPosition - vWorld);
   float nv = max(dot(N, V), 0.0);
   vec3 f0 = mix(vec3(0.045), albedo, metal);
@@ -203,7 +261,10 @@ void main() {
   vec3 light = vec3(0.0);
   vec3 shine = vec3(0.0);
   vec3 warm = uSky * 0.6;
-  float soft = is < 0.5 || (is > 1.5 && is < 2.5) ? 0.38 : 0.12;
+  // Faces and hands are wax: light sinks in, and a face is never in the dark.
+  bool isSkin = is > 4.5 && abs(rough - 0.62) < 0.004;
+  float soft = isSkin ? 0.6 : is < 0.5 || (is > 1.5 && is < 2.5) ? 0.38 : 0.12;
+  float least = isSkin ? 0.55 : 0.1;
 
   if (room >= 0 && !isOut) {
     vec4 r = uRooms[room];
@@ -214,25 +275,55 @@ void main() {
     ao *= mix(1.0, mix(0.5, 1.0, smoothstep(0.0, 0.42, y)), w.y);
     ao *= mix(1.0, mix(0.55, 1.0, smoothstep(0.0, 0.5, ${TALL.toFixed(2)} + r.w - y)), w.y);
     ao *= mix(1.0, mix(0.6, 1.0, smoothstep(0.0, 0.6, here.z - ${BACK.toFixed(2)})), w.z);
-    vec3 bounce = uBounce[room];
+    ao *= isSkin ? 0.45 + 0.55 * seen.r : seen.r;
+    vec3 bounce = uBounce[room] * (1.0 - 0.1 * uLitOn);
     light += bounce * ao * (0.75 + 0.25 * N.y * -1.0 + 0.25 * N.z);
     warm = bounce;
+    // Where the line from your eye comes in at the front of the room.
+    float past = max(0.0, (${FRONT.toFixed(2)} - vWorld.z) / max(0.05, V.z));
+    vec3 here2 = vWorld + V * past;
     for (int j = 0; j < LAMPS; j += 1) {
       int k = room * LAMPS + j;
       vec3 c = uLampColor[k];
       if (c.r + c.g + c.b < 0.001) continue;
+      // What the shadows take, the lamps give back where they do reach.
+      c *= 1.0 + 0.24 * uLitOn;
+      // Some of it always gets round the back of things.
+      if (j == 0) {
+        air += c * hang(here2, -V, past, uLampAt[k].xyz) * mix(0.35, 1.0, cone(here2, -V, past, uLampAt[k].xyz));
+        c *= mix(least, 1.0, seen.g);
+      } else if (j == 1) {
+        air += c * hang(here2, -V, past, uLampAt[k].xyz) * 0.5;
+        c *= mix(least, 1.0, seen.b);
+      }
       vec3 to = uLampAt[k].xyz - vWorld;
       float far2 = dot(to, to);
       vec3 L = to * inversesqrt(far2);
       float fall = 1.0 / (0.32 + far2 * uLampAt[k].w);
       float nl = clamp((dot(N, L) + soft) / (1.0 + soft), 0.0, 1.0);
       light += c * fall * nl * mix(1.0, ao, 0.65);
+      // Cloth and felt let a little through from behind.
+      if (soft > 0.3 || (is > 2.5 && is < 3.5)) light += c * fall * max(0.0, -dot(N, L)) * vec3(0.30, 0.17, 0.10);
       warm += c * fall * 0.35;
       vec3 H = normalize(L + V);
       float nh = max(dot(N, H), 0.0);
       float dd = nh * nh * (al * al - 1.0) + 1.0;
       shine += c * fall * nl * min(6.0, al * al / (3.1416 * dd * dd)) * 0.3;
     }
+    if (uHers.w > 0.001 && abs(uHersRoom - float(room)) < 0.5) {
+      vec3 to = uHers.xyz - vWorld;
+      float far2 = dot(to, to);
+      vec3 L = to * inversesqrt(far2);
+      vec3 c = vec3(1.0, 0.57, 0.23) * uHers.w;
+      float nl = clamp((dot(N, L) + soft) / (1.0 + soft), 0.0, 1.0);
+      light += c * nl / (0.16 + far2 * 0.95) * mix(0.08, 1.0, seen.a);
+      air += c * hang(here2, -V, past, uHers.xyz) * 0.55;
+      vec3 H = normalize(L + V);
+      float nh = max(dot(N, H), 0.0);
+      float dd = nh * nh * (al * al - 1.0) + 1.0;
+      shine += c * nl / (0.2 + far2) * min(6.0, al * al / (3.1416 * dd * dd)) * 0.25 * seen.a;
+    }
+    if (isSkin) light += (bounce + vec3(0.10, 0.05, 0.02)) * (0.35 + 0.65 * nv) * 0.6;
     // A long way off, something lights up the sky.
     light += vec3(0.30, 0.33, 0.55) * uFlash * 0.11 * ao;
   }
@@ -247,7 +338,7 @@ void main() {
     keyColor = vec3(0.34, 0.27, 0.21);
     isNight = false;
   } else if (isNight) {
-    light += uOutSky * (0.56 + 0.44 * N.y);
+    light += uOutSky * (0.56 + 0.44 * N.y) * mix(1.0, seen.r, 0.8);
     keyColor = uOutKey;
     warm = uOutSky;
     if (vWorld.z > ${(FRONT - 0.1).toFixed(2)}) {
@@ -281,7 +372,51 @@ void main() {
   shine += keyColor * nl * lit * min(6.0, al * al / (3.1416 * dd * dd)) * 0.28;
 
   float fres = pow(1.0 - nv, 5.0);
-  vec3 env = around(reflect(-V, N), rough, warm);
+  vec3 R = reflect(-V, N);
+  vec3 env = around(R, rough, warm);
+  // A floor with a shine on it has the room in it, upside down.
+  if (uMirrorOn > 0.0 && room >= 0 && !isOut && N.y > 0.75 && rough < 0.7 && y < 0.3) {
+    // Waxed, not wet: the grain hardly bends it.
+    vec3 way = reflect(-V, normalize(mix(N, vNormalW, 0.72)));
+    way = normalize(vec3(way.x, abs(way.y), way.z));
+    float jump = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+    float got = 0.0, before = 0.0, t = 0.0;
+    float most = min(2.7, (vWorld.z - ${BACK.toFixed(2)}) / max(0.05, -way.z));
+    for (int i = 0; i < 10; i += 1) {
+      float k2 = (float(i) + 1.0) / 10.0;
+      t = k2 * k2 * most;
+      vec3 p = vWorld + way * t;
+      vec4 q = uLitAt * vec4(p, 1.0);
+      float in2 = texture2D(uMirror, q.xy / q.w * 0.5 + 0.5).a - p.z;
+      if (in2 > 0.02 && in2 < 0.5 + t - before) { got = 1.0; break; }
+      before = t;
+    }
+    if (got > 0.5) {
+      for (int i = 0; i < 3; i += 1) {
+        float half2 = (before + t) * 0.5;
+        vec3 p = vWorld + way * half2;
+        vec4 q = uLitAt * vec4(p, 1.0);
+        if (texture2D(uMirror, q.xy / q.w * 0.5 + 0.5).a - p.z > 0.02) t = half2; else before = half2;
+      }
+    } else t = most;
+    vec3 sum = vec3(0.0);
+    float all = 0.0;
+    // The farther away, the softer: and nothing that isn't there.
+    for (int i = 0; i < 4; i += 1) {
+      float a = (float(i) + jump) * 1.5708;
+      vec3 p = vWorld + way * t + vec3(cos(a), sin(a), 0.0) * (0.006 + t * rough * 0.05);
+      vec4 q = uLitAt * vec4(p, 1.0);
+      vec2 u = q.xy / q.w * 0.5 + 0.5;
+      vec4 s = texture2D(uMirror, u);
+      float w = smoothstep(0.55, 0.25, abs(s.a - p.z)) * step(abs(u.x - 0.5), 0.5) * step(abs(u.y - 0.5), 0.5);
+      sum += min(s.rgb, vec3(3.0)) * w;
+      all += w;
+    }
+    // Behind something, where the picture can't say: much like what is by it.
+    vec4 by = uLitAt * vec4(vWorld + way * most, 1.0);
+    vec3 dim = min(texture2D(uMirror, by.xy / by.w * 0.5 + 0.5).rgb, vec3(3.0));
+    env = mix(env, mix(0.25, 1.0, seen.r * seen.g) * mix(dim * 0.45, sum / max(all, 0.01), all * 0.25) * (1.15 + (0.7 - rough) * 4.0), uMirrorOn);
+  }
   vec3 spec = f0 + (1.0 - f0) * fres * (1.0 - rough);
   vec3 c = albedo * light * (1.0 - metal) + shine * (metal > 0.5 ? f0 * 3.0 : vec3(1.0)) * (1.0 - step(0.95, rough)) + env * spec * (1.0 - step(0.9, rough));
   // Light caught in the nap at the edges of felt and wool.
@@ -307,9 +442,31 @@ void main() {
       c = mix(c, uHaze * 0.75, uMist * smoothstep(0.40, 0.62, lie) * 0.42 * smoothstep(1.3, 4.0, vWorld.z));
     }
   }
+  if (isNight && vPrint.z < -1.75 && N.y > 0.35 && vTint.b > 0.55) {
+    // Snow: a grain here and there is turned just so.
+    vec2 g = vWorld.xz * 34.0;
+    vec2 cell = floor(g);
+    float s1 = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+    float s2 = fract(s1 * 917.3);
+    float turnd = sin(s2 * 40.0 + dot(V.xy, vec2(90.0, 50.0)) * (0.6 + s1) + uTwos * (0.5 + s2));
+    float dotg = smoothstep(0.38, 0.05, length(fract(g) - 0.5 - (vec2(s2, fract(s2 * 31.0)) - 0.5) * 0.5));
+    float near2 = smoothstep(0.004, 0.0009, max(length(dFdx(vWorld.xz)), length(dFdy(vWorld.xz)) * 0.25) * 0.1);
+    c += (light * 1.5 + uOutKey) * step(0.90, s1) * dotg * pow(max(0.0, turnd), 9.0) * 1.6 * near2;
+    // And it is as green as the sky is.
+    if (uAurora > 0.01) {
+      float wave = texture(uDetail, vec3(vWorld.x * 0.018 + uTwos * 0.006, uTwos * 0.004, 4.0)).b;
+      c += vTint * mix(vec3(0.03, 0.30, 0.20), vec3(0.16, 0.08, 0.34), wave) * (0.35 + wave) * uAurora * N.y * 0.62;
+    }
+  }
+  if (uAir > 0.0) {
+    // Dust in it, going round and round.
+    float dust = texture(uDetail, vec3(vWorld.xy * 0.16 + vec2(uTwos * 0.006, uTwos * -0.004), 4.0)).b;
+    c += air * uAir * (0.72 + dust * 0.5);
+  }
   c += uLift * (albedo * 0.5 + 0.06);
   c += uMix * uOutline * (pow(1.0 - nv, 1.6) + 0.07);
-  gl_FragColor = vec4(c, 1.0);
+  // How far back it is goes along, for whoever wants to know.
+  gl_FragColor = vec4(c, mix(1.0, vWorld.z, uDeep));
 }`;
 
 export interface LampLight {
@@ -339,6 +496,16 @@ export function makeSet(
     rooms: n,
     uniforms: {
       ...weather,
+      uLit: { value: null },
+      uLitOn: { value: 0 },
+      uLitSize: { value: new Vector2(4, 4) },
+      uLitAt: { value: new Matrix4() },
+      uMirror: { value: null },
+      uMirrorOn: { value: 0 },
+      uDeep: { value: 0 },
+      uAir: { value: 0 },
+      uHers: { value: new Vector4(0, 0, 0, 0) },
+      uHersRoom: { value: -1 },
       uPools: { value: POOLS.map((p) => new Vector4(...p)) },
       uDetail: { value: detailTexture() },
       uPrints: { value: prints },
@@ -365,6 +532,19 @@ export interface Ways {
   shell?: number;
   fuzz?: number;
 }
+
+/** Laid over the picture: how far back what is under it is stays as it was. */
+export const OVER = {
+  transparent: true,
+  depthWrite: false,
+  blending: CustomBlending,
+  blendSrc: SrcAlphaFactor,
+  blendDst: OneMinusSrcAlphaFactor,
+  blendSrcAlpha: ZeroFactor,
+  blendDstAlpha: OneFactor,
+} as const;
+/** The same, and only ever brighter. */
+export const SHINE = { ...OVER, blendDst: OneFactor } as const;
 
 /** A material for one thing: its own tint and glow, and the set's light. */
 export function stuffOf(set: Set3, ways: Ways = {}): ShaderMaterial {
@@ -401,8 +581,7 @@ export function stuffOf(set: Set3, ways: Ways = {}): ShaderMaterial {
 export function edgeOf(color: Color): ShaderMaterial {
   return new ShaderMaterial({
     side: BackSide,
-    transparent: true,
-    depthWrite: false,
+    ...OVER,
     uniforms: {
       uColor: { value: color },
       uWide: { value: 0.03 },

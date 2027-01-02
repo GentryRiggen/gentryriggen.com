@@ -50,8 +50,17 @@ interface Held {
 /** As near as this to the edge, and the picture moves on. */
 const EDGE = 54;
 
-/** Dots to a pixel, as a device falls behind. */
-const RUNGS = [2, 1.6, 1.3, 1];
+/**
+ * As a device falls behind: dots to a pixel, and how the picture is finished.
+ * The dark the lamps leave goes first, then the softness, then the dots.
+ */
+const RUNGS = [
+  { dots: 2, is: "rich" },
+  { dots: 1.6, is: "rich" },
+  { dots: 1.6, is: "fair" },
+  { dots: 1.3, is: "plain" },
+  { dots: 1, is: "plain" },
+] as const;
 
 /** The loop: fingers in, steps of the round, a picture out. */
 export class Game {
@@ -106,7 +115,7 @@ export class Game {
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = PCFShadowMap;
     this.gl.shadowMap.autoUpdate = false;
-    this.post = Post.make(this.gl);
+    this.post = Post.make(this.gl, this.look.set);
     this.hands = new Hands(
       this.eye,
       {
@@ -342,7 +351,9 @@ export class Game {
   resize(): void {
     const { clientWidth: w, clientHeight: h } = this.canvas;
     if (w === 0 || h === 0) return;
-    this.gl.setPixelRatio(Math.min(RUNGS[this.rung], window.devicePixelRatio));
+    this.gl.setPixelRatio(
+      Math.min(RUNGS[this.rung].dots, window.devicePixelRatio)
+    );
     this.gl.setSize(w, h, false);
     this.post?.resize(this.canvas.width, this.canvas.height);
     this.look.resize(h, this.gl.getPixelRatio());
@@ -511,7 +522,9 @@ export class Game {
   private ease(down: number): void {
     if (this.rung >= RUNGS.length - 1) return;
     this.rung = Math.min(RUNGS.length - 1, this.rung + down);
-    if (this.rung >= 2) {
+    const { is } = RUNGS[this.rung];
+    if (is === "fair") this.post?.goFair();
+    if (is === "plain") {
       this.post?.goPlain();
       this.look.goPlain();
     }

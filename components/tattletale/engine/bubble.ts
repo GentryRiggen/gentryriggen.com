@@ -11,6 +11,7 @@ import type { Bubble, KindId } from "@/lib/tattletale/types";
 import { KINDS } from "@/lib/tattletale/kinds";
 import { Craft, paper } from "../craft/mesh";
 import { egg, melt, sculpt } from "../craft/sculpt";
+import { OVER } from "../craft/stuff";
 
 /**
  * What Gran is thinking, on a cloud cut out of paper over her head: the thing
@@ -102,8 +103,7 @@ function mark(text: string, color = INK): Mesh {
     t.anisotropy = 4;
     m = new MeshBasicMaterial({
       map: t,
-      transparent: true,
-      depthWrite: false,
+      ...OVER,
       toneMapped: false,
     });
     m.userData.w = c.width / 128;
