@@ -244,7 +244,9 @@ const HOUSE = {
   "how-breathe": ["Breathe in while it grows. Let go when it sinks."],
   "how-balance": ["Slide, and keep the cup level."],
   "how-titters": ["Giggles! Catch them before they pop."],
-  "how-sneeze": ["Here comes a sneeze. Hold your nose, just in time."],
+  "how-sneeze": [
+    "Here comes a sneeze. Put a finger under your nose, just in time.",
+  ],
   "how-out": ["Hop out when you want to be you again."],
   "how-run": ["She's seen you. Run, and hide again!"],
   "how-clock": ["The clock is lit. Tap it to run home, or stay hidden."],

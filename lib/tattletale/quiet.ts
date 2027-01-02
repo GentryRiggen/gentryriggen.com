@@ -53,12 +53,12 @@ export interface Titters extends Base {
   all: Bubble[];
 }
 
-/** Hold your nose just as it comes, and not too soon. */
+/** A finger under your nose just as it comes, and not too soon. */
 export interface Sneeze extends Base {
   id: "sneeze";
   /** When each "ah" is at its highest, and how high: the last is the one. */
   ahs: readonly { at: number; top: number }[];
-  /** How long your nose has been held for. */
+  /** How long the finger has been there. */
   held: number;
   /** Fingers off: it has to be let go of first. */
   isSpent: boolean;
@@ -73,6 +73,8 @@ export interface Touch {
   lean: number;
   /** A titter touched in this step, by its place in the row. */
   caught: number | null;
+  /** Seconds to find the place again, after the game was paused. */
+  rest?: number;
 }
 
 /** From the easy end to the hard one. */
@@ -204,7 +206,7 @@ export const isComing = (q: Sneeze, t = q.t): boolean => {
   return t >= last - mix(0.85, 0.55, q.hard);
 };
 
-/** As long as you can hold your nose. */
+/** As long as a finger there is any help. */
 const NOSE = 0.75;
 
 const STEP: {

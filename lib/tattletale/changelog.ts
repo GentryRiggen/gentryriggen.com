@@ -34,6 +34,7 @@ export const CHANGELOG: readonly GameRelease[] = [
       "When Gran catches you, she tickles you properly",
       "The picture sets itself to suit your iPad or phone, and gets lighter while you drag it about, so it stays under your finger",
       "On a phone held upright, everything Gran has counted fits on the screen",
+      "The things Gran thinks of stand on her thought cloud now, and don't sink into it",
     ],
   },
   {
@@ -41,7 +42,7 @@ export const CHANGELOG: readonly GameRelease[] = [
     date: "2027-01-01",
     title: "Don't laugh!",
     highlights: [
-      "Keeping quiet is a game now. When Gran comes close, breathe with the ring, keep a cup of tea level, catch the giggles before they pop, or hold your nose just before a sneeze",
+      "Keeping quiet is a game now. When Gran comes close, breathe with the ring, keep a cup of tea level, catch the giggles before they pop, or put a finger under your nose just before a sneeze",
       "Get one wrong and only a titter gets out. She stops and wonders, but she hasn't found you yet",
       "Just hiding: a new way to play, beside Play. No things to be tonight, only good places to hide",
       "Four new places: a den made of a blanket, behind the puppet theatre, behind the big armchair and behind the flour sacks",

@@ -466,7 +466,7 @@ export default function Tattletale() {
           <canvas
             ref={canvas}
             aria-label={HOUSE_WORDS[house].seen}
-            className={`absolute inset-0 size-full touch-none transition-opacity ${isThere ? "opacity-100 duration-700" : "opacity-0 duration-200"}`}
+            className={`absolute inset-0 size-full touch-none scroll-mb-[env(safe-area-inset-bottom)] transition-opacity ${isThere ? "opacity-100 duration-700" : "opacity-0 duration-200"}`}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
               game.current?.hands.press(...pointer(e), e.pointerType);
