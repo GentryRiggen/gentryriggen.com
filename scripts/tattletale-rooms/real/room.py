@@ -907,18 +907,19 @@ THINGS = [
 
 
 # A seeker's rounds: where they stand, and which ways are worth a look from there
-# (0 is towards +z, a quarter is +x).
+# (0 is towards +z, a quarter is +x). Between them they see every place there is
+# to stand: lib/tattletale/inside/__tests__/place.test.ts.
 STOPS = [
     ("door", 0.5, 2.55, (1.1, 2.4, 0.5)),
-    ("books", 1.35, 1.55, (math.pi, 2.4, -2.3)),
+    ("books", 1.35, 1.55, (math.pi, 2.4, -2.3, 1.1)),
     ("fire", 3.05, 1.6, (math.pi, 2.3, -2.3)),
-    ("window", 4.3, 1.9, (2.4, 1.6, 2.9)),
+    ("window", 4.3, 1.9, (2.4, 1.6, 2.9, -1.3)),
     ("rocker", 3.95, 3.3, (0.9, 0.25, 1.6)),
     ("sofa", 2.75, 3.4, (0, -0.8, 0.9)),
-    ("corner", 1.8, 3.1, (-0.9, -0.3, 0.1)),
-    ("hall", -1.3, 2.5, (math.pi, -2.5, 2.6, -0.8, 0.5)),
-    ("bench", -1.75, 3.8, (-QUARTER, -0.6, 0.9)),
-    ("coats", -1.5, 1.4, (math.pi, -2.3, 2.3)),
+    ("corner", 1.8, 3.1, (-0.9, -0.3, 0.1, 1.3)),
+    ("hall", -1.3, 2.5, (math.pi, -2.5, 2.6, -0.8, 0.5, 1.1)),
+    ("bench", -1.75, 3.8, (-QUARTER, -0.6, 0.9, 3)),
+    ("coats", -1.5, 1.4, (math.pi, -2.3, 2.3, 0)),
 ]
 # Where Gran takes a photograph from.
 SPIES = [

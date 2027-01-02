@@ -239,6 +239,7 @@ export default function Book({ at, sound, onClose }: BookProps) {
                 {shape(kind, "opacity-60 brightness-0")}
                 {named === kind && (
                   <span
+                    // safe-area-ok: under its own shape, inside what is padded
                     className={`absolute inset-x-0 bottom-0 text-center text-base leading-tight ${TEXT}`}
                   >
                     {nameOf(place, kind)}
