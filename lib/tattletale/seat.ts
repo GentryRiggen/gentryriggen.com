@@ -81,6 +81,51 @@ interface Standing extends Seat {
   kind: KindId;
 }
 
+/** Behind a curtain this much of it shows, at the very least: of a half. */
+const SHOWS = 0.5;
+
+/**
+ * What a thing comes up against, shuffling that way: the next one's side, the
+ * end of the table, or as far behind the curtain as it may go (`isFirm`).
+ */
+export function limitOf(
+  house: House,
+  others: readonly Standing[],
+  kind: KindId,
+  at: Seat,
+  way: 1 | -1
+): { x: number; isFirm: boolean } | null {
+  const { half } = KINDS[kind];
+  let x = Infinity * way;
+  let isFirm = false;
+  const stop = (goal: number, firm = false) => {
+    // No farther behind than it is already.
+    const to = firm && (goal - at.x) * way < 0 ? at.x : goal;
+    if ((to - at.x) * way < -1e-4) return;
+    if ((x - to) * way <= 0) return;
+    x = to;
+    isFirm = firm;
+  };
+  for (const o of others)
+    if (
+      o.f === at.f &&
+      o.isUp === at.isUp &&
+      (o.spot === null) === (at.spot === null)
+    )
+      stop(o.x - way * (KINDS[o.kind].half + half));
+  if (at.isUp) {
+    const top = surfaceAt(house, at.f, at.x);
+    if (top) stop(way > 0 ? top.x1 - half * 0.5 : top.x0 + half * 0.5);
+  } else {
+    const room = roomAt(house, at);
+    stop(way > 0 ? room.x1 - half - 0.02 : room.x0 + half + 0.02);
+    const s = at.spot && house.spots.find((o) => o.id === at.spot);
+    if (s && s.isSide && (s.x - at.x) * way > 0)
+      stop(s.x - way * Math.max(0, s.half - half * SHOWS), true);
+  }
+  return Number.isFinite(x) ? { x, isFirm } : null;
+}
+
 /** The nearest place to that one where it stands in nothing else. */
 export function settle(
   house: House,

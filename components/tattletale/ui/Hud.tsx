@@ -39,6 +39,20 @@ const show = (o: HTMLElement | SVGElement, k: number) => {
   if (was !== is) o.style.opacity = is;
 };
 
+/**
+ * Where her count is written: over her, or at the edge she is beyond. Up at the
+ * top it keeps clear of Leave and the menu in the corners.
+ */
+export function countAt(
+  her: { x: number; y: number },
+  w: number,
+  h: number
+): { x: number; y: number } {
+  const y = Math.max(70, Math.min(h - 120, her.y));
+  const side = 40 + 115 * Math.max(0, Math.min(1, (230 - y) / 50));
+  return { x: Math.max(side, Math.min(w - side, her.x)), y };
+}
+
 /** As many as can be on one floor. */
 const ARROWS = 5;
 
@@ -137,11 +151,8 @@ export default function Hud({ frames }: HudProps) {
           count.current!.setAttribute("aria-label", numberWord(n));
         }
         count.current!.dataset.fast = String(r.isHurried);
-        at(
-          count.current!,
-          Math.max(40, Math.min(w - 40, a.x)),
-          Math.max(70, Math.min(eye.height - 120, a.y))
-        );
+        const c = countAt(a, w, eye.height);
+        at(count.current!, c.x, c.y);
       }
 
       // What she is reading, and what she is about to lay a hand on.
@@ -275,7 +286,7 @@ export default function Hud({ frames }: HudProps) {
             ))}
           </div>
           {/* The evening, as a wire: the clock strikes, and then the kettle. */}
-          <div className="relative h-0.5 w-34 rounded-full bg-[#fbf0d9]/35 shadow-[0_0_10px_rgba(8,10,20,.6)] sm:w-64">
+          <div className="relative h-0.5 w-34 max-sm:w-30 rounded-full bg-[#fbf0d9]/35 shadow-[0_0_10px_rgba(8,10,20,.6)] sm:w-64">
             <div
               ref={left}
               className="absolute inset-0 origin-left rounded-full bg-[#ffcf7a] shadow-[0_0_8px_1px_rgba(255,190,90,.6)]"

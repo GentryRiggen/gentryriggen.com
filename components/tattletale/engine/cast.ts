@@ -128,6 +128,7 @@ export class Cast {
   private readonly eyes: Eyes;
   private readonly socks: Mesh[] = [];
   private foldAt = -9;
+  private cheerAt = -9;
   private walked = 0;
   private trot = 0;
   private wasKid = -99;
@@ -189,6 +190,7 @@ export class Cast {
     this.kidPose = waiting();
     this.act = null;
     this.foldAt = -9;
+    this.cheerAt = -9;
     this.wear(null);
     this.place(r, 1);
   }
@@ -213,6 +215,11 @@ export class Cast {
 
   fold(time: number): void {
     this.foldAt = time;
+  }
+
+  /** She looked, and walked on. Phew! */
+  cheer(time: number): void {
+    this.cheerAt = time;
   }
 
   /** Where everybody is, each picture. */
@@ -258,7 +265,7 @@ export class Cast {
     // Gran, and what she is busy with.
     const d = gran.doing;
     const key =
-      d.do === "use"
+      d.do === "use" || d.do === "eye"
         ? d.key
         : d.do === "poke" || d.do === "lean" || d.do === "oops"
           ? d.target
@@ -395,8 +402,11 @@ export class Cast {
       const [ex, ey, ez] = isSat ? (SAT_ON[kid.as] ?? [0, 0, 0]) : [0, 0, 0];
       const e = this.shop.model(kid.as).model.eyes;
       this.eyes.group.position.set(ex, e[0] + ey, e[1] - 0.012 + ez);
+      // Both eyes wide open, the moment her back is turned.
+      const phew = time - this.cheerAt;
+      const isPhew = phew > 0.1 && phew < 1.6;
       this.eyes.step(
-        isSat ? 1 : isWatched && !this.isTold ? 0 : blink,
+        isSat || isPhew ? 1 : isWatched && !this.isTold ? 0 : blink,
         isSat ? Math.sin(time * 5) * 0.8 : lx,
         isSat ? 0.8 : ly
       );
@@ -425,7 +435,11 @@ export class Cast {
       g.position.x = shiver * 0.3;
       // New shapes land with a bounce.
       const k = Math.min(1, since / 0.42);
-      const pop = k < 1 ? 1 + Math.sin(k * 9) * 0.3 * (1 - k) : 1;
+      const hop = Math.max(0, Math.min(1, (phew - 0.15) / 0.5));
+      const pop =
+        k < 1
+          ? 1 + Math.sin(k * 9) * 0.3 * (1 - k)
+          : 1 + Math.sin(hop * 12) * 0.16 * (1 - hop) * (hop > 0 ? 1 : 0);
       g.scale.set(
         (2 - pop) * (k < 0.15 ? 0.4 : 1),
         pop * (k < 0.15 ? 0.5 : 1),

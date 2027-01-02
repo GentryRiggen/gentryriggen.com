@@ -55,10 +55,10 @@ export default function Tell({
         className="absolute inset-0 cursor-pointer touch-manipulation outline-offset-[-6px] focus-visible:outline-3 focus-visible:outline-[#ffcf7a]/70"
       />
       <div
-        className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between pr-16 ${SAFE_TOP} ${SAFE_SIDES}`}
+        className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between ${SAFE_TOP} ${SAFE_SIDES}`}
       >
         <p
-          className={`pt-2 text-2xl text-[#f5e3bd] short:text-xl ${DISPLAY} ${SHADE}`}
+          className={`pt-2 pl-15 text-2xl text-[#f5e3bd] max-sm:pl-13 max-sm:text-xl short:text-xl ${DISPLAY} ${SHADE}`}
         >
           {HOUSE_WORDS[house].tells}
         </p>

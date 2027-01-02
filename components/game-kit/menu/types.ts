@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import type { AccountGame } from "@/lib/account/games";
 
@@ -70,7 +70,8 @@ export interface MenuSwitch {
 
 export interface MenuAction {
   id: string;
-  icon: LucideIcon;
+  /** Lucide's, or a sign of the game's own. */
+  icon: ComponentType<{ className?: string }>;
   label: string;
   /** A second line. */
   detail?: string;
@@ -82,6 +83,8 @@ export interface MenuAction {
 
 export interface GameMenuPanelProps {
   look: GameMenuLook;
+  /** Before everything else: the way out of a game that is on. */
+  lead?: MenuAction;
   switches: readonly MenuSwitch[];
   /** Under the switches: a line that belongs with them. */
   soundNote?: ReactNode;

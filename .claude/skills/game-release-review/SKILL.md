@@ -41,6 +41,8 @@ figures in `lib/games-console/progress.ts`.
 
 ## 4. Look at it (screenshots, then open and read them)
 
+- If the change touches how a 3D game looks: walk `docs/games/look.md`, with a
+  picture with and without each new effect.
 - iPad portrait 744x1133 and landscape 1133x744, and a phone 390x844.
 - **Pinned-app insets**: simulate the notch and home bar with CDP
   (`Emulation.setSafeAreaInsetsOverride`, e.g. top 47, bottom 34, left/right 0

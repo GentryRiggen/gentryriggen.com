@@ -16,8 +16,15 @@ import { HOUSES } from "@/lib/tattletale/house";
 import { learn } from "@/lib/tattletale/memory";
 import { NIGHTS } from "@/lib/tattletale/nights";
 import { afterRound } from "@/lib/tattletale/save";
+import type { QuietId } from "@/lib/tattletale/quiet";
 import { marksWon } from "@/lib/tattletale/score";
-import { type Beat, isWon, marksOf } from "@/lib/tattletale/story";
+import {
+  type Beat,
+  isWon,
+  marksOf,
+  placeOf,
+  tell as tellOf,
+} from "@/lib/tattletale/story";
 import type {
   HouseId,
   KindId,
@@ -37,6 +44,7 @@ import type { Hit, Way } from "./engine/hands";
 import { pointers } from "./engine/pointers";
 import { tattleDisplay, tattleText } from "./fonts";
 import { TATTLETALE_MENU } from "./menuLook";
+import { lessons, note } from "./lessons";
 import { captions, told } from "./options";
 import {
   readSave,
@@ -49,6 +57,7 @@ import Controls from "./ui/Controls";
 import Counted, { type CountedKind } from "./ui/Counted";
 import Done, { type Result } from "./ui/Done";
 import Hud, { type Frames } from "./ui/Hud";
+import Leave, { AskLeave } from "./ui/Leave";
 import LookAt, { cueFor, wordsOf } from "./ui/LookAt";
 import Notebook from "./ui/Notebook";
 import { newNote, notesOf } from "./ui/notes";
@@ -59,6 +68,7 @@ import { DISPLAY, TEXT } from "./ui/style";
 import { TATTLETALE_ACCOUNT } from "./accountLook";
 import Tell, { cueOf } from "./ui/Tell";
 import Title from "./ui/Title";
+import { WHYS } from "./ui/whys";
 import Words, { type Said } from "./ui/Words";
 import { useHints } from "./useHints";
 import { useLater } from "./useLater";
@@ -92,7 +102,7 @@ export default function Tattletale() {
   const hints = useHints(sound);
 
   const [screen, setScreen] = useState<Screen>("title");
-  const [page, setPage] = useState<"menu" | "notebook" | null>(null);
+  const [page, setPage] = useState<"menu" | "notebook" | "leave" | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   /** The ten things, or only the house's own hiding places. */
   const [sort, setSort] = useState<Sort>("things");
@@ -110,6 +120,7 @@ export default function Tattletale() {
   const [beats, setBeats] = useState<readonly Beat[]>([]);
   const [beat, setBeat] = useState(0);
   const [isHeld, setIsHeld] = useState(false);
+  const [isShown, setIsShown] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
 
   const shell = useRef<HTMLDivElement>(null);
@@ -204,6 +215,7 @@ export default function Tattletale() {
     );
     if (!isTheirs) writeSave(next);
     const note = newNote(known, memory, id);
+    const place = placeOf(tellOf(r));
     setResult({
       words: endWords(r),
       isWin: isWon(r),
@@ -214,6 +226,11 @@ export default function Tattletale() {
         words: note.words,
         picture: note.kind ? (game.current?.picture(note.kind) ?? null) : null,
       },
+      place: place && {
+        how: place.how,
+        words: WHYS[place.why.is],
+        photo: game.current?.photo(place.t) ?? null,
+      },
     });
     later.in(ENDS_MS, tell);
   };
@@ -221,6 +238,7 @@ export default function Tattletale() {
   const onEvents = (events: readonly RoundEvent[], r: Round) => {
     ear.current?.hear(events, r);
     hints.hear(events, r);
+    for (const e of events) if (e.is === "phew") note(e.id, "kept");
     if (events.some((e) => e.is === "over")) finish(r);
   };
   const onHeld = (b: Beat) => {
@@ -240,7 +258,8 @@ export default function Tattletale() {
       }
     }
     if (g.mode === "plan") sound.play("plan");
-    else if (g.mode === "play") sound.play(ear.current!.beat(g.round, dt));
+    else if (g.mode === "play")
+      sound.play(ear.current!.beat(g.round, g.waits ? 0 : dt));
   };
   const onLook = (hit: Hit) => {
     const r = game.current?.round;
@@ -254,6 +273,13 @@ export default function Tattletale() {
   const onWay = (next: Way) => {
     setWay(next);
     setLooked(null);
+  };
+  /** Time has stopped, and a hand shows you how to keep quiet. */
+  const onShow = (id: QuietId | null) => {
+    setIsShown(id !== null);
+    if (!id) return;
+    hints.clear();
+    sound.say(`how-${id}`, true);
   };
   /** She turns to the clock. */
   const onReady = () => {
@@ -418,6 +444,7 @@ export default function Tattletale() {
     );
     hints.plan(as);
   };
+  /** Back to where it was chosen: the same house, and the same night. */
   const toTitle = () => {
     later.drop();
     sound.hush();
@@ -426,10 +453,19 @@ export default function Tattletale() {
     hints.clear();
     setPage(null);
     setResult(null);
-    setPicked(null);
+    setPicked(night);
+    // Somebody's account may have brought another one meanwhile.
+    const now = readSave();
+    if (now.house !== house) writeSave({ ...now, house });
     setAt(null);
     setScreen("title");
     game.current?.title();
+  };
+  /** Only a round that is being played is asked about: nothing else is lost. */
+  const onLeave = () => {
+    sound.noise("tap");
+    if (game.current?.mode === "play") setPage("leave");
+    else toTitle();
   };
   const pointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -492,16 +528,18 @@ export default function Tattletale() {
             </p>
           )}
 
+          {screen !== "title" && (
+            <div
+              // safe-area-ok: the night comes down a little, behind the way out
+              className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-[linear-gradient(to_bottom,rgba(7,11,30,.6),rgba(7,11,30,.3)_50%,transparent)] short:h-24"
+            />
+          )}
           {screen === "play" && (
             <>
               {/* The night comes up a little, for what is written on it. */}
               <div
                 // safe-area-ok: a wash behind the words
                 className={`pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-[linear-gradient(to_top,rgba(7,11,30,.8),rgba(7,11,30,.62)_38%,rgba(7,11,30,.2)_76%,transparent)] max-sm:h-64 short:h-24`}
-              />
-              <div
-                // safe-area-ok: and up there
-                className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-[linear-gradient(to_bottom,rgba(7,11,30,.6),rgba(7,11,30,.3)_50%,transparent)] short:h-24"
               />
               <Hud frames={frames} />
               {looked && (
@@ -512,7 +550,10 @@ export default function Tattletale() {
                 />
               )}
               {(isPlanning || way === "look") && <Counted all={counted} />}
-              <Words said={said} caption={hasCaptions ? caption : null} />
+              <Words
+                said={said}
+                caption={hasCaptions && !isShown ? caption : null}
+              />
               <Pocket
                 key={round}
                 frames={frames}
@@ -527,6 +568,7 @@ export default function Tattletale() {
                 way={way}
                 isPlanning={isPlanning}
                 onReady={onReady}
+                onShow={onShow}
               />
             </>
           )}
@@ -549,6 +591,7 @@ export default function Tattletale() {
                   sound.say(nightCue(house, n), true);
                 }}
                 onPlay={(as) => begin(night, as)}
+                onKept={(kept) => game.current?.keep(kept)}
               />
             </div>
           )}
@@ -568,10 +611,10 @@ export default function Tattletale() {
               hasNext={night < NIGHTS.length}
               onAgain={() => begin(night)}
               onNext={() => begin(Math.min(NIGHTS.length, night + 1))}
-              onTitle={toTitle}
               onNotebook={() => setPage("notebook")}
             />
           )}
+          {screen !== "title" && <Leave onLeave={onLeave} />}
 
           <Notices
             screen={
@@ -599,15 +642,20 @@ export default function Tattletale() {
               onClose={() => setPage(null)}
             />
           )}
+          {page === "leave" && (
+            <AskLeave onLeave={toTitle} onStay={() => setPage(null)} />
+          )}
           {page === "menu" && (
             <Settings
               isOut={screen !== "title"}
               onNotebook={() => setPage("notebook")}
-              onTitle={toTitle}
+              onLeave={toTitle}
               onStartOver={() => {
+                toTitle();
                 startOver();
                 told.set([]);
-                toTitle();
+                lessons.set({});
+                setPicked(null);
               }}
               onClose={() => setPage(null)}
             />

@@ -3,6 +3,7 @@
 import { type RefObject, useLayoutEffect, useRef } from "react";
 import { BALL, isHid } from "@/lib/tattletale/kid";
 import { KINDS } from "@/lib/tattletale/kinds";
+import type { QuietId } from "@/lib/tattletale/quiet";
 import { canHurry } from "@/lib/tattletale/round";
 import type { Round } from "@/lib/tattletale/types";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
@@ -31,6 +32,8 @@ interface ControlsProps {
   /** Nobody is counting yet. */
   isPlanning: boolean;
   onReady: () => void;
+  /** Being shown how to keep quiet, or not any more. */
+  onShow: (id: QuietId | null) => void;
 }
 
 const PART =
@@ -68,6 +71,7 @@ export default function Controls({
   way,
   isPlanning,
   onReady,
+  onShow,
 }: ControlsProps) {
   const hand = useRef<HTMLButtonElement>(null);
   const put = useRef<HTMLButtonElement>(null);
@@ -334,7 +338,7 @@ export default function Controls({
           <span className={`${THREAD} hidden group-aria-pressed:block`} />
         </button>
       </div>
-      <KeepQuiet frames={frames} game={game} />
+      <KeepQuiet frames={frames} game={game} onShow={onShow} />
 
       {isPlanning && (
         <div className={`absolute right-2 bottom-2 ${SAFE_INSETS}`}>

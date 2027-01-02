@@ -95,7 +95,7 @@ export function roomToSlide(
 function isHeld(r: Round, key: number): boolean {
   const d = r.gran.doing;
   return (
-    (d.do === "use" && d.key === key) ||
+    ((d.do === "use" || d.do === "eye") && d.key === key) ||
     ((d.do === "lean" || d.do === "poke") && d.target === key)
   );
 }

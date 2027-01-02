@@ -225,6 +225,13 @@ what we left out, and why, is in `learnings.md`.
 
 Write timings in milliseconds, not frames: newer iPads draw 120 a second.
 
+## Look rules
+
+What makes a 3D game look real: twelve techniques, the order to do them in, which
+ones matter for water, rooms, outdoors and speed, and what each costs on the boys'
+iPad. In `look.md`. In one line: surfaces, then light, then air and lens; when it
+looks cheap, fix the light before adding detail.
+
 ## Design language: one menu, every game its own
 
 Every game keeps its world; what is around the game is the same everywhere,
@@ -235,8 +242,8 @@ like a console's menu button. The code is `components/game-kit/menu/`.
       always the three lines, never a gear, and the last thing in its row.
       It replaces the game's own sound, account, What's new and home buttons
       there. Controls used during play stay in play.
-- [ ] **Always the same order and words**: Sound (Sound, Music, Sound effects,
-      Voices), Options, the account, the game's own rows (How to play), What's
+- [ ] **Always the same order and words**: the way out of a game that is on
+      (`lead`, only then), Sound (Sound, Music, Sound effects, Voices), Options, the account, the game's own rows (How to play), What's
       new, Start over (last, set apart, asks first), More games, and
       gentryriggen.com. Icons are the menu's lucide ones.
 - [ ] **The game's look is `components/<slug>/menuLook.ts`** (`GameMenuLook`):

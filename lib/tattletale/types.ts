@@ -196,6 +196,8 @@ export interface House {
   surfaces: readonly Surface[];
   spills: readonly Spill[];
   anchors: readonly Anchor[];
+  /** Where each room's lamp hangs: right under it, everything shows. */
+  lamps: readonly Place[];
   /** What she owns, by kind. */
   owns: Readonly<Partial<Record<KindId, number>>>;
   /** Home, and what it is. She counts here. */
@@ -257,6 +259,14 @@ export interface Kid {
   isRunning: boolean;
   errand: Errand;
   stick: { x: number; y: number; isRun: boolean } | null;
+  /** As a thing, one push: which way, for how long, and what it is up against. */
+  push: {
+    way: 1 | -1;
+    secs: number;
+    /** Seconds against something; then it goes on past it. */
+    held: number;
+    isLetGo: boolean;
+  } | null;
   /** 0 to 1: at 1 it gets out. */
   giggle: number;
   /** The small game of keeping it in, while one is on. */
@@ -310,6 +320,39 @@ export type ClueKind =
  */
 export type Odd = "floor" | "way" | "alone";
 
+/** What speaks for a place, or against it, and what it was beside. */
+export interface Why {
+  is:
+    | "kin"
+    | "friends"
+    | "color"
+    | "size"
+    | "company"
+    | "crowd"
+    | "table"
+    | "by"
+    | "wall"
+    | "cover"
+    | "dim"
+    // Against it.
+    | "wrong"
+    | "way"
+    | "floor"
+    | "alone"
+    | "gap"
+    | "edge"
+    | "squash"
+    | "lamp"
+    | "first";
+  by?: KindId | SpotKind;
+}
+
+/** What can be said of your place afterwards. She never hears of it. */
+export interface Looks {
+  good: Why | null;
+  bad: Why | null;
+}
+
 /** A thing by its key, or a hiding place by its id. */
 export type Target = number | SpotId;
 
@@ -349,6 +392,15 @@ export interface Known extends Seat {
   isLit: boolean;
 }
 
+/**
+ * Something that wasn't there before, and stands well enough that she doesn't
+ * go straight for it. It may look right at once, or want a second look.
+ */
+export interface Wonder {
+  key: number;
+  isTwice: boolean;
+}
+
 export interface Mind {
   memory: Memory;
   /** Where everything stands, as far as she knows. */
@@ -367,6 +419,10 @@ export interface Mind {
   printsSeen: number[];
   /** What was not where it should be when she last looked round. */
   odd: number[];
+  /** What caught her eye in here, and is still to be looked at. */
+  wonders: Wonder[];
+  /** How sharply she is looking this time: about 1. */
+  care: number;
   /** Fooled just now, she doubts what she sees until then (seconds). */
   doubt: number;
   nextClue: number;
@@ -378,6 +434,8 @@ export type Doing =
   | { do: "go"; legs: Leg[]; intent: Intent }
   | { do: "look"; left: number; total: number }
   | { do: "stare"; left: number; key: number }
+  /** She looks right at something; twice, if it isn't quite right. */
+  | { do: "eye"; left: number; total: number; key: number; isTwice: boolean }
   | { do: "lean"; left: number; target: Target; clue: Clue | null }
   | {
       do: "poke";
@@ -407,7 +465,8 @@ export type Intent =
   | { go: "room"; room: RoomId; at: Place; clue: Clue | null }
   | { go: "target"; target: Target; at: Place; clue: Clue | null }
   | { go: "spot"; spot: SpotId; at: Place }
-  | { go: "use"; key: number; at: Place };
+  | { go: "use"; key: number; at: Place }
+  | { go: "eye"; key: number; at: Place; isTwice: boolean };
 
 export interface Gran {
   at: Body;
@@ -547,10 +606,13 @@ export type RoundEvent =
   | { is: "used"; key: number; isKid: boolean; at: Place }
   | { is: "stare"; key: number; at: Place }
   | { is: "giggle"; at: Place }
-  | { is: "gasp"; at: Place; how: Found }
+  | { is: "gasp"; at: Place; how: Found; looks?: Looks }
   | { is: "tag"; at: Place }
+  /** She stops to look at something: you, or not. And turns back to it. */
+  | { is: "eye"; key: number; at: Place }
+  | { is: "twice"; key: number; at: Place }
   /** She looked right at you, and saw a thing. */
-  | { is: "pass"; at: Place }
+  | { is: "pass"; at: Place; isTwice?: boolean; looks?: Looks }
   | { is: "dart"; at: Place }
   | { is: "lost"; at: Place }
   | { is: "sawSecret"; at: Place }
@@ -598,8 +660,10 @@ export interface Night {
   sharp: number;
   /** Seconds of looking round a room. */
   look: number;
-  /** How odd a place has to be before she sees it from across the room. */
+  /** Standing out this much, a thing is what she goes for (`stands`, eye.ts). */
   eye: number;
+  /** And this much, she looks at it twice. */
+  twice: number;
   /** How often she pokes at something in a room for no reason at all. */
   hunch: number;
   /** How well she knows her own things when she sees them. */

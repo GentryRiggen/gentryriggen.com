@@ -56,8 +56,10 @@ export function heatOf(r: Round): number {
     ((d.do === "lean" || d.do === "poke") &&
       (d.target === you || (kid.spot !== null && d.target === kid.spot))) ||
     ((d.do === "use" || d.do === "stare") && d.key === you) ||
+    (d.do === "eye" && d.key === you) ||
     (d.do === "check" && d.spot === kid.spot);
-  if (isYou) heat = Math.max(heat, d.do === "stare" ? 0.9 : 0.97);
+  if (isYou)
+    heat = Math.max(heat, d.do === "stare" || d.do === "eye" ? 0.9 : 0.97);
   else if ((d.do === "lean" || d.do === "poke" || d.do === "check") && gap < 2)
     // Or over the thing beside you, which is nearly as bad.
     heat += 0.06;
