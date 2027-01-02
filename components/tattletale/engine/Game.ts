@@ -796,6 +796,7 @@ export class Game {
       this.moved = ms;
     this.isMoving = ms - this.moved < SETTLE;
     if (isDue || this.isMoving || ms - this.drawn > HOLD) {
+      this.album.isCovered = gapTo(r) < 0.9;
       // Pictures for afterwards are all from the front, wherever you are.
       const isPhoto =
         this.into > 0 &&
