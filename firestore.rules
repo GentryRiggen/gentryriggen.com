@@ -1005,6 +1005,143 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ---- Tattletale: playing together ------------------------------------
+    // Two to four devices find each other here, then talk to each other
+    // directly and leave nothing behind (docs/games/tattletale-together.md has
+    // the whole story and the threat notes). The client is
+    // lib/tattletale/net/meet.ts.
+    //
+    // ttMeet/{id}: a game waiting for players. The id is four pictures in
+    // order, a letter each, or 64 random hex digits to get back in after a
+    // drop. It holds the maker's public key and nothing else: no address, no
+    // name. Ten minutes at most.
+    // ttMeet/{id}/seats/{1-3}: one player at the door. Their half is a public
+    // key and a sealed offer, the maker's half a sealed answer, added once.
+    // The sealed halves hold network addresses, so a seat lives two minutes at
+    // most, only its two sides may read it, and only the two devices can open
+    // it (the keys never leave them). Both delete it once they are connected.
+    // ttTries/{uid}: pictures are few enough to guess, so looking is rationed.
+    // Before a look (or a make, which costs four) the player writes here which
+    // game it is for; an account has 20 and then is no use, and it must be a
+    // new one (two hours), so none can be saved up. Firebase makes at most 100
+    // accounts an hour for one address.
+    // Nothing here is ever listable, by the admin either.
+
+    function ttSignedIn() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'anonymous'
+        && timestamp.value(request.auth.token.auth_time * 1000)
+          > request.time - duration.value(2, 'h');
+    }
+
+    function ttPictures(id) {
+      return id.matches('^[a-x]{4}$');
+    }
+
+    function ttWayBack(id) {
+      return id.matches('^[0-9a-f]{64}$');
+    }
+
+    // Spent a try on this very game. A way back can't be guessed: no ration.
+    function ttMay(id, isMaker) {
+      return ttWayBack(id)
+        || (ttPictures(id)
+          && get(/databases/$(database)/documents/ttTries/$(request.auth.uid)).data.game == id
+          && get(/databases/$(database)/documents/ttTries/$(request.auth.uid)).data.isMaker == isMaker);
+    }
+
+    // An uncompressed P-256 public key, base64url.
+    function ttKey(v) {
+      return v is string && v.matches('^[A-Za-z0-9_-]{87}$');
+    }
+
+    function ttSealed(v) {
+      return v is string && v.size() <= 8000 && v.matches('^[A-Za-z0-9_-]{100,}$');
+    }
+
+    function ttSoon(v, minutes) {
+      return v is timestamp && v > request.time
+        && v <= request.time + duration.value(minutes, 'm');
+    }
+
+    function ttTry(before) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['game', 'isMaker', 'n', 'at'])
+        && d.keys().hasAll(['game', 'isMaker', 'n', 'at'])
+        && d.game is string && ttPictures(d.game)
+        && d.isMaker is bool
+        && d.n is int && d.n == before + (d.isMaker ? 4 : 1) && d.n <= 20
+        && d.at == request.time;
+    }
+
+    match /ttTries/{uid} {
+      allow create: if ttSignedIn() && request.auth.uid == uid && ttTry(0);
+      allow update: if ttSignedIn() && request.auth.uid == uid
+        && ttTry(resource.data.n);
+      // Never deleted by a player: that would hand out new tries.
+      allow read, delete: if false;
+    }
+
+    function ttMeeting() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['host', 'key', 'expireAt'])
+        && d.keys().hasAll(['host', 'key', 'expireAt'])
+        && d.host == request.auth.uid
+        && ttKey(d.key)
+        && ttSoon(d.expireAt, 10);
+    }
+
+    function ttMeetOf(id) {
+      return get(/databases/$(database)/documents/ttMeet/$(id)).data;
+    }
+
+    function ttKnock(id) {
+      let d = request.resource.data;
+      let game = ttMeetOf(id);
+      return d.keys().hasOnly(['host', 'guest', 'key', 'offer', 'expireAt'])
+        && d.keys().hasAll(['host', 'guest', 'key', 'offer', 'expireAt'])
+        && game.expireAt > request.time
+        && d.host == game.host
+        && d.guest == request.auth.uid
+        && d.guest != d.host
+        && ttKey(d.key)
+        && ttSealed(d.offer)
+        && ttSoon(d.expireAt, 2);
+    }
+
+    match /ttMeet/{id} {
+      allow get: if ttSignedIn() && ttMay(id, false)
+        && (resource == null || resource.data.expireAt > request.time);
+      allow create: if ttSignedIn() && ttMay(id, true) && ttMeeting();
+      // Somebody's old pictures, run out: free for another game.
+      allow update: if ttSignedIn() && ttMay(id, true) && ttMeeting()
+        && (resource.data.expireAt <= request.time
+          || resource.data.host == request.auth.uid);
+      allow delete: if ttSignedIn() && resource.data.host == request.auth.uid;
+
+      match /seats/{seat} {
+        // An empty seat is only for the maker to see: a refusal must not tell
+        // somebody trying pictures that a game is there.
+        allow get: if ttSignedIn()
+          && (resource == null
+            ? ttMeetOf(id).host == request.auth.uid
+            : request.auth.uid in [resource.data.host, resource.data.guest]
+              && resource.data.expireAt > request.time);
+        allow create: if ttSignedIn() && seat in ['1', '2', '3']
+          && ttMay(id, false) && ttKnock(id);
+        allow update: if ttSignedIn()
+          && ((resource.data.expireAt <= request.time
+              && ttMay(id, false) && ttKnock(id))
+            || (resource.data.host == request.auth.uid
+              && resource.data.expireAt > request.time
+              && !('answer' in resource.data)
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer'])
+              && ttSealed(request.resource.data.answer)));
+        allow delete: if ttSignedIn()
+          && request.auth.uid in [resource.data.host, resource.data.guest];
+      }
+    }
+
     // Everything else is closed.
     match /{document=**} {
       allow read, write: if false;
