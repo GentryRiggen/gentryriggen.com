@@ -76,7 +76,7 @@ export function unlistedSims(diff) {
 }
 
 /** The tests to run, and the words for the log. */
-export function sayTests({ changed, related, always, total }) {
+export function sayTests({ changed, related, always, sims = [], total }) {
   const isRelated = new Set(related);
   const held = ONLY_WHEN.filter(
     ({ test, when }) =>
@@ -99,6 +99,12 @@ export function sayTests({ changed, related, always, total }) {
         ? ["Left out, as nothing they read changed:", ...list(held)]
         : []),
       `The other ${total - tests.length - held.length} import nothing that changed, and were left out. All of them: npm test.`,
+      ...(sims.length
+        ? [
+            `${sims.length} sims import something that changed. They take minutes, so CI leaves them to you: JEST_LANE=sims npx jest <file>`,
+            ...list(sims),
+          ]
+        : []),
     ].join("\n"),
   };
 }

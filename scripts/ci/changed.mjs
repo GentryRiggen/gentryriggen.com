@@ -83,14 +83,14 @@ function readChanges() {
 const JEST = "node_modules/jest/bin/jest.js";
 const FAST = { JEST_LANE: "fast" };
 
-/** The fast lane's tests that import any of `files`, however far away. */
-const testsOf = (files) =>
+/** A lane's tests that import any of `files`, however far away. */
+const testsOf = (files, lane = FAST) =>
   files.length
     ? lines(
         output(
           process.execPath,
           [JEST, "--listTests", "--findRelatedTests", ...files],
-          FAST
+          lane
         )
       ).map((path) => relative(process.cwd(), path))
     : [];
@@ -112,13 +112,13 @@ function test() {
   const unlisted = changed.includes("jest.sims.js")
     ? unlistedSims(git("diff", "-U0", base, "--", "jest.sims.js"))
     : [];
-  const related = testsOf(
-    [...changed, ...unlisted].filter((path) => existsSync(path))
-  );
+  const here = [...changed, ...unlisted].filter((path) => existsSync(path));
+  const related = testsOf(here);
   const { tests, text } = sayTests({
     changed,
     related,
     always: testsOf(readers),
+    sims: testsOf(here, { JEST_LANE: "sims" }),
     total: lines(output(process.execPath, [JEST, "--listTests"], FAST)).length,
   });
   say(text);

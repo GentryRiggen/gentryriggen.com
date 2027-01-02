@@ -66,6 +66,7 @@ describe("which unit tests a pull request runs", () => {
     const asked = {
       related: ["a.test.ts", "both.test.ts"],
       always: ["both.test.ts", "guard.test.ts", slow],
+      sims: ["play.sim.test.ts"],
       total: 10,
     };
     const some = sayTests({ ...asked, changed: ["a.ts"] });
@@ -73,6 +74,8 @@ describe("which unit tests a pull request runs", () => {
     expect(some.text).toContain("3 of 10 files, for 1 changed files");
     expect(some.text).toContain(slow);
     expect(some.text).toContain("The other 6 import nothing that changed");
+    expect(some.text).toContain("play.sim.test.ts");
+    expect(some.tests).not.toContain("play.sim.test.ts");
     // What the slow one reads has changed.
     const both = sayTests({ ...asked, changed: ["scripts/quiz/deploy.sh"] });
     expect(both.tests).toContain(slow);

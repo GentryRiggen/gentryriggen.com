@@ -55,7 +55,7 @@ jobs:
       - name: 🧪 Unit tests of what changed
         env:
           CHECK_BASE: HEAD^1
-        run: node scripts/ci/changed.mjs test --shard=${{ matrix.shard }} --maxWorkers=100% --passWithNoTests --verbose
+        run: node scripts/ci/changed.mjs test --shard=${{ matrix.shard }} --maxWorkers=100% --passWithNoTests
 
   # Every page loads in Chromium without throwing (e2e/smoke.spec.ts).
   smoke:
@@ -73,7 +73,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-playwright-chromium-
       - name: 🌐 Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
       - name: 🏗️ Build for e2e
         env:
           NEXT_PUBLIC_E2E: "1"
@@ -84,7 +84,7 @@ jobs:
       - name: 🎬 Smoke test
         env:
           E2E_PREBUILT: "1"
-        run: npx playwright test e2e/smoke.spec.ts --project=chromium --workers=3
+        run: npx playwright test e2e/smoke.spec.ts --project=chromium
       - name: 📤 Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
