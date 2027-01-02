@@ -8,6 +8,22 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.8.0",
+    date: "2027-01-01",
+    title: "Lamplight",
+    highlights: [
+      "Every lamp throws real shadows now: behind the chairs, under the tables and down the side of the slide",
+      "Look at the floors. The tiles and the polished boards have the room in them, upside down",
+      "Lamplight hangs in the air, with a little dust going round in it",
+      "Gran has a small brass lantern on her apron string, for under the stairs",
+      "The garden goes softly out of focus, the way it does in a film of a very small house, and the snow glitters",
+      "When Gran catches you, she tickles you properly",
+      "The picture sets itself to suit your iPad or phone, and gets lighter while you drag it about, so it stays under your finger",
+      "On a phone held upright, everything Gran has counted fits on the screen",
+      "The things Gran thinks of stand on her thought cloud now, and don't sink into it",
+    ],
+  },
+  {
     version: "0.7.1",
     date: "2027-01-01",
     title: "A proper sneeze",

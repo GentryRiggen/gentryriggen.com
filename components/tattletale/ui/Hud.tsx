@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { aimOf, readingOf } from "@/lib/tattletale/gran/aim";
 import { isHid } from "@/lib/tattletale/kid";
 import { KINDS } from "@/lib/tattletale/kinds";
@@ -112,7 +112,8 @@ export default function Hud({ frames }: HudProps) {
   const arrows = useRef<(HTMLDivElement | null)[]>([]);
   const chances = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // Gone at the same moment as what it moves about: a picture may come between.
+  useLayoutEffect(() => {
     const v = { x: 0, y: 0, z: 0 };
     let said = -1;
     const onFrame = (g: Game) => {

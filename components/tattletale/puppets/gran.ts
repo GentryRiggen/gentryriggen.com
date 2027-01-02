@@ -10,6 +10,7 @@ import {
   knit,
   leather,
   paint,
+  paper,
   ring,
   rod,
   skin,
@@ -107,6 +108,7 @@ export class GranPuppet {
   /** What is in her hand when she is using a thing. */
   readonly hold = new Group();
   readonly hand: Group;
+  private readonly lamp = new Group();
 
   constructor(make: Maker) {
     this.root.add(this.turn);
@@ -169,6 +171,29 @@ export class GranPuppet {
       turn: [-0.22, 0.1, 0],
     });
     this.hips.add(make(skirt));
+
+    // A little brass lantern on her apron string, for under the stairs.
+    const l = new Craft();
+    l.add(ring(0.026, 0.005), "#d3a44d", brass, { at: [0, 0.062, 0] });
+    l.add(rod(0.03, 0.012, 0.022, 10), "#d3a44d", brass, { at: [0, 0.03, 0] });
+    l.add(rod(0.025, 0.027, 0.056, 10), "#ffc26a", paper, {
+      at: [0, -0.026, 0],
+      glow: 1.5,
+    });
+    for (let i = 0; i < 4; i += 1)
+      l.add(rod(0.0035, 0.0035, 0.06, 4), "#a87c34", brass, {
+        at: [
+          Math.cos(i * 1.571 + 0.78) * 0.029,
+          -0.028,
+          Math.sin(i * 1.571 + 0.78) * 0.029,
+        ],
+      });
+    l.add(rod(0.034, 0.034, 0.012, 10), "#d3a44d", brass, {
+      at: [0, -0.038, 0],
+    });
+    this.lamp.add(make(l));
+    this.lamp.position.set(0.205, 0.0, 0.2);
+    this.hips.add(this.lamp);
 
     // A plum cardigan she knitted herself.
     const top = new Craft();
@@ -368,6 +393,12 @@ export class GranPuppet {
 
     this.buildHead(make);
   }
+
+  /** Where her lantern is, in the house. */
+  lanternAt(): Vector3 {
+    return this.lamp.getWorldPosition(this.lit);
+  }
+  private readonly lit = new Vector3();
 
   private buildHead(make: Maker): void {
     const c = new Craft();

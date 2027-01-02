@@ -14,6 +14,7 @@ import {
 import { aimOf } from "@/lib/tattletale/gran/aim";
 import { BALL } from "@/lib/tattletale/kid";
 import { KINDS } from "@/lib/tattletale/kinds";
+import { roomAt } from "@/lib/tattletale/house/space";
 import type {
   House,
   KindId,
@@ -38,6 +39,7 @@ import { egg, limb, melt, sculpt } from "../craft/sculpt";
 import {
   buildGlows,
   buildHalo,
+  buildMotes,
   buildSky,
   buildSmoke,
   buildSnow,
@@ -95,6 +97,9 @@ const BOUNCE: Record<string, string> = {
 /** How far a door stands open, and to which side. */
 const OPEN: Record<string, number> = { "kitchen-hall": Math.PI - 0.72 };
 
+/** How much lamplight hangs in the air. */
+const AIR = 0.017;
+
 const grey = new Color();
 /** What she is after. */
 const HERS = new Color("#ff8158");
@@ -132,6 +137,11 @@ export class Look {
   readonly things = new Map<number, Stuffed>();
   readonly weather = new Weather();
   private readonly snow = buildSnow(1100, this.weather.uniforms);
+  private readonly motes: ReturnType<typeof buildMotes>;
+  /** Gran's lantern: the room it lights, and how far up it is turned. */
+  private readonly hers = { room: -1, power: 0 };
+  /** Dust, and light hanging in the air. */
+  isRich = true;
   readonly key = new DirectionalLight("#ffffff", 1);
   readonly cast: Cast;
   readonly bits: Bits;
@@ -177,6 +187,15 @@ export class Look {
       this.snow.points,
       this.feet
     );
+    this.motes = buildMotes(
+      house.rooms.map((room) => {
+        const p = PENDANTS[room.id];
+        return [p.x, floorY(room.f) + TALL - p.drop - 0.3, 0.3] as const;
+      }),
+      air,
+      uScale
+    );
+    this.scene.add(this.motes.points);
     const { solid, soft } = buildHouse(house);
     this.scene.add(
       this.piece(solid, "set"),
@@ -483,6 +502,25 @@ export class Look {
     });
   }
 
+  /** It is at her waist, and only ever lights the room she is in. */
+  private lantern(r: Round, dt: number): void {
+    const { hers } = this;
+    const at = this.set.uniforms.uHers.value as Vector4;
+    const room = this.house.rooms.indexOf(roomAt(this.house, r.gran.at));
+    // From one room to the next it goes behind the wall, and comes up again.
+    const isHere = room === hers.room;
+    hers.power += ((isHere ? 1 : 0) - hers.power) * (1 - Math.exp(-dt * 14));
+    if (!isHere && hers.power < 0.06) hers.room = room;
+    const p = this.cast.gran.lanternAt();
+    at.set(
+      p.x,
+      p.y,
+      p.z + 0.1,
+      hers.power * 0.34 * (1 - (1 - this.weather.flicker) * 2)
+    );
+    this.set.uniforms.uHersRoom.value = hers.room;
+  }
+
   /** What the picture is for, just now. */
   mood(mode: Mode): void {
     this.cast.isWaiting = mode === "plan";
@@ -616,6 +654,11 @@ export class Look {
     }
     this.carry(r, time);
     this.haunt(r, time);
+    this.lantern(r, dt);
+    const air = this.set.uniforms.uAir;
+    air.value +=
+      ((this.isRich ? AIR : 0) - air.value) * (1 - Math.exp(-dt * 3));
+    this.motes.power.value = this.weather.isCalm ? 0 : air.value / AIR;
     const g = this.cast.gran.root.position;
     const size = Math.max(0.78, 74 / eye.scale / 0.62);
     this.cloud.group.position.set(
@@ -733,6 +776,7 @@ export class Look {
 
   /** A device that can't keep up: coarser shadows, and less snow. */
   goPlain(): void {
+    this.isRich = false;
     const { shadow } = this.key;
     shadow.mapSize.set(1024, 1024);
     shadow.map?.dispose();

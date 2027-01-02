@@ -7,7 +7,8 @@
  *   node scripts/tattletale-pictures.mjs [icons|cover|wide]
  *
  * They are cached for a long time: one that has shipped and changes needs a new
- * name (`iconVersion` in app/tattletale/page.tsx, or the cover's folder).
+ * name (`iconVersion` in app/tattletale/page.tsx, or RETAKEN in
+ * lib/game-kit/covers.ts for a cover).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
@@ -16,9 +17,9 @@ import sharp from "sharp";
 const URL = process.env.TATTLETALE_URL ?? "http://localhost:3461/tattletale";
 const only = process.argv[2];
 const ICONS = "public/tattletale-icons";
-const COVER = "public/game-covers/v1/tattletale.webp";
+const COVER = "public/game-covers/v1/tattletale-2.webp";
 /** "wide" takes only this one: the small one is cached for a year. */
-const WIDE = "public/game-covers/v1/wide/tattletale.webp";
+const WIDE = "public/game-covers/v1/wide/tattletale-2.webp";
 
 const browser = await chromium.launch({
   channel: "chrome",

@@ -51,8 +51,25 @@ interface Held {
 /** As near as this to the edge, and the picture moves on. */
 const EDGE = 54;
 
-/** Dots to a pixel, as a device falls behind. */
-const RUNGS = [2, 1.6, 1.3, 1];
+/**
+ * As a device falls behind: dots to a pixel, and how the picture is finished.
+ * The dark the lamps leave goes first, then the softness, then the dots.
+ */
+/** Dots in a picture, at most: an iPad mini's. Each is kept many times over, and
+ * a browser that runs out of room closes the page. */
+const MOST = 3.4e6;
+/** Milliseconds a picture is held, at least, while nothing is being moved. */
+const HOLD = 24;
+/** And how long after the last move it is still again. */
+const SETTLE = 140;
+
+const RUNGS = [
+  { dots: 2, is: "rich" },
+  { dots: 1.6, is: "rich" },
+  { dots: 1.6, is: "fair" },
+  { dots: 1.3, is: "plain" },
+  { dots: 1, is: "plain" },
+] as const;
 
 /** The loop: fingers in, steps of the round, a picture out. */
 export class Game {
@@ -86,6 +103,12 @@ export class Game {
   private old = 0;
   private torch = 0;
   private isDirty = true;
+  /** When the last picture was drawn, and whether there is a new pose since. */
+  private drawn = 0;
+  private hasPose = true;
+  /** When anything last moved with a finger, or the camera; and if that is now. */
+  private moved = 0;
+  private isMoving = false;
   time = 0;
   isPaused = false;
   /** Less swinging about of the camera. */
@@ -107,7 +130,7 @@ export class Game {
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = PCFShadowMap;
     this.gl.shadowMap.autoUpdate = false;
-    this.post = Post.make(this.gl);
+    this.post = Post.make(this.gl, this.look.set);
     this.hands = new Hands(
       this.eye,
       {
@@ -343,11 +366,20 @@ export class Game {
   resize(): void {
     const { clientWidth: w, clientHeight: h } = this.canvas;
     if (w === 0 || h === 0) return;
-    this.gl.setPixelRatio(Math.min(RUNGS[this.rung], window.devicePixelRatio));
+    this.gl.setPixelRatio(
+      Math.min(
+        RUNGS[this.rung].dots,
+        window.devicePixelRatio,
+        Math.sqrt(MOST / (w * h))
+      )
+    );
     this.gl.setSize(w, h, false);
     this.post?.resize(this.canvas.width, this.canvas.height);
     this.look.resize(h, this.gl.getPixelRatio());
-    this.eye.resize(w, h);
+    // The canvas wears the screen's own inset as a margin that does nothing; the
+    // buttons stand 12 off the edge as it is (SAFE_BOTTOM).
+    const bar = parseFloat(getComputedStyle(this.canvas).scrollMarginBottom);
+    this.eye.resize(w, h, Math.max(0, (bar || 0) - 12));
     this.isDirty = true;
   }
 
@@ -442,6 +474,7 @@ export class Game {
     const dt = Math.min(0.1, gone);
     this.last = ms;
     if (this.isPaused && !this.isDirty) return;
+    const isDue = this.isDirty;
     this.isDirty = false;
     const down = this.pace.frame(gone);
     if (this.pace.isProbing) return;
@@ -470,7 +503,17 @@ export class Game {
             ? 3.4
             : 1.7;
     this.eye.go(this.watch ?? this.aim(), dt, swift);
-    this.draw(isPose, dt);
+    this.hasPose ||= isPose;
+    // It is a film: with nothing moving under a finger, each picture of it is
+    // held for a moment, and can be twice as rich for the same warm battery.
+    if (this.held || this.hands.isDragging || this.eye.isMoving)
+      this.moved = ms;
+    this.isMoving = ms - this.moved < SETTLE;
+    if (isDue || this.isMoving || ms - this.drawn > HOLD) {
+      this.draw(this.hasPose, (ms - this.drawn) / 1000);
+      this.drawn = ms;
+      this.hasPose = false;
+    }
     this.host.onFrame(this, dt);
   };
 
@@ -512,7 +555,9 @@ export class Game {
   private ease(down: number): void {
     if (this.rung >= RUNGS.length - 1) return;
     this.rung = Math.min(RUNGS.length - 1, this.rung + down);
-    if (this.rung >= 2) {
+    const { is } = RUNGS[this.rung];
+    if (is === "fair") this.post?.goFair();
+    if (is === "plain") {
       this.post?.goPlain();
       this.look.goPlain();
     }
@@ -535,7 +580,7 @@ export class Game {
       this.look.frame
     );
     if (tale?.beat) this.shine(tale, dt);
-    post.draw(this.gl, this.look.scene, this.eye.camera);
+    post.draw(this.gl, this.look.scene, this.eye.camera, this.isMoving);
   }
 
   /** The torch the house tells by: on what gave you away, and on her. */

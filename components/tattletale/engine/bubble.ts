@@ -11,6 +11,7 @@ import type { Bubble, KindId } from "@/lib/tattletale/types";
 import { KINDS } from "@/lib/tattletale/kinds";
 import { Craft, paper } from "../craft/mesh";
 import { egg, melt, sculpt } from "../craft/sculpt";
+import { OVER } from "../craft/stuff";
 
 /**
  * What Gran is thinking, on a cloud cut out of paper over her head: the thing
@@ -102,8 +103,7 @@ function mark(text: string, color = INK): Mesh {
     t.anisotropy = 4;
     m = new MeshBasicMaterial({
       map: t,
-      transparent: true,
-      depthWrite: false,
+      ...OVER,
       toneMapped: false,
     });
     m.userData.w = c.width / 128;
@@ -204,6 +204,9 @@ export class ThoughtCloud {
       const s = Math.min(0.42 / tall, 0.25 / half);
       o.scale.set(s, s, s * 0.35);
       o.position.y = (-tall * s) / 2;
+      // Its back stands on the cloud, or a chair's would sink into the paper.
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      o.position.z = -(o.geometry.boundingBox?.min.z ?? 0) * s * 0.35;
       o.castShadow = false;
       o.receiveShadow = false;
       o.material.uniforms.uLift.value = 1.15;
