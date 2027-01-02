@@ -268,13 +268,35 @@ export default function KeepQuiet({ frames, game }: KeepQuietProps) {
             <circle ref={knob} cx={MID} cy="126" r="9" fill="#ffcf7a" />
           </g>
           <g ref={part("sneeze")} style={{ display: "none" }}>
+            {/* Eyes screwed up, and a nose that is about to go. */}
+            <path
+              d="M38 50l13 7-13 7M122 50l-13 7 13 7"
+              fill="none"
+              stroke="#fbf0d9"
+              strokeWidth="5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
             <g ref={nose} style={{ transformOrigin: "80px 74px" }}>
-              <path d="M80 38c5 18 24 26 24 42 0 12-10 17-24 17s-24-5-24-17c0-16 19-24 24-42Z" />
-              <circle cx="71" cy="86" r="4" fill="#5b2c22" />
-              <circle cx="89" cy="86" r="4" fill="#5b2c22" />
+              <path d="M73 52c0 14-3 20-9 26-7 7-5 17 4 18 4 .4 6 2 12 2s8-1.6 12-2c9-1 11-11 4-18-6-6-9-12-9-26Z" />
+              <path
+                d="M69 88c2-2.5 5-2.5 7 0M84 88c2-2.5 5-2.5 7 0"
+                fill="none"
+                stroke="#5b2c22"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+              />
             </g>
             <g ref={fingers} fill="#ffe3ad" className="transition-transform">
-              <rect x="44" y="97" width="76" height="17" rx="8.5" />
+              <path d="M145 103.5H66a9.5 9.5 0 0 0 0 19h66Z" />
+              <rect
+                x="60"
+                y="109"
+                width="17"
+                height="8"
+                rx="4"
+                fill="#fff6e0"
+              />
             </g>
           </g>
           <g ref={part("titters")} style={{ display: "none" }}>

@@ -320,7 +320,7 @@ export const SPOT_NAMES: Record<SpotKind, string> = {
   screen: "Behind the screen",
   sacks: "Behind the sacks",
   armchair: "Behind the armchair",
-  den: "In the den",
+  den: "In the blanket fort",
   theatre: "Behind the puppet theatre",
 };
 
