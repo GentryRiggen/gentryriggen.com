@@ -30,14 +30,14 @@ TAU = 2 * math.pi
 
 
 @stuff
-def steel(n, color=(0.50, 0.505, 0.52), rough=0.2, dent=0.0016):
+def steel(n, color=(0.34, 0.385, 0.45), rough=0.23, dent=0.002):
     """Beaten by hand and polished since: soft dents, fine scratches, and dark
     where no cloth gets in."""
     blotch = n.noise(9, 5, 0.6)
     fine = n.noise((160, 160, 30), 3, 0.6)
     k = n.ramp(blotch, (0.42, 0.0), (0.75, 0.8))
-    c = n.mix(n.math("MULTIPLY", k, 0.55), color, (0.20, 0.185, 0.165))
-    c = n.mix(n.math("MULTIPLY", n.worn(), 0.6), c, (0.78, 0.78, 0.8))
+    c = n.mix(n.math("MULTIPLY", k, 0.55), color, (0.125, 0.13, 0.14))
+    c = n.mix(n.math("MULTIPLY", n.worn(), 0.6), c, (0.62, 0.66, 0.72))
     g = n.add("ShaderNodeNewGeometry")
     deep = n.ramp(g.outputs["Pointiness"], (0.42, 1.0), (0.49, 0.0))
     c = n.mix(n.math("MULTIPLY", deep, 0.75), c, (0.06, 0.05, 0.042))

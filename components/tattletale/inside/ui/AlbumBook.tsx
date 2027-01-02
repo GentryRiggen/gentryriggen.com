@@ -29,14 +29,12 @@ export default function AlbumBook({ where, album, onClose }: AlbumBookProps) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Gran's album"
+      aria-label="Your photos"
       data-testid="album"
       className={`absolute inset-0 z-20 flex flex-col bg-[#3b2130] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <div className="flex items-center justify-between">
-        <h2 className={`text-3xl short:text-2xl ${DISPLAY}`}>
-          Gran&apos;s album
-        </h2>
+        <h2 className={`text-3xl short:text-2xl ${DISPLAY}`}>Your photos</h2>
         <button
           type="button"
           data-testid="album-close"

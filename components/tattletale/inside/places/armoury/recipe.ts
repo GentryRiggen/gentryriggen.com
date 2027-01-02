@@ -70,6 +70,7 @@ const STUFF: Recipe["stuff"] = {
     map: "flags_color",
     normal: "flags_normal",
     orm: "flags_orm",
+    color: [0.74, 0.85, 1],
     roughMul: 0.8,
   },
   oak: {

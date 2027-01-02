@@ -24,7 +24,7 @@ export function useHeard(
   sound: TattleSound
 ): (stage: Stage, play: Play, place: PlaceSounds, dt: number) => void {
   const was = useRef({
-    phase: "hide",
+    phase: "",
     n: 0,
     gone: 0,
     x: 0,
@@ -66,6 +66,7 @@ export function useHeard(
         o.tick = 0;
         if (seen.phase === "hide") {
           sound.play("plan");
+          say("hide");
           o.n = 0;
         }
         if (seen.phase === "count") sound.play("count");

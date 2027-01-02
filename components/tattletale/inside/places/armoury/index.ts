@@ -11,7 +11,16 @@ export const ARMOURY_LOOK: PlaceLook = {
   seeker: (look, tall, shade) => new SirClank(look, tall, shade),
   sounds: {
     // He never says a word. There is nobody in there to say one.
-    says: {},
+    says: {
+      hide: "clank-hide",
+      seek: "clank-seek",
+      come: "clank-come",
+      heard: "clank-heard",
+      wrong: "clank-wrong",
+      won: "clank-found",
+      lost: "clank-lost",
+      fine: "clank-fine",
+    },
     isCounting: false,
     noises: {
       step: STEP,
