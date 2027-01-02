@@ -31,6 +31,7 @@ module.exports = [
   "lib/plane-builder/balance/__tests__/balance.test.ts",
   "lib/tattletale/__tests__/boat.sim.test.ts",
   "lib/tattletale/__tests__/nights.sim.test.ts",
+  "lib/tattletale/inside/__tests__/gran.sim.test.ts",
   "lib/tides-out/__tests__/clumsy.sim.test.ts",
   "lib/tides-out/__tests__/road.sim.test.ts",
   "components/shipwreck/scene/splash/__tests__/splash.test.ts",

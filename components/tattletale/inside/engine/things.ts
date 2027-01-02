@@ -13,25 +13,13 @@ import {
   type BufferGeometry,
   type Material,
 } from "three";
-import { tallOf, reachOf } from "@/lib/tattletale/inside/solid";
-import { SIZE, type Indoor } from "@/lib/tattletale/inside/sizes";
+import { reachOf } from "@/lib/tattletale/inside/solid";
 import type { Pose, Thing } from "@/lib/tattletale/inside/types";
 import type { KindId } from "@/lib/tattletale/types";
-import { MODELS } from "../../models/things";
 import type { Look } from "./look";
+import { MINE } from "./over";
 
 /** The things in the room, and you among them: each a mesh that stands. */
-
-const shapes = new Map<KindId, BufferGeometry>();
-export function shapeOf(kind: KindId): BufferGeometry {
-  let g = shapes.get(kind);
-  if (!g) {
-    g = MODELS[kind]().craft.done();
-    shapes.set(kind, g);
-  }
-  return g;
-}
-export const sizeOf = (kind: KindId): number => SIZE[kind as Indoor] ?? 0.7;
 
 /** Soft and dark, for under everything. */
 function blotTexture(): CanvasTexture {
@@ -52,9 +40,13 @@ function blotTexture(): CanvasTexture {
   return t;
 }
 
+const away = (m: Material | Material[]): void => {
+  for (const one of Array.isArray(m) ? m : [m]) one.dispose();
+};
+
 export class Standing {
   readonly root = new Group();
-  readonly mesh: Mesh<BufferGeometry, Material>;
+  readonly mesh: Mesh<BufferGeometry, Material | Material[]>;
   readonly blot: Mesh;
   kind: KindId;
   private stood = "";
@@ -66,9 +58,7 @@ export class Standing {
     flat: PlaneGeometry
   ) {
     this.kind = kind;
-    this.mesh = new Mesh(shapeOf(kind), look.stuff());
-    this.mesh.castShadow = true;
-    this.mesh.receiveShadow = true;
+    this.mesh = new Mesh<BufferGeometry, Material | Material[]>();
     this.blot = new Mesh(flat, blot);
     this.blot.rotation.x = -Math.PI / 2;
     this.blot.position.y = 0.0015;
@@ -78,8 +68,12 @@ export class Standing {
   }
 
   private shape(): void {
-    this.mesh.geometry = shapeOf(this.kind);
-    this.mesh.scale.setScalar(sizeOf(this.kind));
+    const { mesh, look, kind } = this;
+    const own = look.thing(kind);
+    away(mesh.material);
+    mesh.geometry = own.geometry;
+    mesh.material = own.material;
+    mesh.scale.copy(own.scale);
     const { hx, hz } = reachOf(this.kind);
     const low = Math.min(hx, hz);
     this.blot.scale.set((hx + low * 0.35) * 2.1, (hz + low * 0.35) * 2.1, 1);
@@ -96,19 +90,18 @@ export class Standing {
   put(at: Pose): boolean {
     this.root.position.set(at.x, at.y, at.z);
     this.root.rotation.y = at.turn;
-    return this.light(at);
+    return this.isNew(at);
   }
 
-  light(at: Pose): boolean {
+  private isNew(at: Pose): boolean {
     const now = `${at.x.toFixed(3)} ${at.y} ${at.z.toFixed(3)} ${at.turn.toFixed(3)}`;
     if (now === this.stood) return false;
     this.stood = now;
-    this.look.stand?.(this.mesh.material, at, tallOf(this.kind));
     return true;
   }
 
   dispose(): void {
-    this.mesh.material.dispose();
+    away(this.mesh.material);
   }
 }
 
@@ -157,6 +150,20 @@ export class Things {
     return isNew;
   }
 
+  /** One that stands nowhere: for whoever isn't a thing. */
+  spare(kind: KindId): Standing {
+    return new Standing(this.look, kind, this.blot, this.flat);
+  }
+  /** The soft dark under somebody. */
+  shade(wide: number): Mesh {
+    const m = new Mesh(this.flat, this.blot);
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.002;
+    m.scale.set(wide, wide, 1);
+    m.renderOrder = 1;
+    return m;
+  }
+
   dispose(): void {
     for (const s of this.all.values()) s.dispose();
     this.blot.map?.dispose();
@@ -192,6 +199,31 @@ export function ghostOf(of: Standing): Mesh<BufferGeometry, MeshBasicMaterial> {
   );
   m.scale.copy(of.mesh.scale);
   m.renderOrder = 9;
+  m.layers.set(MINE);
   of.mesh.renderOrder = 10;
+  return m;
+}
+
+/**
+ * Where you can be seen, marked and not drawn: for a picture that has you in
+ * it already, so that the pale shape keeps off your own front.
+ */
+export function plainSightOf(ghost: Mesh): Mesh {
+  const m = new Mesh(
+    ghost.geometry,
+    new MeshBasicMaterial({
+      colorWrite: false,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -30,
+      stencilWrite: true,
+      stencilRef: 1,
+      stencilZPass: ReplaceStencilOp,
+    })
+  );
+  m.renderOrder = 8;
+  m.layers.set(MINE);
+  ghost.add(m);
   return m;
 }

@@ -17,6 +17,7 @@ interface TitleProps {
   save: Save;
   house: HouseId;
   onHouse: (id: HouseId) => void;
+  onInside: () => void;
   night: number;
   onNight: (n: number) => void;
   onPlay: (sort: Sort) => void;
@@ -40,6 +41,7 @@ export default function Title({
   save,
   house,
   onHouse,
+  onInside,
   night,
   onNight,
   onPlay,
@@ -93,7 +95,7 @@ export default function Title({
           // safe-area-ok: on a phone on its side it is under the name, as far in
           className="w-full pb-1 short:absolute short:top-[calc(4.25rem+env(safe-area-inset-top))] short:left-[max(1rem,env(safe-area-inset-left))] short:w-auto short:pb-0"
         >
-          <Houses house={house} onHouse={onHouse} />
+          <Houses house={house} onHouse={onHouse} onInside={onInside} />
         </div>
         <p
           key={night}

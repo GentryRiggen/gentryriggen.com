@@ -33,6 +33,11 @@ const fade = (v: number, a: number, b: number) => clamp((b - v) / (b - a));
 const habitOf = (kind: KindId) =>
   HABITS[kind as Indoor] ?? { on: ["floor"] as Ground[] };
 
+/** So far apart is close enough. */
+const HAND = 0.1;
+/** One thing by itself on a shelf or a table: nobody minds that. */
+const ALONE = 0.6;
+
 /** How far it is from the nearest wall or side of something, on the floor. */
 function offWall(room: Room, kind: KindId, at: Pose): number {
   const { hx, hz } = reachOf(kind);
@@ -78,21 +83,24 @@ export function fitOf(room: Room, things: readonly Stands[], me: Stands): Fit {
     const isKin = t.kind === kind;
     const isFriend = habit.with?.includes(t.kind as Indoor);
     const much =
-      (isKin ? 1 : isFriend ? 0.9 : 0.6) * fade(gap, isKin ? 0.35 : 0.2, 1.1);
+      (isKin ? 1 : isFriend ? 0.9 : 0.6) *
+      // A hand's breadth between them is how things are put.
+      fade(gap, HAND, 1.1) *
+      (0.9 + 0.1 * clamp(gap / 0.02));
     if (isKin && gap < 1.1) {
       const off = Math.abs(wrap(t.pose.turn - pose.turn));
       like = like === null ? off : Math.min(like, off);
     }
     company = Math.max(company, much);
     // On a shelf, as far back as its neighbour.
-    if (s.face !== undefined && much > best) {
+    if (s.face !== undefined && t.pose.on === pose.on && much > best) {
       best = much;
       const dx = t.pose.x - pose.x;
       const dz = t.pose.z - pose.z;
       line = fade(
         Math.abs(dx * Math.sin(s.face) + dz * Math.cos(s.face)),
-        0.015,
-        0.13
+        0.01,
+        0.12
       );
     }
   }
@@ -103,7 +111,7 @@ export function fitOf(room: Room, things: readonly Stands[], me: Stands): Fit {
       company * fade(off, 0.35, 1),
       0.75 * fade(off, 0.06, 0.5)
     );
-  else company = Math.max(company, 0.35);
+  else company = Math.max(company, ALONE);
 
   const face = faceFor(room, kind, pose);
   const wrong = face === null ? null : Math.abs(wrap(face - pose.turn));
@@ -111,13 +119,13 @@ export function fitOf(room: Room, things: readonly Stands[], me: Stands): Fit {
     ? 1
     : Math.max(
         wrong === null ? 0.45 : fade(wrong, 0.1, 1.2),
-        like === null ? 0 : fade(like, 0.1, 0.9) * 0.95
+        like === null ? 0 : fade(like, 0.05, 0.9) * 0.97
       );
 
   // What is furthest out is what is noticed.
-  const even = ground * 0.38 + company * 0.31 + turned * 0.23 + line * 0.08;
+  const even = ground * 0.35 + company * 0.29 + turned * 0.22 + line * 0.14;
   const least = Math.min(ground, company + 0.15, turned + 0.2);
-  const all = clamp(even * 0.65 + least * 0.35);
+  const all = clamp(even * 0.5 + least * 0.5);
   const lost: [Fit["why"], number][] = [
     ["ground", (1 - ground) * 0.45],
     ["alone", (1 - company) * 0.34],

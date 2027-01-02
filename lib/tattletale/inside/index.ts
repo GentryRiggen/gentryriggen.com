@@ -18,6 +18,7 @@ export type {
 } from "./types";
 export {
   ARM,
+  glaring,
   newState,
   seenBy,
   SOLO,

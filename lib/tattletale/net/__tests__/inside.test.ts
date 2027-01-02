@@ -126,8 +126,8 @@ describe("the real rooms, over the wire", () => {
     expect(real.pose.x).toBeCloseTo(mine().thing.pose.x, 2);
     expect(real.pose.turn).toBeCloseTo(0.5, 2);
     expect(hider.mark?.total).toBe(91);
-    // The seeker isn't told that there is one thing more.
-    expect(t.maker.view!.things).toHaveLength(t.state().things.length - 1);
+    // With their eyes shut, the seeker isn't told where anything is.
+    expect(t.maker.view!.things).toHaveLength(0);
 
     t.does[1] = { isReady: true };
     t.run(3);

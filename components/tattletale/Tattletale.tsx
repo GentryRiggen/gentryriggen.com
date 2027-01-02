@@ -584,6 +584,10 @@ export default function Tattletale() {
                   sound.noise("tap");
                   writeSave({ ...readSave(), house: id });
                 }}
+                onInside={() => {
+                  sound.hush();
+                  sound.noise("tap");
+                }}
                 night={night}
                 onNight={(n) => {
                   setPicked(n);

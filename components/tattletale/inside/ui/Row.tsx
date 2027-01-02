@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import type { KindId } from "@/lib/tattletale/types";
 import { SCRIPT } from "@/lib/tattletale/voice/script";
 import { FOCUS, GLOW, THREAD } from "../../ui/style";
@@ -9,14 +8,15 @@ interface RowProps {
   own: readonly { kind: KindId; picture: string }[];
   as: KindId;
   onBe: (kind: KindId) => void;
+  isOpen: boolean;
+  onOpen: (isOpen: boolean) => void;
 }
 
 export const nameOf = (kind: KindId): string =>
   SCRIPT[`what-${kind}`][0].split(".")[0];
 
 /** The ten things of tonight. Once you are one, only that is left of them. */
-export default function Row({ own, as, onBe }: RowProps) {
-  const [isOpen, setIsOpen] = useState(true);
+export default function Row({ own, as, onBe, isOpen, onOpen }: RowProps) {
   const picture = (src: string) => (
     // eslint-disable-next-line @next/next/no-img-element -- drawn just now, in the game
     <img
@@ -32,7 +32,7 @@ export default function Row({ own, as, onBe }: RowProps) {
         type="button"
         data-testid="row-open"
         aria-label={`You are this: ${nameOf(as)}. Show the others.`}
-        onClick={() => setIsOpen(true)}
+        onClick={() => onOpen(true)}
         className={`pointer-events-auto relative size-16 cursor-pointer touch-manipulation pb-1.5 transition-[scale] duration-100 active:scale-90 motion-reduce:transition-none ${FOCUS}`}
       >
         {picture(own.find((o) => o.kind === as)?.picture ?? "")}
@@ -55,7 +55,7 @@ export default function Row({ own, as, onBe }: RowProps) {
           aria-pressed={kind === as}
           onClick={() => {
             onBe(kind);
-            setIsOpen(false);
+            onOpen(false);
           }}
           className={`group pointer-events-auto relative h-15 w-14 cursor-pointer touch-manipulation pb-1.5 max-lg:w-12 max-md:w-[min(3.75rem,17vw)] short:h-13 short:w-11 ${FOCUS}`}
         >

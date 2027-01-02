@@ -3,6 +3,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
+  Points,
   Vector3,
   WebGLRenderTarget,
   type Material,
@@ -19,11 +20,12 @@ import {
   type Shot,
 } from "@/lib/tattletale/inside/mark";
 import { spiesFor } from "@/lib/tattletale/inside/photo";
-import { middleOf } from "@/lib/tattletale/inside/sight";
+import { middleOf, offGaze } from "@/lib/tattletale/inside/sight";
 import { reachOf, tallOf } from "@/lib/tattletale/inside/solid";
-import type { Mark, Spy } from "@/lib/tattletale/inside/types";
-import { SEE_THROUGH } from "./look";
-import { asScreen } from "./portraits";
+import type { Gaze, Mark, Spy, Thing } from "@/lib/tattletale/inside/types";
+import { aim, fovFor } from "./dark";
+import { SEE_THROUGH, type Shown } from "./look";
+import { asScreen } from "./screen";
 import type { Stage } from "./Stage";
 
 /**
@@ -38,9 +40,8 @@ const TALL = 900;
 const TRACE = 4;
 const KEPT = 520;
 
-export interface Photo {
-  mark: Mark;
-  fit: Fit;
+/** A picture with you in it, and where you are in that. */
+export interface Exposure {
   /** To look at, and a small one to keep. */
   picture: string;
   small: string;
@@ -48,6 +49,11 @@ export interface Photo {
   trace: { w: number; h: number; edge: number[]; hard: number[] };
   /** Where you are in it, 0 to 1. */
   box: { x: number; y: number; w: number; h: number } | null;
+}
+
+export interface Photo extends Exposure {
+  mark: Mark;
+  fit: Fit;
   /** Your colour, and the colour round you. */
   paint: readonly [string, string];
   /** What looking cost, in milliseconds. */
@@ -77,6 +83,8 @@ export class Booth {
   );
   private readonly tell = new WebGLRenderTarget(SMALL, SMALL);
   private readonly camera = new PerspectiveCamera(30, 1, 0.05, 30);
+  /** How far off whoever it is about. */
+  private far = 2;
 
   constructor(private readonly stage: Stage) {}
 
@@ -86,12 +94,17 @@ export class Booth {
 
   private dots(
     target: WebGLRenderTarget,
-    camera: PerspectiveCamera
+    camera: PerspectiveCamera,
+    as: Shown["as"] | "numbers"
   ): Uint8Array {
     const { gl } = this;
+    const { scene, look } = this.stage;
+    if (as === "numbers") {
+      gl.setRenderTarget(target);
+      gl.clear();
+      gl.render(scene, camera);
+    } else look.draw(gl, scene, camera, target, { as, focus: this.far });
     gl.setRenderTarget(target);
-    gl.clear();
-    gl.render(this.stage.scene, camera);
     const { width: w, height: h } = target;
     const out = new Uint8Array(w * h * 4);
     gl.readRenderTargetPixels(target, 0, 0, w, h, out);
@@ -115,7 +128,7 @@ export class Booth {
     let n = 0;
     for (const [key, s] of stage.things.all) {
       hide(s.blot);
-      if (key === stage.key) paint(s.mesh, YOU);
+      if (key === (this.it ?? stage.key)) paint(s.mesh, YOU);
       else if (isOnlyYou) hide(s.root);
       else {
         n += 1;
@@ -127,14 +140,11 @@ export class Booth {
       stage.look.group.traverse((o) => {
         if (o.userData[SEE_THROUGH]) hide(o);
         else if (o instanceof Mesh) paint(o, 0);
+        else if (o instanceof Points) hide(o);
       });
-    const { shadowMap } = this.gl;
-    const hasShadow = shadowMap.enabled;
-    shadowMap.enabled = false;
     try {
       return draw();
     } finally {
-      shadowMap.enabled = hasShadow;
       for (const [m, material] of was) m.material = material;
       for (const o of away) o.visible = true;
     }
@@ -168,12 +178,13 @@ export class Booth {
     this.quietly(() => {
       for (const { spy } of spies) {
         const far = this.aimAt(spy, at, wide);
-        const picture = this.dots(this.look, this.camera);
+        this.far = far;
+        const picture = this.dots(this.look, this.camera, "count");
         const whose = this.asNumbers(false, () =>
-          this.dots(this.tell, this.camera)
+          this.dots(this.tell, this.camera, "numbers")
         );
         const alone = this.asNumbers(true, () =>
-          this.dots(this.tell, this.camera)
+          this.dots(this.tell, this.camera, "numbers")
         );
         let whole = 0;
         for (let i = 0; i < alone.length; i += 4)
@@ -201,18 +212,20 @@ export class Booth {
   /** As a seeker would see it: every wall there, and no pale shape of you. */
   private quietly(draw: () => void): void {
     const { stage, gl } = this;
-    const { ghost } = stage;
+    const { ghost, figure } = stage;
     const wasThere = ghost.visible;
+    const wasIn = figure.root.visible;
     ghost.visible = false;
+    figure.root.visible = false;
+    stage.hidePin();
     stage.look.open(new Set());
-    const shadows = gl.shadowMap.needsUpdate;
     gl.getClearColor(clear);
     gl.setClearColor(0, 1);
     draw();
     gl.setRenderTarget(null);
     gl.setClearColor(clear, 1);
-    gl.shadowMap.needsUpdate = shadows && gl.shadowMap.needsUpdate;
     ghost.visible = wasThere;
+    figure.root.visible = wasIn;
     stage.stale();
   }
 
@@ -227,6 +240,7 @@ export class Booth {
     camera.position.set(from.x, from.y, from.z);
     const far = Math.hypot(mid.x - from.x, mid.y - from.y, mid.z - from.z);
     // As wide as a room is, and you off to one side: you have to look.
+    this.far = far;
     const wide = Math.max(1.5, Math.min(2.5, 1.1 + far * 0.4));
     const aside = (Math.sin(mid.x * 17 + mid.z * 29) > 0 ? 1 : -1) * 0.17;
     const turn = Math.atan2(mid.x - from.x, mid.z - from.z);
@@ -240,6 +254,63 @@ export class Booth {
       from.z + Math.cos(turn + off) * far
     );
     camera.updateMatrixWorld();
+    const { shot, ...rest } = this.expose();
+    return { ...rest, mark, fit, paint: paintOf(shot), took };
+  }
+
+  /** What they saw, those eyes: for the nearest that anybody came. */
+  from(eye: Gaze): Exposure {
+    const { camera } = this;
+    camera.fov = fovFor(WIDE / TALL);
+    camera.aspect = WIDE / TALL;
+    // Turned to you a little, if they only saw you out of a corner.
+    const { stage } = this;
+    const me = stage.nowThings().find((t) => t.key === stage.key)!;
+    const off = offGaze(eye, middleOf(me));
+    this.far = off.gap;
+    const over = (v: number, most: number) =>
+      Math.sign(v) * Math.max(0, Math.abs(v) - most);
+    aim(camera, {
+      ...eye,
+      turn: eye.turn + over(off.across, 0.28),
+      tilt: eye.tilt + over(off.up, 0.16),
+    });
+    const { shot, ...rest } = this.expose();
+    void shot;
+    return rest;
+  }
+
+  /** That one, whoever it was, from the best place to see it. */
+  of(thing: Thing): Exposure {
+    const { stage } = this;
+    const { seen } = stage.play;
+    const mid = middleOf(thing);
+    const spy =
+      spiesFor(stage.room, seen.things, thing.key)[0]?.spy ??
+      stage.room.spies[0];
+    const gap = Math.hypot(mid.x - spy.x, mid.z - spy.z);
+    this.far = gap;
+    const { camera } = this;
+    camera.fov = Math.min(56, (2 * Math.atan(0.85 / gap) * 180) / Math.PI);
+    camera.aspect = WIDE / TALL;
+    aim(camera, {
+      x: spy.x,
+      y: spy.y,
+      z: spy.z,
+      turn: Math.atan2(mid.x - spy.x, mid.z - spy.z),
+      tilt: Math.atan2(mid.y - spy.y, gap),
+    });
+    this.it = thing.key;
+    const { shot, ...rest } = this.expose();
+    void shot;
+    this.it = null;
+    return rest;
+  }
+  /** Who is meant, if it isn't you. */
+  private it: number | null = null;
+
+  private expose(): Exposure & { shot: Shot } {
+    const { camera } = this;
     const big = asScreen(new WebGLRenderTarget(WIDE, TALL, { samples: 4 }));
     const [w, h] = [WIDE / TRACE, TALL / TRACE];
     const little = asScreen(new WebGLRenderTarget(w, h, { samples: 4 }));
@@ -248,9 +319,9 @@ export class Booth {
     let picture: Uint8Array = new Uint8Array();
     let whose: Uint8Array = new Uint8Array();
     this.quietly(() => {
-      dots = this.dots(big, camera);
-      picture = this.dots(little, camera);
-      whose = this.asNumbers(false, () => this.dots(tell, camera));
+      dots = this.dots(big, camera, "photo");
+      picture = this.dots(little, camera, "count");
+      whose = this.asNumbers(false, () => this.dots(tell, camera, "numbers"));
     });
     big.dispose();
     little.dispose();
@@ -279,8 +350,7 @@ export class Booth {
     }
     const [whole, small] = develop(dots, WIDE, TALL);
     return {
-      mark,
-      fit,
+      shot,
       picture: whole,
       small,
       trace: {
@@ -298,8 +368,6 @@ export class Booth {
               w: (x1 + 1 - x0) / w,
               h: (y1 + 1 - y0) / h,
             },
-      paint: paintOf(shot),
-      took,
     };
   }
 

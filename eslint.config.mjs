@@ -79,6 +79,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // The quiz's function, bundled
     "functions/quiz/dist/**",
+    // three's own texture decoder, copied as it is
+    "public/tattletale/rooms/real/basis/**",
     // Agent worktrees
     ".claude/worktrees/**",
   ]),

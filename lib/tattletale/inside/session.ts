@@ -1,16 +1,18 @@
-import { between, next, shuffled } from "../rng";
+import { between, next, shuffled, type Rng } from "../rng";
 import type { KindId } from "../types";
 import { settle, wrap } from "./place";
 import { roomOf } from "./rooms";
-import { asTurned, partsOf, wayOut } from "./solid";
-import { middleOf, offGaze, shownFrom } from "./sight";
+import { asTurned, othersOf, wayOut, type Turned } from "./solid";
+import { inSight, middleOf, offGaze, shownFrom } from "./sight";
 import { INDOORS } from "./sizes";
+import { tuckIn } from "./tuck";
 import type {
   Happened,
   Hider,
   Input,
   Player,
   PlayerId,
+  Pose,
   Room,
   Rules,
   Seeker,
@@ -37,7 +39,8 @@ export const SOLO: Rules = {
   pokes: 5,
   noises: 1,
   hasHunch: true,
-  walk: 1.05,
+  extra: 5,
+  walk: 0.9,
   eye: 1.45,
 };
 export const TOGETHER: Rules = {
@@ -55,6 +58,9 @@ const POKE = 1.15;
 const SWIVEL = 0.7;
 const GIRTH = 0.2;
 const KEEP = 24;
+const PLAIN = 0.3;
+/** Seconds between one look and the next: ten a second. */
+const SIGHT = 0.1;
 /** Right at you: as near the middle of what they see as that. */
 const AT = 0.2;
 const GAZE = 0.45;
@@ -74,21 +80,23 @@ export function newState({ room: id, seed, roles, rules, hand }: Setup): State {
   const dice = { s: seed };
   const all = { ...(roles.length > 1 ? TOGETHER : SOLO), ...rules };
   const hiders = roles.filter((r) => r === "hide").length;
+  const stood = arranged(room, dice, all.extra);
   // Keys are shuffled, so that no number ever says which one is somebody.
   const keys = shuffled(
     dice,
-    Array.from({ length: room.things.length + hiders }, (_, i) => i + 1)
+    Array.from({ length: stood.length + hiders }, (_, i) => i + 1)
   );
-  const things: Thing[] = room.things.map((t, i) => ({
+  const things: Thing[] = stood.map((t, i) => ({
     key: keys[i],
     kind: t.kind,
-    pose: { ...t.pose },
+    pose: t.pose,
     isStirring: false,
-    out: 0.3,
+    // Some things catch the eye more than others, whoever they are.
+    out: between(dice, 0.1, 0.42),
     isCleared: false,
   }));
   const dealt = hand ? [...hand] : shuffled(dice, INDOORS).slice(0, HAND);
-  let n = room.things.length;
+  let n = stood.length;
   const players = roles.map((role): Player => {
     if (role === "seek")
       return {
@@ -103,11 +111,13 @@ export function newState({ room: id, seed, roles, rules, hand }: Setup): State {
         pokes: all.pokes,
         poking: null,
         found: 0,
+        known: [],
+        lit: [],
       };
     const key = keys[n];
     n += 1;
-    const kind = dealt[(n - room.things.length - 1) % dealt.length];
-    const beside = hiders > 1 ? (n - room.things.length - 1) * 0.5 : 0;
+    const kind = dealt[(n - stood.length - 1) % dealt.length];
+    const beside = hiders > 1 ? (n - stood.length - 1) * 0.5 : 0;
     const start = { ...room.start, x: room.start.x + beside };
     things.push({
       key,
@@ -149,6 +159,53 @@ export function newState({ room: id, seed, roles, rules, hand }: Setup): State {
   };
 }
 
+const mm = (n: number) => Math.round(n * 1000) / 1000;
+
+/**
+ * A hair off, as anything put down by hand is: for the room's own things and
+ * for whoever hides, so that no number is ever rounder than another.
+ */
+function hair(
+  room: Room,
+  dice: Rng,
+  others: readonly Turned[],
+  kind: KindId,
+  pose: Pose
+): Pose {
+  const at = settle(room, others, kind, {
+    ...pose,
+    x: pose.x + between(dice, -0.0025, 0.0025),
+    z: pose.z + between(dice, -0.0025, 0.0025),
+    turn: pose.turn + between(dice, -0.015, 0.015),
+  });
+  const to = at ?? pose;
+  return { ...to, x: mm(to.x), z: mm(to.z), turn: mm(wrap(to.turn)) };
+}
+
+/**
+ * The room as it is tonight: a few of its things are somewhere else, or
+ * others. So nobody who knows it by heart can count them and point.
+ */
+function arranged(
+  room: Room,
+  dice: Rng,
+  extra: number
+): { kind: KindId; pose: Pose }[] {
+  const all = room.things.map((t, key) => ({ ...t, key }));
+  const left = extra
+    ? shuffled(dice, all).slice(Math.min(extra - 1, all.length >> 2))
+    : all;
+  for (let i = 0; i < extra; i += 1) {
+    const key = all.length + i;
+    const to = tuckIn(room, left, key, shuffled(dice, INDOORS), dice);
+    if (to) left.push({ key, kind: to.be, pose: to.stand });
+  }
+  return left.map((t) => ({
+    kind: t.kind,
+    pose: hair(room, dice, othersOf(left, t.key), t.kind, t.pose),
+  }));
+}
+
 type Without<T> = T extends unknown ? Omit<T, "n" | "t"> : never;
 
 function tell(s: State, what: Without<Happened>): void {
@@ -157,14 +214,26 @@ function tell(s: State, what: Without<Happened>): void {
   if (s.happened.length > KEEP) s.happened.shift();
 }
 
+/**
+ * How much each thing before those eyes catches them, 0 to 1: what a player
+ * sees on the screen, for one who has no screen. Only ever for Gran, where the
+ * round is kept; it is never sent.
+ */
+export function glaring(s: State, id: PlayerId): Record<number, number> {
+  const me = s.players[id];
+  if (!isSeeker(me)) return {};
+  return Object.fromEntries(me.lit.map((k) => [k, thingOf(s, k).out]));
+}
+
+const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+/** The same, and much quicker: there are many of them, thirty times a second. */
+const copyOf = (t: Thing): Thing => ({ ...t, pose: { ...t.pose } });
+/** As a seeker is told of it: how loud it is, is for their own eyes to say. */
+const plainOf = (t: Thing): Thing => ({ ...copyOf(t), out: PLAIN });
 const isHider = (p: Player): p is Hider => p.role === "hide";
 const isSeeker = (p: Player): p is Seeker => p.role === "seek";
 export const thingOf = (s: { things: Thing[] }, key: number): Thing =>
   s.things.find((t) => t.key === key)!;
-
-/** The boxes of everything but that. */
-export const othersOf = (things: readonly Thing[], key: number) =>
-  things.flatMap((t) => (t.key === key ? [] : partsOf(t.kind, t.pose)));
 
 /** The better the photo, the less she has to go on. */
 const VAGUE: Readonly<Record<number, number>> = {
@@ -175,9 +244,16 @@ const VAGUE: Readonly<Record<number, number>> = {
   5: 0,
 };
 
-function begin(s: State, phase: State["phase"]): void {
+function begin(s: State, room: Room, phase: State["phase"]): void {
   s.phase = phase;
   s.since = 0;
+  if (phase === "count")
+    for (const p of s.players) {
+      if (!isHider(p)) continue;
+      const t = thingOf(s, p.key);
+      const others = othersOf(s.things, p.key);
+      t.pose = hair(room, s.dice, others, t.kind, t.pose);
+    }
   if (phase === "count") {
     // The first one's photo, and somewhere near it: never the place itself.
     const first = s.players.find(isHider);
@@ -335,6 +411,21 @@ function seek(
   }
 }
 
+/** What is in front of their eyes, and so what they know of it from now on. */
+function notice(s: State, room: Room): void {
+  for (const me of s.players) {
+    if (!isSeeker(me)) continue;
+    const now = inSight(room, s.things, me.eye).map((n) => n.thing);
+    me.lit = now.map((t) => t.key);
+    me.known = [
+      ...me.known
+        .filter((t) => !me.lit.includes(t.key))
+        .map((t) => ({ ...t, isStirring: false })),
+      ...now.map(copyOf),
+    ].sort((a, b) => a.key - b.key);
+  }
+}
+
 /** How near they came, and how often they looked right at you. */
 function watch(s: State, room: Room, dt: number): void {
   for (const me of s.players) {
@@ -376,6 +467,7 @@ export function step(
 ): void {
   if (s.phase === "over") return;
   const room = roomOf(s.room);
+  const was = s.since;
   s.t += dt;
   s.since += dt;
   s.players.forEach((p, i) => {
@@ -387,34 +479,38 @@ export function step(
   const hiders = s.players.filter(isHider);
   if (s.phase === "hide") {
     const isLate = s.rules.hide !== null && s.since >= s.rules.hide;
-    if (isLate || hiders.every((h) => h.isReady)) begin(s, "count");
+    if (isLate || hiders.every((h) => h.isReady)) begin(s, room, "count");
   } else if (s.phase === "count") {
-    if (s.since >= s.rules.count) begin(s, "seek");
+    if (s.since >= s.rules.count) begin(s, room, "seek");
   } else {
+    if (Math.floor(was / SIGHT) !== Math.floor(s.since / SIGHT) || was === 0)
+      notice(s, room);
     watch(s, room, dt);
     const seekers = s.players.filter(isSeeker);
+    // A poke that has begun is seen to its end, whatever the clock says.
+    const isPoking = seekers.some((k) => k.poking);
     if (
-      s.since >= s.rules.seek ||
+      (s.since >= s.rules.seek && !isPoking) ||
       hiders.every((h) => h.isFound) ||
       seekers.every((k) => k.pokes <= 0 && !k.poking)
     )
-      begin(s, "over");
+      begin(s, room, "over");
   }
 }
 
-const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
-
 /**
  * What that player's device may be told. Whoever seeks gets things among
- * things: who is who isn't in it, nor anything that differs for somebody, and
- * while they hide it gets only the room as it was.
+ * things: who is who isn't in it, nor anything that differs for somebody.
+ * While they hide it gets nothing. Once it looks for them it
+ * gets what it has seen and no more, each as it was when last seen: so the
+ * house seen from outside never shows what those eyes haven't, and something
+ * new in a dark room doesn't show, or show that it is new.
  */
 export function seenBy(s: State, me: PlayerId): Seen {
   const player = s.players[me];
   const isSeeking = player.role === "seek";
   const isOpen = !isSeeking || s.phase === "over";
-  const keys = new Set(s.players.filter(isHider).map((h) => h.key));
-  const isShut = isSeeking && (s.phase === "hide" || s.phase === "count");
+  const isLooking = isSeeking && s.phase === "seek";
   const long =
     s.phase === "hide"
       ? s.rules.hide
@@ -423,14 +519,16 @@ export function seenBy(s: State, me: PlayerId): Seen {
         : s.phase === "seek"
           ? s.rules.seek
           : null;
-  return copy({
+  // With their eyes shut, nothing at all: not even the room as it was.
+  const things = isOpen ? s.things : isLooking ? player.known : [];
+  const rest = copy<Omit<Seen, "things">>({
     v: 1,
     room: s.room,
     phase: s.phase,
     left: long === null ? null : Math.max(0, long - s.since),
     me,
-    player,
-    things: isShut ? s.things.filter((t) => !keys.has(t.key)) : s.things,
+    player: player.role === "seek" ? { ...player, known: [], lit: [] } : player,
+    lit: player.role === "seek" && s.phase === "seek" ? player.lit : null,
     hiders: isOpen
       ? s.players.flatMap((p, i) =>
           isHider(p)
@@ -450,8 +548,9 @@ export function seenBy(s: State, me: PlayerId): Seen {
           ]
         : []
     ),
-    hand: s.hand,
+    hand: isOpen ? s.hand : [],
     hunch: isSeeking || isOpen ? s.hunch : null,
     happened: s.happened,
   });
+  return { ...rest, things: things.map(isOpen ? copyOf : plainOf) };
 }

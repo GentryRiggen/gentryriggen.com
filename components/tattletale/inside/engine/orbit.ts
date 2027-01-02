@@ -11,6 +11,10 @@ const NEAREST = 0.22;
 const FURTHEST = 9.5;
 const LOW = -0.12;
 const HIGH = 1.45;
+/** From further off than this it is the whole house that you look at. */
+const HOUSE = 5;
+/** How it looks for a way over what it is behind. */
+const RISE = 0.09;
 
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -30,6 +34,11 @@ export class Orbit {
   private to = { turn: -0.12, tilt: 0.42, far: 3.4 };
   private least = NEAREST;
   isMoving = false;
+  /** Is there something between you and there? */
+  isBehind: (from: Vector3) => boolean = () => false;
+  /** How much higher it is than you asked, to look over the sofa. */
+  private lift = 0;
+  private lifted = 0;
 
   constructor({ bounds: b }: Room) {
     this.whole.set((b.x0 + b.x1) / 2, 0.75, (b.z0 + b.z1) / 2);
@@ -59,26 +68,47 @@ export class Orbit {
     if (isNow) Object.assign(this, this.to);
   }
 
-  /** Follows its own way there; true while it is still going. */
-  update(dt: number): boolean {
+  private from(tilt: number, to: Vector3): Vector3 {
+    const flat = Math.cos(tilt) * this.far;
+    return to.set(
+      this.at.x + Math.sin(this.turn) * flat,
+      Math.max(0.04, this.at.y + Math.sin(tilt) * this.far),
+      this.at.z + Math.cos(this.turn) * flat
+    );
+  }
+
+  /** Over the top of what it would be behind, if that is any better. */
+  private rise(): number {
+    if (this.far > HOUSE) return 0;
+    for (let t = this.to.tilt; t < HIGH; t += RISE)
+      if (!this.isBehind(this.from(t, this.spot))) return t - this.to.tilt;
+    return 0;
+  }
+  private readonly spot = new Vector3();
+
+  /**
+   * Follows its own way there; true while it is still going. While you are
+   * being moved it doesn't look for a better place: your finger is on it.
+   */
+  update(dt: number, isHeld = false): boolean {
     const k = 1 - Math.exp(-dt * 16);
     const { to } = this;
     const gap =
       Math.abs(to.turn - this.turn) +
       Math.abs(to.tilt - this.tilt) +
-      Math.abs(to.far - this.far) / this.far;
+      Math.abs(to.far - this.far) / this.far +
+      Math.abs(this.lift - this.lifted);
     this.turn += (to.turn - this.turn) * k;
     this.tilt += (to.tilt - this.tilt) * k;
     this.far += (Math.max(this.least, to.far) - this.far) * k;
-    const out = smooth(4.5, 8.5, this.far);
+    // A narrow screen can't show all of the house: then keep to your end of it.
+    const wide = 0.2 + 0.8 * smooth(0.45, 1.3, this.camera.aspect);
+    const out = smooth(4.5, 8.5, this.far) * wide;
     this.at.lerpVectors(this.focus, this.whole, out);
-    const flat = Math.cos(this.tilt) * this.far;
+    if (!isHeld) this.lift = this.rise();
+    this.lifted += (this.lift - this.lifted) * (1 - Math.exp(-dt * 7));
     const { camera } = this;
-    camera.position.set(
-      this.at.x + Math.sin(this.turn) * flat,
-      Math.max(0.04, this.at.y + Math.sin(this.tilt) * this.far),
-      this.at.z + Math.cos(this.turn) * flat
-    );
+    this.from(Math.min(HIGH, this.tilt + this.lifted), camera.position);
     camera.near = Math.max(0.01, Math.min(0.12, this.far * 0.05));
     camera.updateProjectionMatrix();
     camera.lookAt(this.at);
