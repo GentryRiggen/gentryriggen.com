@@ -62,6 +62,34 @@
       "collectionGroup": "hpStats",
       "fieldPath": "cells",
       "indexes": []
+    },
+    {
+      "collectionGroup": "ttMeet",
+      "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "seats",
+      "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "seats",
+      "fieldPath": "offer",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "seats",
+      "fieldPath": "answer",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "ttTries",
+      "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
     }
   ]
 }

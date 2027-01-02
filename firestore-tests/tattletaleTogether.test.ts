@@ -15,7 +15,6 @@ import {
   getDocs,
   limit,
   query,
-  serverTimestamp,
   setDoc,
   updateDoc,
   writeBatch,
@@ -85,7 +84,7 @@ const spend = (
     game,
     isMaker,
     n,
-    at: serverTimestamp(),
+    expireAt: minutes(24 * 60),
     ...patch,
   });
 const past = (path: string, data: object) =>
@@ -195,7 +194,7 @@ describe("somebody trying numbers", () => {
       game: GAME,
       isMaker: false,
       n: 1,
-      at: serverTimestamp(),
+      expireAt: minutes(24 * 60),
     });
     both.set(doc(db, `ttMeet/${GAME}/seats/1`), knock("stranger"));
     await assertFails(both.commit());
@@ -229,9 +228,11 @@ describe("somebody trying numbers", () => {
   it("writes a try and nothing else there", async () => {
     const db = who("stranger");
     await assertFails(spend(db, "stranger", "123456", 1, false, { x: 1 }));
-    await assertFails(
-      spend(db, "stranger", "123456", 1, false, { at: minutes(0) })
-    );
+    // Nor one that would be cleared away while it still counts, or never.
+    for (const expireAt of [minutes(0), minutes(170), minutes(49 * 60), "no"])
+      await assertFails(
+        spend(db, "stranger", "123456", 1, false, { expireAt })
+      );
     for (const game of ["12345", "1234567", "12345a", "123450", "12/456", BACK])
       await assertFails(spend(db, "stranger", game, 1));
   });

@@ -34,6 +34,8 @@ const GAME_MS = 9.5 * 60_000;
 /** An account lasts an hour, and a game must end with whoever put it up. */
 const FRESH_MS = 40 * 60_000;
 const SEAT_MS = 100_000;
+/** A day: right even for an iPad whose clock is hours out. */
+const TRIES_MS = 24 * 3_600_000;
 export const SEATS = [1, 2, 3] as const;
 export type SeatNo = (typeof SEATS)[number];
 
@@ -230,19 +232,12 @@ export class MeetingPlace {
       const cost = isMaker ? MAKING : 1;
       if (this.spent + cost <= TRIES) {
         const status = await this.commit(
-          this.set(
-            `ttTries/${session.uid}`,
-            {
-              game: { stringValue: id },
-              isMaker: { booleanValue: isMaker },
-              n: { integerValue: String(this.spent + cost) },
-            },
-            {
-              updateTransforms: [
-                { fieldPath: "at", setToServerValue: "REQUEST_TIME" },
-              ],
-            }
-          )
+          this.set(`ttTries/${session.uid}`, {
+            game: { stringValue: id },
+            isMaker: { booleanValue: isMaker },
+            n: { integerValue: String(this.spent + cost) },
+            expireAt: this.due(TRIES_MS),
+          })
         );
         if (status === 200) {
           this.spent += cost;

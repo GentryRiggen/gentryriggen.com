@@ -1066,12 +1066,16 @@ service cloud.firestore {
 
     function ttTry(before) {
       let d = request.resource.data;
-      return d.keys().hasOnly(['game', 'isMaker', 'n', 'at'])
-        && d.keys().hasAll(['game', 'isMaker', 'n', 'at'])
+      return d.keys().hasOnly(['game', 'isMaker', 'n', 'expireAt'])
+        && d.keys().hasAll(['game', 'isMaker', 'n', 'expireAt'])
         && d.game is string && ttNumber(d.game)
         && d.isMaker is bool
         && d.n is int && d.n == before + (d.isMaker ? 4 : 1) && d.n <= 20
-        && d.at == request.time;
+        // Cleared away in the end, but never while the account is still any use:
+        // without its count it would have twenty more.
+        && d.expireAt is timestamp
+        && d.expireAt > request.time + duration.value(3, 'h')
+        && d.expireAt <= request.time + duration.value(48, 'h');
     }
 
     match /ttTries/{uid} {
