@@ -49,7 +49,8 @@ export default function Title({
         <div
           role="group"
           aria-label="Houses"
-          className="flex flex-wrap justify-center gap-x-6"
+          // safe-area-ok: on a phone on its side it is under the name, as far in
+          className="flex flex-wrap justify-center gap-x-6 short:absolute short:top-[calc(3.75rem+env(safe-area-inset-top))] short:left-[max(1.25rem,env(safe-area-inset-left))] short:flex-col short:items-start"
         >
           {HOUSE_IDS.map((id) => (
             <button
