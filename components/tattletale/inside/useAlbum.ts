@@ -54,6 +54,7 @@ export function useAlbum(): Albumed {
   );
   const learn = useCallback(
     (hint: string) => {
+      if (album.known.includes(hint)) return;
       const now = joined(read(), album);
       if (now.known.includes(hint)) return;
       change({ ...now, known: [...now.known, hint] });

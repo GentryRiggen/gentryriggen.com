@@ -18,6 +18,8 @@ interface HuntProps {
   onTurn: (by: number) => void;
   onGrip: (isOn: boolean) => void;
   onNoise: () => void;
+  /** And not a friend. */
+  isGran: boolean;
   /** What is being said. */
   caption: string | null;
 }
@@ -31,6 +33,7 @@ export default function Hunt({
   onTurn,
   onGrip,
   onNoise,
+  isGran,
   caption,
 }: HuntProps) {
   const pane = useRef<HTMLDivElement>(null);
@@ -60,12 +63,12 @@ export default function Hunt({
             className={`mt-1.5 flex items-center gap-1.5 text-[#fbf0d9] ${KEY_WORD}`}
           >
             <PeekSign className="size-6" />
-            Gran sees
+            {isGran ? "Gran sees" : "They see"}
           </p>
         </div>
         <ViewKey view={view} onView={onView} />
       </div>
-      <Left seen={seen} whose="Gran has" />
+      <Left seen={seen} whose={isGran ? "Gran has" : "They have"} />
       <p
         data-testid="caption"
         aria-live="polite"

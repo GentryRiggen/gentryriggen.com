@@ -131,8 +131,15 @@ export function decide(
       clue: first.clue,
     };
 
-  // Something to look behind: a near one sooner, but never always the same.
+  // What is new in here, and looks right, or nearly: that wants a look.
   const isBusy = isOff(v);
+  for (const { key, isTwice } of v.mind.wonders) {
+    const t = v.things.find((o) => o.key === key);
+    if (t && !isBusy)
+      return { go: "eye", key, at: { f: t.f, x: t.x }, isTwice };
+  }
+
+  // Something to look behind: a near one sooner, but never always the same.
   if (!been.hasChecked && !isBusy) {
     const spot = v.house.spots
       .filter(

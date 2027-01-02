@@ -215,8 +215,18 @@ export function isClear(
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const dz = to.z - from.z;
+  // Most of a room is nowhere near that line: a quick look first.
+  const [xa, xb] = dx < 0 ? [to.x, from.x] : [from.x, to.x];
+  const [ya, yb] = dy < 0 ? [to.y, from.y] : [from.y, to.y];
+  const [za, zb] = dz < 0 ? [to.z, from.z] : [from.z, to.z];
   for (const s of room.solids)
     if (
+      s.x0 <= xb &&
+      s.x1 >= xa &&
+      s.z0 <= zb &&
+      s.z1 >= za &&
+      s.y0 <= yb &&
+      s.y1 >= ya &&
       isCut(
         from.x,
         from.y,
@@ -234,6 +244,16 @@ export function isClear(
     )
       return false;
   for (const b of others) {
+    const half = b.hx + b.hz;
+    if (
+      b.x - half > xb ||
+      b.x + half < xa ||
+      b.z - half > zb ||
+      b.z + half < za ||
+      b.y0 > yb ||
+      b.y1 < ya
+    )
+      continue;
     // In its own directions, as it is turned.
     const ox = from.x - b.x;
     const oz = from.z - b.z;

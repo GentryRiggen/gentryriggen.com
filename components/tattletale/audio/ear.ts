@@ -144,6 +144,18 @@ export class Ear {
           if (kind && KINDS[kind].use === e.use) say(`use-${e.use}`);
           break;
         }
+        case "twice":
+          this.play(r, "hm", r.gran.at, 1.3);
+          say("lean");
+          break;
+        case "pass":
+          // To herself, as she turns away; and then you may breathe.
+          if (!isTold) {
+            this.spoke = this.time;
+            sound.say("oops", true, 1);
+            this.play(r, "phew", e.at, 0.8);
+          }
+          break;
         case "stare":
           say("clue-stir");
           break;
@@ -212,7 +224,7 @@ export class Ear {
     const { sound } = this;
     if (e.is === "gasp") sound.cue("gasp", r.night.gasp);
     else if (e.is === "over") sound.cue(e.how);
-    else if (e.is === "oops") sound.cue("wrong");
+    else if (e.is === "oops" || e.is === "pass") sound.cue("wrong");
     else if (
       e.is === "hunt" ||
       e.is === "poke" ||

@@ -1,24 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import GameShell from "@/components/game-kit/GameShell";
-import { createTestHooks } from "@/lib/game-kit/testHooks";
 import { thingOf } from "@/lib/tattletale/inside/session";
 import type { Seen } from "@/lib/tattletale/inside/types";
 import { useCaption, useTattleSound } from "../audio/useTattleSound";
-import { tattleDisplay, tattleText } from "../fonts";
 import { DISPLAY, MAIN, SHADE } from "../ui/style";
 import type { Exposure } from "./engine/booth";
 import type { Play } from "./engine/play";
 import type { Moment, Stage, View } from "./engine/Stage";
 import Circled from "./ui/Circled";
+import Hint from "./ui/Hint";
 import Poker from "./ui/Poker";
+import { useAlbum } from "./useAlbum";
 import { useKeys } from "./useKeys";
-import { useStage } from "./useStage";
+import type { Staged } from "./useStage";
 import { useView } from "./useView";
 
 interface SeekRoundProps {
   play: Play;
+  staged: Staged;
   /** Another one, once this is over. */
   onAgain: () => void;
 }
@@ -26,25 +26,17 @@ interface SeekRoundProps {
 const LATE = 0.15;
 
 /** A round for whoever seeks: through your eyes, or the dark house outside. */
-export default function SeekRound({ play, onAgain }: SeekRoundProps) {
+export default function SeekRound({ play, staged, onAgain }: SeekRoundProps) {
+  const { stage, booth, listen } = staged;
   const [seen, setSeen] = useState<Seen>(play.seen);
-  const canvas = useRef<HTMLCanvasElement>(null);
   const sound = useTattleSound();
   const caption = useCaption();
+  const { album, learn } = useAlbum();
   const [view, setView] = useView("seek");
   const [canPoke, setCanPoke] = useState(false);
   const [end, setEnd] = useState<Exposure | null>(null);
-  const moment = useRef<(m: Moment) => void>(() => undefined);
-  const frame = useRef<(s: Stage, dt: number) => void>(() => undefined);
   const late = useRef(0);
   const heard = useRef({ n: 0, phase: "", gone: 0 });
-  const { stage, booth, isReady, isBroken } = useStage(
-    canvas,
-    play,
-    (m) => moment.current(m),
-    (s, dt) => frame.current(s, dt)
-  );
-
   const look = (to: View) => {
     setView(to);
     stage.current?.setView(to);
@@ -52,7 +44,9 @@ export default function SeekRound({ play, onAgain }: SeekRoundProps) {
   };
   const poke = () => {
     const t = stage.current?.aimed;
-    if (t) play.send({ poke: t.key });
+    if (!t) return;
+    play.send({ poke: t.key });
+    learn("poke");
   };
   const keys = useKeys(stage, {
     peek: () => look(view === "out" ? "eyes" : "out"),
@@ -62,23 +56,20 @@ export default function SeekRound({ play, onAgain }: SeekRoundProps) {
   });
 
   useEffect(() => {
-    if (!isReady) return;
     const s = stage.current!;
     s.setView(view);
     s.orbit.go({ far: 8.6, tilt: 0.72 }, true);
-    return createTestHooks("__inside", {
-      play,
-      stage: s,
-      booth: booth.current,
-    });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as it begins
-  }, [booth, isReady, play, stage]);
+  }, []);
 
   useEffect(() => {
-    moment.current = (m) => {
-      if (m.what === "go") sound.noise(m.isOk ? "tap" : "clack", 0, 0.35);
+    const moment = (m: Moment) => {
+      if (m.what === "look") learn("turn");
+      if (m.what !== "go") return;
+      sound.noise(m.isOk ? "tap" : "clack", 0, 0.35);
+      if (m.isOk) learn("go");
     };
-    frame.current = (s, dt) => {
+    const frame = (s: Stage, dt: number) => {
       const now = play.seen;
       const h = heard.current;
       if (now.phase === "seek") keys(s, dt);
@@ -122,22 +113,19 @@ export default function SeekRound({ play, onAgain }: SeekRoundProps) {
       setSeen(now);
       setCanPoke(s.aimed !== null);
     };
+    listen({ moment, frame });
   });
 
   const isWon = seen.player.role === "seek" && seen.player.found > 0;
   return (
-    <GameShell
-      testId="inside"
-      className={`bg-[#0c0f19] text-[#fbf0d9] ${tattleDisplay.variable} ${tattleText.variable}`}
-    >
-      <canvas
-        ref={canvas}
-        data-ready={isReady}
-        data-phase={seen.phase}
-        data-testid="inside-canvas"
-        className="absolute inset-0 size-full touch-none outline-none"
-      />
-      {isBroken && <p>This device can&apos;t draw the room.</p>}
+    <div data-phase={seen.phase} className="contents">
+      {seen.phase === "seek" && !caption && (
+        <Hint
+          of={canPoke ? ["go", "turn", "poke"] : ["go", "turn"]}
+          known={album.known}
+          className="bottom-24 max-md:bottom-32 short:bottom-16"
+        />
+      )}
       {seen.phase !== "over" && (
         <Poker
           seen={seen}
@@ -180,6 +168,6 @@ export default function SeekRound({ play, onAgain }: SeekRoundProps) {
           </button>
         </div>
       )}
-    </GameShell>
+    </div>
   );
 }

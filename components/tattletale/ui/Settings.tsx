@@ -1,6 +1,6 @@
 "use client";
 
-import { BellOff, Captions, House, NotebookPen, RotateCcw } from "lucide-react";
+import { BellOff, Captions, NotebookPen, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import {
   useChannelSwitches,
@@ -11,12 +11,14 @@ import { canPlayOnSilent, onSilent, setOnSilent } from "../audio/onSilent";
 import { tattleChannels } from "../audio/useTattleSound";
 import { TATTLETALE_MENU } from "../menuLook";
 import { captions } from "../options";
+import { DoorGlyph } from "./Glyphs";
 import { FOCUS } from "./style";
 
 interface SettingsProps {
+  /** A round is on, or has just been. */
   isOut: boolean;
   onNotebook: () => void;
-  onTitle: () => void;
+  onLeave: () => void;
   onStartOver: () => void;
   onClose: () => void;
 }
@@ -25,7 +27,7 @@ interface SettingsProps {
 export default function Settings({
   isOut,
   onNotebook,
-  onTitle,
+  onLeave,
   onStartOver,
   onClose,
 }: SettingsProps) {
@@ -38,6 +40,17 @@ export default function Settings({
   return (
     <GameMenuPanel
       look={TATTLETALE_MENU}
+      lead={
+        isOut
+          ? {
+              id: "leave",
+              icon: DoorGlyph,
+              label: "Leave this game",
+              onSelect: onLeave,
+              testId: "menu-leave",
+            }
+          : undefined
+      }
       switches={[...channels, voice]}
       options={[
         {
@@ -61,17 +74,6 @@ export default function Settings({
       ]}
       account="tattletale"
       actions={[
-        ...(isOut
-          ? [
-              {
-                id: "title",
-                icon: House,
-                label: "All the nights",
-                onSelect: onTitle,
-                testId: "menu-title",
-              },
-            ]
-          : []),
         {
           id: "notebook",
           icon: NotebookPen,

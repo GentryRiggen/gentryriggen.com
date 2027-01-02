@@ -110,6 +110,30 @@ export class Eye {
     return { y: this.view.y0 + tall / 2 - (px * tall) / this.h, tall };
   }
 
+  /** Right up to you, with what is on either side: to place yourself. */
+  near(x: number, y: number): Shot {
+    const tall = Math.max(3, Math.min(6.2, 2.9 / this.aspect));
+    return this.about({ x, y: y + 0.55, tall });
+  }
+
+  /**
+   * That, in the middle of what is free of words, pictures and buttons: with
+   * as much night over the roof, or snow under the house, as they need.
+   */
+  about({ x, y, tall }: Shot): Shot {
+    const unit = tall / this.h;
+    // On a phone on its side the words are at the top.
+    const top = (this.h < 500 ? 88 : TOP) * unit;
+    const low = this.sill * unit;
+    const least = this.view.y0 - low + tall / 2;
+    const most = this.view.y1 + top - tall / 2;
+    return {
+      x: this.within({ x, y, tall }).x,
+      y: Math.max(least, Math.min(most, y - (low - top) / 2)),
+      tall,
+    };
+  }
+
   /** To look round: closer in than that, about there. */
   close(x: number, y: number): Shot {
     const tall = Math.max(5.4, this.play(x, y, 0).tall * 0.62);
@@ -122,7 +146,7 @@ export class Eye {
   /** Where a hand may put the picture: anywhere that has some house in it. */
   free(s: Shot): Shot {
     const most = Math.max(this.whole.tall, this.view.y1 - this.view.y0) * 1.03;
-    const tall = Math.max(3.2, Math.min(most, s.tall));
+    const tall = Math.max(1.9, Math.min(most, s.tall));
     // A little night at the edges, so the end of the house can be felt.
     const keep = (v: number, a: number, b: number, half: number) => {
       const inset = Math.min((b - a) / 2 - 1.2, half * 0.72);

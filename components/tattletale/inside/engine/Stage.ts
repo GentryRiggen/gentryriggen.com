@@ -59,6 +59,8 @@ export type Moment =
   | { what: "slide"; speed: number }
   | { what: "click" }
   | { what: "stuck" }
+  /** You look round. */
+  | { what: "look" }
   /** Somebody who seeks is off to there, or can't get there. */
   | { what: "go"; isOk: boolean };
 
@@ -101,6 +103,8 @@ export class Stage {
   private readonly plainSight: Mesh;
   /** The room has come. */
   isIn = false;
+  /** The round whose first picture has been on the screen. */
+  private shown: Play | null = null;
   mode: Mode = "place";
   onMoment: (m: Moment) => void = () => undefined;
   isCalm = false;
@@ -401,6 +405,8 @@ export class Stage {
   // ---- The camera
 
   look2(dx: number, dy: number, twist: number, times: number): void {
+    if (Math.abs(dx) + Math.abs(dy) > 1 || Math.abs(times - 1) > 0.01)
+      this.onMoment({ what: "look" });
     if (this.mode === "peek") {
       if (this.peekAt)
         this.peekAt.zoom = Math.max(
@@ -534,6 +540,10 @@ export class Stage {
     if (!this.isIn) return;
     this.isStale = false;
     this.draw();
+    if (this.shown !== this.play) {
+      this.shown = this.play;
+      this.play.drawn?.();
+    }
     const down = this.pace.frame(dt);
     if (down && this.rung < RUNGS.length - 1) {
       this.rung = Math.min(RUNGS.length - 1, this.rung + down);

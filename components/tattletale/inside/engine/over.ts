@@ -9,6 +9,7 @@ import {
   ShaderMaterial,
   SrcColorFactor,
   Vector2,
+  Vector3,
   ZeroFactor,
   type DepthTexture,
   type PerspectiveCamera,
@@ -57,12 +58,16 @@ uniform vec2 uDot;
 uniform mat4 uBack;
 uniform mat4 uEye;
 uniform mat4 uSee;
+uniform vec3 uMe;
 ${LIT}
 void main() {
   float d = texture2D(uFar, vUv).r;
   vec4 at = uBack * vec4(vec3(vUv, d) * 2.0 - 1.0, 1.0);
-  at = uEye * vec4(at.xyz / at.w, 1.0);
-  gl_FragColor = vec4(mix(${DARK}, vec3(1.0), d < 1.0 ? litAt(uSee * at, -at.z) : 0.0), 1.0);
+  vec3 here = at.xyz / at.w;
+  // Whoever it is is always there to be seen, in the dark too.
+  float me = smoothstep(0.42, 0.3, length(here.xz - uMe.xz)) * step(here.y, uMe.y + 0.35);
+  at = uEye * vec4(here, 1.0);
+  gl_FragColor = vec4(mix(${DARK}, vec3(1.0), d < 1.0 ? max(me, litAt(uSee * at, -at.z)) : 0.0), 1.0);
 }`,
     uniforms: {
       uFar: { value: null },
@@ -71,6 +76,7 @@ void main() {
       uBack: { value: new Matrix4() },
       uEye: { value: new Matrix4() },
       uSee: { value: new Matrix4() },
+      uMe: { value: new Vector3() },
     },
     blending: CustomBlending,
     blendSrc: ZeroFactor,
@@ -115,6 +121,7 @@ void main() {
     u.uDot.value.copy(d.uDot.value);
     u.uEye.value.copy(d.uEye.value);
     u.uSee.value.copy(d.uSee.value);
+    u.uMe.value.copy(dark.at);
     u.uBack.value
       .copy(camera.matrixWorld)
       .multiply(camera.projectionMatrixInverse);

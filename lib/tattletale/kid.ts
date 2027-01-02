@@ -13,7 +13,7 @@ import {
 } from "./house/space";
 import { KINDS, SIZES } from "./kinds";
 import { newQuiet, stepQuiet } from "./quiet";
-import { keepIn, seatAt, settle, surfaceAt } from "./seat";
+import { keepIn, limitOf, seatAt, settle, surfaceAt } from "./seat";
 import type {
   Command,
   Errand,
@@ -64,6 +64,7 @@ const climbOf = (r: Round): number =>
 function stop(r: Round): void {
   const { kid } = r;
   kid.stick = null;
+  kid.push = null;
   kid.errand = { do: "stand" };
   // On the stairs you can't stand about: the legs you are on stay.
   kid.legs = kid.at.link && kid.legs[0] ? [kid.legs[0]] : [];
@@ -157,9 +158,15 @@ export function command(r: Round, c: Command, say: Say): void {
   }
   if (c.do === "stick") {
     if (Math.hypot(c.x, c.y) < 0.15) {
-      if (kid.stick) stop(r);
+      // The lightest tap is still a whole nudge.
+      if (kid.push && kid.push.secs < NUDGE) kid.push.isLetGo = true;
+      else if (kid.stick) stop(r);
       return;
     }
+    const way = c.x < 0 ? -1 : 1;
+    if (!kid.as) kid.push = null;
+    else if (kid.push?.way !== way || kid.push.isLetGo)
+      kid.push = { way, secs: 0, held: 0, isLetGo: false };
     if (!kid.as) unfold(r, say);
     kid.reach = 0;
     kid.stick = { x: c.x, y: c.y, isRun: c.isRun };
@@ -355,7 +362,55 @@ function byStick(r: Round, say: Say): number {
     if (near) return walk(r, Math.sign(near.x - kid.at.x), speed, say);
   }
   if (Math.abs(s.x) < 0.2) return 0;
+  if (kid.as && kid.push) return shuffle(r, kid.push, speed, say);
   return walk(r, Math.sign(s.x), speed, say);
+}
+
+/** A tap is this long, at least, and goes about three centimetres. */
+const NUDGE = 0.1;
+/** It starts as slow as this, and only then goes as fast as it can. */
+const INCH = 0.3;
+const SLOWLY = 0.45;
+const SPED = 1.15;
+/** Up against something, you have to mean it. */
+const MEANT = 0.45;
+
+/**
+ * A thing, a hair at a time: it starts slowly, so that a tap is a nudge, and
+ * comes to rest against what it meets. Keep pushing, and it goes on past.
+ */
+function shuffle(
+  r: Round,
+  push: NonNullable<Round["kid"]["push"]>,
+  speed: number,
+  say: Say
+): number {
+  const { kid } = r;
+  const { way } = push;
+  const k = Math.max(0, Math.min(1, (push.secs - SLOWLY) / (SPED - SLOWLY)));
+  push.secs += DT;
+  const was = kid.at.x;
+  const at = {
+    f: kid.at.f,
+    x: was,
+    isUp: kid.isUp,
+    spot: kid.spot,
+  };
+  const end = limitOf(r.house, r.things, kid.as!, at, way);
+  const fast = INCH + (speed - INCH) * k;
+  let moved = 0;
+  if (!end || (end.x - was) * way > fast * DT) {
+    push.held = 0;
+    moved = walk(r, way, fast, say);
+  } else {
+    // As far as it goes, and then a push to get past.
+    kid.at.x = end.x;
+    moved = Math.abs(end.x - was);
+    push.held += DT;
+    if (push.held > MEANT && !end.isFirm) moved = walk(r, way, fast, say);
+  }
+  if (push.isLetGo && push.secs >= NUDGE - 1e-6) stop(r);
+  return moved;
 }
 
 function walk(r: Round, way: number, speed: number, say: Say): number {

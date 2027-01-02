@@ -202,6 +202,18 @@ export const BOAT: House = {
     { f: 2, x: 11.65, isTop: true },
     { f: 2, x: 12.5, isTop: true },
   ],
+  lamps: [
+    { f: 0, x: 3.3 },
+    { f: 0, x: 7.05 },
+    { f: 0, x: 11.45 },
+    { f: 0, x: 14.75 },
+    { f: 1, x: 1.4 },
+    { f: 1, x: 5.5 },
+    { f: 1, x: 11.65 },
+    { f: 1, x: 16.4 },
+    { f: 2, x: 5.35 },
+    { f: 2, x: 11.35 },
+  ],
   owns: {
     lifebelt: 2,
     lantern: 2,

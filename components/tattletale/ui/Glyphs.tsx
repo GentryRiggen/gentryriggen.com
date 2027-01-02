@@ -173,6 +173,16 @@ export function HopGlyph({ className }: GlyphProps) {
   );
 }
 
+/** The way out: a door left open, and an arrow through it. */
+export function DoorGlyph({ className }: GlyphProps) {
+  return (
+    <svg {...line} className={className}>
+      <path d="M12.5 11V9.500C12.5 6 15.5 4 19.5 4s7 2 7 5.500V27.500h-14V23" />
+      <path d="M21 17H4.500M9.5 12l-5 5 5 5" />
+    </svg>
+  );
+}
+
 /** One step that way. */
 export function StepGlyph({ className }: GlyphProps) {
   return (

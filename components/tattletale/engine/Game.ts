@@ -2,6 +2,7 @@ import { PCFShadowMap, WebGLRenderer } from "three";
 import { gapTo } from "@/lib/tattletale/gran/view";
 import { freeSeat, isHid } from "@/lib/tattletale/kid";
 import { newRound, step, TICKS } from "@/lib/tattletale/round";
+import { KINDS } from "@/lib/tattletale/kinds";
 import { seatOfYou } from "@/lib/tattletale/seat";
 import { tell, type Beat } from "@/lib/tattletale/story";
 import { heelOf } from "@/lib/tattletale/swell";
@@ -14,9 +15,11 @@ import type {
   RoundEvent,
   Sort,
 } from "@/lib/tattletale/types";
+import type { Waits } from "../lessons";
+import { Album } from "./album";
 import { Eye, HOUSE, type Shot } from "./eye";
 import { Hands, type Hit, type Way } from "./hands";
-import { floorY, kidPoint, Z_WALK, type Vec } from "./layout";
+import { floorY, kidPoint, STOREY, Z_WALK, type Vec } from "./layout";
 import { Look } from "./look";
 import { Pace } from "./pace";
 import { pictureOf } from "./picture";
@@ -39,6 +42,13 @@ export interface Host {
   /** Looking, or hiding, from now on. */
   onWay(way: Way): void;
   onReady(): void;
+}
+
+/** The edges of the screen that the title has something on, in CSS pixels. */
+interface Kept {
+  top: number;
+  bottom: number;
+  left: number;
 }
 
 /** One of the ten at the end of a finger. */
@@ -64,6 +74,9 @@ const HOLD = 24;
 /** And how long after the last move it is still again. */
 const SETTLE = 140;
 
+/** Until the title has been measured. */
+const AT_FIRST: Kept = { top: 108, bottom: 236, left: 0 };
+
 const RUNGS = [
   { dots: 2, is: "rich" },
   { dots: 1.6, is: "rich" },
@@ -71,6 +84,17 @@ const RUNGS = [
   { dots: 1.3, is: "plain" },
   { dots: 1, is: "plain" },
 ] as const;
+
+/** After a nudge the picture stays close for as long as this. */
+const CLOSE = 2.4;
+/** Held on for longer, you are going somewhere, and not placing yourself. */
+const GOING = 1.3;
+/** She looked right at you, and walks on: a moment to enjoy that. */
+const TREAT = 1.5;
+const SLOW = 0.35;
+
+/** What she does with her nose right up to something. */
+const CLOSE_BY: ReadonlySet<string> = new Set(["eye", "lean", "poke", "oops"]);
 
 /** How far the picture leans on the longest roll: about a degree and a half. */
 const LEAN = 0.026;
@@ -103,6 +127,11 @@ export class Game {
   /** What you will be, and where, as soon as she counts. */
   wish: { kind: Own; f: number; x: number; y: number } | null = null;
   private coast = { x: 0, y: 0 };
+  /** When you last nudged yourself along, and when she last let you be. */
+  private nudged = -99;
+  private treat = -99;
+  /** Pictures of you with her right there, for afterwards. */
+  private readonly album = new Album();
   private closeness = 0;
   private old = 0;
   private torch = 0;
@@ -115,8 +144,15 @@ export class Game {
   private isMoving = false;
   time = 0;
   isPaused = false;
+  /**
+   * Time stands still while you are shown how to keep quiet: all of it, or
+   * until you play. Nothing is stepped, so the replay knows nothing of it.
+   */
+  waits: Waits | null = null;
   /** Less swinging about of the camera. */
   isCalm = false;
+  /** How much of the screen the title has written on, in CSS pixels. */
+  private kept: Kept | null = null;
   /** Where to look, for tests and for pictures. */
   watch: Shot | null = null;
   /** For tests: how fast time goes. */
@@ -150,7 +186,7 @@ export class Game {
       },
       () => (this.isPlaying ? this.round : null),
       // Nothing is done before she counts.
-      (c) => void (this.mode === "play" && this.queue.push(c)),
+      (c) => this.send(c),
       (hit) => this.host.onLook(hit),
       (does) => {
         if (does === "find") this.find();
@@ -168,6 +204,26 @@ export class Game {
     this.resize();
     this.eye.cut(this.aim());
     this.raf = requestAnimationFrame(this.frame);
+  }
+
+  private send(c: Command): void {
+    if (this.mode !== "play" || this.waits === "watch") return;
+    if (this.waits === "press") {
+      // Only playing it is playing it.
+      const isPlay =
+        c.do === "catch" ||
+        (c.do === "hold" && c.isOn) ||
+        (c.do === "lean" && c.to !== 0);
+      if (!isPlay) return;
+      this.waits = null;
+    }
+    this.queue.push(c);
+  }
+
+  /** Hold everything, and nobody's finger is down. */
+  wait(how: Waits): void {
+    this.queue = [{ do: "hold", isOn: false }];
+    this.waits = how;
   }
 
   // ---- What is on
@@ -211,8 +267,17 @@ export class Game {
     this.resize();
   }
 
+  /** What the title needs for itself: the house stands in what is left. */
+  keep(kept: Kept): void {
+    const isFirst = this.kept === null;
+    this.kept = kept;
+    if (isFirst && this.mode === "show") this.eye.cut(this.aim());
+    this.isDirty = true;
+  }
+
   title(): void {
     this.mode = "show";
+    this.waits = null;
     this.tale = null;
     this.ended = null;
     this.look.cast.isTold = false;
@@ -233,6 +298,10 @@ export class Game {
     this.round = newRound(this.house, n, seed, memory, sort);
     this.reel = new Reel(this.house);
     this.queue = [];
+    this.waits = null;
+    this.nudged = -99;
+    this.treat = -99;
+    this.album.open();
     this.over = 0;
     this.look.open(this.round);
     this.pace.open();
@@ -441,6 +510,15 @@ export class Game {
     }
     if (r.events.length === 0) return;
     this.look.hear(r.events, r);
+    for (const e of r.events) {
+      if (e.is === "pass") this.treat = this.time;
+      // She is right there: that is worth a picture.
+      const isYou = "key" in e && e.key === r.things.length;
+      if ((e.is === "eye" && isYou) || e.is === "pass")
+        this.album.ask(r.tick / TICKS + (e.is === "eye" ? 0.5 : 0));
+      else if (e.is === "poke" && e.target === r.things.length)
+        this.album.ask(r.tick / TICKS + 0.1);
+    }
     // Seen! Eyes front: the picture comes back to you, and a tap is a tap.
     if (r.events.some((e) => e.is === "gasp")) {
       this.isMoved = false;
@@ -469,19 +547,27 @@ export class Game {
     const r = this.round;
     const { whole, aspect } = this.eye;
     if (this.mode === "show") {
-      const wide = this.eye.play(r.gran.at.x, 0, 0);
-      // Held upright there isn't room for the house: after Gran, then.
-      if (aspect < 1)
-        return {
-          x: this.isCalm ? 9.1 : wide.x,
-          ...this.eye.over(wide.tall * 1.06, this.eye.width < 640 ? 284 : 236),
-        };
+      const { top, bottom, left } = this.kept ?? AT_FIRST;
+      const { width: w, height: h, view } = this.eye;
+      const room = Math.max(h / 4, h - top - bottom);
+      // Held upright there isn't room for the house: after Gran, then, with
+      // all three floors between the name and what is written.
+      if (aspect < 1) {
+        const tall = Math.max(7.6 / aspect, (3.15 * STOREY * h) / room);
+        const { x } = this.eye.within({ x: r.gran.at.x, y: 0, tall });
+        return { x: this.isCalm ? 9.1 : x, ...this.eye.over(tall, bottom) };
+      }
       const sway = this.isCalm ? 0 : Math.sin(this.time * 0.13);
-      const isShort = this.eye.height < 512;
+      const tall = Math.max(
+        ((view.y1 - view.y0) * h) / room,
+        ((view.x1 - view.x0) * h * 1.04) / (w - left)
+      );
+      const spare = Math.max(0, (room * tall) / h - (view.y1 - view.y0));
+      const { y } = this.eye.over(tall, bottom);
       return {
-        x: whole.x + sway * 0.25,
-        y: isShort ? 3.9 : 3.75,
-        tall: Math.max(isShort ? 15.4 : 16.6, whole.tall * 1.04),
+        x: whole.x - ((left / 2) * tall) / h + sway * 0.25,
+        y: y - spare / 2,
+        tall,
       };
     }
     if (this.mode === "tell" && this.tale?.beat) {
@@ -503,7 +589,32 @@ export class Game {
       );
     if (this.free) return this.free;
     const v = this.you();
+    if (this.isClose) return this.eye.near(v.x, v.y);
+    // Bent over you, or over the one beside you: nothing else matters now.
+    const isOver = isHid(r) && CLOSE_BY.has(r.gran.doing.do) && gapTo(r) < 2.3;
+    if (isOver && !this.isCalm)
+      return this.eye.about({
+        ...this.both(r, r.kid.at.x, r.kid.at.f, 5, 0),
+        y: floorY(r.kid.at.f) + 1.45,
+      });
     return this.eye.play(v.x, v.y, this.isCalm ? 0 : this.closeness);
+  }
+
+  /** You are placing yourself, or she has just walked on. */
+  private get isClose(): boolean {
+    if (this.time - this.treat < TREAT) return !this.isCalm;
+    const { round: r, time } = this;
+    return (
+      this.mode === "play" &&
+      r.kid.as !== null &&
+      time - this.nudged < CLOSE &&
+      (r.phase === "count" || gapTo(r) > 4.5)
+    );
+  }
+
+  /** As it looked when that happened. */
+  photo(t: number): string | null {
+    return this.album.near(t);
   }
 
   private readonly frame = (ms: number): void => {
@@ -552,6 +663,11 @@ export class Game {
     this.isMoving = ms - this.moved < SETTLE;
     if (isDue || this.isMoving || ms - this.drawn > HOLD) {
       this.draw(this.hasPose, (ms - this.drawn) / 1000);
+      if (this.mode === "play" && r.kid.as) {
+        const v = this.you();
+        const p = this.eye.toScreen(v.x, v.y + KINDS[r.kid.as].tall / 2, v.z);
+        this.album.take(this.canvas, r.tick / TICKS, p, this.eye);
+      }
       this.drawn = ms;
       this.hasPose = false;
     }
@@ -581,11 +697,15 @@ export class Game {
     }
     if (this.mode === "play") {
       const r = this.round;
+      const { push } = r.kid;
+      if (push) this.nudged = push.secs < GOING ? this.time : -99;
       const isTense = r.phase === "hunt" && isHid(r) && gapTo(r) < 2.6;
       this.closeness +=
         ((isTense ? 1 : 0) - this.closeness) * (1 - Math.exp(-dt * 1.3));
     }
-    this.over += dt * this.speed * TICKS;
+    if (this.waits) return;
+    const isTreat = this.time - this.treat < TREAT * 0.7;
+    this.over += dt * this.speed * (isTreat ? SLOW : 1) * TICKS;
     while (this.over >= 1) {
       this.over -= 1;
       this.step();
@@ -648,6 +768,7 @@ export class Game {
 
   /** For tests: that many seconds, now. */
   skip(seconds: number): void {
+    this.waits = null;
     for (let i = 0; i < seconds * TICKS && this.mode === "play"; i += 1)
       this.step();
   }
