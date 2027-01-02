@@ -1,134 +1,129 @@
-import { BACK, floorY, FRONT, TALL } from "../../engine/layout";
-import {
-  ball,
-  block,
-  brass,
-  cloth,
-  Craft,
-  drape,
-  paint,
-  rod,
-  wood,
-} from "../../craft/mesh";
-import { linkPoint } from "../../engine/layout";
-import type { House, RoomId } from "@/lib/tattletale/types";
-import { buildCover } from "../covers";
+import { Group, type Mesh } from "three";
+import { block, Craft, paint } from "../../craft/mesh";
+import { buildGlows, buildSmoke, type Glow } from "../../craft/sky";
+import type { House } from "@/lib/tattletale/types";
 import type { Dress } from "../dress";
-import { buildCurtain, buildDoor } from "../house";
+import { buildHome, buildVeil, buildHatch } from "./fittings";
+import { BULBS, buildHull, type Bench } from "./hull";
+import { buildLamp, LAMPS, LANTERNS } from "./lamps";
+import type { Live } from "./live";
+import { drawBoatPrints } from "./prints";
+import { buildRooms } from "./rooms";
+import { buildSea } from "./sea";
+import { BOAT_SKIES } from "./skies";
+import { buildCompanions } from "./stairs";
+import { floorY, TALL } from "../../engine/layout";
 
-/** The boat in plain shapes: enough to play on until it is built. */
+/**
+ * Gran's holiday boat, the Nosy Parker: a small old passenger boat, cut open
+ * down the side. Her lines are in `lines.ts`; what is round her in `sea.ts`.
+ */
 
-const WALL: Record<RoomId, string> = {
-  bunks: "#7e98a8",
-  washroom: "#b9d0cb",
-  galley: "#d9b46a",
-  stores: "#8a7a5c",
-  captain: "#8f4a3c",
-  foyer: "#c9b08a",
-  saloon: "#5d7a66",
-  sundeck: "#a9c4cf",
-  wheelhouse: "#b98a58",
-  chartroom: "#6c6f96",
-};
+const SMOKE: readonly (readonly [number, number, number])[] = [
+  [11.35, 10.0, -0.2],
+];
 
-function build(house: House) {
-  const solid = new Craft();
-  const soft = new Craft();
-  const deep = FRONT - BACK;
-  for (const r of house.rooms) {
-    const y = floorY(r.f);
-    const x = (r.x0 + r.x1) / 2;
-    const w = r.x1 - r.x0;
-    solid.add(block(w, 0.12, deep, 0.01), "#b58a5a", wood, {
-      at: [x, y - 0.12, (FRONT + BACK) / 2],
-    });
-    solid.add(block(w, TALL, 0.06, 0.01), WALL[r.id], paint, {
-      at: [x, y, BACK - 0.03],
-    });
-    for (const at of [r.x0, r.x1])
-      if (!house.doors.some((d) => d.f === r.f && d.x === at))
-        solid.add(block(0.1, TALL, deep, 0.01), "#e9dcc0", paint, {
-          at: [at, y, (FRONT + BACK) / 2],
-        });
-  }
-  const v = { x: 0, y: 0, z: 0 };
-  for (const l of house.links) {
-    if (l.kind === "secret") continue;
-    for (let i = 0; i < 13; i += 1) {
-      linkPoint(l, 0.1 + (i / 12) * 0.8, v);
-      solid.add(block(0.2, 0.06, 0.8, 0.01), "#70402a", wood, {
-        at: [v.x, v.y - 0.06, v.z],
-      });
-    }
-  }
-  for (const s of house.surfaces)
-    solid.add(block(s.x1 - s.x0, 0.06, 0.55, 0.01), "#8a5230", wood, {
-      at: [(s.x0 + s.x1) / 2, floorY(s.f) + s.y - 0.06, -1.1],
-    });
-  return { solid, soft };
+const GLOWS: readonly Glow[] = [
+  ...BULBS.map((at, i): Glow => ({ at, size: 0.62, power: i % 3 ? 0.34 : 0.42 })),
+  { at: [5.85, 9.3, 1.1], size: 1, power: 0.35 },
+  { at: [7.25, 9.3, 1.1], size: 1, power: 0.35 },
+  { at: [1.95, 10.1, -0.2], size: 1.5, power: 0.5 },
+];
+
+function build(house: House): Bench {
+  const b: Bench = { solid: new Craft(), soft: new Craft() };
+  buildHull(b, house);
+  b.solid.take(buildCompanions(house));
+  buildRooms(b);
+  return b;
 }
+
+const ROOM_OF = {
+  bunks: 0,
+  washroom: 0,
+  galley: 0,
+  stores: 0,
+  captain: 1,
+  foyer: 1,
+  saloon: 1,
+  sundeck: 1,
+  wheelhouse: 2,
+  chartroom: 2,
+} as const;
 
 export const BOAT_DRESS: Dress = {
   build,
-  outside: () => {
-    const c = new Craft();
-    c.add(block(90, 3, 30, 0.02), "#2c4f78", paint, { at: [9, -3.9, -14] });
-    return c;
-  },
+  // All that is out of doors moves: it is in `live`.
+  outside: () =>
+    new Craft().add(block(1, 0.1, 1, 0.01), "#14284c", paint, {
+      at: [9, -12, -3],
+    }),
   glows: [],
   pots: [],
-  pendants: {
-    bunks: { x: 3, drop: 0.5, color: "#ffb876" },
-    washroom: { x: 7, drop: 0.45, color: "#ffe2b4" },
-    galley: { x: 11, drop: 0.5, color: "#ffc27a" },
-    stores: { x: 15, drop: 0.5, color: "#ffa95c" },
-    captain: { x: 1.9, drop: 0.5, color: "#ffb066" },
-    foyer: { x: 6.2, drop: 0.45, color: "#ffb56a" },
-    saloon: { x: 11.3, drop: 0.5, color: "#ffb066" },
-    sundeck: { x: 16, drop: 0.5, color: "#ffc88a" },
-    wheelhouse: { x: 6.3, drop: 0.5, color: "#ffb876" },
-    chartroom: { x: 11.2, drop: 0.5, color: "#ffae78" },
+  view: { x0: -1.2, x1: 19.4, y0: -0.8, y1: 10.3 },
+  cut: [-0.16, 18.36, -0.26, 8.3],
+  pools: [
+    [5.85, 9.15, 1.15, 0.3],
+    [7.25, 9.15, 1.15, 0.3],
+    [-0.9, 5.4, 1.2, 0.5],
+    [18.9, 6.1, 1, 0.5],
+    [11.35, 9.9, 1.1, 0.4],
+    [2, 8.2, 0.9, 0.4],
+  ],
+  skies: BOAT_SKIES,
+  prints: drawBoatPrints,
+  pendants: LAMPS,
+  lanterns: LANTERNS,
+  bounce: {
+    bunks: "#5f7cae",
+    washroom: "#93c4b6",
+    galley: "#dcae58",
+    stores: "#8c7048",
+    captain: "#a8503f",
+    foyer: "#cfae78",
+    saloon: "#3f8480",
+    sundeck: "#d99a78",
+    wheelhouse: "#c8813f",
+    chartroom: "#5a639c",
   },
-  lanterns: {},
-  bounce: WALL,
-  door: buildDoor,
+  door: buildHatch,
   opens: {},
-  cover: (spot) => {
-    const had = buildCurtain(spot.kind) ?? buildCover(spot.kind);
-    if (had) return had;
-    const c = new Craft();
-    if (spot.kind === "counter") {
-      c.add(block(0.88, 0.9, 0.4, 0.02), "#7a4a2c", wood);
-      return { craft: c, at: [0, 0, -0.75] };
-    }
-    if (spot.kind === "sail" || spot.kind === "flags") {
-      c.add(
-        drape(spot.half * 2, 1.95, 5, 0.04),
-        spot.kind === "sail" ? "#e9dfc6" : "#c4473a",
-        cloth
-      );
-      return { craft: c, at: [0, 0.05, -0.9] };
-    }
-    return null;
-  },
-  home: () => {
-    const post = new Craft();
-    post.add(block(0.5, 0.08, 0.36, 0.02), "#6a3520", wood);
-    post.add(block(0.1, 1.95, 0.1, 0.02), "#6a3520", wood, {
-      at: [-0.2, 0, 0],
-    });
-    post.add(block(0.5, 0.08, 0.1, 0.02), "#6a3520", wood, {
-      at: [0, 1.95, 0],
-    });
-    // Hangs from its own top, so that it swings.
-    const bell = new Craft();
-    bell.add(rod(0.2, 0.09, 0.3, 20), "#d8a94e", brass, { at: [0, -0.4, 0] });
-    bell.add(ball(0.05, 10), "#8a6a2a", brass, { at: [0, -0.43, 0] });
-    return [
-      { craft: post, at: [0, 0, -1.2], as: "body" },
-      { craft: bell, at: [0.03, 1.94, -1.2], as: "bob" },
-    ];
-  },
-  halo: [0.03, 1.6, -0.9],
+  cover: buildVeil,
+  home: buildHome,
+  halo: [0.02, 1.62, -0.85],
   kettle: { f: 0, x: 12.34, y: 0.965 },
+  live(kit): Live {
+    const sea = buildSea(kit);
+    const group = new Group();
+    const smoke = buildSmoke(SMOKE, kit.air, kit.scale);
+    group.add(sea.group, smoke, buildGlows(GLOWS, kit.air, kit.scale));
+    // Lamps on chains: each hangs straight down, more or less.
+    const lamps = new Map<string, { mesh: Mesh; drop: number; seed: number }>();
+    Object.keys(LAMPS).forEach((id, i) => {
+      const { x, drop } = LAMPS[id];
+      const mesh = kit.piece(buildLamp(id));
+      mesh.castShadow = false;
+      mesh.position.set(x, floorY(ROOM_OF[id as keyof typeof ROOM_OF]) + TALL, 0.1);
+      group.add(mesh);
+      lamps.set(id, { mesh, drop, seed: i * 1.7 });
+    });
+    return {
+      group,
+      goPlain: sea.goPlain,
+      swung: (id) => {
+        const o = lamps.get(id);
+        return o ? Math.sin(o.mesh.rotation.z) * (o.drop + 0.25) : 0;
+      },
+      step(now) {
+        sea.step(now);
+        for (const { mesh, drop, seed } of lamps.values()) {
+          // Straight down is where the sea says it is, and it comes late.
+          const late = Math.sin(now.time * (2.6 - drop) + seed) * 0.25;
+          const to = now.lean * (1.5 + late) * (now.isCalm ? 0.6 : 2);
+          const k = 1 - Math.exp(-now.dt * 3.2);
+          mesh.rotation.z += (to - mesh.rotation.z) * k;
+        }
+      },
+    };
+  },
 };
