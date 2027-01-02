@@ -291,6 +291,14 @@ export default function Tattletale() {
         hints.wished();
       }
     }
+    if (g.mode === "play") {
+      // She isn't looking: in another room, or with her face to the clock.
+      const isFree = g.canPeek || g.round.phase === "count";
+      hints.byHand(
+        isFree && g.hands.canPlace && !g.round.kid.quiet,
+        g.hands.putting
+      );
+    }
     if (g.mode === "plan") sound.play("plan");
     else if (g.mode === "play")
       sound.play(ear.current!.beat(g.round, g.waits ? 0 : dt));

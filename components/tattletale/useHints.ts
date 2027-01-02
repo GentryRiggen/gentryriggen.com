@@ -14,6 +14,9 @@ import { told } from "./options";
  */
 type How = Extract<HouseCue, `how-${string}`>;
 
+/** What you can do with yourself in a room: each is said once, ever. */
+const BY_HAND = ["how-slide", "how-turn"] as const;
+
 const STAYS = 5200;
 const WAITS = 3300;
 /** A hint is let go after this many showings, done or not. */
@@ -26,6 +29,9 @@ export function useHints(sound: TattleSound) {
   const shown = useRef(new Map<How, number>());
   const sort = useRef<Sort>("things");
 
+  const isByHand = (how: How | null) =>
+    (BY_HAND as readonly (How | null)[]).includes(how);
+
   function put(how: How | null): void {
     window.clearTimeout(timer.current);
     now.current = how;
@@ -33,6 +39,8 @@ export function useHints(sound: TattleSound) {
     if (how)
       timer.current = window.setTimeout(() => {
         put(null);
+        // It was there for all of its time: that was the once.
+        if (isByHand(how)) done(how);
         // What you have, and then what to do with it.
         if (how === "how-pocket") offer("how-drag");
         else if (how === "how-be") offer("how-hide");
@@ -88,6 +96,22 @@ export function useHints(sound: TattleSound) {
       if (!told.get().includes(first)) offer(first);
       else if (rounds > 1)
         timer.current = window.setTimeout(() => offer("how-walk", false), 900);
+    },
+    /**
+     * Each picture, in your room: whether you can be moved by hand just now,
+     * with nobody about, and whether you are. Hints wait for each other here.
+     */
+    byHand(can: boolean, is: "slide" | "turn" | null) {
+      if (is) done(`how-${is}`);
+      if (!can) {
+        if (isByHand(now.current)) put(null);
+        return;
+      }
+      if (now.current || sound.isSpeaking) return;
+      const next = BY_HAND.find((how) => !told.get().includes(how));
+      if (!next) return;
+      put(next);
+      sound.say(next);
     },
     /** Into your room: that is how it is done. */
     wentIn: () => done("how-room"),

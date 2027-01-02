@@ -30,9 +30,13 @@ secrets in Dunno, which is a quiz.
 One change each, small enough for one release, for the gap that matters most.
 
 - **Tattletale**: new on 2027-01-01. The boys love it, and asked for more houses,
-  harder levels and something to do while keeping quiet. 0.7.0 is the quiet games, and
-  0.10.0 a second house, a boat whose swell slides loose things about. Next: see whether
-  they use the roll to move, and score it once it has been played.
+  harder levels, something to do while keeping quiet, and playing with a friend.
+  All of that is in: the quiet games (0.7), a boat whose swell slides loose things
+  about (0.10), Gran's real living room to hide or seek in, or with a friend on
+  another iPad (0.14), three equal pictures to start from (0.15), going into any
+  room of the house (0.16) and one album for every place (0.18). Next: watch which
+  of Hide, Seek and With a friend they pick without being told, and whether they
+  find the album and the way into a room. Score it after that.
 - **Floodgate**: new on 2026-12-31 (1.0.0). Gentry missed the milestones and a
   reason to go on (1 and 4); 1.2.0 was that, and still "isn't
   doing it for me": no plan was bigger than a swipe. 2.0.0 is flood years: build,

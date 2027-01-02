@@ -97,7 +97,7 @@ export default function Title({
                 width={640}
                 height={400}
                 draggable={false}
-                className={`h-auto rounded-xl ${PICTURE} ${isOn ? ON : `scale-90 brightness-90 group-hover:brightness-105 ${OFF}`}`}
+                className={`aspect-8/5 rounded-xl ${PICTURE} ${isOn ? ON : `scale-90 brightness-90 group-hover:brightness-105 ${OFF}`}`}
               />
               <span
                 className={`relative pb-1.5 text-center text-lg leading-tight text-balance max-sm:text-[0.9375rem] short:text-sm short:whitespace-nowrap ${isOn ? "text-[#ffdc98]" : "text-[#fbf0d9]/90"} ${TEXT} ${SHADE}`}

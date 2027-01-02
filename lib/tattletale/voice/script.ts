@@ -262,6 +262,9 @@ const HOUSE = {
   "how-next": ["Now be something else."],
   "how-still": ["Now stay still."],
   "how-room": ["Tap your room to go in."],
+  // In your room, as a thing.
+  "how-slide": ["Drag yourself."],
+  "how-turn": ["Turn the wheel."],
   "how-look": ["Look around first."],
   "how-breathe": ["Hold on, then let go."],
   "how-balance": ["Keep the cup level."],

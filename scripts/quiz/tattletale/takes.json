@@ -2490,5 +2490,19 @@
     "pitch": 135.6,
     "alike": 0.97,
     "heard": "Tap your room to go in."
+  },
+  "how-slide-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-slide-1|Drag yourself.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 4,
+    "pitch": 134.8,
+    "alike": 0.96,
+    "heard": "Drag yourself."
+  },
+  "how-turn-1": {
+    "asked": "maya-research/maya1@b1b9b38ca9decbfcfd6c98ea93dd502bfd0f9572|how-turn-1|Turn the wheel.|Female storyteller in her 40s with an American accent. Low pitch, warm smooth timbre, conversational pacing, dry amused tone at medium intensity.|197|8|0.5",
+    "take": 5,
+    "pitch": 157.4,
+    "alike": 0.98,
+    "heard": "Turn the wheel."
   }
 }

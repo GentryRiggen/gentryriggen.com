@@ -30,7 +30,7 @@ export const GAMES: readonly Game[] = [
     id: "tattletale",
     name: "Tattletale",
     emoji: "🕵️",
-    tagline: "turn into a lamp, hide from Gran",
+    tagline: "hide as a lamp, or go and look",
     href: "/tattletale",
     version: TATTLETALE_VERSION,
   },
