@@ -13,6 +13,7 @@ import {
 } from "@/lib/tattletale/quiet";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
 import type { Game } from "../engine/Game";
+import { kidPoint } from "../engine/layout";
 import { ShhGlyph } from "./Glyphs";
 import type { Frames } from "./Hud";
 
@@ -31,6 +32,8 @@ const SLIDE = 62;
 /** Nobody has to be more exact than a fingertip. */
 const TIP = 46;
 const MOST = 6;
+/** You are under the thumb if you are as near to the corner as this. */
+const CLEAR = 250;
 const GLOW = "drop-shadow-[0_0_4px_rgba(8,10,20,.95)]";
 
 const spotOf = (b: { x: number; y: number }) => ({
@@ -67,8 +70,21 @@ export default function KeepQuiet({ frames, game }: KeepQuietProps) {
         isHid(r) &&
         !r.ending &&
         (q !== null || isClose || kid.giggle > 0.05);
+      const isNew = isOn && (el.hidden || (q && el.dataset.game === "idle"));
       if (el.hidden === isOn) el.hidden = !isOn;
       if (!isOn) return;
+      // Never over you, or over what she is doing to you.
+      if (isNew) {
+        const v = { x: 0, y: 0, z: 0 };
+        kidPoint(r, v);
+        const { x, y } = g.eye.toScreen(v.x, v.y, v.z);
+        const box = el.parentElement!;
+        const all = box.parentElement!;
+        box.dataset.side =
+          x > all.clientWidth - CLEAR && y > all.clientHeight - CLEAR
+            ? "left"
+            : "right";
+      }
       const id = q?.id ?? "idle";
       if (el.dataset.game !== id) {
         el.dataset.game = id;
@@ -124,7 +140,7 @@ export default function KeepQuiet({ frames, game }: KeepQuietProps) {
   };
   return (
     <div
-      className={`pointer-events-none absolute right-0 bottom-0 ${SAFE_INSETS}`}
+      className={`pointer-events-none absolute right-0 bottom-0 data-[side=left]:right-auto data-[side=left]:bottom-14 data-[side=left]:left-0 ${SAFE_INSETS}`}
     >
       <div
         ref={root}
