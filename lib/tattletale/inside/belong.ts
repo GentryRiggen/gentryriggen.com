@@ -52,7 +52,14 @@ const USUAL: Weights = {
   even: { ground: 0.35, company: 0.29, turned: 0.22, line: 0.14 },
   off: { ground: 0, company: 0.15, turned: 0.2, line: 1 },
 };
-/** All of it in one number. What is furthest out is what is noticed. */
+/** So much company, and no more is missed. */
+const SOME = 0.7;
+/** Quite wrong in one way is never quite nothing. */
+const REST = 0.06;
+/**
+ * All of it in one number. What is furthest out is what is noticed, and the
+ * further out it is the less the rest of it helps.
+ */
 export function weigh(
   { ground, company, turned, line }: Readonly<Record<Part, number>>,
   { even, off }: Weights = USUAL
@@ -64,17 +71,21 @@ export function weigh(
     line * even.line;
   const least = Math.min(
     ground + off.ground,
-    company + off.company,
+    // Nobody near at all is nothing to let off.
+    company + off.company * Math.min(1, company / SOME),
     turned + off.turned,
     line + off.line
   );
-  return clamp(all * 0.5 + least * 0.5);
+  return Math.sqrt(clamp(all) * (REST + (1 - REST) * clamp(least)));
 }
 
 /** So far apart is close enough. */
 const HAND = 0.1;
 /** One thing by itself on a shelf or a table: nobody minds that. */
 const ALONE = 0.6;
+/** Its own kind is company from this far; anything else has to be nearer. */
+const KIN = 0.9;
+const BY = 0.65;
 
 /** How far it is from the nearest wall or side of something, on the floor. */
 function offWall(room: Room, kind: KindId, at: Pose): number {
@@ -83,7 +94,7 @@ function offWall(room: Room, kind: KindId, at: Pose): number {
   const { bounds: b } = room;
   let gap = Math.min(at.x - b.x0, b.x1 - at.x, at.z - b.z0, b.z1 - at.z);
   for (const s of room.solids) {
-    if (s.y1 < 0.3 || s.y0 > 0.5) continue;
+    if (s.y1 < 0.3 || s.y0 > 0.85) continue;
     const t = asTurned(s);
     if (t.hx < 0.05 && t.hz < 0.05) continue;
     gap = Math.min(
@@ -123,7 +134,7 @@ export function fitOf(room: Room, things: readonly Stands[], me: Stands): Fit {
     const much =
       (isKin ? 1 : isFriend ? 0.9 : 0.6) *
       // A hand's breadth between them is how things are put.
-      fade(gap, HAND, 1.1) *
+      fade(gap, HAND, isKin ? KIN : BY) *
       (0.9 + 0.1 * clamp(gap / 0.02));
     if (isKin && gap < 1.1) {
       const off = Math.abs(wrap(t.pose.turn - pose.turn));
@@ -146,8 +157,8 @@ export function fitOf(room: Room, things: readonly Stands[], me: Stands): Fit {
   const off = s.ground === "floor" ? offWall(room, kind, pose) : 0;
   if (s.ground === "floor")
     company = Math.max(
-      company * fade(off, 0.35, 1),
-      0.75 * fade(off, 0.06, 0.5)
+      company * fade(off, 0.28, 0.85),
+      0.75 * fade(off, 0.08, 0.36)
     );
   else company = Math.max(company, ALONE);
 
