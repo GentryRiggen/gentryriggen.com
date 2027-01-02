@@ -16,6 +16,7 @@ import {
   rod,
   tube,
   turned,
+  wood,
 } from "../../craft/mesh";
 import { egg, limb, melt, sculpt } from "../../craft/sculpt";
 import type { Cover } from "../covers";
@@ -33,10 +34,12 @@ const DOOR = ["#2f6b66", "#b04a30", "#2b4570"] as const;
 export function buildHatch(f: number): Craft {
   const c = new Craft();
   const color = DOOR[f];
-  c.add(block(1.0, 1.96, 0.05, 0.014), color, gloss, { at: [0.5, 0, 0] });
+  // Flat paint: a lamp close by would bleach a glossy one.
+  const flat = { ...paint, rough: 0.8 };
+  c.add(block(1.0, 1.96, 0.05, 0.014), color, flat, { at: [0.5, 0, 0] });
   for (const s of [-1, 1]) {
     const z = s * 0.027;
-    c.add(block(0.68, 0.72, 0.016, 0.006), color, gloss, { at: [0.5, 0.3, z] });
+    c.add(block(0.68, 0.72, 0.016, 0.006), color, flat, { at: [0.5, 0.3, z] });
     c.add(block(0.92, 0.17, 0.014, 0.005), GILT, brass, { at: [0.5, 0.03, z] });
     for (const x of [0.1, 0.5, 0.9])
       c.add(ball(0.011, 6), "#8a5a2a", brass, { at: [x, 0.115, s * 0.036] });
@@ -94,10 +97,9 @@ const VEILS: Partial<
   curtain: [
     (c) => {
       c.add(drape(0.86, 2.02, 6, 0.045), "#b8383c", cloth);
-      for (const y of [0.07, 0.12])
-        c.add(drape(0.865, 0.022, 6, 0.046), "#e5bd68", felt, {
-          at: [0, y, 0.006],
-        });
+      c.add(drape(0.868, 0.05, 6, 0.05), "#e5bd68", felt, {
+        at: [0, 0.07, 0.014],
+      });
       c.add(block(0.98, 0.16, 0.14, 0.03), "#a33036", felt, {
         at: [0, 1.98, 0],
       });
@@ -225,8 +227,8 @@ const VEILS: Partial<
         });
         for (const [dx, dy, r] of [
           [0, 0, 0.1],
-          [0.07, 0.05, 0.07],
-          [-0.06, 0.06, 0.06],
+          [0.1, -0.03, 0.07],
+          [-0.1, 0.015, 0.05],
         ])
           p.add(ball(r, 14), ["#c9b36a", "#c98f54", "#9aa85e"][i], felt, {
             at: [(i - 1) * 0.04 + dx, 0.44 + i * 0.1 + dy, 0.02],
@@ -310,7 +312,7 @@ const VEILS: Partial<
     (c) => {
       // The captain's: buttoned leather, with wings.
       const hide = "#2f6b4f";
-      const soft = { ...felt, rough: 0.5 };
+      const soft = { ...felt, rough: 0.72 };
       c.add(
         sculpt(
           melt(
@@ -503,6 +505,7 @@ export function buildVeil(spot: Spot): Cover | null {
   if (!how) return null;
   const craft = new Craft();
   how[0](craft);
+  craft.upright(wood.is);
   return { craft, at: [...how[1]] };
 }
 
@@ -663,6 +666,7 @@ export function buildHome(): readonly HomePart[] {
     return c;
   };
   const z = -1.24;
+  body.upright(wood.is);
   return [
     { craft: body, at: [0, 0, z], as: "body" },
     { craft: hand(0.1, 0.022), at: [0, 0.54, z + 0.212], as: "hour" },

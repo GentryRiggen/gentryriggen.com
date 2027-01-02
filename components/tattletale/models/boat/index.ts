@@ -1,5 +1,5 @@
 import { Group } from "three";
-import { block, Craft, paint } from "../../craft/mesh";
+import { block, Craft, paint, wood } from "../../craft/mesh";
 import { buildGlows, buildSmoke, type Glow } from "../../craft/sky";
 import type { House } from "@/lib/tattletale/types";
 import type { Dress } from "../dress";
@@ -40,6 +40,7 @@ function build(house: House): Bench {
   buildHull(b, house);
   b.solid.take(buildCompanions(house));
   buildRooms(b);
+  b.solid.upright(wood.is);
   return b;
 }
 

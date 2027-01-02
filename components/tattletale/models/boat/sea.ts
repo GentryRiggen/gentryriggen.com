@@ -213,9 +213,12 @@ void main(){
   float sx = (uMoon.x - 0.5) * 112.0 + 9.1;
   float eye = 9.1 + (sx - 9.1) * ((34.0 - vRow) / 60.0);
   float road = exp(-pow((vWorld.x - eye) / (1.1 + (1.0 - far) * 1.7), 2.0)) * (isNear ? 0.35 : 1.0);
-  vec2 cell = vec2(vAt * 5.5, vDown * 26.0 + vRow * 3.0);
-  float tw = h(floor(cell) + floor(uTwos * 3.0) * 0.13);
-  float glit = step(0.60, tw) * smoothstep(0.5, 0.1, abs(fract(cell.y) - 0.5)) * smoothstep(0.5, 0.25, abs(fract(cell.x) - 0.5));
+  // Each glint is a short stroke lying along the wave, none under another.
+  float line = floor(vDown * 15.0 + vRow * 3.0);
+  vec2 cell = vec2(vAt * 2.1 + h(vec2(line, vRow * 7.0 + 0.5)) * 9.0, vDown * 15.0 + vRow * 3.0);
+  float tw = h(floor(cell) + floor(uTwos * 2.0) * 0.13);
+  vec2 dot2 = fract(cell) - 0.5;
+  float glit = smoothstep(0.52, 0.9, tw) * smoothstep(0.24, 0.0, dot2.x * dot2.x * 1.3 + dot2.y * dot2.y * 3.2) * 1.3;
   vec3 gold = mix(uOutKey * 1.6 + uLow * 0.5, vec3(1.7, 0.92, 0.42), uSun);
   col += gold * road * uMoon.w * (glit * 0.9 + 0.16 * exp(-vDown * 5.0));
 

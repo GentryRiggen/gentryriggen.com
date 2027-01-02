@@ -288,7 +288,7 @@ function bulkheads(b: Bench, house: House): void {
       });
     if (dado) {
       const [h, color] = dado;
-      const how = color[1] === "e" ? gloss : { ...oiled, rough: 0.56 };
+      const how = color[1] === "e" ? gloss : { ...paint, rough: 0.46 };
       b.solid.add(block(w, h, 0.035, 0.004), color, how, {
         at: [mid, y, BACK + 0.018],
       });
@@ -1016,6 +1016,10 @@ function sundeck(b: Bench): void {
     at: [(AWNING.x0 + AWNING.x1) / 2, y + TALL - 0.03, BACK + 0.05],
   });
   awning(b.soft);
+  // What the slide's hole would show of the sky, from the room over this.
+  b.solid.add(block(0.5, 0.86, 0.05, 0.01), "#e9dcc0", paint, {
+    at: [14.05, y + TALL - 0.72, BACK - 0.03],
+  });
 }
 
 function awning(c: Craft): void {
@@ -1074,7 +1078,7 @@ function awning(c: Craft): void {
   );
   // Its hem, cut in scallops: one to a stripe.
   const half = 1.84 / 8;
-  for (let i = 0; i * half < x1 - x0 - 0.01; i += 1) {
+  for (let i = 0; i * half < x1 - x0 - 0.1; i += 1) {
     const x = x0 + (i + 0.5) * half;
     const w = Math.min(half, x1 - x0 - i * half);
     c.add(

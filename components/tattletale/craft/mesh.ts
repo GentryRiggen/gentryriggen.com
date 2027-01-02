@@ -86,6 +86,23 @@ const e = new Euler();
 export class Craft {
   private readonly pieces: Piece[] = [];
 
+  /** Posts, legs and rails that stand up: their grain runs up them too. */
+  upright(wooden: number): this {
+    for (const { geometry: g, stuff, print } of this.pieces) {
+      if (stuff.is !== wooden || print >= 0) continue;
+      g.computeBoundingBox();
+      const { min, max } = g.boundingBox!;
+      const wide = Math.max(max.x - min.x, max.z - min.z);
+      if (max.y - min.y < wide * 1.3) continue;
+      const n = g.getAttribute("position").count;
+      g.setAttribute(
+        "uv",
+        new BufferAttribute(new Float32Array(n * 2).fill(2), 2)
+      );
+    }
+    return this;
+  }
+
   /** How many points are on it so far. */
   get count(): number {
     return this.pieces.reduce(
