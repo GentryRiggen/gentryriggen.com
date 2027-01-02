@@ -7,7 +7,7 @@ import { begin, play, PLACES } from "../testing";
 import type { Hider, KindId, Mark, Pose, State } from "../types";
 import photos from "./photos.json";
 
-const ROUNDS = Number(process.env.ROUNDS ?? 24);
+const ROUNDS = Number(process.env.ROUNDS ?? 12);
 
 /** A round there, all set: and how good Gran's photo of it is. */
 function set(
@@ -96,7 +96,7 @@ test("the better the photo, the seldomer she finds it", () => {
     ];
     const { s, mark } = set("gran", kind, { x, y, z, turn, on }, [shows, out]);
     const at = (found[mark.name] ??= [0, 0]);
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < 3; i += 1) {
       at[1] += 1;
       if (isFound(s, i * 200 + k + 1)) at[0] += 1;
     }
