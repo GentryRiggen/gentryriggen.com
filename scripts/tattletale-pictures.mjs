@@ -9,7 +9,7 @@
  *
  * They are cached for a long time: one that has shipped and changes needs a new
  * name (`iconVersion` in app/tattletale/page.tsx, or RETAKEN in
- * lib/game-kit/covers.ts for a cover, or `housePicture` in ui/Houses.tsx).
+ * lib/game-kit/covers.ts for a cover, or `SMALL` in ui/fronts.ts).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
@@ -35,7 +35,12 @@ async function open(width, height) {
     deviceScaleFactor: 2,
   });
   await page.goto(URL, { waitUntil: "domcontentloaded" });
-  await page.waitForSelector("[data-testid=play]", { timeout: 90_000 });
+  // Her house, and its nights: that is where the canvas is.
+  await page.click("[data-testid=place-house]", { timeout: 90_000 });
+  await page.click("[data-testid=side-hide]");
+  await page.waitForSelector("[data-testid=tattletale][data-ready=true]", {
+    timeout: 90_000,
+  });
   await page.addStyleTag({
     content: "main > :not(canvas), nextjs-portal { visibility: hidden }",
   });
@@ -67,7 +72,7 @@ if (!only || only === "icons") {
   const shot = async (tall) => {
     await page.evaluate((tall) => {
       const g = window.__tattletale.game;
-      g.start(1, 7, window.__tattletale.save().memory);
+      g.start(1, 7, window.__tattletale.save().houses.gran.memory);
       g.speed = 0;
       const r = g.round;
       r.phase = "hunt";
@@ -115,14 +120,17 @@ if (!only || only === "icons") {
 if (!only || only === "houses") {
   const page = await open(960, 600);
   mkdirSync(HOUSES, { recursive: true });
-  const ids = await page.$$eval("[data-testid^=house-]", (all) =>
-    all.map((o) => o.dataset.testid.slice(6))
-  );
-  for (const id of ids) {
-    await page.evaluate(
-      (id) => document.querySelector(`[data-testid=house-${id}]`).click(),
-      id
-    );
+  for (const [id, place] of [
+    ["gran", "house"],
+    ["boat", "boat"],
+  ]) {
+    await page.evaluate((place) => {
+      const press = (id) =>
+        document.querySelector(`[data-testid=${id}]`).click();
+      press("leave");
+      setTimeout(() => press(`place-${place}`), 300);
+      setTimeout(() => press("side-hide"), 600);
+    }, place);
     await page.waitForFunction(
       (id) => window.__tattletale.game.house.id === id,
       id

@@ -8,6 +8,16 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.15.0",
+    date: "2027-01-02",
+    title: "Hide, Seek, or With a friend",
+    highlights: [
+      "A new start screen! Pick a place, then tap Hide, Seek or With a friend. That's it, you're playing",
+      "Now you can be the one who looks: tap Seek and find who is hiding in Gran's living room",
+      "Every night is a lantern now. Win all three flames!",
+    ],
+  },
+  {
     version: "0.14.2",
     date: "2027-01-02",
     title: "Play together",

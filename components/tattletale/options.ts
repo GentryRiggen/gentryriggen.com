@@ -23,3 +23,11 @@ export function isFirst(what: string): boolean {
   told.set([...list, what]);
   return true;
 }
+
+/** Where you were last, by its `FrontId`: that is where you come back to. */
+export const lastPlace = createStoredSetting<string | null>({
+  key: "tattletale:ui:place",
+  parse: (raw) => raw,
+  serialize: (id) => id,
+  fallback: null,
+});
