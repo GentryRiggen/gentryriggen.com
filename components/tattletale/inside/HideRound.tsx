@@ -131,7 +131,6 @@ export default function HideRound({
   const click = () => {
     if (!isPlacing || !booth.current) return;
     setFlash("on");
-    learn("click");
     setIsPeeking(false);
     setIsRowOpen(false);
     sound.noise("clack", 0, 1);
@@ -232,9 +231,10 @@ export default function HideRound({
     <div data-phase={phase} className="contents">
       {isPlacing && (
         <Hint
-          of={isIn ? ["drag", "look", "click"] : ["drag", "in"]}
+          of={isIn ? ["drag", "look"] : ["drag", "in"]}
           known={album.known}
-          who={place.seeker.name}
+          sound={sound}
+          caption={caption}
           className="bottom-36 max-md:bottom-auto max-md:top-[22%] short:bottom-24"
         />
       )}

@@ -8,7 +8,7 @@ import { useCaption, useTattleSound } from "../audio/useTattleSound";
 import { DISPLAY, SHADE } from "../ui/style";
 import type { Play } from "./engine/play";
 import type { Moment, Stage } from "./engine/Stage";
-import Hint from "./ui/Hint";
+import Hint, { isHint } from "./ui/Hint";
 import Next from "./ui/Next";
 import Poker from "./ui/Poker";
 import Snaps, { type Snap } from "./ui/Snaps";
@@ -79,7 +79,6 @@ export default function SeekRound({
     const t = stage.current?.aimed;
     if (!t) return;
     play.send({ poke: t.key });
-    learn("poke");
   };
   const keys = useKeys(stage, {
     peek: () => undefined,
@@ -196,10 +195,12 @@ export default function SeekRound({
   const isWon = foundAll(seen);
   return (
     <div data-phase={seen.phase} className="contents">
-      {seen.phase === "seek" && !caption && !said && (
+      {seen.phase === "seek" && !said && (
         <Hint
-          of={canPoke ? ["go", "turn", "poke"] : ["go", "turn"]}
+          of={["go", "turn"]}
           known={album.known}
+          sound={sound}
+          caption={caption}
           className="bottom-24 max-md:bottom-32 short:bottom-16"
         />
       )}
@@ -211,7 +212,7 @@ export default function SeekRound({
           canPoke={canPoke}
           onOut={() => inOut.go("out")}
           onPoke={poke}
-          caption={said ?? caption}
+          caption={said ?? (isHint(caption) ? null : caption)}
         />
       )}
       {seen.phase === "seek" && Over && (

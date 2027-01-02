@@ -1,29 +1,41 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { type HouseCue, SCRIPT } from "@/lib/tattletale/voice/script";
+import type { TattleSound } from "../../audio/tattleSound";
 import { SHADE, TEXT } from "../../ui/style";
 
-/** What there is to do, one at a time, in the order it comes up. */
-const WORDS: Record<string, readonly [string, string?]> = {
-  drag: ["Drag to move."],
-  in: ["Tap the room to go in."],
-  look: ["Two fingers look around.", "The right button looks around."],
-  click: ["Click! shows what # sees."],
-  go: ["Tap to walk."],
-  turn: ["Drag to look around."],
-  poke: ["Is it them? Poke!"],
+/**
+ * What there is to do, one at a time, in the order it comes up: said, and
+ * written. Never what a button in plain view says already.
+ */
+export type HintId = "drag" | "in" | "look" | "go" | "turn";
+const CUES = {
+  drag: "in-drag",
+  in: "how-room",
+  look: "in-look",
+  go: "in-go",
+  turn: "in-turn",
+} as const satisfies Record<HintId, HouseCue>;
+/** With a mouse, where that is another way. */
+const MOUSE: Partial<Record<HintId, string>> = {
+  look: "The right button looks around.",
 };
-export type HintId = keyof typeof WORDS;
 
 interface HintProps {
   /** The ones for now. */
   of: readonly HintId[];
   /** Done once, and never said again. */
   known: readonly string[];
-  /** Whoever lives here: "Gran". */
-  who?: string;
+  sound: TattleSound;
+  /** What is being said: a hint waits for anything but itself. */
+  caption: string | null;
   className?: string;
 }
+
+/** It is a hint that is being said, and that is written already. */
+export const isHint = (caption: string | null): boolean =>
+  Object.values(CUES).some((cue) => SCRIPT[cue][0] === caption);
 
 const subscribe = (then: () => void) => {
   const q = window.matchMedia("(pointer: fine)");
@@ -35,7 +47,8 @@ const subscribe = (then: () => void) => {
 export default function Hint({
   of,
   known,
-  who = "Gran",
+  sound,
+  caption,
   className = "",
 }: HintProps) {
   const isMouse = useSyncExternalStore(
@@ -44,8 +57,13 @@ export default function Hint({
     () => false
   );
   const id = of.find((h) => !known.includes(h));
-  if (!id) return null;
-  const [touch, mouse] = WORDS[id];
+  const cue = id ? CUES[id] : null;
+  const mouse = (id && isMouse && MOUSE[id]) ?? null;
+  const isSaid = !mouse;
+  useEffect(() => {
+    if (cue && isSaid) sound.say(cue);
+  }, [cue, isSaid, sound]);
+  if (!cue || (caption !== null && !isHint(caption))) return null;
   return (
     <p
       key={id}
@@ -53,7 +71,7 @@ export default function Hint({
       data-hint={id}
       className={`pointer-events-none absolute inset-x-0 text-center text-2xl text-balance short:text-lg ${TEXT} ${SHADE} ${className}`}
     >
-      {(isMouse ? (mouse ?? touch) : touch).replace("#", who)}
+      {mouse || SCRIPT[cue][0]}
     </p>
   );
 }
