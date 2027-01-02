@@ -17,6 +17,7 @@ export const CLUE_KINDS: readonly ClueKind[] = [
   "stir",
   "giggle",
   "lost",
+  "feet",
 ];
 
 export const newTrust = (): Trust =>

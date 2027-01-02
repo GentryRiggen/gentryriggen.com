@@ -22,6 +22,7 @@ import type {
   Round,
   RoundEvent,
   Seat,
+  Spill,
   SpotKind,
 } from "@/lib/tattletale/types";
 import {
@@ -59,18 +60,9 @@ import {
   buildPrint,
   buildSpill,
 } from "../models/bits";
-import {
-  buildCurtain,
-  buildDoor,
-  buildHouse,
-  buildKettle,
-  buildLongClock,
-  LANTERNS,
-  PENDANTS,
-  POTS,
-} from "../models/house";
+import { buildCurtain, buildDoor, buildKettle } from "../models/house";
 import { buildCover } from "../models/covers";
-import { buildOutside, GLOWS } from "../models/outside";
+import { type Dress, dressOf } from "../models/dress";
 import { MODELS, type Model } from "../models/things";
 import { ThoughtCloud } from "./bubble";
 import { Cast, TWOS } from "./cast";
@@ -81,21 +73,6 @@ import { KidPuppet, waiting } from "../puppets/kid";
 import { Weather } from "./weather";
 
 /** The film set: the house, what is in it, everybody, and the light. */
-
-const BOUNCE: Record<string, string> = {
-  pantry: "#a89a6c",
-  kitchen: "#d0a050",
-  hall: "#a04a38",
-  living: "#4f7460",
-  bathroom: "#a0c4b8",
-  landing: "#83647c",
-  bedroom: "#c8887a",
-  children: "#5876a0",
-  attic: "#a87a4c",
-};
-
-/** How far a door stands open, and to which side. */
-const OPEN: Record<string, number> = { "kitchen-hall": Math.PI - 0.72 };
 
 /** How much lamplight hangs in the air. */
 const AIR = 0.017;
@@ -127,6 +104,7 @@ interface Veil {
 export class Look {
   readonly scene = new Scene();
   readonly set: Set3;
+  private readonly dress: Dress;
   private readonly prints: DataArrayTexture;
   private readonly models = new Map<
     KindId,
@@ -135,6 +113,8 @@ export class Look {
   private readonly icons = new Map<string, BufferGeometry>();
   private readonly moving = new Group();
   readonly things = new Map<number, Stuffed>();
+  /** The world that the house stands in. */
+  private readonly outside: Stuffed;
   readonly weather = new Weather();
   private readonly snow = buildSnow(1100, this.weather.uniforms);
   private readonly motes: ReturnType<typeof buildMotes>;
@@ -152,13 +132,13 @@ export class Look {
     hour: new Group(),
     minute: new Group(),
     bob: new Group(),
-    mesh: null as Stuffed | null,
   };
+  private readonly home: Stuffed[] = [];
   private readonly kettle = { group: new Group(), lid: new Group() };
   private readonly halo = buildHalo(new Color("#ffb64a"), 3.4);
   private readonly feet = new Group();
-  private readonly footprints: Partial<Record<"mud" | "flour", Stuffed>> = {};
-  private readonly spills: { mud: Stuffed; flour: Stuffed };
+  private readonly footprints: Partial<Record<Spill["kind"], Stuffed>> = {};
+  private readonly spills: Record<Spill["kind"], Stuffed>;
   private readonly mouse: Stuffed;
   private readonly ball: Stuffed;
   private mouseSquash = 0;
@@ -175,32 +155,35 @@ export class Look {
   frame = 0;
 
   constructor(private readonly house: House) {
+    const dress = dressOf(house);
+    this.dress = dress;
     this.prints = printTexture(drawPrints());
     this.set = makeSet(house, this.prints, this.weather.uniforms);
     const air = this.weather.uniforms;
     const { uScale } = this.snow.uniforms;
     this.scene.add(
       buildSky(air),
-      buildSmoke(POTS, air, uScale),
-      buildGlows(GLOWS, air, uScale),
+      buildSmoke(dress.pots, air, uScale),
+      buildGlows(dress.glows, air, uScale),
       this.moving,
       this.snow.points,
       this.feet
     );
     this.motes = buildMotes(
       house.rooms.map((room) => {
-        const p = PENDANTS[room.id];
+        const p = dress.pendants[room.id];
         return [p.x, floorY(room.f) + TALL - p.drop - 0.3, 0.3] as const;
       }),
       air,
       uScale
     );
     this.scene.add(this.motes.points);
-    const { solid, soft } = buildHouse(house);
+    this.outside = this.piece(dress.outside(), "set");
+    const { solid, soft } = dress.build(house);
     this.scene.add(
       this.piece(solid, "set"),
       this.piece(soft, "cloth"),
-      this.piece(buildOutside(), "set")
+      this.outside
     );
     this.bits = new Bits(stuffOf(this.set));
     this.cast = new Cast(house, {
@@ -221,8 +204,9 @@ export class Look {
     this.spills = {
       mud: this.piece(buildSpill("mud")),
       flour: this.piece(buildSpill("flour")),
+      water: this.piece(buildSpill("water")),
     };
-    this.scene.add(this.mouse, this.ball, this.spills.mud, this.spills.flour);
+    this.scene.add(this.mouse, this.ball, ...Object.values(this.spills));
     this.fit();
     const k = this.key;
     k.position.set(9.1 - 13, 4.5 + 19, 20);
@@ -246,14 +230,14 @@ export class Look {
   /** What is part of the house, and moves. */
   private fit(): void {
     for (const d of this.house.doors) {
-      const mesh = this.piece(buildDoor(d.f));
+      const mesh = this.piece(this.dress.door(d.f));
       mesh.position.set(d.x, floorY(d.f) + 0.01, 0.01);
       this.scene.add(mesh);
-      this.doors.push({ mesh, open: 0, at: OPEN[d.id] ?? 0.62 });
+      this.doors.push({ mesh, open: 0, at: this.dress.opens[d.id] ?? 0.62 });
     }
     for (const s of this.house.spots) {
       const y = floorY(s.f);
-      const c = buildCurtain(s.kind) ?? buildCover(s.kind);
+      const c = this.dress.cover(s);
       if (!c) continue;
       const m = this.piece(c.craft, "cloth");
       const x = s.x + c.at[0];
@@ -267,30 +251,32 @@ export class Look {
         stir: 0,
       });
     }
-    const { body, hour, minute, bob } = buildLongClock();
-    const at = [this.house.clock.x, 0, -1.28] as const;
-    this.clock.mesh = this.piece(body);
-    this.clock.mesh.position.set(...at);
-    this.clock.hour.add(this.piece(hour));
-    this.clock.minute.add(this.piece(minute));
-    this.clock.bob.add(this.piece(bob));
-    this.clock.hour.position.set(at[0], 1.76, at[2] + 0.2);
-    this.clock.minute.position.set(at[0], 1.76, at[2] + 0.207);
-    this.clock.bob.position.set(at[0], 1.42, at[2] + 0.02);
-    this.halo.position.set(at[0], 1.7, at[2] + 0.45);
-    this.scene.add(
-      this.clock.mesh,
-      this.clock.hour,
-      this.clock.minute,
-      this.clock.bob,
-      this.halo
-    );
+    const { clock } = this.house;
+    const at = (p: readonly [number, number, number]) =>
+      [clock.x + p[0], floorY(clock.f) + p[1], p[2]] as const;
+    for (const { craft, at: p, as } of this.dress.home()) {
+      const mesh = this.piece(craft);
+      // Whatever lights up when you may run home.
+      if (as === "body" || (as === "bob" && this.house.home === "bell"))
+        this.home.push(mesh);
+      const o = as === "body" ? mesh : this.clock[as];
+      if (o !== mesh) o.add(mesh);
+      o.position.set(...at(p));
+      this.scene.add(o);
+    }
+    this.halo.position.set(...at(this.dress.halo));
+    this.scene.add(this.halo);
     const k = buildKettle();
     this.kettle.group.add(this.piece(k.body));
     this.kettle.lid.add(this.piece(k.lid));
     this.kettle.lid.position.y = 0.2;
     this.kettle.group.add(this.kettle.lid);
-    this.kettle.group.position.set(6.63, 0.965, Z_WALL);
+    const { kettle } = this.dress;
+    this.kettle.group.position.set(
+      kettle.x,
+      floorY(kettle.f) + kettle.y,
+      Z_WALL
+    );
     this.scene.add(this.kettle.group);
   }
 
@@ -410,7 +396,7 @@ export class Look {
       this.things.set(t.key, o);
       this.moving.add(o);
     }
-    for (const kind of ["mud", "flour"] as const) {
+    for (const kind of ["mud", "flour", "water"] as const) {
       const at = r.spills.find((o) => o.kind === kind);
       this.spills[kind].visible = Boolean(at);
       if (at) this.spills[kind].position.set(at.x, floorY(at.f) + 0.025, 0.5);
@@ -453,7 +439,7 @@ export class Look {
     const color = this.set.uniforms.uLampColor.value as Color[];
     const bounce = this.set.uniforms.uBounce.value as Color[];
     this.house.rooms.forEach((room, i) => {
-      const p = PENDANTS[room.id];
+      const p = this.dress.pendants[room.id];
       const big = Math.max(0.75, Math.min(1.25, (room.x1 - room.x0) / 5));
       at[i * LAMPS].set(
         p.x,
@@ -466,7 +452,7 @@ export class Look {
         .multiplyScalar(1.25 * big * this.weather.flicker);
       let power = 0.55;
       let j = 1;
-      const more = LANTERNS[room.id];
+      const more = this.dress.lanterns[room.id];
       if (more) {
         at[i * LAMPS + j].set(more.x, more.y, more.z, 0.42);
         color[i * LAMPS + j]
@@ -496,7 +482,7 @@ export class Look {
       }
       for (; j < LAMPS; j += 1) color[i * LAMPS + j].setScalar(0);
       bounce[i]
-        .set(BOUNCE[room.id])
+        .set(this.dress.bounce[room.id])
         .lerp(grey.set("#a5978a"), 0.35)
         .multiplyScalar(power * 0.66);
     });
@@ -716,13 +702,15 @@ export class Look {
     this.clock.hour.rotation.z = left * 0.35;
     this.clock.bob.rotation.z = Math.sin(time * 3.4) * 0.13;
     const lit = r.isClockLit && !r.ending ? 1 : 0;
-    this.clock.mesh!.material.uniforms.uLift.value =
-      lit * (0.55 + Math.sin(time * 5) * 0.25);
+    for (const m of this.home)
+      m.material.uniforms.uLift.value =
+        lit * (0.55 + Math.sin(time * 5) * 0.25);
     this.halo.visible = lit > 0;
     (this.halo.material as ShaderMaterial).uniforms.uPower.value =
       0.55 + Math.sin(time * 5) * 0.2;
 
     // And the kettle says it too, louder and louder.
+    const { kettle } = this.dress;
     const boil = r.phase === "count" ? 0 : Math.pow(1 - left, 2);
     this.kettle.group.rotation.z = Math.sin(time * 47) * boil * 0.05;
     this.kettle.lid.position.y =
@@ -731,7 +719,7 @@ export class Look {
     if (boil > 0.12 && Math.random() < 0.15 + boil)
       this.bits.send(
         "steam",
-        [6.87, 1.18, Z_WALL],
+        [kettle.x + 0.24, floorY(kettle.f) + kettle.y + 0.215, Z_WALL],
         1,
         0.3,
         time,

@@ -23,6 +23,7 @@ import {
   wood,
 } from "../craft/mesh";
 import { egg, limb, melt, press, sculpt } from "../craft/sculpt";
+import { BOAT_MODELS } from "./boat/things";
 
 /**
  * The twenty-four things you can be. Each stands on y 0, faces you, and has a
@@ -1736,6 +1737,7 @@ const broom = (): Model => {
 };
 
 export const MODELS: Readonly<Record<KindId, () => Model>> = {
+  ...BOAT_MODELS,
   chair,
   lamp,
   teapot,
