@@ -1,6 +1,9 @@
 import type { Marks } from "@/lib/tattletale/story";
 
-/** The game's few drawings in line: the three marks, a kettle, spectacles. */
+/**
+ * The game's few drawings in line: the three marks, a kettle, spectacles. One
+ * pen for all of them, with a little lamplight laid in where it helps.
+ */
 
 interface GlyphProps {
   className?: string;
@@ -10,7 +13,7 @@ const line = {
   viewBox: "0 0 32 32",
   fill: "none",
   stroke: "currentColor",
-  strokeWidth: 2.4,
+  strokeWidth: 2.1,
   strokeLinecap: "round",
   strokeLinejoin: "round",
   "aria-hidden": true,
@@ -41,8 +44,8 @@ export function FooledGlyph({ className }: GlyphProps) {
 export function HomeGlyph({ className }: GlyphProps) {
   return (
     <svg {...line} className={className}>
-      <circle cx="16" cy="11" r="8" />
-      <path d="M16 6.5V11l3 2M11 18.5V29h10V18.5M16 22v3.5" />
+      <circle cx="16" cy="16.5" r="10" />
+      <path d="M16 11v5.500l3.8 2.300M9.5 25.500L7.5 28.500M22.5 25.500l2 3M12.8 3.500h6.400M16 3.500v2.5" />
     </svg>
   );
 }
@@ -56,10 +59,12 @@ export function FastGlyph({ className }: GlyphProps) {
   );
 }
 
+/** The kettle: the end of the evening. */
 export function KettleGlyph({ className }: GlyphProps) {
   return (
     <svg {...line} className={className}>
-      <path d="M8 26c-2.5-7 0-13 7-13s9.5 6 7 13ZM22 18l6-4M10 13.5C10 6 21 6 21 13.5M15 13v-1.5" />
+      <path d="M6.5 26.5h15.5l-2.2-11.5H8.700Z" />
+      <path d="M21.2 21.500c3.3-.2 3.3-5 7.3-6.500M10 15c0-1.8 1.7-3 4.2-3s4.3 1.2 4.3 3M8 11.500C8 4.5 20.5 4.5 20.5 11.500M14.2 12v-.4" />
     </svg>
   );
 }
@@ -75,13 +80,40 @@ export function GlassesGlyph({ className }: GlyphProps) {
   );
 }
 
-/** You: the bobble hat. */
+/** You: the red bobble hat, in its own colours wherever it is. */
 export function HatGlyph({ className }: GlyphProps) {
   return (
-    <svg {...line} className={className}>
-      <circle cx="16" cy="6.5" r="3" />
-      <path d="M6.5 21.5c-.6-7 3.2-12 9.500-12s10.100 5 9.500 12" />
-      <path d="M5 21.500h22v5H5ZM12 21.700v4.600M20 21.700v4.600" />
+    <svg
+      viewBox="0 0 32 32"
+      aria-hidden="true"
+      className={`group/hat ${className ?? ""}`}
+    >
+      <path
+        d="M5.6 22.500C5 14 9.5 9.5 16 9.500s11 4.5 10.4 13Z"
+        className="fill-[#d1432f] group-data-[gone=true]/hat:fill-none group-data-[gone=true]/hat:stroke-current group-data-[gone=true]/hat:stroke-[1.8]"
+      />
+      <path
+        d="M11.8 21c-.3-4.6.6-8 2.4-10.600M20.2 21c.3-4.6-.6-8-2.4-10.6"
+        fill="none"
+        stroke="#9c2b22"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        className="group-data-[gone=true]/hat:hidden"
+      />
+      <rect
+        x="4"
+        y="20.5"
+        width="24"
+        height="6.6"
+        rx="3.3"
+        className="fill-[#fbf0d9] group-data-[gone=true]/hat:fill-none group-data-[gone=true]/hat:stroke-current group-data-[gone=true]/hat:stroke-[1.8]"
+      />
+      <circle
+        cx="16"
+        cy="6.8"
+        r="4"
+        className="fill-[#fbf0d9] group-data-[gone=true]/hat:fill-none group-data-[gone=true]/hat:stroke-current group-data-[gone=true]/hat:stroke-[1.8]"
+      />
     </svg>
   );
 }
@@ -90,8 +122,26 @@ export function HatGlyph({ className }: GlyphProps) {
 export function LookGlyph({ className }: GlyphProps) {
   return (
     <svg {...line} className={className}>
-      <path d="M3 16c4-6.500 8.500-9 13-9s9 2.500 13 9c-4 6.500-8.500 9-13 9S7 22.500 3 16Z" />
-      <circle cx="16" cy="16" r="4" />
+      <path d="M3 17c4-6.3 8.5-9 13-9s9 2.7 13 9c-4 5.7-8.5 8-13 8S7 22.7 3 17Z" />
+      <circle cx="16" cy="16.5" r="4.6" fill="currentColor" stroke="none" />
+      <circle cx="17.7" cy="14.8" r="1.4" fill="#1b2036" stroke="none" />
+    </svg>
+  );
+}
+
+/** Hide: somebody looking over the edge of something. */
+export function PeekGlyph({ className }: GlyphProps) {
+  return (
+    <svg {...line} className={className}>
+      <path d="M8.5 23V16c0-5 3-8.5 7.5-8.500s7.5 3.5 7.5 8.500v7" />
+      <path
+        d="M8.2 14.500C8.2 9.5 11.5 7 16 7s7.8 2.5 7.8 7.500Z"
+        fill="currentColor"
+      />
+      <circle cx="16" cy="5" r="2" fill="currentColor" stroke="none" />
+      <path d="M13 18.700v.8M19 18.700v.8" strokeWidth={3} />
+      <path d="M1.5 23.500h29" />
+      <path d="M4 23v3.500M6.5 23v3.500M25.5 23v3.500M28 23v3.5" />
     </svg>
   );
 }
@@ -100,7 +150,7 @@ export function LookGlyph({ className }: GlyphProps) {
 export function HandGlyph({ className }: GlyphProps) {
   return (
     <svg {...line} className={className}>
-      <path d="M10.500 17V8.200a2 2 0 0 1 4 0V15M14.500 14.500V5.700a2 2 0 0 1 4 0v8.800M18.500 15V7.700a2 2 0 0 1 4 0V19c0 5.500-3 9-7.300 9-3.700 0-5.400-1.700-7.300-5l-3.200-5.700a1.900 1.900 0 0 1 3.200-2L10.500 18.500" />
+      <path d="M10.5 17V8.200a2 2 0 0 1 4 0V15M14.5 14.500V5.700a2 2 0 0 1 4 0v8.800M18.5 15V7.700a2 2 0 0 1 4 0V19c0 5.5-3 9-7.3 9-3.7 0-5.4-1.7-7.3-5l-3.2-5.700a1.9 1.9 0 0 1 3.2-2L10.5 18.5" />
     </svg>
   );
 }
@@ -109,17 +159,7 @@ export function HandGlyph({ className }: GlyphProps) {
 export function PutGlyph({ className }: GlyphProps) {
   return (
     <svg {...line} className={className}>
-      <path d="M16 4v14M10.500 13l5.500 5.500 5.500-5.500M5 22v5h22v-5" />
-    </svg>
-  );
-}
-
-/** One finger on the lips. */
-export function ShhGlyph({ className }: GlyphProps) {
-  return (
-    <svg {...line} className={className}>
-      <path d="M5 20.500c3.500-4 7-5 11-3 4-2 7.500-1 11 3-3.500 4.300-7 6-11 6s-7.500-1.700-11-6Z" />
-      <path d="M13.800 23V6.200a2.200 2.200 0 0 1 4.400 0V23" fill="#1b2036" />
+      <path d="M16 4v14M10.5 13l5.5 5.5 5.5-5.500M5 25.500h22" />
     </svg>
   );
 }
@@ -128,7 +168,16 @@ export function ShhGlyph({ className }: GlyphProps) {
 export function HopGlyph({ className }: GlyphProps) {
   return (
     <svg {...line} className={className}>
-      <path d="M4 27h24M8 22c1-8 7-13 14-12M17 5.500l5.500 4.500-4 6" />
+      <path d="M4.5 26.500h9M18.5 26.500h9M9 20.500C9 12 15 7.5 23.5 9.500M18.8 4.500l5 5.2-5.6 4.2" />
+    </svg>
+  );
+}
+
+/** One step that way. */
+export function StepGlyph({ className }: GlyphProps) {
+  return (
+    <svg {...line} className={className}>
+      <path d="M19 8l-8 8 8 8" strokeWidth={2.6} />
     </svg>
   );
 }

@@ -1,4 +1,5 @@
 import { dice } from "./detail";
+import { drawGallery, GALLERIES } from "./gallery";
 
 /** Wallpapers, floors and rugs, printed by hand: one sheet each. */
 
@@ -42,6 +43,8 @@ export const PRINTS: readonly PrintName[] = [
 ];
 
 export const printOf = (name: PrintName): number => PRINTS.indexOf(name);
+/** The pictures on the walls come after the papers. */
+export const galleryOf = (sheet: number): number => PRINTS.length + sheet;
 
 type G = CanvasRenderingContext2D;
 
@@ -439,13 +442,25 @@ function rug(
 }
 
 export function drawPrints(): HTMLCanvasElement[] {
-  return PRINTS.map((name, i) => {
+  const page = (draw: (g: G) => void) => {
     const c = document.createElement("canvas");
     c.width = PRINT;
     c.height = PRINT;
-    const g = c.getContext("2d", { willReadFrequently: true })!;
-    DRAW[name](g);
-    wear(g, 40 + i, name === "bathroom" || name === "tiles" ? 0.05 : 0.12);
+    draw(c.getContext("2d", { willReadFrequently: true })!);
     return c;
-  });
+  };
+  return [
+    ...PRINTS.map((name, i) =>
+      page((g) => {
+        DRAW[name](g);
+        wear(g, 40 + i, name === "bathroom" || name === "tiles" ? 0.05 : 0.12);
+      })
+    ),
+    ...Array.from({ length: GALLERIES }, (_, i) =>
+      page((g) => {
+        drawGallery(g, i, PRINT);
+        wear(g, 90 + i, 0.07);
+      })
+    ),
+  ];
 }

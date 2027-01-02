@@ -68,8 +68,7 @@ export class Eye {
     // And downstairs there is always room for them, and for what your feet
     // can do (on a phone on its side the words are at the top).
     // (and on a narrow one for two rows of pictures).
-    const px = this.h < 500 ? 58 : this.w < 640 ? 176 : 128;
-    const under = (px * tall) / this.h;
+    const under = (this.sill * tall) / this.h;
     // Room to spare goes under the house, where the words are; and where there
     // is still more of it, half goes above.
     if (tall > high)
@@ -79,10 +78,23 @@ export class Eye {
     return shot;
   }
 
+  /** What the bottom of the screen is needed for, in CSS pixels. */
+  private get sill(): number {
+    return this.h < 500 ? 58 : this.w < 640 ? 176 : 128;
+  }
+
+  /** As tall as that, with so many pixels of garden under the house. */
+  over(tall: number, px: number): { y: number; tall: number } {
+    return { y: HOUSE.y0 + tall / 2 - (px * tall) / this.h, tall };
+  }
+
   /** To look round: closer in than that, about there. */
   close(x: number, y: number): Shot {
-    const { tall } = this.play(x, y, 0);
-    return this.free({ x, y, tall: Math.max(5.4, tall * 0.62) });
+    const tall = Math.max(5.4, this.play(x, y, 0).tall * 0.62);
+    // Downstairs, everybody is over what is written and not behind it.
+    const px = this.w < 640 ? 214 : this.sill + 4;
+    const low = this.over(tall, px).y;
+    return this.free({ x, y: y < 2.6 ? Math.min(y, low) : y, tall });
   }
 
   /** Where a hand may put the picture: anywhere that has some house in it. */
@@ -96,7 +108,7 @@ export class Eye {
     };
     return {
       x: keep(s.x, HOUSE.x0, HOUSE.x1, (tall * this.aspect) / 2),
-      y: keep(s.y, HOUSE.y0, HOUSE.y1, tall / 2),
+      y: keep(s.y, HOUSE.y0 - (this.sill * tall) / this.h, HOUSE.y1, tall / 2),
       tall,
     };
   }

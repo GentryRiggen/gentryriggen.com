@@ -22,11 +22,21 @@ import { detailTexture } from "./detail";
  * is in: walls keep light in, as walls do, and corners are dark.
  */
 
-export const LAMPS = 3;
+export const LAMPS = 4;
+/** Lanterns in the garden: where, and how bright. */
+export const POOLS: readonly (readonly [number, number, number, number])[] = [
+  [-1.5, 1.95, 1.9, 1.5],
+  [19.75, 1.95, 1.5, 1.5],
+  [4.75, -0.42, 3.05, 0.42],
+  [13.9, -0.42, 2.95, 0.42],
+  [8.5, -2.55, 9.2, 0.55],
+  [1.9, -1.6, 6.1, 0.45],
+];
 
 const COMMON = /* glsl */ `
 #define ROOMS ROOM_COUNT
 #define LAMPS ${LAMPS}
+#define POOLS ${POOLS.length}
 `;
 
 const VERT = /* glsl */ `
@@ -43,6 +53,9 @@ varying vec3 vPrint;
 uniform float uShell;
 uniform float uFuzz;
 #endif
+uniform float uWind;
+uniform float uTwos;
+uniform float uPile;
 #include <common>
 #include <shadowmap_pars_vertex>
 void main() {
@@ -61,6 +74,12 @@ void main() {
   transformed.y -= uShell * uShell * uFuzz * 0.35 * nap;
   if (nap < 0.5) transformed = vec3(0.0);
   #endif
+  // Out of doors: what bends in the wind, and what the snow lies on.
+  if (print.z < -1.75) {
+    float gust = uWind * (0.3 + 0.45 * sin(uTwos * 1.9 - position.x * 0.4) + 0.3 * sin(uTwos * 4.3 + position.x * 1.7));
+    transformed.x += gust * print.x;
+    transformed.y += uPile * print.y * max(0.0, normal.y);
+  }
   #include <project_vertex>
   vec4 worldPosition = modelMatrix * vec4(transformed, 1.0);
   vWorld = worldPosition.xyz;
@@ -79,12 +98,23 @@ uniform vec3 uBounce[ROOMS];
 uniform vec3 uKeyDir;
 uniform vec3 uKeyColor;
 uniform vec3 uSky;
+// The night: see engine/weather.ts.
+uniform vec3 uOutSky;
+uniform vec3 uOutKey;
+uniform vec3 uHaze;
+uniform float uFar;
+uniform float uMist;
+uniform float uWind;
+uniform float uAcross;
+uniform float uFlash;
+uniform vec4 uPools[POOLS];
 uniform vec3 uMix;
 uniform float uMixAmount;
 uniform float uGlowUp;
 uniform float uLift;
 uniform float uOutline;
 uniform float uSee;
+uniform float uTwos;
 varying vec3 vWorld;
 varying vec3 vOwn;
 varying vec3 vOwnNormal;
@@ -203,16 +233,52 @@ void main() {
       float dd = nh * nh * (al * al - 1.0) + 1.0;
       shine += c * fall * nl * min(6.0, al * al / (3.1416 * dd * dd)) * 0.3;
     }
-  } else light += uSky * (0.55 + 0.45 * N.y);
+    // A long way off, something lights up the sky.
+    light += vec3(0.30, 0.33, 0.55) * uFlash * 0.11 * ao;
+  }
+  bool isNight = isOut || room < 0;
+  // Where the saw went: the edge of every floor and wall, in the rooms' light.
+  bool isCut = vWorld.z > ${(FRONT - 0.085).toFixed(3)} && vWorld.z < ${(FRONT + 0.05).toFixed(3)} && vWorld.y > -0.24 && vWorld.y < 8.2 && vWorld.x > -0.34 && vWorld.x < 18.54;
+  vec3 keyColor = uKeyColor;
+  if (isCut) {
+    vec3 by = room >= 0 ? uBounce[room] : vec3(0.3, 0.2, 0.12);
+    light = (vec3(0.50, 0.34, 0.21) + by * 0.35) * (0.72 + 0.28 * N.y + 0.2 * N.z);
+    warm = vec3(0.5, 0.34, 0.2);
+    keyColor = vec3(0.34, 0.27, 0.21);
+    isNight = false;
+  } else if (isNight) {
+    light += uOutSky * (0.56 + 0.44 * N.y);
+    keyColor = uOutKey;
+    warm = uOutSky;
+    if (vWorld.z > ${(FRONT - 0.1).toFixed(2)}) {
+      // Out of the open side of every room, over the snow.
+      float off = vWorld.z - ${FRONT.toFixed(2)};
+      float fade = exp(-off * 0.62);
+      for (int i = 0; i < ROOMS; i += 1) {
+        vec4 r = uRooms[i];
+        if (r.z > 0.5) continue;
+        float wide = 0.25 + off * 0.5;
+        float in2 = smoothstep(r.x - wide, r.x + wide, vWorld.x) * smoothstep(r.y + wide, r.y - wide, vWorld.x);
+        light += uBounce[i] * vec3(1.25, 1.0, 0.72) * in2 * fade * (0.45 + 0.75 * max(0.0, dot(N, normalize(vec3(0.0, 0.75, -0.66))))) * 1.5;
+      }
+    }
+    // Round each lantern.
+    for (int i = 0; i < POOLS; i += 1) {
+      vec3 to = uPools[i].xyz - vWorld;
+      float far2 = dot(to, to);
+      float nl = clamp(dot(N, to * inversesqrt(far2)) * 0.7 + 0.3, 0.0, 1.0);
+      light += vec3(1.0, 0.56, 0.24) * uPools[i].w * nl / (0.12 + far2 * (1.5 + uMist));
+    }
+  }
 
   // The key light of the set: cool, from the front, and it throws shadows.
-  float lit = getShadowMask() * (isOut || room < 0 ? 1.0 : 0.3 + 0.7 * smoothstep(-1.3, 0.3, vWorld.z));
+  float lit = getShadowMask() * (isNight || isCut ? 1.0 : 0.3 + 0.7 * smoothstep(-1.3, 0.3, vWorld.z));
   float nl = clamp((dot(N, uKeyDir) + soft * 0.5) / (1.0 + soft * 0.5), 0.0, 1.0);
-  light += uKeyColor * nl * lit;
+  light += keyColor * nl * lit;
   vec3 H = normalize(uKeyDir + V);
   float nh = max(dot(N, H), 0.0);
   float dd = nh * nh * (al * al - 1.0) + 1.0;
-  shine += uKeyColor * nl * lit * min(6.0, al * al / (3.1416 * dd * dd)) * 0.28;
+  shine += keyColor * nl * lit * min(6.0, al * al / (3.1416 * dd * dd)) * 0.28;
 
   float fres = pow(1.0 - nv, 5.0);
   vec3 env = around(reflect(-V, N), rough, warm);
@@ -225,6 +291,22 @@ void main() {
   c *= 0.9 + uShell * 0.35;
   #endif
   c += vTint * glow * uGlowUp;
+  if (isNight && vStuff.w < 0.5) {
+    // The moon is behind it all: a cold line along the top of everything.
+    c += uOutKey * pow(1.0 - nv, 3.0) * max(0.0, N.y) * 0.5 * vTint;
+    // Snow on the move, low over the ground.
+    if (uWind > 0.15 && vWorld.z > ${(FRONT + 0.1).toFixed(2)} && vWorld.y < 0.1) {
+      float run = texture(uDetail, vec3(vWorld.x * 0.045 - uAcross * 0.06, (vWorld.z + vWorld.y) * 0.42, 4.0)).b * texture(uDetail, vec3(vWorld.x * 0.02 - uAcross * 0.035, vWorld.z * 0.2, 4.0)).b;
+      c += (uOutKey + uOutSky) * smoothstep(0.27, 0.44, run) * (uWind - 0.15) * 0.42;
+    }
+    // Far things fade, and mist lies in the hollows.
+    float deep = max(0.0, -1.6 - vWorld.z);
+    c = mix(c, uHaze, 1.0 - exp(-deep * uFar));
+    if (uMist > 0.02 && vWorld.z > 0.0) {
+      float lie = texture(uDetail, vec3(vWorld.x * 0.012 + uAcross * 0.004, vWorld.z * 0.035 + uTwos * 0.0016, 4.0)).b;
+      c = mix(c, uHaze * 0.75, uMist * smoothstep(0.40, 0.62, lie) * 0.42 * smoothstep(1.3, 4.0, vWorld.z));
+    }
+  }
   c += uLift * (albedo * 0.5 + 0.06);
   c += uMix * uOutline * (pow(1.0 - nv, 1.6) + 0.07);
   gl_FragColor = vec4(c, 1.0);
@@ -247,11 +329,17 @@ export interface Set3 {
 }
 
 /** What is the same for everything in a house: its rooms and its lamps. */
-export function makeSet(house: House, prints: DataArrayTexture): Set3 {
+export function makeSet(
+  house: House,
+  prints: DataArrayTexture,
+  weather: Readonly<Record<string, IUniform>>
+): Set3 {
   const n = house.rooms.length;
   return {
     rooms: n,
     uniforms: {
+      ...weather,
+      uPools: { value: POOLS.map((p) => new Vector4(...p)) },
       uDetail: { value: detailTexture() },
       uPrints: { value: prints },
       uRooms: {

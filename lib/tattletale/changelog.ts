@@ -8,6 +8,20 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.6.0",
+    date: "2027-01-01",
+    title: "The house, done up",
+    highlights: [
+      "Weather! Every night has its own, from a few quiet flakes to the northern lights and a far-off storm, and the snow gets deeper while Gran looks for you",
+      "A front garden, with a path, a fence, lamps and somebody you may know, made of snow",
+      "Proper stairs, a slide with sides, and a house that is brick and plywood where it was cut open",
+      "New pictures on every wall: Gran's old cases, Biscuit as a puppy, a duck in a top hat. One of them is somebody hiding",
+      "The attic has its lights on. Look for the kite, the paper star and, downstairs, the smallest front door in the house",
+      "When the house tells on you, the lights go out and a torch shows what gave you away",
+      "Buttons and words are all drawn the same way now, and keep to the edge, off the house and off Gran's face",
+    ],
+  },
+  {
     version: "0.5.1",
     date: "2027-01-01",
     title: "Gran counts nicely",

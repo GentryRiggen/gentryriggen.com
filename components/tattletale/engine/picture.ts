@@ -16,6 +16,22 @@ const SIZE = 192;
 const YOU = { tall: 1.14, half: 0.3 };
 const made = new Map<Own, string>();
 
+/** Where it is in the picture, from the top, and how much of it there is. */
+function boundsOf(dots: Uint8Array) {
+  let [x0, x1, y0, y1, mass] = [SIZE, 0, SIZE, 0, 0];
+  for (let i = 0; i < SIZE * SIZE; i += 1) {
+    if (dots[i * 4 + 3] < 60) continue;
+    const x = i % SIZE;
+    const y = SIZE - 1 - Math.floor(i / SIZE);
+    x0 = Math.min(x0, x);
+    x1 = Math.max(x1, x + 1);
+    y0 = Math.min(y0, y);
+    y1 = Math.max(y1, y + 1);
+    mass += 1;
+  }
+  return mass ? { x0, x1, y0, y1, mass } : null;
+}
+
 export function pictureOf(gl: WebGLRenderer, look: Look, kind: Own): string {
   const had = made.get(kind);
   if (had) return had;
@@ -27,18 +43,41 @@ export function pictureOf(gl: WebGLRenderer, look: Look, kind: Own): string {
   const key = look.key.clone();
   key.castShadow = false;
   scene.add(model, key, key.target);
-  const size = Math.max(tall, half * 2) * 1.16;
+  const size = Math.max(tall, half * 2) * 1.5;
   const camera = new PerspectiveCamera(20, 1, 0.1, 40);
   camera.position.set(5.2 + size * 0.5, tall * 0.5 + size * 0.5, size * 2.9);
   camera.lookAt(5.2, tall * 0.5, 0);
   const into = new WebGLRenderTarget(SIZE, SIZE, { samples: 4 });
   into.texture.colorSpace = SRGBColorSpace;
-  gl.setRenderTarget(into);
-  gl.setClearColor(0, 0);
-  gl.clear();
-  gl.render(scene, camera);
   const dots = new Uint8Array(SIZE * SIZE * 4);
-  gl.readRenderTargetPixels(into, 0, 0, SIZE, SIZE, dots);
+  const shoot = () => {
+    gl.setRenderTarget(into);
+    gl.setClearColor(0, 0);
+    gl.clear();
+    gl.render(scene, camera);
+    gl.readRenderTargetPixels(into, 0, 0, SIZE, SIZE, dots);
+  };
+  // Once to see how big it comes out, and again so that all of them weigh the
+  // same to the eye, and stand on the same line.
+  shoot();
+  const seen = boundsOf(dots);
+  if (seen) {
+    const { x0, x1, y0, y1, mass } = seen;
+    const zoom = Math.min(
+      (SIZE * 0.95) / Math.max(x1 - x0, y1 - y0),
+      (SIZE * 0.66) / Math.sqrt(mass)
+    );
+    const w = SIZE / zoom;
+    camera.setViewOffset(
+      SIZE,
+      SIZE,
+      (x0 + x1 - w) / 2,
+      y1 + w * 0.02 - w,
+      w,
+      w
+    );
+    shoot();
+  }
   gl.setRenderTarget(null);
   into.dispose();
   const c = document.createElement("canvas");
