@@ -205,7 +205,15 @@ if (!only || only === "room") {
     );
   }
 }
+if (!only || only === "icons") {
+  fs.mkdirSync(path.join(DEST, "icons"), { recursive: true });
+  for (const f of fs.readdirSync(path.join(WORK, "out/icons")))
+    await sharp(path.join(WORK, "out/icons", f))
+      .resize(192)
+      .webp({ quality: 84, effort: 6 })
+      .toFile(path.join(DEST, "icons", f.replace(".png", ".webp")));
+}
 const total = fs
-  .readdirSync(DEST)
+  .readdirSync(DEST, { recursive: true })
   .reduce((s, f) => s + fs.statSync(path.join(DEST, f)).size, 0);
 console.log("total", (total / 1e6).toFixed(2), "MB");

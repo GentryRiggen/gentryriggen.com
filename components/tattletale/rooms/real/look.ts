@@ -313,6 +313,10 @@ class RealLook implements Look {
     );
   }
 
+  picture(kind: KindId): string {
+    return `/tattletale/rooms/real/icons/${kind}.webp`;
+  }
+
   open(gone: ReadonlySet<string>): void {
     const away = new Set([...gone].flatMap((name) => WALLS[name] ?? []));
     this.isOpen = OUTER.some((name) => gone.has(name));

@@ -25,6 +25,52 @@ sys.dont_write_bytecode = True
 
 import bpy
 
+def icons(kinds):
+    """Each on nothing at all, in lamplight, for the row along the bottom."""
+    s = bpy.context.scene
+    w = bpy.data.worlds.new("w")
+    s.world = w
+    w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs[0].default_value = (0.72, 0.74, 0.9, 1)
+    w.node_tree.nodes["Background"].inputs[1].default_value = 0.75
+    c = bpy.data.cameras.new("c")
+    c.type = "ORTHO"
+    cam = bpy.data.objects.new("c", c)
+    cam.rotation_euler = (math.radians(74), 0, 0)
+    s.collection.objects.link(cam)
+    s.camera = cam
+    for at, watts, size, color in (((-2, -3, 3.4), 210, 1.6, (1, 0.82, 0.6)), ((2.6, 1.5, 2.2), 90, 0.8, (0.62, 0.74, 1))):
+        l = bpy.data.lights.new("l", "AREA")
+        l.energy, l.size, l.color = watts, size, color
+        o = bpy.data.objects.new("l", l)
+        o.location = at
+        o.rotation_euler = (Vector((0, 0, 0.5)) - o.location).to_track_quat("-Z", "Y").to_euler()
+        s.collection.objects.link(o)
+    s.render.resolution_x = s.render.resolution_y = 384
+    s.render.film_transparent = True
+    s.render.image_settings.color_mode = "RGBA"
+    cycles(96)
+    s.cycles.use_denoising = True
+    s.view_settings.view_transform = "AgX"
+    s.view_settings.look = "AgX - Medium High Contrast"
+    s.view_settings.exposure = 0.35
+    for k in kinds:
+        o = dressed(k)
+        o.scale = (1 / max(o.dimensions),) * 3
+        o.rotation_euler = (0, 0, math.radians(-26))
+        bpy.context.view_layer.update()
+        R = cam.matrix_world.to_3x3()
+        pts = [R.transposed() @ (o.matrix_world @ v.co) for v in o.data.vertices]
+        lo = [min(p[i] for p in pts) for i in range(3)]
+        hi = [max(p[i] for p in pts) for i in range(3)]
+        c.ortho_scale = max(hi[0] - lo[0], hi[1] - lo[1]) * 1.04
+        cam.location = R @ Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2] + 3))
+        s.render.filepath = os.path.join(OUT, "icons", k + ".png")
+        bpy.ops.render.render(write_still=True)
+        bpy.data.objects.remove(o)
+    say("pictures of", len(kinds))
+
+
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
@@ -1486,38 +1532,44 @@ def sheet():
     say("sheet", sum(len(o.data.polygons) for o in objs), "triangles")
 
 
+def dressed(k):
+    """One of them in its own colours, as it came out."""
+    me = load(k)
+    d = np.load(os.path.join(HERE, k + ".npz"), allow_pickle=False)
+    m = bpy.data.materials.new(k)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    ims = {}
+    for w in ("color", "arm", "normal"):
+        im = bpy.data.images.new(k + w, PX, PX, float_buffer=True)
+        im.colorspace_settings.name = "Non-Color"
+        im.pixels.foreach_set(np.dstack([d[w].astype(np.float32), np.ones((PX, PX), np.float32)]).ravel())
+        t = nt.nodes.new("ShaderNodeTexImage")
+        t.image = im
+        ims[w] = t
+    nt.links.new(ims["color"].outputs[0], b.inputs["Base Color"])
+    sp = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(ims["arm"].outputs[0], sp.inputs[0])
+    nt.links.new(sp.outputs[1], b.inputs["Roughness"])
+    nt.links.new(sp.outputs[2], b.inputs["Metallic"])
+    nm = nt.nodes.new("ShaderNodeNormalMap")
+    nt.links.new(ims["normal"].outputs[0], nm.inputs[1])
+    nt.links.new(nm.outputs[0], b.inputs["Normal"])
+    me.materials.clear()
+    me.materials.append(m)
+    o = bpy.data.objects.new(k, me)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
 def look(kinds):
     """All of them in a row under a soft light, as they came out."""
     s = bpy.context.scene
     cols = min(6, len(kinds))
     rows = math.ceil(len(kinds) / cols)
     for i, k in enumerate(kinds):
-        me = load(k)
-        d = np.load(os.path.join(HERE, k + ".npz"), allow_pickle=False)
-        m = bpy.data.materials.new(k)
-        m.use_nodes = True
-        nt = m.node_tree
-        b = nt.nodes["Principled BSDF"]
-        ims = {}
-        for w in ("color", "arm", "normal"):
-            im = bpy.data.images.new(k + w, PX, PX, float_buffer=True)
-            im.colorspace_settings.name = "Non-Color"
-            im.pixels.foreach_set(np.dstack([d[w].astype(np.float32), np.ones((PX, PX), np.float32)]).ravel())
-            t = nt.nodes.new("ShaderNodeTexImage")
-            t.image = im
-            ims[w] = t
-        nt.links.new(ims["color"].outputs[0], b.inputs["Base Color"])
-        sp = nt.nodes.new("ShaderNodeSeparateColor")
-        nt.links.new(ims["arm"].outputs[0], sp.inputs[0])
-        nt.links.new(sp.outputs[1], b.inputs["Roughness"])
-        nt.links.new(sp.outputs[2], b.inputs["Metallic"])
-        nm = nt.nodes.new("ShaderNodeNormalMap")
-        nt.links.new(ims["normal"].outputs[0], nm.inputs[1])
-        nt.links.new(nm.outputs[0], b.inputs["Normal"])
-        me.materials.clear()
-        me.materials.append(m)
-        o = bpy.data.objects.new(k, me)
-        s.collection.objects.link(o)
+        o = dressed(k)
         size = max(o.dimensions) or 1
         k_ = 0.8 / size
         o.scale = (k_,) * 3
@@ -1557,6 +1609,52 @@ def look(kinds):
     say("looked")
 
 
+def icons(kinds):
+    """Each on nothing at all, in lamplight, for the row along the bottom."""
+    s = bpy.context.scene
+    w = bpy.data.worlds.new("w")
+    s.world = w
+    w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs[0].default_value = (0.72, 0.74, 0.9, 1)
+    w.node_tree.nodes["Background"].inputs[1].default_value = 0.75
+    c = bpy.data.cameras.new("c")
+    c.type = "ORTHO"
+    cam = bpy.data.objects.new("c", c)
+    cam.rotation_euler = (math.radians(74), 0, 0)
+    s.collection.objects.link(cam)
+    s.camera = cam
+    for at, watts, size, color in (((-2, -3, 3.4), 210, 1.6, (1, 0.82, 0.6)), ((2.6, 1.5, 2.2), 90, 0.8, (0.62, 0.74, 1))):
+        l = bpy.data.lights.new("l", "AREA")
+        l.energy, l.size, l.color = watts, size, color
+        o = bpy.data.objects.new("l", l)
+        o.location = at
+        o.rotation_euler = (Vector((0, 0, 0.5)) - o.location).to_track_quat("-Z", "Y").to_euler()
+        s.collection.objects.link(o)
+    s.render.resolution_x = s.render.resolution_y = 384
+    s.render.film_transparent = True
+    s.render.image_settings.color_mode = "RGBA"
+    cycles(96)
+    s.cycles.use_denoising = True
+    s.view_settings.view_transform = "AgX"
+    s.view_settings.look = "AgX - Medium High Contrast"
+    s.view_settings.exposure = 0.35
+    for k in kinds:
+        o = dressed(k)
+        o.scale = (1 / max(o.dimensions),) * 3
+        o.rotation_euler = (0, 0, math.radians(-26))
+        bpy.context.view_layer.update()
+        R = cam.matrix_world.to_3x3()
+        pts = [R.transposed() @ (o.matrix_world @ v.co) for v in o.data.vertices]
+        lo = [min(p[i] for p in pts) for i in range(3)]
+        hi = [max(p[i] for p in pts) for i in range(3)]
+        c.ortho_scale = max(hi[0] - lo[0], hi[1] - lo[1]) * 1.04
+        cam.location = R @ Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2] + 3))
+        s.render.filepath = os.path.join(OUT, "icons", k + ".png")
+        bpy.ops.render.render(write_still=True)
+        bpy.data.objects.remove(o)
+    say("pictures of", len(kinds))
+
+
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1 :]
     names = args[1:] or list(MAKE)
@@ -1566,5 +1664,7 @@ if __name__ == "__main__":
             make(k)
     elif args[0] == "sheet":
         sheet()
+    elif args[0] == "icons":
+        icons(names)
     else:
         look(names)
