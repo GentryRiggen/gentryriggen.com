@@ -85,6 +85,8 @@ interface Standing extends Seat {
 const DEEP = { back: 0.55, front: -0.25 };
 /** With a table, a bed or a curtain behind it there is less. */
 const BEFORE = 0.18;
+/** And how far back the side of the stairs is. */
+const RAILING = 0.31;
 /** But these hang flat on the wall. */
 const FLAT: ReadonlySet<SpotKind> = new Set([
   "curtain",
@@ -95,6 +97,18 @@ const FLAT: ReadonlySet<SpotKind> = new Set([
 const ON_TOP = 0.16;
 /** Two of them this far behind each other don't touch. */
 const CLEAR = { floor: [0.16, 0.4], top: [0.1, 0.24] } as const;
+
+/**
+ * Stairs stand at the back of a room, and where they come up there is a hole
+ * with a railing round it. Nobody stands in either.
+ */
+const isByStairs = (house: House, f: number, x: number, half: number) =>
+  house.links.some((l) => {
+    if (l.kind === "secret" || (l.a.f !== f && l.b.f !== f)) return false;
+    const from = Math.min(l.a.x, l.b.x) - 0.1;
+    const to = Math.max(l.a.x, l.b.x) + 0.1;
+    return x + half > from && x - half < to;
+  });
 
 /** From the nearest to the farthest back it may stand there. */
 export function deepest(
@@ -116,7 +130,11 @@ export function deepest(
         !FLAT.has(s.kind) &&
         Math.abs(s.x - at.x) < s.half + half * 0.6
     );
-  return [DEEP.front, isBlocked ? BEFORE : DEEP.back];
+  const far = isBlocked ? BEFORE : DEEP.back;
+  // The railing is nearer than any table, so a big thing has less room yet.
+  return isByStairs(house, at.f, at.x, half)
+    ? [DEEP.front, Math.min(far, Math.max(0, RAILING - half))]
+    : [DEEP.front, far];
 }
 
 /** From where to where it may be put, without leaving the table or the room. */

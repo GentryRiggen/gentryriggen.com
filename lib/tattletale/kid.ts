@@ -447,7 +447,9 @@ export const seatNow = ({ kid }: Round): Seat => ({
 
 /** Turning, in radians a second; and back or forward, in steps a second. */
 const SPIN = 3.4;
-const INWARDS = 0.9;
+const INWARDS = 1.3;
+/** A hand is quicker than small feet under a big thing. */
+const HANDY = 1.3;
 /** This far, or turned by this much, and you are where your hand put you. */
 const MINE = { far: 0.16, turn: 0.4 };
 
@@ -469,7 +471,7 @@ function fit(r: Round, say: Say): number {
   const way = to < x ? -1 : 1;
   const end = limitOf(house, r.things, as!, seat, way);
   if (end && (to - end.x) * way > 0) to = end.x;
-  let along = towards(x, to, Math.max(speedOf(r), 0.8) * DT);
+  let along = towards(x, to, Math.max(speedOf(r), HANDY) * DT);
   const deep = deepest(house, as!, { ...seat, x: x + along });
   // Before a table, come forward first.
   if (kid.back > deep[1] + 0.03 && deep[1] < deepest(house, as!, seat)[1])

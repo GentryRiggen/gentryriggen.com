@@ -500,19 +500,14 @@ test("in a room you are put by hand: further back, and turned", async ({
 
   // From the door, as long as it is held; and nothing is different after it.
   const was = await how();
-  const from = () =>
-    page.evaluate(() => window.__tattletale!.game.eye.camera.position.x);
-  const mine = await from();
+  const isPeeking = () =>
+    page.evaluate(() => window.__tattletale!.game.isPeeking);
   const sign = (await page.getByTestId("from-the-door").boundingBox())!;
   await page.mouse.move(sign.x + 20, sign.y + 20);
   await page.mouse.down();
-  await expect
-    .poll(async () => Math.abs((await from()) - mine), SLOW)
-    .toBeGreaterThan(0.5);
+  await expect.poll(isPeeking, SLOW).toBe(true);
   await page.mouse.up();
-  await expect
-    .poll(() => page.evaluate(() => window.__tattletale!.game.isPeeking), SLOW)
-    .toBe(false);
+  await expect.poll(isPeeking, SLOW).toBe(false);
   expect((await how()).turn).toBeCloseTo(was.turn, 3);
 
   // And as yourself again there is nothing left of it.

@@ -212,24 +212,28 @@ describe("put just so, from in the room", () => {
   });
 
   it("goes after your hand, and stops at the floor's end and the next one", () => {
-    // On the landing there is nothing along the wall to begin with.
-    const from = GRANS_HOUSE.rooms.find((o) => o.id === "landing")!.x0 + 1;
+    // At the near end of the landing there is nothing along the wall.
+    const from = GRANS_HOUSE.rooms.find((o) => o.id === "landing")!.x0 + 0.35;
     const r = be("chair", { ...floor(from), f: 1 }, [
-      thing(0, "chair", { f: 1, x: from + 1.2 }),
+      thing(0, "chair", { f: 1, x: from + 1 }),
     ]);
     const go = (c: { x: number; back: number; turn: number }, secs = 3) => {
       step(r, [{ do: "fit", ...c }]);
       for (let i = 0; i < secs * 30; i += 1) step(r, []);
     };
     go({ x: from + 3, back: 0, turn: 9 });
-    expect(r.kid.at.x).toBeCloseTo(from + 1.2 - KINDS.chair.half * 2, 3);
+    expect(r.kid.at.x).toBeCloseTo(from + 1 - KINDS.chair.half * 2, 3);
     expect(r.kid.turn).toBeCloseTo(9, 3);
     expect(r.kid.aim).toBeNull();
     // Well behind it there is room to go by.
-    go({ x: from + 0.6, back: 9, turn: 0 });
+    go({ x: from + 0.4, back: 9, turn: 0 });
     expect(r.kid.back).toBeCloseTo(0.55, 2);
-    go({ x: from + 1.2, back: 9, turn: 0 });
-    expect(r.kid.at.x).toBeCloseTo(from + 1.2, 2);
+    go({ x: from + 1, back: 9, turn: 0 });
+    expect(r.kid.at.x).toBeCloseTo(from + 1, 2);
+    // By the stairs there isn't: it comes forward, and stays before them.
+    go({ x: from + 2.4, back: 9, turn: 0 });
+    expect(r.kid.at.x).toBeCloseTo(from + 2.4, 2);
+    expect(r.kid.back).toBeLessThan(0.05);
     // And as yourself again, nothing of it is left.
     step(r, [{ do: "self" }]);
     expect([r.kid.back, r.kid.turn, r.kid.fit]).toEqual([0, 0, 0]);
