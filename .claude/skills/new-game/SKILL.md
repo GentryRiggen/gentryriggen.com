@@ -14,7 +14,8 @@ Work in a worktree off `origin/main`, one conventional commit per step.
 Before building, write one line for each of the foundation's "Play rules": how
 this game meets it, or why it doesn't fit. Add the game to
 `docs/games/play-scorecard.md` when it ships. Read `docs/games/learnings.md` too:
-why two games were retired.
+why two games were retired. For a 3D game, read `docs/games/look.md` and pick
+which of its twelve this game needs before modelling anything.
 
 ## Scaffold, in this order
 

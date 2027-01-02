@@ -2,11 +2,13 @@ import { hasKin } from "./eye";
 import type {
   ClueKind,
   KindId,
+  Looks,
   Odd,
   Place,
   Round,
   Seat,
   Target,
+  Why,
 } from "./types";
 
 /**
@@ -37,6 +39,8 @@ export interface Beat {
   clever: Clever;
   thing: KindId | null;
   at: Place;
+  /** How good a place it was, when that is what it was about. */
+  looks: Looks | null;
 }
 
 const MOST = 4;
@@ -53,7 +57,33 @@ const WEIGHT: Record<Verdict, number> = {
   never: 4.5,
 };
 
-const NOTHING = { clue: null, odd: null, clever: null, thing: null };
+const NOTHING = {
+  clue: null,
+  odd: null,
+  clever: null,
+  thing: null,
+  looks: null,
+};
+
+/** These are about where you stood; the rest about what you did. */
+const PLACED: readonly (ClueKind | "spot" | null)[] = [
+  "wrong",
+  "place",
+  "hunch",
+];
+
+/** What there is a line for, of all that may be wrong with a place. */
+const ODD: Partial<Record<Why["is"], Odd>> = {
+  way: "way",
+  squash: "way",
+  floor: "floor",
+  alone: "alone",
+};
+const CLEVER: Partial<Record<Why["is"], Clever>> = {
+  kin: "kin",
+  table: "shelf",
+  cover: "cover",
+};
 
 export function tell(r: Round): Beat[] {
   const beats: Beat[] = [];
@@ -73,12 +103,19 @@ export function tell(r: Round): Beat[] {
           ? before(r, i, (e) => e.is === "clue" && e.clue.kind === clue)
           : null;
       const noticed = told?.event.is === "clue" ? told.event.clue : null;
+      const looks =
+        event.is === "gasp" && PLACED.includes(clue)
+          ? (event.looks ?? null)
+          : null;
+      const odd = noticed?.odd ?? ODD[looks?.bad?.is ?? "gap"] ?? null;
       beats.push({
         ...NOTHING,
         t: told?.t ?? t,
         verdict: "told",
-        clue,
-        odd: noticed?.odd ?? null,
+        // Nothing that there is a word for: then it was a feeling.
+        clue: clue === "place" && !odd ? "hunch" : clue,
+        odd,
+        looks,
         thing: noticed?.thing ?? guiseAt(r, t - 0.05)?.kind ?? null,
         at: event.at,
       });
@@ -136,6 +173,24 @@ export function tell(r: Round): Beat[] {
 
 /** The nearest she came to what you were at the end, and why she went on. */
 function passed(r: Round): Beat | null {
+  // Looked right at, and not found as that afterwards.
+  for (const { t, event } of [...r.log].reverse()) {
+    if (event.is === "gasp" || event.is === "tag") break;
+    if (event.is !== "pass" || !event.looks) continue;
+    const { good } = event.looks;
+    const was = guiseAt(r, t);
+    return {
+      ...NOTHING,
+      // While she is still looking.
+      t: Math.max(0, t - 0.6),
+      verdict: "never",
+      clever:
+        (isSwapped(r, was) && "swap") || CLEVER[good?.is ?? "dim"] || null,
+      thing: was?.kind ?? null,
+      at: event.at,
+      looks: event.looks,
+    };
+  }
   const { gap, t, at } = r.nearest;
   const was = guiseAt(r, t);
   const isOver = r.log.some(
@@ -148,13 +203,7 @@ function passed(r: Round): Beat | null {
   const { kind } = was;
   const clever: Clever = !kind
     ? "cover"
-    : r.gran.mind.known.some(
-          (k) =>
-            k.kind === was.kind &&
-            k.f === was.at.f &&
-            Math.abs(k.x - was.at.x) < 0.4 &&
-            r.things.some((o) => o.key === k.key && o.isTouched)
-        )
+    : isSwapped(r, was)
       ? "swap"
       : was.at.spot
         ? "cover"
@@ -165,6 +214,17 @@ function passed(r: Round): Beat | null {
             : null;
   return { ...NOTHING, t, verdict: "never", clever, thing: was.kind, at };
 }
+
+/** You stood in for one that you had taken away. */
+const isSwapped = (r: Round, was: Guise | null): boolean =>
+  was !== null &&
+  r.gran.mind.known.some(
+    (k) =>
+      k.kind === was.kind &&
+      k.f === was.at.f &&
+      Math.abs(k.x - was.at.x) < 0.4 &&
+      r.things.some((o) => o.key === k.key && o.isTouched)
+  );
 
 function before(
   r: Round,
@@ -185,6 +245,26 @@ function guiseAt(r: Round, t: number): Guise | null {
       was = l.event.kind && { kind: l.event.kind, at: l.event.at, t: l.t };
   }
   return was;
+}
+
+/**
+ * The one thing to be said of your place: what gave it away, if it was the
+ * place; or else why she never knew. Found somewhere with nothing wrong with
+ * it is luck, and is said to be: that place is worth another go.
+ */
+export function placeOf(
+  beats: readonly Beat[]
+): { t: number; how: "good" | "luck" | "bad"; why: Why } | null {
+  const last = [...beats].reverse();
+  const told = last.find((b) => b.verdict === "told");
+  if (told) {
+    if (told.looks?.bad) return { t: told.t, how: "bad", why: told.looks.bad };
+    return told.looks?.good
+      ? { t: told.t, how: "luck", why: told.looks.good }
+      : null;
+  }
+  const never = last.find((b) => b.verdict === "never" && b.looks?.good);
+  return never ? { t: never.t, how: "good", why: never.looks!.good! } : null;
 }
 
 interface Guise {

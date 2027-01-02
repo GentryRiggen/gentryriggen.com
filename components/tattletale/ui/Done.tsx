@@ -16,7 +16,19 @@ export interface Result {
   all: Marks;
   /** What she has just written down about you. */
   note: { words: string; picture: string | null } | null;
+  /** What was good about your place, or what gave it away. */
+  place: {
+    how: "good" | "luck" | "bad";
+    words: string;
+    photo: string | null;
+  } | null;
 }
+
+const HOW = {
+  good: "Good spot!",
+  luck: "Good spot, bad luck.",
+  bad: "What gave you away:",
+} as const;
 
 interface DoneProps {
   result: Result;
@@ -34,7 +46,7 @@ export default function Done({
   onNext,
   onNotebook,
 }: DoneProps) {
-  const { words, isWin, won, fresh, all, note } = result;
+  const { words, isWin, won, fresh, all, note, place } = result;
   const isNext = isWin && hasNext;
   return (
     <div
@@ -72,12 +84,36 @@ export default function Done({
             </li>
           ))}
         </ul>
+        {place && (
+          <figure
+            data-testid="place"
+            className="tattle-in flex max-w-xl items-center gap-4 px-3"
+          >
+            {place.photo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={place.photo}
+                alt=""
+                draggable={false}
+                className="h-24 w-36 shrink-0 -rotate-2 rounded-sm border-4 border-[#fbf0d9] object-cover shadow-[0_3px_12px_rgba(0,0,0,.5)] short:h-14 short:w-21 short:border-2"
+              />
+            )}
+            <figcaption
+              className={`text-xl leading-snug text-balance text-[#fbf0d9] short:text-base ${TEXT} ${SHADE}`}
+            >
+              <span className="block text-base text-[#ffcf7a] short:inline">
+                {HOW[place.how]}{" "}
+              </span>
+              {place.words}
+            </figcaption>
+          </figure>
+        )}
         {note && (
           <button
             type="button"
             data-testid="note"
             onClick={onNotebook}
-            className={`tattle-in pointer-events-auto flex max-w-xl cursor-pointer touch-manipulation items-center gap-3 px-3 py-1 text-left text-lg text-[#fbf0d9]/90 hover:text-white short:text-base ${TEXT} ${FOCUS}`}
+            className={`tattle-in pointer-events-auto flex max-w-xl cursor-pointer touch-manipulation items-center gap-3 px-3 py-1 text-left ${place ? "short:hidden" : ""} text-lg text-[#fbf0d9]/90 hover:text-white short:text-base ${TEXT} ${FOCUS}`}
           >
             {note.picture && (
               // eslint-disable-next-line @next/next/no-img-element

@@ -46,7 +46,7 @@ export interface Place2 {
 
 export interface Speaker {
   /** `isBig`: it cuts in on what is being said. */
-  say(cue: Cue, isBig?: boolean): void;
+  say(cue: Cue, isBig?: boolean, version?: number): void;
   count(n: number): void;
   hush(): void;
   /** Fetched ahead of time: all of it, or only these. */
@@ -157,20 +157,23 @@ export function createSpeaker(
       .catch(() => undefined);
   };
 
-  const start = (cue: Cue) =>
-    play(lineFor(cue, heardAt), speakerOf(cue) === "gran");
+  const start = (cue: Cue, version?: number) =>
+    play(
+      version ? `${cue}-${version}` : lineFor(cue, heardAt),
+      speakerOf(cue) === "gran"
+    );
 
   return {
     get isBusy() {
       return isBusy;
     },
-    say(cue, isBig = false) {
+    say(cue, isBig = false, version) {
       if (isBig) {
         waiting = null;
         cut();
-        start(cue);
+        start(cue, version);
       } else if (isBusy) waiting = { cue, since: Date.now() };
-      else start(cue);
+      else start(cue, version);
     },
     count(n) {
       if (isBusy && !playing) return;

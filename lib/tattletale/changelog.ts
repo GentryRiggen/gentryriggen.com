@@ -8,6 +8,25 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.13.1",
+    date: "2027-01-01",
+    title: "Out of the corner",
+    highlights: [
+      "When you look close up, Gran's counting doesn't land on top of Leave anymore",
+    ],
+  },
+  {
+    version: "0.13.0",
+    date: "2027-01-01",
+    title: "Just what it looks like",
+    highlights: [
+      "Where you stand counts, right down to a tiny shuffle. Get in line with the other chairs, stand by something you go with, or tuck in close",
+      "Tap an arrow to scoot over just a little. The picture comes in close, so you can see how you fit in",
+      "Gran gives things a good, long look now. If you fit right in, she looks straight at you and walks away. If you almost do, she turns around and looks again. She might even poke the thing next to you!",
+      "After the round, a photo shows your spot, and a few words say why it worked or what gave you away",
+    ],
+  },
+  {
     version: "0.12.0",
     date: "2027-01-01",
     title: "Pick a picture",

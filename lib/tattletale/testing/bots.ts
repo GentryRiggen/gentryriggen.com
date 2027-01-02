@@ -3,7 +3,7 @@ import { GRANS_HOUSE } from "../house/gran";
 import { roomAt } from "../house/space";
 import { suits } from "../kinds";
 import { learn, newMemory } from "../memory";
-import { pick, type Rng } from "../rng";
+import { between, pick, shuffled, type Rng } from "../rng";
 import { newRound, step } from "../round";
 import { seatAt, settle } from "../seat";
 import { NONE, quietly, SURE, type Finger } from "../fingers";
@@ -74,7 +74,10 @@ const looks = (r: Round, n: Nook) =>
 const fits: Taste = (r, n) =>
   suits(n.kind, roomAt(r.house, n.seat).id) &&
   !r.gran.mind.counted.includes(n.kind);
-export const isNatural: Taste = (r, n) => fits(r, n) && looks(r, n).score === 0;
+export const isNatural: Taste = (r, n) => {
+  const { odd, score } = looks(r, n);
+  return fits(r, n) && odd === null && score < 0.1;
+};
 /** The right room, and the middle of the floor. */
 const isMiddle: Taste = (r, n) => fits(r, n) && looks(r, n).odd === "alone";
 /** Behind something, or one more of the same. */
@@ -116,14 +119,15 @@ function choose(r: Round, rng: Rng, p: Plan): Nook | null {
     return r.phase === "count" ? d < 22 : d > 3 && d < 14;
   });
   for (const like of p.likes) {
-    const ok = nooks.filter((n) => like(r, n));
-    const fresh = ok.filter(
-      (n) =>
-        !r.gran.mind.memory.been[n.kind] &&
-        oftenAt(r.gran.mind.memory.hid, n.seat) < 0.2
-    );
-    const from = p.isFresh && fresh.length > 0 ? fresh : ok;
-    if (from.length > 0) return pick(rng, from);
+    const isFresh = (n: Nook) =>
+      !r.gran.mind.memory.been[n.kind] &&
+      oftenAt(r.gran.mind.memory.hid, n.seat) < 0.2;
+    // In any order, the first that will do: the same as one of all those.
+    const mixed = shuffled(rng, nooks);
+    const one =
+      (p.isFresh && mixed.find((n) => isFresh(n) && like(r, n))) ||
+      mixed.find((n) => like(r, n));
+    if (one) return one;
   }
   return nooks.length > 0 ? pick(rng, nooks) : null;
 }
@@ -167,6 +171,51 @@ export const clever = planner({
 });
 /** The same, and never holds the giggle in. */
 export const giggler = planner({ likes: [isNatural], hand: NONE });
+
+/** How far from the best of it a child lands who only taps. */
+const ROUGHLY = 0.5;
+/** How well anybody can tell two places apart by looking. */
+const SQUINT = 0.05;
+
+/**
+ * Two that pick the same place, off the same dice. One taps about there and
+ * lets it be. The other looks close, shuffles this way and that, and stays
+ * where it goes best with what is round it.
+ */
+const placer =
+  (isCareful: boolean): BotMaker =>
+  () => {
+    const inner = planner({ likes: [isNatural], isFresh: true })();
+    return (r, rng) =>
+      inner(r, rng).map((c) => {
+        if (c.do !== "be" || !c.at) return c;
+        const { kind, at } = c;
+        const x = at.x + between(rng, -ROUGHLY, ROUGHLY);
+        // So that both throw the same dice from here on.
+        const eyes: Rng = { s: rng.s + 1 };
+        if (!isCareful) return { ...c, at: { ...at, x } };
+        let best = at.x;
+        let least = Infinity;
+        for (let to = x - 0.9; to <= x + 0.9; to += 0.04) {
+          const seat = settle(
+            r.house,
+            r.things,
+            kind,
+            seatAt(r.house, kind, at.f, to, at.y)
+          );
+          const stands =
+            judge(r.house, r.things, { kind, ...seat }).stands +
+            between(eyes, -SQUINT, SQUINT);
+          if (stands < least) {
+            least = stands;
+            best = seat.x;
+          }
+        }
+        return { ...c, at: { ...at, x: best } };
+      });
+  };
+export const careful = placer(true);
+export const careless = placer(false);
 
 /** Takes a real one off to another room, and is it where it stood. */
 export const swapper =

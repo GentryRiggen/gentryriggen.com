@@ -773,6 +773,48 @@ export function granAct(
         p.right = [-0.15, -0.16, 0.24];
       }
       return o;
+    case "eye": {
+      // A good look, glass and all; and off she goes, quite content.
+      const secs = d.total - d.left;
+      const low = busy.tall + busy.y < 0.75 ? 1 : 0;
+      const first = ramp(0, 0.2, secs) * (1 - ramp(0.95, 1.15, secs));
+      p.yaw = face * 0.95;
+      p.hasGlass = true;
+      p.right = [-0.04, 0.12, 0.34];
+      p.left = [0.22, -0.26, -0.06];
+      p.lean = 0.1 + first * 0.26;
+      p.sink = -first * low * 0.1;
+      p.look = [0, -0.5 * low];
+      p.headTip = Math.sin(secs * 5) * 0.12 * first;
+      p.brow = 0.5;
+      p.lids = 0.85;
+      if (secs < 0.95) return o;
+      if (!d.isTwice) {
+        p.headPitch = Math.sin((secs - 0.95) * 20) * 0.08;
+        p.mouth = "smile";
+        return o;
+      }
+      const back = ramp(1.62, 1.72, secs);
+      if (back === 0) {
+        // Nothing to see here...
+        p.yaw = -face * 0.5;
+        p.headYaw = -face * 0.3;
+        p.mouth = "o";
+        p.hasGlass = false;
+        return o;
+      }
+      // ...or is there?
+      const close = ramp(1.95, 2.5, secs);
+      p.yaw = face * 1.05;
+      p.sink = 0.07 * (1 - close) * back - close * (0.08 + low * 0.14);
+      p.lean = 0.02 + close * 0.56;
+      p.dx = face * close * 0.34;
+      p.brow = close > 0.3 ? -0.7 : 1;
+      p.lids = close > 0.3 ? 0.5 : 1.15;
+      p.mouth = close > 0.3 ? "grim" : "o";
+      p.headTip = close * Math.sin(secs * 9) * 0.2;
+      return o;
+    }
     case "lean":
       near(p, busy, face, 1.1);
       p.lean = 0.3 + k * 0.28;

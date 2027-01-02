@@ -445,6 +445,8 @@ export class Look {
       if (e.is === "fold") {
         this.cast.fold(time);
         bits.send("snips", at(r.kid.at, 0.5, 0.1), 12, 1.5, time, 0.6);
+      } else if (e.is === "pass") {
+        this.cast.cheer(time);
       } else if (e.is === "lift" || e.is === "put")
         bits.send("dust", at(e.at, 0.1), 3, 0.5, time, 0.5);
       else if (e.is === "splat") bits.send("dust", at(e.at), 5, 0.6, time, 0.6);

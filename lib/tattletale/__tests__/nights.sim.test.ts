@@ -2,6 +2,8 @@ import { quietly, SURE } from "../fingers";
 import { GRANS_HOUSE } from "../house/gran";
 import {
   camper,
+  careful,
+  careless,
   clever,
   clockStander,
   dumper,
@@ -46,6 +48,26 @@ describe("the nights", () => {
     // Being found at all tells them apart more sharply still.
     expect(score(dumper, 4, N).found).toBeGreaterThanOrEqual(75);
     expect(score(clever, 4, N).found).toBeLessThanOrEqual(45);
+  });
+
+  it("pays for placing with care, in the very same places", () => {
+    const gap = { away: 0, found: 0 };
+    for (const n of [4, 5, 6]) {
+      const so = score(careless, n, N);
+      const fine = score(careful, n, N);
+      // Every hard night, and never by taking a chance away from the other.
+      expect(fine.away).toBeGreaterThanOrEqual(so.away + 4);
+      expect(fine.found).toBeLessThanOrEqual(so.found - 8);
+      gap.away += (fine.away - so.away) / 3;
+      gap.found += (so.found - fine.found) / 3;
+    }
+    expect(gap.away).toBeGreaterThanOrEqual(10);
+    expect(gap.found).toBeGreaterThanOrEqual(14);
+    // It is a help to a small child, and no must.
+    expect(away(careless, 1)).toBeGreaterThanOrEqual(95);
+    expect(away(careless, 2)).toBeGreaterThanOrEqual(92);
+    // No sure thing, however well it is done.
+    expect(score(careful, 6, N).found).toBeGreaterThanOrEqual(8);
   });
 
   it("is as good a game for somebody who only hides", () => {

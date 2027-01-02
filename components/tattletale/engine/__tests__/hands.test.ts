@@ -69,3 +69,23 @@ test.each([30, 60, 120])("the cup is as easy to keep level at %i Hz", (hz) => {
   // Still leaning as it ends is not walking out from behind the sofa.
   expect(all.some((o) => o.walked)).toBe(false);
 });
+
+it("counts a key that was down and up between two pictures", () => {
+  const r = newRound(GRANS_HOUSE, 1, 3, newMemory());
+  const sent: Command[] = [];
+  const hands = new Hands(
+    {} as Args[0],
+    {} as Args[1],
+    () => r,
+    (c) => void sent.push(c),
+    () => {},
+    () => false
+  );
+  hands.way = "hide";
+  hands.key("ArrowRight", true);
+  hands.key("ArrowRight", false);
+  hands.tick(STEP);
+  hands.tick(STEP);
+  hands.tick(STEP);
+  expect(sent.map((c) => c.do === "stick" && c.x)).toEqual([1, 0]);
+});
