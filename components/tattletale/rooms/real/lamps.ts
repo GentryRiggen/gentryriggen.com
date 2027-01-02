@@ -84,8 +84,17 @@ export const LAMPS: Lamp[] = [
   },
   {
     at: [-1.35, 2.15, 2.45],
-    to: [-1.34, 0, 2.46],
+    to: [-1.34, 0, 2.45],
     fov: 142,
+    color: [1, 0.6, 0.3],
+    watts: 38,
+  },
+  // The same lamp, on through the doorway: this view begins where that one
+  // ends, or nobody's face would have any light from the hall.
+  {
+    at: [-1.35, 2.15, 2.45],
+    to: [-0.3524, 2.2198, 2.45],
+    fov: 46,
     color: [1, 0.6, 0.3],
     watts: 38,
   },

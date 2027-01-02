@@ -5,7 +5,7 @@
  * light that was worked out without them.
  */
 
-export const LIGHTS = 9;
+export const LIGHTS = 10;
 /** The sheet of shadows: this many pictures across and down. */
 export const SHEET = [4, 3] as const;
 /** Strings of fairy lights: one under the edge of every shelf. */
