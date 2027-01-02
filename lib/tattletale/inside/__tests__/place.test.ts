@@ -6,15 +6,12 @@ import { INDOORS } from "../sizes";
 import type { Pose, Room } from "../types";
 
 const rooms = Object.values(ROOMS);
-const PLAIN = ROOMS.plain;
+const REAL = ROOMS.real;
 const crowd = (room: Room, but = -1) =>
   room.things.flatMap((t, i) => (i === but ? [] : partsOf(t.kind, t.pose)));
 
 describe.each(rooms)("$id", (room) => {
-  // The real room's things are measured from its own models (`REAL_BODIES`):
-  // it joins once those are the ones that `solid.ts` goes by.
-  const isMeasured = room === PLAIN;
-  (isMeasured ? test : test.skip)("everything in it stands free", () => {
+  test("everything in it stands where it says, in nothing else", () => {
     const wrong = room.things
       .filter((t, i) => !isFree(room, crowd(room, i), t.kind, t.pose))
       .map((t) => `${t.kind} on ${t.pose.on}`);
@@ -59,28 +56,28 @@ describe.each(rooms)("$id", (room) => {
 });
 
 test("from the front, a shelf is where your finger is, and the floor at its foot", () => {
-  const eye = { x: 1.3, y: 1.4, z: 3.4 };
+  const eye = { x: 1.5, y: 1.4, z: 3.4 };
   const look = (x: number, y: number, z: number) =>
-    aim(PLAIN, "vase", PLAIN.start, {
+    aim(REAL, "vase", REAL.start, {
       ...eye,
       dx: x - eye.x,
       dy: y - eye.y,
       dz: z - eye.z,
     })!;
-  expect(look(1.2, 1.02, 0.2).on).toBe("case-2");
-  expect(look(1.2, 0.54, 0.2).on).toBe("case-1");
+  expect(look(1.5, 1.02, 0.2).on).toBe("left-2");
+  expect(look(1.5, 0.6, 0.2).on).toBe("left-1");
   // The back of the case: pushed up against it, on the shelf underneath.
-  expect(look(1.2, 0.8, 0.02)).toMatchObject({ on: "case-1" });
-  // Just under the edge of the sideboard is on it.
-  expect(look(3.2, 0.79, 0.44).on).toBe("sideboard");
-  expect(look(3.2, 0.3, 0.44).on).toBe("floor");
-  expect(look(3.2, 0.3, 0.44).z).toBeGreaterThan(0.44);
+  expect(look(1.5, 0.8, 0.05)).toMatchObject({ on: "left-1" });
+  // Just under the edge of the mantel is on it.
+  expect(look(2.9, 1.24, 0.58).on).toBe("mantel");
+  expect(look(2.9, 0.3, 0.9).on).toBe("floor");
+  expect(look(2.9, 0.3, 0.9).z).toBeGreaterThan(0.86);
 });
 
 test("too tall for the shelf, it goes where there is room", () => {
   const eye = { x: 1.3, y: 1.4, z: 3.4 };
   expect(tallOf("cello")).toBeGreaterThan(0.46);
-  const p = aim(PLAIN, "cello", PLAIN.start, {
+  const p = aim(REAL, "cello", REAL.start, {
     ...eye,
     dx: -0.1,
     dy: 0.5 - eye.y,
@@ -93,12 +90,12 @@ test("near a wall it goes up against it, and comes away without a jump", () => {
   const { hz } = { hz: -bodyOf("clock")[0][4] };
   let last = 0;
   for (let gap = 0; gap < 0.2; gap += 0.002) {
-    const p = magnet(PLAIN, "clock", {
-      x: 3.5,
+    const p = magnet(REAL, "clock", {
+      x: -1.6,
       z: hz + gap,
-      y: 0.82,
+      y: 0.78,
       turn: 0,
-      on: "sideboard",
+      on: "hall",
     });
     const now = p.z - hz;
     if (gap < 0.04) expect(now).toBeCloseTo(0, 5);
@@ -109,10 +106,10 @@ test("near a wall it goes up against it, and comes away without a jump", () => {
 });
 
 test("put by a wall, a chair has its back to it", () => {
-  const at = { x: 3.2, y: 0, z: 0.7, turn: 1, on: "floor" };
-  expect(faceFor(PLAIN, "chair", at)).toBeCloseTo(0);
-  expect(faceFor(PLAIN, "chair", { ...at, x: 5.7, z: 2.9 })).toBeCloseTo(
-    -Math.PI / 2
+  const at = { x: 4.7, y: 0, z: 4.7, turn: 1, on: "floor" };
+  expect(Math.abs(faceFor(REAL, "chair", at)!)).toBeCloseTo(Math.PI);
+  expect(faceFor(REAL, "chair", { ...at, x: -2.7, z: 1.65 })).toBeCloseTo(
+    Math.PI / 2
   );
-  expect(faceFor(PLAIN, "chair", { ...at, x: 1.5, z: 2.6 })).toBeNull();
+  expect(faceFor(REAL, "chair", { ...at, x: 1.5, z: 2.6 })).toBeNull();
 });

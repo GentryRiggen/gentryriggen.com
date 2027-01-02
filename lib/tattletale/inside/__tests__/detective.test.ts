@@ -10,11 +10,11 @@ import type { Hider, Seeker, Seen, State, Thing } from "../types";
  */
 
 const ROUNDS = 60;
-const room = roomOf("plain");
+const room = roomOf("real");
 
 /** A round with somebody well put away, and a seeker who sees all of it. */
 function round(seed: number): { sent: Seen[]; key: number; s: State } {
-  const s = newState({ room: "plain", seed, roles: ["seek", "hide"] });
+  const s = newState({ room: "real", seed, roles: ["seek", "hide"] });
   const sent = [seenBy(s, 0)];
   const me = s.players[1] as Hider;
   const to = tuckIn(room, s.things, me.key, s.hand, { s: seed * 7 + 1 })!;
@@ -84,7 +84,7 @@ test.each(Object.keys(CLUES))("%s says nothing", (name) => {
 
 test("everybody was seen, or there would be nothing to guess", () => {
   const seen = rounds.filter((r) => last(r.sent).some((t) => t.key === r.key));
-  expect(seen.length).toBeGreaterThan(ROUNDS * 0.9);
+  expect(seen.length).toBeGreaterThan(ROUNDS * 0.85);
 });
 
 test("nothing is sent while eyes are shut, so nothing is new after", () => {

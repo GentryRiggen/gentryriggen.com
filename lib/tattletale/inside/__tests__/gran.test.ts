@@ -7,7 +7,7 @@ import type { Gaze, Hider, Pose, Seeker, Seen, State } from "../types";
 import { wayTo } from "../way";
 
 test("there is a way between all of her stops", () => {
-  const room = roomOf("plain");
+  const room = roomOf("real");
   for (const a of room.stops)
     for (const b of room.stops) expect(wayTo(room, a, b)).not.toBeNull();
 });
@@ -21,13 +21,13 @@ function told(s: State) {
 
 test("she never cheats: what she hasn't seen changes nothing she does", () => {
   for (const seed of [3, 4, 5]) {
-    const a = begin("clever", seed);
+    const a = begin("plant", seed);
     // Another world: you are somewhere else, as something else, and nobody
     // but you could know. Her first idea is the same.
-    const b = begin("clever", seed, (s) => {
+    const b = begin("plant", seed, (s) => {
       const t = thingOf(s, (s.players[0] as Hider).key);
       t.kind = "broom";
-      t.pose = { x: -2.84, y: 0, z: 0.22, turn: 1.57, on: "floor" };
+      t.pose = { x: 0.3, y: 0, z: 0.9, turn: 1.57, on: "floor" };
     });
     const key = (a.players[0] as Hider).key;
     const [one, two] = [told(a), told(b)];

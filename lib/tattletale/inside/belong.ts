@@ -115,9 +115,9 @@ export function fitOf(room: Room, things: readonly Stands[], me: Stands): Fit {
       );
 
   // What is furthest out is what is noticed.
-  const even = ground * 0.38 + company * 0.31 + turned * 0.23 + line * 0.08;
+  const even = ground * 0.35 + company * 0.29 + turned * 0.22 + line * 0.14;
   const least = Math.min(ground, company + 0.15, turned + 0.2);
-  const all = clamp(even * 0.65 + least * 0.35);
+  const all = clamp(even * 0.5 + least * 0.5);
   const lost: [Fit["why"], number][] = [
     ["ground", (1 - ground) * 0.45],
     ["alone", (1 - company) * 0.34],

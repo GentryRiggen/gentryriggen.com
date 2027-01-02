@@ -1,11 +1,11 @@
 import type { KindId } from "../types";
-import bodies from "./bodies.json";
+import { REAL_BODIES } from "./rooms/real";
 import type { Box, Pose, Room } from "./types";
 
 /** What is in the way of what: boxes, turned boxes, and lines through them. */
 
 type Slice = readonly number[];
-const BODIES = bodies as unknown as Record<string, readonly Slice[]>;
+const BODIES: Readonly<Record<string, readonly Slice[]>> = REAL_BODIES;
 /** For a thing from some other house. */
 const PLAIN: readonly Slice[] = [[0, 0.4, -0.15, 0.15, -0.15, 0.15]];
 

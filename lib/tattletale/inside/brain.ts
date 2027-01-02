@@ -1,5 +1,6 @@
 import { between, next, type Rng } from "../rng";
 import { fitOf } from "./belong";
+import { oddOf } from "./mark";
 import { roomOf } from "./rooms";
 import { middleOf, offGaze, shownFrom } from "./sight";
 import { partsOf } from "./solid";
@@ -160,7 +161,7 @@ function look(
       e.of = of;
       e.fit = fitOf(room, seen.things, t).all;
     }
-    const odd = clamp((glare[t.key] ?? 0.3) * 0.5 + (1 - e.fit) * 0.68);
+    const odd = oddOf(glare[t.key] ?? 0.3, e.fit);
     e.odd = odd;
     let much = 0.1 + 1.5 * Math.pow(odd, 1.3);
     const { hunch } = seen;

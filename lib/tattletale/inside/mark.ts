@@ -70,7 +70,7 @@ const RING = 9;
 /** Of the ring, so many dots to compare with. */
 const SAMPLES = 64;
 /** And all over the picture, one so often. */
-const ABOUT = 8;
+const ABOUT = 5;
 /** So many of its own dots are asked. */
 const ASKED = 110;
 
@@ -143,11 +143,13 @@ export function standsOut(
   const close: number[] = [];
   const step = Math.max(1, Math.floor(ring.length / SAMPLES));
   for (let i = (step / 2) | 0; i < ring.length; i += step) close.push(ring[i]);
-  const about: number[] = [];
+  // Somewhere in a room there is every colour: only what stands about in it
+  // counts, for that is what you could be taken for.
+  const about: number[] = [...close];
   for (let row = 0; row * ABOUT < h; row += 1)
     for (let x = (row % 2) * (ABOUT >> 1); x < w; x += ABOUT) {
       const i = row * ABOUT * w + x;
-      if (whose[i * 4] !== id) about.push(i);
+      if (whose[i * 4] !== id && whose[i * 4] !== 0) about.push(i);
     }
   const gapTo = (i: number, of: readonly number[], nth: number) => {
     // The nearest few of them: one dot alone may be chance.
@@ -174,7 +176,7 @@ export function standsOut(
     asked += 1;
   }
   far /= asked;
-  const surprise = (near / asked) * 0.35 + far * 0.65;
+  const surprise = (near / asked) * 0.45 + far * 0.55;
   const edge =
     hard.reduce((sum, [, d]) => sum + Math.min(d, 60), 0) / hard.length;
   // Beside another just like it, even a hard edge is nothing to look at.
@@ -195,13 +197,16 @@ const ramp = (v: number, a: number, b: number) => {
 
 /** In Lab: nobody would see it, and nobody could miss it. */
 const QUIET = 5;
-const LOUD = 34;
+const LOUD = 24;
 /** Hidden altogether is clever. In plain sight and missed is the best. */
 const MOST_HIDDEN = 79;
 const PLAIN_SIGHT = 0.3;
 /** What each is worth of being noticed. */
 const BY_LOOK = 0.5;
-const BY_PLACE = 0.68;
+const BY_PLACE = 0.78;
+/** How odd a thing is where it stands: in a photo, and to whoever seeks. */
+export const oddOf = (loud: number, fit: number): number =>
+  clamp(loud * BY_LOOK + (1 - fit) * BY_PLACE);
 /** The biggest few of what is round you are asked how loud they are. */
 const MOST_OTHERS = 6;
 
@@ -262,7 +267,7 @@ export function markOf(
   const seen = shots.length ? most * 0.6 + (sum / shots.length) * 0.4 : 0;
   const loud = weight ? out / weight : 0;
   // What is odd about what shows.
-  const odd = clamp(loud * BY_LOOK + (1 - fit.all) * BY_PLACE);
+  const odd = oddOf(loud, fit.all);
   const noticed = Math.pow(seen, 0.45) * (0.1 + 0.9 * odd);
   let total = Math.round(100 * (1 - noticed));
   if (most < PLAIN_SIGHT) total = Math.min(total, MOST_HIDDEN);

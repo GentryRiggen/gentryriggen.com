@@ -60,58 +60,68 @@ export function useStage(
 
   useEffect(() => {
     const el = canvas.current!;
-    let s: Stage;
-    try {
-      s = new Stage(el, first.current, lookOf(first.current.seen.room));
-    } catch {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- only the canvas can say
-      setIsBroken(true);
-      return;
-    }
-    stage.current = s;
-    const b = new Booth(s);
-    booth.current = b;
-    s.onMoment = (m) => heard.current?.moment(m);
-    const size = () => s.resize(el.clientWidth, el.clientHeight);
-    size();
-    const watch = new ResizeObserver(size);
-    watch.observe(el);
-    const stop = watchFingers(el, {
-      drag: (dx, dy) => s.drag(dx, dy),
-      drop: (isUndone) => s.drop(isUndone),
-      turn: (dx, dy, twist, times) => s.look2(dx, dy, twist, times),
-      wheel: (times) => s.look2(0, 0, 0, times),
-      tap: (x, y) => s.tap(x, y),
-    });
-    let id = 0;
-    let last = 0;
-    const tick = (now: number) => {
-      id = requestAnimationFrame(tick);
-      const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60;
-      last = now;
-      if (document.visibilityState === "hidden") return;
-      s.frame(dt);
-      heard.current?.frame(s, dt);
-    };
-    id = requestAnimationFrame(tick);
     let isGone = false;
-    const come = () => {
-      if (isGone) return;
-      s.isIn = true;
-      s.stale();
-      setIsIn(true);
+    let close = () => undefined as void;
+    const open = () => {
+      let s: Stage;
+      try {
+        s = new Stage(el, first.current, lookOf(first.current.seen.room));
+      } catch {
+        setIsBroken(true);
+        return;
+      }
+      stage.current = s;
+      const b = new Booth(s);
+      booth.current = b;
+      s.onMoment = (m) => heard.current?.moment(m);
+      const size = () => s.resize(el.clientWidth, el.clientHeight);
+      size();
+      const watch = new ResizeObserver(size);
+      watch.observe(el);
+      const stop = watchFingers(el, {
+        drag: (dx, dy) => s.drag(dx, dy),
+        drop: (isUndone) => s.drop(isUndone),
+        turn: (dx, dy, twist, times) => s.look2(dx, dy, twist, times),
+        wheel: (times) => s.look2(0, 0, 0, times),
+        tap: (x, y) => s.tap(x, y),
+      });
+      let id = 0;
+      let last = 0;
+      const tick = (now: number) => {
+        id = requestAnimationFrame(tick);
+        const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60;
+        last = now;
+        if (document.visibilityState === "hidden") return;
+        s.frame(dt);
+        heard.current?.frame(s, dt);
+      };
+      id = requestAnimationFrame(tick);
+      const come = () => {
+        if (isGone) return;
+        s.isIn = true;
+        s.stale();
+        setIsIn(true);
+      };
+      if (s.look.ready) s.look.ready.then(come, () => setIsBroken(true));
+      else come();
+      close = () => {
+        cancelAnimationFrame(id);
+        stop();
+        watch.disconnect();
+        stage.current = null;
+        booth.current = null;
+        b.dispose();
+        s.dispose();
+      };
     };
-    if (s.look.ready) s.look.ready.then(come, () => setIsBroken(true));
-    else come();
+    // A moment later: React tries an effect twice while we build, and two
+    // rooms on one canvas get in each other's way.
+    queueMicrotask(() => {
+      if (!isGone) open();
+    });
     return () => {
       isGone = true;
-      cancelAnimationFrame(id);
-      stop();
-      watch.disconnect();
-      stage.current = null;
-      booth.current = null;
-      b.dispose();
-      s.dispose();
+      close();
     };
   }, [canvas]);
 

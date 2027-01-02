@@ -16,12 +16,12 @@ import type { Hider, Input, Mark, Pose, Seen, State } from "./types";
 
 /** Places, with what the camera said of each (docs of the branch). */
 export const PLACES: Record<string, [KindId, Partial<Pose>, number, number]> = {
-  awful: ["teapot", { x: 1.85, z: 1.9, on: "floor" }, 1, 0],
-  silly: ["duck", { x: 3.4, z: 3.5, on: "sofa" }, 0.87, 11],
-  soso: ["chair", { x: 1.9, z: 3, turn: 0.6, on: "floor" }, 0.26, 43],
-  good: ["vase", { x: 3.68, z: 0.2, on: "sideboard" }, 0.3, 71],
-  clever: ["clock", { x: 1.45, z: 0.16, on: "case-1" }, 0.01, 89],
-  plant: ["plant", { x: 0.72, z: 4.66, on: "floor" }, 0.08, 87],
+  awful: ["teapot", { x: 1.1, z: 2.3, turn: 1, on: "floor" }, 0.63, 0],
+  silly: ["duck", { x: 2.85, z: 4.2, turn: 3.14, on: "sofa" }, 0.23, 26],
+  soso: ["chair", { x: 1.5, z: 2.5, turn: 2.2, on: "floor" }, 0.01, 60],
+  good: ["teapot", { x: 2.98, z: 2.72, turn: 2.6, on: "low" }, 0.1, 70],
+  clever: ["clock", { x: 2.7, z: 0.47, on: "mantel" }, 0.1, 82],
+  plant: ["plant", { x: 5.6, z: 4.6, turn: 1, on: "floor" }, 0.06, 88],
 };
 
 export function begin(
@@ -31,7 +31,7 @@ export function begin(
 ) {
   const [kind, pose, out, total] = PLACES[place];
   const s = newState({
-    room: "plain",
+    room: "real",
     seed,
     roles: ["hide", "seek"],
     rules: { ...SOLO, extra: 0 },
