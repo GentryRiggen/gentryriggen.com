@@ -110,6 +110,8 @@ export default function SeekRound({
         }
         if (now.phase === "over") {
           sound.play(foundAll(now) ? "won" : "lost");
+          const tale = made.current?.tale?.(now);
+          if (tale) sound.say(tale.say, true);
           if (booth.current) {
             const it = now.hiders.find((h) => !h.isFound) ?? now.hiders[0];
             const thing = thingOf(now, it.key);
@@ -117,7 +119,9 @@ export default function SeekRound({
               {
                 id: "them",
                 photo: booth.current.of(thing),
-                words: it.isFound ? "Right here!" : "Right here, all along!",
+                words:
+                  tale?.photo ??
+                  (it.isFound ? "Right here!" : "Right here, all along!"),
               },
             ];
             const near = it.isFound ? null : went.current.to(s.room, thing);
@@ -174,7 +178,8 @@ export default function SeekRound({
         if (e.what === "found") sound.noise("giggle", 0, 1);
         if (e.what === "noise") {
           const { pan, gain, wall } = earsOf(s, e, s.walker.eye);
-          sound.noise("squeak", pan, gain, 0, wall);
+          const { heard } = made.current!.sounds.noises;
+          sound.noise(heard ?? "squeak", pan, gain, 0, wall);
         }
       }
       late.current += dt;
@@ -227,7 +232,8 @@ export default function SeekRound({
           <h2
             className={`text-5xl max-sm:text-4xl short:text-3xl ${DISPLAY} ${SHADE}`}
           >
-            {isWon ? "Found!" : "They hid too well!"}
+            {made.current?.tale?.(seen)?.title ??
+              (isWon ? "Found!" : "They hid too well!")}
           </h2>
           {end && <Snaps of={end} isOn isOver={!!ending} />}
           {ending}

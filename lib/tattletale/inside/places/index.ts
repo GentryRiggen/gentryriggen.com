@@ -2,12 +2,14 @@ import { hasOwn } from "@/lib/game-kit/compat";
 import type { Room } from "../types";
 import { ARMOURY_PLACE } from "./armoury";
 import { GRAN } from "./gran";
+import { MUSEUM } from "./museum";
 import type { Place, PlaceId } from "./types";
 
 /** Everywhere there is, in the order of the title: one line each. */
 export const PLACES: Partial<Record<PlaceId, Place>> = {
   gran: GRAN,
   armoury: ARMOURY_PLACE,
+  museum: MUSEUM,
 };
 
 const all = Object.values(PLACES);

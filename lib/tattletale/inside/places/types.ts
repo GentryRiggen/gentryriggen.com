@@ -86,9 +86,17 @@ export interface PlaceSeeker {
   pokes: number;
   sense: Sense;
   think?: Think;
+  /** In a word, what they are up to, where `think` is the place's own. */
+  doing?: (mind: Mind) => string;
   /** You, when it is you who looks: a child's eyes and legs, if not said. */
   asYou?: { eye: number; walk: number };
 }
+
+/**
+ * What the game's own hider does as you look for it, told no more than a
+ * player's own iPad would be.
+ */
+export type Act = (seen: Seen, dt: number) => Input;
 
 export interface Place {
   id: PlaceId;
@@ -101,8 +109,20 @@ export interface Place {
   seeker: PlaceSeeker;
   /** Whatever of the rules is another way here, whoever looks. */
   rules?: Partial<Rules>;
+  /**
+   * Where hiding isn't only standing still: what whoever you look for does
+   * (`level` as in ../seeking.ts), and whatever of the rules is another way
+   * when it is you who looks.
+   */
+  hides?: {
+    act: (dice: Rng, level: number) => Act;
+    rules?: Partial<Rules>;
+  };
   /** What makes a good place to stand here, if it isn't what it is at Gran's. */
   fit?: (fit: Fit, about: FitAbout) => Fit;
+
+  /** Not with a friend, each on their own iPad: not yet, anyway. */
+  isAlone?: boolean;
 
   // A rule of its own. What it keeps is `State.extra`: plain JSON.
 

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Recipe } from "./recipe";
 import { SHEET } from "./shaders";
+import { casterOf } from "./thin";
 
 /**
  * The lamps. Walls and furniture have their light ready made; whatever can move
@@ -59,6 +60,12 @@ export class Shadows {
   });
   private readonly cast = new THREE.Scene();
   private readonly stands = new Map<THREE.Mesh, Stand>();
+  /** Lamps whose turn is still to come, longest waiting first. */
+  private waiting: number[] = [];
+  private readonly rough = new Map<
+    THREE.BufferGeometry,
+    THREE.BufferGeometry
+  >();
 
   constructor(private readonly recipe: Recipe) {
     const { lamps } = recipe;
@@ -130,7 +137,7 @@ export class Shadows {
 
   /** The room itself, all of it, once. */
   keep(r: THREE.WebGLRenderer, room: readonly THREE.Mesh[]): void {
-    this.put(room);
+    this.put(room, (m) => m.geometry);
     this.sheet(r, this.still, () => true);
   }
 
@@ -163,25 +170,51 @@ export class Shadows {
       moved.push(this.stands.get(m)!.ball);
       this.stands.delete(m);
     }
-    if (!moved.length) return;
-    this.put(things);
-    this.sheet(r, this.target, (i) =>
+    const isNew = (i: number) =>
       moved.some(
         (b) =>
           (this.recipe.isNear?.(i, b.center.x, b.radius) ?? true) &&
           this.sees[i].intersectsSphere(b)
-      )
-    );
+      );
+    if (moved.length)
+      this.cams.forEach((_, i) => {
+        if (!this.waiting.includes(i) && isNew(i)) this.waiting.push(i);
+      });
+    if (!this.waiting.length) return;
+    // The first time there is nothing yet to go on with.
+    const most = this.isBegun ? this.recipe.lampsAtOnce : undefined;
+    this.isBegun = true;
+    const now = this.waiting.splice(0, most ?? this.cams.length);
+    this.put(things);
+    this.sheet(r, this.target, (i) => now.includes(i));
+  }
+  private isBegun = false;
+
+  /** What of it the lamps are shown. */
+  private shapeOf(m: THREE.Mesh): THREE.BufferGeometry {
+    if (!this.recipe.lampsAtOnce) return m.geometry;
+    const own = m.userData.caster as THREE.BufferGeometry | undefined;
+    if (own) return own;
+    let g = this.rough.get(m.geometry);
+    if (!g) {
+      g = casterOf(m.geometry);
+      this.rough.set(m.geometry, g);
+    }
+    return g;
   }
 
   /** Seven helmets are one thing to draw, for each of the lamps. */
-  private put(list: readonly THREE.Mesh[]): void {
+  private put(
+    list: readonly THREE.Mesh[],
+    shapeOf = (m: THREE.Mesh) => this.shapeOf(m)
+  ): void {
     const { cast, packs } = this;
     const same = new Map<THREE.BufferGeometry, THREE.Mesh[]>();
     for (const m of list) {
-      const all = same.get(m.geometry);
+      const shape = shapeOf(m);
+      const all = same.get(shape);
       if (all) all.push(m);
-      else same.set(m.geometry, [m]);
+      else same.set(shape, [m]);
     }
     for (const [shape, pack] of packs)
       if (!same.has(shape)) {
@@ -237,6 +270,7 @@ export class Shadows {
       t.depthTexture?.dispose();
       t.dispose();
     }
+    for (const [from, g] of this.rough) if (g !== from) g.dispose();
     this.material.dispose();
   }
 }

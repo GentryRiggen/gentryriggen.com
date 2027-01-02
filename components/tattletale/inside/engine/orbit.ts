@@ -13,6 +13,10 @@ const LOW = -0.12;
 const HIGH = 1.45;
 /** From further off than this it is the whole house that you look at. */
 const HOUSE = 5;
+/** So far from a wall it stays, and so far over you it looks (`isAhead`). */
+const IN = 0.16;
+const AHEAD = 0.42;
+const NEAR_BY = 3.4;
 /** All of Gran's living room and hall. */
 const HOME = { far: 8.6, turn: -0.3, tilt: 0.66 };
 /** How quickly it goes where a hand sends it, and how it swoops in or out. */
@@ -40,6 +44,11 @@ export class Orbit {
   private least = NEAREST;
   private fast = QUICK;
   isMoving = false;
+  /**
+   * Close by, it stays within the walls and looks over your head at what is
+   * ahead of you: for a place where you get about.
+   */
+  isAhead = false;
   /** Is there something between you and there? */
   isBehind: (from: Vector3) => boolean = () => false;
   /** How much higher it is than you asked, to look over the sofa. */
@@ -49,7 +58,10 @@ export class Orbit {
   /** As far off as there is, and as far as the whole house. */
   private readonly most: number;
 
+  private readonly room: Room["bounds"];
+
   constructor({ bounds: b, view }: Room) {
+    this.room = b;
     this.whole.set((b.x0 + b.x1) / 2, 0.75, (b.z0 + b.z1) / 2);
     if (view) this.whole.set(...view.at);
     this.most = view?.most ?? FURTHEST;
@@ -93,11 +105,26 @@ export class Orbit {
   }
 
   private from(tilt: number, to: Vector3): Vector3 {
-    const flat = Math.cos(tilt) * this.far;
+    const sin = Math.sin(this.turn);
+    const cos = Math.cos(this.turn);
+    let flat = Math.cos(tilt) * this.far;
+    let up = Math.sin(tilt) * this.far;
+    if (this.isAhead) {
+      const { x0, x1, z0, z1 } = this.room;
+      const x =
+        (sin > 0 ? x1 - IN - this.at.x : this.at.x - x0 - IN) / Math.abs(sin);
+      const z =
+        (cos > 0 ? z1 - IN - this.at.z : this.at.z - z0 - IN) / Math.abs(cos);
+      const most = Math.max(0.1, Math.min(x, z));
+      const near = 1 - smooth(NEAR_BY, HOUSE, this.far);
+      const k = 1 + (Math.min(1, most / flat) - 1) * near;
+      flat *= k;
+      up *= k;
+    }
     return to.set(
-      this.at.x + Math.sin(this.turn) * flat,
-      Math.max(0.04, this.at.y + Math.sin(tilt) * this.far),
-      this.at.z + Math.cos(this.turn) * flat
+      this.at.x + sin * flat,
+      Math.max(0.04, this.at.y + up),
+      this.at.z + cos * flat
     );
   }
 
@@ -136,7 +163,8 @@ export class Orbit {
     this.from(Math.min(HIGH, this.tilt + this.lifted), camera.position);
     camera.near = Math.max(0.01, Math.min(0.12, this.far * 0.05));
     camera.updateProjectionMatrix();
-    camera.lookAt(this.at);
+    const over = this.isAhead ? 1 - smooth(NEAR_BY, HOUSE, this.far) : 0;
+    camera.lookAt(this.at.x, this.at.y + AHEAD * over, this.at.z);
     camera.updateMatrixWorld();
     if (gap < 0.02) this.fast = QUICK;
     this.isMoving = gap > 0.0006;

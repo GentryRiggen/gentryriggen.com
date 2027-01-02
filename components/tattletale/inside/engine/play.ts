@@ -12,7 +12,7 @@ import {
   step,
   type Setup,
 } from "@/lib/tattletale/inside/session";
-import type { Think } from "@/lib/tattletale/inside/places/types";
+import type { Act, Think } from "@/lib/tattletale/inside/places/types";
 import type {
   Input,
   PlayerId,
@@ -76,8 +76,9 @@ export class Solo implements Play {
   }
 
   /** What she is up to, for what she says to herself. */
-  get doing(): Mind["doing"]["do"] {
-    return this.mind.doing.do;
+  get doing(): string {
+    const { seeker } = placeOf(this.state.room);
+    return seeker.doing?.(this.mind) ?? this.mind.doing.do;
   }
 
   send(input: Input): void {
@@ -122,6 +123,8 @@ export class SoloSeek implements Play {
   private late = 0;
   /** What it hid as, and on what. */
   readonly hid: Hid;
+  /** And what it does, if it isn't only standing there. */
+  private readonly act: Act | null = null;
   private readonly onOver?: (isFound: boolean) => void;
 
   constructor({
@@ -135,11 +138,12 @@ export class SoloSeek implements Play {
     onOver?: (isFound: boolean) => void;
   }) {
     this.onOver = onOver;
+    const { hides } = placeOf(setup.room);
     this.state = newState({
       how: "seek",
       level: levelOf(seeking),
       ...setup,
-      rules: { noises: SQUEAKS.length, ...setup.rules },
+      rules: { noises: SQUEAKS.length, ...hides?.rules, ...setup.rules },
       roles: ["seek", "hide"],
     });
     const { players, things, hand, room } = this.state;
@@ -150,6 +154,7 @@ export class SoloSeek implements Play {
     const to =
       place.tuck?.(this.state, key, dice, seeking.last) ??
       hideAway(place.room, things, key, hand, dice, seeking);
+    this.act = hides?.act(dice, seeking.level) ?? null;
     step(this.state, { 1: { be: to?.be } });
     step(this.state, { 1: { stand: to?.stand, isReady: true } });
     const me = thingOf(this.state, key);
@@ -168,9 +173,14 @@ export class SoloSeek implements Play {
       this.late -= STEP;
       const { phase, since } = this.state;
       const isNoisy =
+        !this.act &&
         phase === "seek" &&
         SQUEAKS.some((at) => since >= at && since < at + STEP);
-      step(this.state, { 0: this.mine, ...(isNoisy && { 1: { isNoisy } }) });
+      step(this.state, {
+        0: this.mine,
+        ...(isNoisy && { 1: { isNoisy } }),
+        ...(this.act && { 1: this.act(seenBy(this.state, 1), STEP) }),
+      });
       if (phase === "seek" && this.state.phase === "over")
         this.onOver?.(isAnyFound(this.state));
       const { walk, look } = this.mine;

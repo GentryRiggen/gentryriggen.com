@@ -5,6 +5,7 @@ import { CLANK_WORDS } from "./clank";
 import { FRONT } from "./front";
 import { TOGETHER_WORDS } from "./together";
 import { WHAT } from "./what";
+import { BONES } from "./bones";
 import { WHYS } from "./whys";
 
 /**
@@ -14,7 +15,7 @@ import { WHYS } from "./whys";
  *
  * `what-` (what.ts) is for somebody looking round, `net-` (together.ts) for
  * playing together, `answer-` (answers.ts) for a thing that was poked,
- * `clank-` (clank.ts) for the armoury, `front-` and `to-` (front.ts) for the
+ * `clank-` (clank.ts) for the armoury, `bones-` (bones.ts) for the museum, `front-` and `to-` (front.ts) for the
  * title, `why-` and `end-` (whys.ts) for the photo when a round is over.
  *
  * The screens ask for a cue, never for a line; the version not heard for
@@ -250,6 +251,7 @@ const HOUSE = {
   ...ANSWERS,
   ...CLANK_WORDS,
   ...WHYS,
+  ...BONES,
   "tell-doubted": ["It was you. She wouldn't believe it."],
   "tell-never": ["She was this close. She never noticed."],
   "tell-swap": ["You took its place. She never noticed."],

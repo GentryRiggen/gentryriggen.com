@@ -289,6 +289,8 @@ export interface Lens {
   grain: number;
   /** How much darker the corners are. */
   corners: number;
+  /** As if the eyes were used to the dark: times `exposure`. */
+  light?: number;
 }
 
 /** What one size of picture is made in. */
@@ -522,7 +524,7 @@ export class Post {
     if (!fine || !lens) {
       this.pass("plain", to, {
         tMap: main.texture,
-        uExposure: this.exposure,
+        uExposure: this.exposure * (lens?.light ?? 1),
       });
       return;
     }
@@ -589,7 +591,7 @@ export class Post {
       tBlur: b1.texture,
       uAirTexel: [1 / fine.air.width, 1 / fine.air.height],
       uBlurTexel: [1 / b0.width, 1 / b0.height],
-      uExposure: this.exposure,
+      uExposure: this.exposure * (lens.light ?? 1),
       uTime: time,
       uHasBlur: blurred ? 1 : 0,
       uGrain: lens.grain,
