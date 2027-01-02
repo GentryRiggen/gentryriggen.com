@@ -290,10 +290,10 @@ void main() {
       c *= 1.0 + 0.24 * uLitOn;
       // Some of it always gets round the back of things.
       if (j == 0) {
-        air += c * hang(here2, -V, past, uLampAt[k].xyz) * mix(0.35, 1.0, cone(here2, -V, past, uLampAt[k].xyz));
+        if (uAir > 0.0) air += c * hang(here2, -V, past, uLampAt[k].xyz) * mix(0.35, 1.0, cone(here2, -V, past, uLampAt[k].xyz));
         c *= mix(least, 1.0, seen.g);
       } else if (j == 1) {
-        air += c * hang(here2, -V, past, uLampAt[k].xyz) * 0.5;
+        if (uAir > 0.0) air += c * hang(here2, -V, past, uLampAt[k].xyz) * 0.5;
         c *= mix(least, 1.0, seen.b);
       }
       vec3 to = uLampAt[k].xyz - vWorld;
@@ -317,7 +317,7 @@ void main() {
       vec3 c = vec3(1.0, 0.57, 0.23) * uHers.w;
       float nl = clamp((dot(N, L) + soft) / (1.0 + soft), 0.0, 1.0);
       light += c * nl / (0.16 + far2 * 0.95) * mix(0.08, 1.0, seen.a);
-      air += c * hang(here2, -V, past, uHers.xyz) * 0.55;
+      if (uAir > 0.0) air += c * hang(here2, -V, past, uHers.xyz) * 0.55;
       vec3 H = normalize(L + V);
       float nh = max(dot(N, H), 0.0);
       float dd = nh * nh * (al * al - 1.0) + 1.0;

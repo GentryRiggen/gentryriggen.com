@@ -54,6 +54,12 @@ const EDGE = 54;
  * As a device falls behind: dots to a pixel, and how the picture is finished.
  * The dark the lamps leave goes first, then the softness, then the dots.
  */
+/** Dots in a picture, at most: an iPad mini's. Each is kept many times over, and
+ * a browser that runs out of room closes the page. */
+const MOST = 3.4e6;
+/** Milliseconds a picture is held, at least, while nothing is being moved. */
+const HOLD = 24;
+
 const RUNGS = [
   { dots: 2, is: "rich" },
   { dots: 1.6, is: "rich" },
@@ -94,6 +100,9 @@ export class Game {
   private old = 0;
   private torch = 0;
   private isDirty = true;
+  /** When the last picture was drawn, and whether there is a new pose since. */
+  private drawn = 0;
+  private hasPose = true;
   time = 0;
   isPaused = false;
   /** Less swinging about of the camera. */
@@ -352,7 +361,11 @@ export class Game {
     const { clientWidth: w, clientHeight: h } = this.canvas;
     if (w === 0 || h === 0) return;
     this.gl.setPixelRatio(
-      Math.min(RUNGS[this.rung].dots, window.devicePixelRatio)
+      Math.min(
+        RUNGS[this.rung].dots,
+        window.devicePixelRatio,
+        Math.sqrt(MOST / (w * h))
+      )
     );
     this.gl.setSize(w, h, false);
     this.post?.resize(this.canvas.width, this.canvas.height);
@@ -452,6 +465,7 @@ export class Game {
     const dt = Math.min(0.1, gone);
     this.last = ms;
     if (this.isPaused && !this.isDirty) return;
+    const isDue = this.isDirty;
     this.isDirty = false;
     const down = this.pace.frame(gone);
     if (this.pace.isProbing) return;
@@ -480,7 +494,16 @@ export class Game {
             ? 3.4
             : 1.7;
     this.eye.go(this.watch ?? this.aim(), dt, swift);
-    this.draw(isPose, dt);
+    this.hasPose ||= isPose;
+    // It is a film: with nothing moving under a finger, each picture of it is
+    // held for a moment, and can be twice as rich for the same warm battery.
+    const isHeld =
+      !isDue && !this.held && !this.hands.isDragging && !this.eye.isMoving;
+    if (!isHeld || ms - this.drawn > HOLD) {
+      this.draw(this.hasPose, (ms - this.drawn) / 1000);
+      this.drawn = ms;
+      this.hasPose = false;
+    }
     this.host.onFrame(this, dt);
   };
 
@@ -547,7 +570,7 @@ export class Game {
       this.look.frame
     );
     if (tale?.beat) this.shine(tale, dt);
-    post.draw(this.gl, this.look.scene, this.eye.camera);
+    post.draw(this.gl, this.look.scene, this.eye.camera, this.eye.isMoving);
   }
 
   /** The torch the house tells by: on what gave you away, and on her. */

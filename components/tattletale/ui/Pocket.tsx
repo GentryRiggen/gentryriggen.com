@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import type { Own } from "@/lib/tattletale/types";
 import { SCRIPT } from "@/lib/tattletale/voice/script";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
@@ -52,7 +52,7 @@ export default function Pocket({
   /** Off the row, and under a finger over the house. */
   const [up, setIsUp] = useState<Own | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let was: Own | null = null;
     const onFrame = (g: Game) => {
       const { round: r } = g;

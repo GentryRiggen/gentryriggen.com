@@ -134,6 +134,13 @@ uniform vec2 uDot;
 uniform float uKeep;
 void main() {
   float z = far(vU);
+  vec4 p = uWas * vec4(put(vU, z), 1.0);
+  vec2 was = p.xy / p.w * 0.5 + 0.5;
+  bool isIn = was.x > 0.0 && was.x < 1.0 && was.y > 0.0 && was.y < 1.0;
+  if (uKeep > 0.99) {
+    gl_FragColor = isIn ? texture2D(tOld, was) : vec4(1.0);
+    return;
+  }
   vec4 sum = vec4(0.0), least = vec4(1.0), most = vec4(0.0);
   float all = 0.0;
   for (int i = -1; i <= 1; i += 1)
@@ -148,9 +155,6 @@ void main() {
       most = max(most, c);
     }
   sum /= all;
-  vec4 p = uWas * vec4(put(vU, z), 1.0);
-  vec2 was = p.xy / p.w * 0.5 + 0.5;
-  bool isIn = was.x > 0.0 && was.x < 1.0 && was.y > 0.0 && was.y < 1.0;
   vec4 old = clamp(texture2D(tOld, was), least, most);
   gl_FragColor = mix(sum, old, isIn ? uKeep : 0.0);
 }`;
@@ -240,8 +244,9 @@ export class Lamplight {
     this.isNew = true;
   }
 
-  /** From the picture just drawn, for the one after it. */
-  draw(camera: PerspectiveCamera, pass: Draw): void {
+  /** From the picture just drawn, for the one after it. Or only laid where the
+   * camera is now, with nothing new felt out. */
+  draw(camera: PerspectiveCamera, pass: Draw, isOld: boolean): void {
     const f = this.feel.uniforms;
     this.was.copy(this.there);
     this.there.multiplyMatrices(
@@ -251,12 +256,15 @@ export class Lamplight {
     (f.uBack.value as Matrix4).copy(this.there).invert();
     (f.uEye.value as Vector3).copy(camera.position);
     f.uTan.value = Math.tan((camera.fov * Math.PI) / 360);
-    this.turn = (this.turn + 0.61803) % 1;
-    f.uTurn.value = this.turn;
-    pass(this.feel, this.raw);
+    const isNew = !isOld || this.isNew;
+    if (isNew) {
+      this.turn = (this.turn + 0.61803) % 1;
+      f.uTurn.value = this.turn;
+      pass(this.feel, this.raw);
+    }
     const s = this.settle.uniforms;
     s.tOld.value = this.old.texture;
-    s.uKeep.value = this.isNew ? 0 : 0.86;
+    s.uKeep.value = this.isNew ? 0 : isNew ? 0.86 : 1;
     this.isNew = false;
     pass(this.settle, this.now);
     this.set.uLit.value = this.now.texture;

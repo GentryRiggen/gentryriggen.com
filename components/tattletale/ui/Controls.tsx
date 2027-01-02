@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useEffect, useRef } from "react";
+import { type RefObject, useLayoutEffect, useRef } from "react";
 import { isUsingKid } from "@/lib/tattletale/gran/act";
 import { gapTo } from "@/lib/tattletale/gran/view";
 import { BALL, isHid } from "@/lib/tattletale/kid";
@@ -82,7 +82,7 @@ export default function Controls({
   const find = useRef<HTMLButtonElement>(null);
   const gran = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const v = { x: 0, y: 0, z: 0 };
     const there = (o: HTMLElement | null, isOn: boolean) => {
       if (o && o.hidden === isOn) o.hidden = !isOn;

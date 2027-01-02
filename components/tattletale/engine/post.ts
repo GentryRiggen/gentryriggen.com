@@ -174,6 +174,7 @@ export class Post {
   /** 0 to 1: how far the felt-out dark has come up. */
   private lit = 0;
   private isRich = true;
+  private isOdd = false;
   private size: [number, number] = [4, 4];
   private readonly set: Record<string, IUniform>;
 
@@ -282,7 +283,11 @@ export class Post {
   }
 
   /** The dark that was felt out comes up, or goes, and never at once. */
-  private feel(r: WebGLRenderer, camera: PerspectiveCamera): void {
+  private feel(
+    r: WebGLRenderer,
+    camera: PerspectiveCamera,
+    isMoving: boolean
+  ): void {
     const { set } = this;
     const to = this.isRich ? 1 : 0;
     this.lit += Math.max(-0.05, Math.min(0.05, to - this.lit));
@@ -296,7 +301,10 @@ export class Post {
       this.light = new Lamplight(this.scene.texture, set, this.on.rooms, 2);
       this.light.resize(...this.size);
     }
-    this.light.draw(camera, (m, into) => this.pass(r, m, into));
+    // On the move, what is there only goes along every other time: the picture
+    // has to stay under the finger.
+    this.isOdd = isMoving && !this.isOdd;
+    this.light.draw(camera, (m, into) => this.pass(r, m, into), this.isOdd);
     set.uLitOn.value = this.lit;
     set.uMirror.value = this.down[0].texture;
     // The light is fitted to edges by that too, so neither goes without it.
@@ -329,7 +337,12 @@ export class Post {
     r.render(this.room, this.eye);
   }
 
-  draw(r: WebGLRenderer, world: Scene, camera: PerspectiveCamera): void {
+  draw(
+    r: WebGLRenderer,
+    world: Scene,
+    camera: PerspectiveCamera,
+    isMoving: boolean
+  ): void {
     r.setRenderTarget(this.scene);
     this.set.uDeep.value = 1;
     r.render(world, camera);
@@ -356,7 +369,7 @@ export class Post {
       1.06 + (key.b / most) * 0.1
     );
     this.pass(r, this.lastM, null);
-    this.feel(r, camera);
+    this.feel(r, camera, isMoving);
   }
 
   /** The soft picture, and from it the glow. */

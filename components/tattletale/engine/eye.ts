@@ -19,6 +19,9 @@ export class Eye {
   private w = 1;
   private h = 1;
   shake = 0;
+  /** Did the picture move, the last time it was put somewhere? */
+  isMoving = false;
+  private readonly was = { x: 0, y: 0, tall: 1 };
   private readonly ray = new Raycaster();
   private readonly flat = new Plane(new Vector3(0, 0, 1), -Z_WALK);
   private readonly v = new Vector3();
@@ -143,6 +146,13 @@ export class Eye {
   private place(): void {
     const { x, y, tall } = this.now;
     const d = tall / 2 / Math.tan((FOV * Math.PI) / 360);
+    const { was } = this;
+    const px = this.h / tall;
+    this.isMoving =
+      this.shake > 0.01 ||
+      (Math.abs(x - was.x) + Math.abs(y - was.y)) * px > 0.12 ||
+      Math.abs(tall - was.tall) * px > 0.2;
+    Object.assign(was, this.now);
     const jolt = this.shake;
     this.shake *= 0.86;
     // A little above, looking a little down, as at a doll's house on a table.
