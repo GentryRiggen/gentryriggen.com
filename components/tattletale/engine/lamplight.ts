@@ -27,11 +27,12 @@ void main() { vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 /** From a place in the picture to the place in the house it is a picture of. */
 const WHERE = /* glsl */ `
 uniform sampler2D tScene;
+uniform vec2 uPart;
 uniform vec3 uEye;
 uniform mat4 uBack;
 uniform mat4 uThere;
 vec3 way(vec2 u) { vec4 p = uBack * vec4(u * 2.0 - 1.0, 1.0, 1.0); return p.xyz / p.w - uEye; }
-float far(vec2 u) { return texture2D(tScene, u).a; }
+float far(vec2 u) { return texture2D(tScene, clamp(u, 0.0, 0.999) * uPart).a; }
 vec3 put(vec2 u, float z) { vec3 d = way(u); return uEye + d * ((z - uEye.z) / d.z); }
 vec3 at(vec2 u) { return put(u, far(u)); }
 vec2 on(vec3 p) { vec4 c = uThere * vec4(p, 1.0); return c.xy / c.w * 0.5 + 0.5; }
@@ -178,6 +179,8 @@ export class Lamplight {
 
   constructor(
     scene: Texture,
+    /** How much of it there is a picture in. */
+    part: Vector2,
     /** What the set is lit with, and is told in return. */
     private readonly set: Record<string, IUniform>,
     rooms: number,
@@ -185,6 +188,7 @@ export class Lamplight {
   ) {
     const shared = {
       tScene: { value: scene },
+      uPart: { value: part },
       uEye: { value: new Vector3() },
       uBack: { value: new Matrix4() },
       uThere: { value: this.there },

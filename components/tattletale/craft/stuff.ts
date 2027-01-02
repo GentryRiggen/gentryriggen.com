@@ -129,6 +129,8 @@ uniform float uAurora;
 // What the lamps don't reach, and the last picture: see engine/lamplight.ts.
 uniform sampler2D uLit;
 uniform float uLitOn;
+/** Something is being moved: near enough is good enough. */
+uniform float uQuick;
 uniform vec2 uLitSize;
 uniform sampler2D uMirror;
 uniform float uMirrorOn;
@@ -171,12 +173,20 @@ float scaleOf(float s) {
   return 1.1;
 }
 
+/** An arc tangent, near enough for air. */
+float turned(float x) {
+  float a = abs(x);
+  float k = a > 1.0 ? 1.0 / a : a;
+  float t = k * (1.0584 - 0.273 * k);
+  return sign(x) * (a > 1.0 ? 1.5708 - t : t);
+}
+
 /** Lamplight hanging in the air, all along the line from your eye to here. */
 float hang(vec3 from, vec3 way, float far, vec3 lamp) {
   vec3 to = lamp - from;
   float mid = dot(to, way);
   float off = sqrt(max(0.0, dot(to, to) - mid * mid) + 0.05);
-  return (atan((far - mid) / off) + atan(mid / off)) / off;
+  return (turned((far - mid) / off) + turned(mid / off)) / off;
 }
 
 /** What a shiny thing sees round it: warm room, dark corners, a bright pane. */
@@ -249,6 +259,7 @@ void main() {
       float w = 1.0 / (0.006 + abs(texture2D(uMirror, u).a - vWorld.z));
       sum += texture2D(uLit, u) * w;
       all += w;
+      if (uQuick > 0.5) break;
     }
     seen = mix(seen, sum / all, uLitOn);
   }
@@ -391,7 +402,7 @@ void main() {
       if (in2 > 0.02 && in2 < 0.5 + t - before) { got = 1.0; break; }
       before = t;
     }
-    if (got > 0.5) {
+    if (got > 0.5 && uQuick < 0.5) {
       for (int i = 0; i < 3; i += 1) {
         float half2 = (before + t) * 0.5;
         vec3 p = vWorld + way * half2;
@@ -498,6 +509,7 @@ export function makeSet(
       ...weather,
       uLit: { value: null },
       uLitOn: { value: 0 },
+      uQuick: { value: 0 },
       uLitSize: { value: new Vector2(4, 4) },
       uLitAt: { value: new Matrix4() },
       uMirror: { value: null },

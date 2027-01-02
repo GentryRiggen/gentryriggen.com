@@ -59,6 +59,8 @@ const EDGE = 54;
 const MOST = 3.4e6;
 /** Milliseconds a picture is held, at least, while nothing is being moved. */
 const HOLD = 24;
+/** And how long after the last move it is still again. */
+const SETTLE = 140;
 
 const RUNGS = [
   { dots: 2, is: "rich" },
@@ -103,6 +105,9 @@ export class Game {
   /** When the last picture was drawn, and whether there is a new pose since. */
   private drawn = 0;
   private hasPose = true;
+  /** When anything last moved with a finger, or the camera; and if that is now. */
+  private moved = 0;
+  private isMoving = false;
   time = 0;
   isPaused = false;
   /** Less swinging about of the camera. */
@@ -497,9 +502,10 @@ export class Game {
     this.hasPose ||= isPose;
     // It is a film: with nothing moving under a finger, each picture of it is
     // held for a moment, and can be twice as rich for the same warm battery.
-    const isHeld =
-      !isDue && !this.held && !this.hands.isDragging && !this.eye.isMoving;
-    if (!isHeld || ms - this.drawn > HOLD) {
+    if (this.held || this.hands.isDragging || this.eye.isMoving)
+      this.moved = ms;
+    this.isMoving = ms - this.moved < SETTLE;
+    if (isDue || this.isMoving || ms - this.drawn > HOLD) {
       this.draw(this.hasPose, (ms - this.drawn) / 1000);
       this.drawn = ms;
       this.hasPose = false;
@@ -570,7 +576,7 @@ export class Game {
       this.look.frame
     );
     if (tale?.beat) this.shine(tale, dt);
-    post.draw(this.gl, this.look.scene, this.eye.camera, this.eye.isMoving);
+    post.draw(this.gl, this.look.scene, this.eye.camera, this.isMoving);
   }
 
   /** The torch the house tells by: on what gave you away, and on her. */

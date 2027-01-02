@@ -35,8 +35,10 @@ const DOWN = /* glsl */ `
 uniform sampler2D tFrom;
 uniform vec2 uStep;
 uniform float uOver;
+/** How much of it has a picture in it: see Post.draw. */
+uniform vec2 uPart;
 varying vec2 vU;
-vec3 at(vec2 o) { return min(texture2D(tFrom, vU + o * uStep).rgb, vec3(9.0)); }
+vec3 at(vec2 o) { return min(texture2D(tFrom, min(vU * uPart + o * uStep, uPart - uStep * 0.5)).rgb, vec3(9.0)); }
 void main() {
   vec3 c = at(vec2(0.0)) * 0.25;
   c += (at(vec2(-1.0, -1.0)) + at(vec2(1.0, -1.0)) + at(vec2(-1.0, 1.0)) + at(vec2(1.0, 1.0))) * 0.125;
@@ -46,7 +48,7 @@ void main() {
     float soft = clamp(top - uOver + 0.4, 0.0, 0.8);
     c *= max(top - uOver, soft * soft / 1.6) / max(top, 1e-4);
   }
-  gl_FragColor = vec4(c, texture2D(tFrom, vU).a);
+  gl_FragColor = vec4(c, texture2D(tFrom, vU * uPart).a);
 }`;
 
 const UP = /* glsl */ `
@@ -68,6 +70,9 @@ uniform sampler2D tScene;
 uniform sampler2D tSoft;
 uniform sampler2D tGlow;
 uniform float uTilt;
+uniform float uQuick;
+uniform vec2 uPart;
+uniform vec2 uStep;
 uniform float uGlow;
 uniform float uExposure;
 /** How strong the lens is: what is well before or behind the house is soft. */
@@ -106,7 +111,7 @@ void main() {
     float row = floor(vU.y * 70.0);
     at.x += uRush * 0.012 * (rub(vec2(row, uFrame)) - 0.5) * step(0.55, rub(vec2(uFrame, row)));
   }
-  vec4 here = texture2D(tScene, at);
+  vec4 here = texture2D(tScene, min(at * uPart, uPart - uStep * 0.5));
   vec3 c = clamp(here.rgb, 0.0, 64.0);
   float edge = smoothstep(0.55, 1.1, r) * 0.6 * uTilt;
   float off = max(edge, blur(here.a));
@@ -115,8 +120,9 @@ void main() {
     vec3 sum = c * 0.6;
     float all = 0.6;
     for (int i = 0; i < 12; i += 1) {
+      if (i > 4 && uQuick > 0.5) break;
       float a = turn + float(i) * 2.39996;
-      float d = sqrt((float(i) + 0.5) / 12.0) * off * 0.0075;
+      float d = sqrt((float(i) + 0.5) / (uQuick > 0.5 ? 5.0 : 12.0)) * off * 0.0075;
       vec4 s = texture2D(tSoft, vU + vec2(cos(a) / uAspect, sin(a)) * d);
       // What is sharp, and nearer, doesn't smear over what isn't.
       float w = s.a > here.a + 0.8 ? clamp((edge + blur(s.a)) * 3.0, 0.0, 1.0) : 1.0;
@@ -174,7 +180,9 @@ export class Post {
   /** 0 to 1: how far the felt-out dark has come up. */
   private lit = 0;
   private isRich = true;
-  private isOdd = false;
+  private beat = 0;
+  /** How much of the big picture is drawn in, each way. */
+  private readonly part = new Vector2(1, 1);
   private size: [number, number] = [4, 4];
   private readonly set: Record<string, IUniform>;
 
@@ -226,13 +234,21 @@ export class Post {
       });
     const v = (value: unknown = null) => ({ value });
     const step = () => v(new Vector2());
-    this.downM = make(DOWN, { tFrom: v(), uStep: step(), uOver: v(0) });
+    this.downM = make(DOWN, {
+      tFrom: v(),
+      uStep: step(),
+      uOver: v(0),
+      uPart: v(new Vector2(1, 1)),
+    });
     this.upM = make(UP, { tFrom: v(), tMore: v(), uStep: step() });
     this.lastM = make(LAST, {
       tScene: v(this.scene.texture),
       tSoft: v(this.down[0].texture),
       tGlow: v(),
       uTilt: v(1),
+      uQuick: this.set.uQuick,
+      uPart: v(this.part),
+      uStep: step(),
       uGlow: v(GLOW),
       uExposure: v(1),
       uLens: v(1),
@@ -298,13 +314,19 @@ export class Post {
       return;
     }
     if (!this.light) {
-      this.light = new Lamplight(this.scene.texture, set, this.on.rooms, 2);
+      this.light = new Lamplight(
+        this.scene.texture,
+        this.part,
+        set,
+        this.on.rooms,
+        2
+      );
       this.light.resize(...this.size);
     }
-    // On the move, what is there only goes along every other time: the picture
-    // has to stay under the finger.
-    this.isOdd = isMoving && !this.isOdd;
-    this.light.draw(camera, (m, into) => this.pass(r, m, into), this.isOdd);
+    // On the move, what is there mostly just goes along: the picture has to
+    // stay under the finger.
+    this.beat = isMoving ? (this.beat + 1) % 4 : 0;
+    this.light.draw(camera, (m, into) => this.pass(r, m, into), this.beat > 0);
     set.uLitOn.value = this.lit;
     set.uMirror.value = this.down[0].texture;
     // The light is fitted to edges by that too, so neither goes without it.
@@ -343,7 +365,20 @@ export class Post {
     camera: PerspectiveCamera,
     isMoving: boolean
   ): void {
+    // Fewer dots on the move, in a corner of the same picture: nobody can tell
+    // then, and everybody feels a house that lags behind their finger.
+    const [w, h] = this.size;
+    const k = isMoving
+      ? Math.min(1, Math.max(0.72, 1.4 / r.getPixelRatio()))
+      : 1;
+    const a = Math.round(w * k);
+    const b = Math.round(h * k);
+    this.part.set(a / w, b / h);
+    this.scene.viewport.set(0, 0, a, b);
+    this.scene.scissor.set(0, 0, a, b);
+    (this.lastM.uniforms.uStep.value as Vector2).set(1 / w, 1 / h);
     r.setRenderTarget(this.scene);
+    this.set.uQuick.value = isMoving ? 1 : 0;
     this.set.uDeep.value = 1;
     r.render(world, camera);
     this.set.uDeep.value = 0;
@@ -383,6 +418,9 @@ export class Post {
       from(last, this.downM);
       // The first is the soft picture; only what is very bright goes on.
       this.downM.uniforms.uOver.value = i === 1 ? 1.15 : 0;
+      const { uPart } = this.downM.uniforms;
+      if (i === 0) (uPart.value as Vector2).copy(this.part);
+      else (uPart.value as Vector2).set(1, 1);
       this.pass(r, this.downM, to);
       last = to;
     });
