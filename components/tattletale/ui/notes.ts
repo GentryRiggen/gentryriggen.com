@@ -2,13 +2,7 @@ import { HOUSES } from "@/lib/tattletale/house";
 import { roomAt } from "@/lib/tattletale/house/space";
 import { coverAt } from "@/lib/tattletale/seat";
 import { CLUE_KINDS } from "@/lib/tattletale/memory";
-import type {
-  ClueKind,
-  House,
-  HouseId,
-  KindId,
-  Memory,
-} from "@/lib/tattletale/types";
+import type { House, HouseId, KindId, Memory } from "@/lib/tattletale/types";
 import { HOUSE_WORDS } from "@/lib/tattletale/voice/aboard";
 import { NOTES, ROOM_NAMES, SPOT_NAMES } from "@/lib/tattletale/voice/script";
 

@@ -656,6 +656,8 @@ for (const [name, size] of [
     };
     await page.setViewportSize(size);
     await page.goto("/tattletale");
+    // The dev server's own button lies over the first lantern.
+    await page.addStyleTag({ content: "nextjs-portal { display: none }" });
     await fits("place-house", "place-gran", "place-boat");
     await fits("side-hide", "side-seek", "side-friend");
     await toNights(page);
