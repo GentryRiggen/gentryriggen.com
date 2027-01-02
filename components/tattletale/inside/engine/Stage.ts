@@ -31,6 +31,7 @@ import type {
 } from "@/lib/tattletale/inside/types";
 import type { KindId } from "@/lib/tattletale/inside/types";
 import { hitAt } from "@/lib/tattletale/inside/solid";
+import { lookedAt } from "@/lib/tattletale/inside/beside";
 import { HALF_TALL, middleOf } from "@/lib/tattletale/inside/sight";
 import { Pace } from "../../engine/pace";
 import { aim, Dark, fovFor } from "./dark";
@@ -671,7 +672,7 @@ export class Stage {
       const isWalking = this.walker.update(dt, eye);
       this.play.send(this.walker.input);
       const from = this.walker.eye;
-      const at = this.walker.reach(seen.things, seen.lit);
+      const at = lookedAt(this.room, this.walker.eye, seen.things, seen.lit);
       // Poked already: then it isn't the next one along either, till they turn.
       this.aimed = at?.isCleared ? null : at;
       const mid = at && middleOf(this.room, at);
