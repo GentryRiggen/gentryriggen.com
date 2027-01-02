@@ -1,4 +1,5 @@
 import { hasOwn } from "@/lib/game-kit/compat";
+import { joinStars, type Stars, starsFrom } from "./book";
 import { HOUSE_IDS } from "./house";
 import { KINDS } from "./kinds";
 import { CLUE_KINDS, newMemory } from "./memory";
@@ -34,6 +35,8 @@ export interface Save {
   house: HouseId;
   /** Rounds played, anywhere: the first few get a little help. */
   rounds: number;
+  /** The album: what you have been, and how well (book.ts). Since 0.18. */
+  stars: Stars;
 }
 
 const newStay = (): Stay => ({
@@ -51,6 +54,7 @@ export const newSave = (): Save => ({
   houses: everywhere(newStay),
   house: "gran",
   rounds: 0,
+  stars: {},
 });
 
 const isRecord = (o: unknown): o is Record<string, unknown> =>
@@ -103,6 +107,7 @@ export function parseSave(raw: string | null): Save | null {
     ),
     house: HOUSE_IDS.find((id) => id === o.house) ?? "gran",
     rounds,
+    stars: starsFrom(o.stars),
   };
 }
 
@@ -144,6 +149,7 @@ export function join(mine: Save, theirs: Save): Save {
     houses: everywhere((id) => joinStay(mine.houses[id], theirs.houses[id])),
     house: mine.house,
     rounds: Math.max(mine.rounds, theirs.rounds),
+    stars: joinStars(mine.stars, theirs.stars),
   };
 }
 
