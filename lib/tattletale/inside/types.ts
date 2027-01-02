@@ -131,7 +131,7 @@ export interface Thing {
   pose: Pose;
   /** Turning, just now. */
   isStirring: boolean;
-  /** How it caught the eye in a photo, 0 to 1. */
+  /** How it caught the eye in a photo, 0 to 1. A seeker isn't told. */
   out: number;
   /** Poked, and only what it looks like. */
   isCleared: boolean;
@@ -175,6 +175,10 @@ export interface Seeker {
   poking: { key: number; t: number } | null;
   /** Found so far. */
   found: number;
+  /** Everything as it was when they last saw it: all that they may be told. */
+  known: Thing[];
+  /** The keys of what is in front of their eyes right now. */
+  lit: number[];
 }
 
 export type Player = Hider | Seeker;
@@ -196,6 +200,8 @@ export interface Rules {
   /** The photo gives the seeker a first idea; if not, a good one is worth one
    * more noise. */
   hasHunch: boolean;
+  /** How many things stand where they don't always. */
+  extra: number;
   /** Metres a second. */
   walk: number;
   eye: number;
@@ -253,7 +259,10 @@ export interface Seen {
   me: PlayerId;
   /** In full, only ever your own. */
   player: Player;
+  /** For a seeker, as each was when last seen; never seen, it isn't here. */
   things: Thing[];
+  /** What a seeker sees right now (the rest is dark), or null: everything. */
+  lit: number[] | null;
   /** Everybody's keys: for those who hide, or when it is over. */
   hiders: { id: PlayerId; key: number; isFound: boolean }[];
   seekers: { id: PlayerId; eye: Gaze; pokes: number; poking: number | null }[];

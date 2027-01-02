@@ -12,6 +12,8 @@ export interface Does {
   /** Two have gone so far since the last time, and this much apart. */
   turn(dx: number, dy: number, twist: number, times: number): void;
   wheel(times: number): void;
+  /** One finger that went nowhere: it points at something. */
+  tap(x: number, y: number): void;
 }
 
 /** A first finger that has gone no further was on its way to being two. */
@@ -108,6 +110,10 @@ export function watchFingers(el: HTMLElement, does: Does): () => void {
     if (!down.delete(e.pointerId)) return;
     if (first?.id === e.pointerId) {
       if (first.isMoved) does.drop(false);
+      else if (e.type === "pointerup") {
+        const on = el.getBoundingClientRect();
+        does.tap(first.x - on.left, first.y - on.top);
+      }
       first = null;
     }
     if (down.size === 0) {

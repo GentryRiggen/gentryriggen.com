@@ -22,7 +22,6 @@ export interface Staged {
 export function useStage(
   canvas: RefObject<HTMLCanvasElement | null>,
   play: Play,
-  key: number,
   onMoment: (m: Moment) => void,
   onFrame?: (stage: Stage, dt: number) => void
 ): Staged {
@@ -31,6 +30,7 @@ export function useStage(
   const isCalm = usePrefersReducedMotion();
   const frame = useRef(onFrame);
   const moment = useRef(onMoment);
+  const first = useRef(play);
   const [isReady, setIsReady] = useState(false);
   const [isBroken, setIsBroken] = useState(false);
   const [own, setOwn] = useState<Staged["own"]>([]);
@@ -47,7 +47,7 @@ export function useStage(
     const el = canvas.current!;
     let s: Stage;
     try {
-      s = new Stage(el, play, key, makePlain);
+      s = new Stage(el, first.current, makePlain);
     } catch {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- only the canvas can say
       setIsBroken(true);
@@ -61,12 +61,12 @@ export function useStage(
     size();
     const watch = new ResizeObserver(size);
     watch.observe(el);
-    setOwn(portraits(s.gl, s.look, play.seen.hand));
     const stop = watchFingers(el, {
       drag: (dx, dy) => s.drag(dx, dy),
       drop: (isUndone) => s.drop(isUndone),
       turn: (dx, dy, twist, times) => s.look2(dx, dy, twist, times),
       wheel: (times) => s.look2(0, 0, 0, times),
+      tap: (x, y) => s.tap(x, y),
     });
     let id = 0;
     let last = 0;
@@ -89,7 +89,15 @@ export function useStage(
       b.dispose();
       s.dispose();
     };
-  }, [canvas, play, key]);
+  }, [canvas]);
+
+  // Another round is the same room: only the things in it are new.
+  useEffect(() => {
+    const s = stage.current;
+    if (!s) return;
+    if (s.play !== play) s.begin(play);
+    setOwn(portraits(s.gl, s.look, play.seen.hand));
+  }, [play]);
 
   return { stage, booth, isReady, isBroken, own };
 }

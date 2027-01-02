@@ -58,6 +58,13 @@ export function partsOf(kind: KindId, at: Pose): Turned[] {
   });
 }
 
+/** The boxes of everything but that. */
+export const othersOf = (
+  things: readonly { key: number; kind: KindId; pose: Pose }[],
+  key: number
+): Turned[] =>
+  things.flatMap((t) => (t.key === key ? [] : partsOf(t.kind, t.pose)));
+
 export const asTurned = (b: Omit<Box, "id">): Turned => ({
   x: (b.x0 + b.x1) / 2,
   z: (b.z0 + b.z1) / 2,
@@ -160,22 +167,42 @@ export function into(r: Ray, b: Omit<Box, "id">): Hit | null {
   };
 }
 
-/** The same for a turned one. */
-function throughTurned(r: Ray, b: Turned): number | null {
-  const ox = r.x - b.x;
-  const oz = r.z - b.z;
-  const hit = into(
-    {
-      x: ox * b.cos - oz * b.sin,
-      y: r.y,
-      z: ox * b.sin + oz * b.cos,
-      dx: r.dx * b.cos - r.dz * b.sin,
-      dy: r.dy,
-      dz: r.dx * b.sin + r.dz * b.cos,
-    },
-    { x0: -b.hx, x1: b.hx, y0: b.y0, y1: b.y1, z0: -b.hz, z1: b.hz }
-  );
-  return hit ? hit.t : null;
+/**
+ * Does that line, from its start to just short of its end, go into a box? As
+ * `into`, but asked many thousand times a second, so it makes nothing.
+ */
+function isCut(
+  x: number,
+  y: number,
+  z: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  x0: number,
+  x1: number,
+  y0: number,
+  y1: number,
+  z0: number,
+  z1: number
+): boolean {
+  let near = -Infinity;
+  let far = Infinity;
+  for (let i = 0; i < 3; i += 1) {
+    const from = i === 0 ? x : i === 1 ? y : z;
+    const way = i === 0 ? dx : i === 1 ? dy : dz;
+    const lo = i === 0 ? x0 : i === 1 ? y0 : z0;
+    const hi = i === 0 ? x1 : i === 1 ? y1 : z1;
+    if (Math.abs(way) < 1e-9) {
+      if (from < lo || from > hi) return false;
+      continue;
+    }
+    const a = (lo - from) / way;
+    const c = (hi - from) / way;
+    near = Math.max(near, Math.min(a, c));
+    far = Math.min(far, Math.max(a, c));
+    if (near > far || near >= 0.998) return false;
+  }
+  return near > 0;
 }
 
 /** Is there nothing between those two points? */
@@ -185,21 +212,48 @@ export function isClear(
   to: { x: number; y: number; z: number },
   others: readonly Turned[] = []
 ): boolean {
-  const r = {
-    x: from.x,
-    y: from.y,
-    z: from.z,
-    dx: to.x - from.x,
-    dy: to.y - from.y,
-    dz: to.z - from.z,
-  };
-  for (const s of room.solids) {
-    const h = into(r, s);
-    if (h && h.t < 0.998) return false;
-  }
-  for (const o of others) {
-    const t = throughTurned(r, o);
-    if (t !== null && t < 0.998) return false;
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const dz = to.z - from.z;
+  for (const s of room.solids)
+    if (
+      isCut(
+        from.x,
+        from.y,
+        from.z,
+        dx,
+        dy,
+        dz,
+        s.x0,
+        s.x1,
+        s.y0,
+        s.y1,
+        s.z0,
+        s.z1
+      )
+    )
+      return false;
+  for (const b of others) {
+    // In its own directions, as it is turned.
+    const ox = from.x - b.x;
+    const oz = from.z - b.z;
+    if (
+      isCut(
+        ox * b.cos - oz * b.sin,
+        from.y,
+        ox * b.sin + oz * b.cos,
+        dx * b.cos - dz * b.sin,
+        dy,
+        dx * b.sin + dz * b.cos,
+        -b.hx,
+        b.hx,
+        b.y0,
+        b.y1,
+        -b.hz,
+        b.hz
+      )
+    )
+      return false;
   }
   return true;
 }

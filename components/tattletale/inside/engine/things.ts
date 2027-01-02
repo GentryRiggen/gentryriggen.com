@@ -157,6 +157,20 @@ export class Things {
     return isNew;
   }
 
+  /** One that stands nowhere: for whoever isn't a thing. */
+  spare(kind: KindId): Standing {
+    return new Standing(this.look, kind, this.blot, this.flat);
+  }
+  /** The soft dark under somebody. */
+  shade(wide: number): Mesh {
+    const m = new Mesh(this.flat, this.blot);
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.002;
+    m.scale.set(wide, wide, 1);
+    m.renderOrder = 1;
+    return m;
+  }
+
   dispose(): void {
     for (const s of this.all.values()) s.dispose();
     this.blot.map?.dispose();

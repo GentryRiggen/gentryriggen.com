@@ -5,9 +5,13 @@ import type { Gaze, Pose, Room, Thing } from "./types";
 
 /** What can be seen from there, and how much of it. */
 
-/** Half of what one sees, across and up and down, in radians. */
-export const HALF_WIDE = 0.78;
-export const HALF_TALL = 0.62;
+/**
+ * Half of what one sees, across and up and down, in radians. The picture
+ * through a seeker's eyes is never narrower than this, so nothing is ever lit
+ * that they can't see.
+ */
+export const HALF_WIDE = 0.6;
+export const HALF_TALL = 0.5;
 
 /** A few places on it: down the middle, and out to its sides. */
 function dotsOf(kind: KindId, pose: Pose) {
@@ -82,13 +86,17 @@ export function inSight(
   const near = things
     .map((thing) => ({ thing, ...offGaze(eye, middleOf(thing)) }))
     .filter(
-      (n) =>
-        n.gap < 0.45 ||
-        (Math.abs(n.across) < HALF_WIDE && Math.abs(n.up) < HALF_TALL)
+      (n) => Math.abs(n.across) < HALF_WIDE && Math.abs(n.up) < HALF_TALL
     );
-  const parts = things.map((t) => partsOf(t.kind, t.pose));
   for (const n of near) {
-    const others = parts.flatMap((p, i) => (things[i] === n.thing ? [] : p));
+    // Only what is about as near, and about that way, could be before it.
+    const others = near.flatMap((o) =>
+      o === n ||
+      o.gap > n.gap + 0.5 ||
+      (o.gap > 1 && Math.abs(o.across - n.across) > 1 / o.gap)
+        ? []
+        : partsOf(o.thing.kind, o.thing.pose)
+    );
     const shown = shownFrom(room, eye, n.thing.kind, n.thing.pose, others);
     if (shown > 0.1) out.push({ ...n, shown });
   }

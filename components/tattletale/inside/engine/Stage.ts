@@ -20,9 +20,21 @@ import {
   tallOf,
   type Ray,
 } from "@/lib/tattletale/inside/solid";
-import type { Pose, Room, Spy } from "@/lib/tattletale/inside/types";
+import type {
+  Gaze,
+  Pose,
+  Room,
+  Seen,
+  Spy,
+} from "@/lib/tattletale/inside/types";
 import type { KindId } from "@/lib/tattletale/types";
+import { middleOf } from "@/lib/tattletale/inside/sight";
 import { Pace } from "../../engine/pace";
+import { aim, Dark, fovFor } from "./dark";
+import { Figure } from "./figure";
+import { Glimpse } from "./glimpse";
+import { Pin } from "./pin";
+import { Walker } from "./walker";
 import type { Look, MakeLook } from "./look";
 import { Orbit } from "./orbit";
 import type { Play } from "./play";
@@ -34,19 +46,33 @@ import { ghostOf, Things, type Standing } from "./things";
  */
 
 export type Mode = "place" | "peek" | "still" | "watch";
+/** While somebody seeks: the house from outside, or through your own eyes. */
+export type View = "out" | "eyes";
 
 /** What it tells the screen about, for a sound or a word. */
 export type Moment =
   | { what: "land"; ground: string; hard: number }
   | { what: "slide"; speed: number }
   | { what: "click" }
-  | { what: "stuck" };
+  | { what: "stuck" }
+  /** Somebody who seeks is off to there, or can't get there. */
+  | { what: "go"; isOk: boolean };
 
 /** As far as you may be from the middle before the picture comes after you. */
 const ROAM = { x: 0.5, y: 0.42 };
 const RUNGS = [2, 1.6, 1.25, 1];
 
+/** As wide as a thing sees, up and down, in degrees. */
+const THING_FOV = 64;
+
 const v = new Vector3();
+
+/** The other camera: where it is, what it looks at, and how wide. */
+interface Lens {
+  at: Vector3;
+  look: Vector3;
+  fov: number;
+}
 
 export class Stage {
   readonly gl: WebGLRenderer;
@@ -56,8 +82,15 @@ export class Stage {
   readonly things: Things;
   readonly orbit: Orbit;
   readonly peek = new PerspectiveCamera(46, 1, 0.05, 40);
-  readonly hand: Hand;
-  readonly me: Standing;
+  hand: Hand;
+  me: Standing;
+  /** Whoever seeks, in the room. */
+  readonly figure: Figure;
+  readonly glimpse = new Glimpse();
+  /** Which one you are, while you watch. */
+  private readonly pin = new Pin();
+  /** Only what these eyes see is lit: for a seeker who looks from outside. */
+  private readonly dark = new Dark();
   readonly ghost: Mesh<BufferGeometry, MeshBasicMaterial>;
   mode: Mode = "place";
   onMoment: (m: Moment) => void = () => undefined;
@@ -91,8 +124,7 @@ export class Stage {
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
-    readonly play: Play,
-    readonly key: number,
+    public play: Play,
     make: MakeLook
   ) {
     this.gl = new WebGLRenderer({
@@ -112,16 +144,61 @@ export class Stage {
     this.look = make(this.room, this.gl);
     this.things = new Things(this.look);
     this.orbit = new Orbit(this.room);
-    this.scene.add(this.look.group, this.things.group);
-    this.things.sync(play.seen.things, null);
-    this.me = this.things.all.get(key)!;
+    this.figure = new Figure(
+      this.look,
+      play.seen.seekers[0]?.eye.y ?? 1.45,
+      this.things.shade(0.85)
+    );
+    this.figure.root.visible = false;
+    this.scene.add(
+      this.look.group,
+      this.things.group,
+      this.figure.root,
+      this.pin.mesh
+    );
+    this.me = this.things.spare("duck");
     this.ghost = ghostOf(this.me);
-    this.me.root.add(this.ghost);
-    const mine = play.seen.things.find((t) => t.key === key)!;
-    this.hand = new Hand(this.room, mine.kind, mine.pose);
+    this.walker = new Walker(this.room);
+    this.hand = new Hand(this.room, "duck", this.room.start);
+    this.begin(play);
+  }
+
+  /** What you are, by its key; somebody who seeks is none of them. */
+  get key(): number {
+    const { player } = this.play.seen;
+    return player.role === "hide" ? player.key : -1;
+  }
+  get isSeeker(): boolean {
+    return this.play.seen.player.role === "seek";
+  }
+
+  /** Another round, in the same room. */
+  begin(play: Play): void {
+    this.play = play;
+    const { seen } = play;
+    this.ghost.removeFromParent();
+    this.things.sync(seen.things, null);
+    const mine = seen.things.find((t) => t.key === this.key);
+    if (mine) {
+      this.me = this.things.all.get(mine.key)!;
+      this.me.mesh.renderOrder = 10;
+      this.me.root.add(this.ghost);
+      this.ghost.geometry = this.me.mesh.geometry;
+      this.ghost.scale.copy(this.me.mesh.scale);
+      this.hand = new Hand(this.room, mine.kind, mine.pose);
+    }
+    this.held = null;
+    this.peekAt = null;
+    this.peeking = 0;
+    this.mode = this.isSeeker ? "watch" : "place";
+    if (this.isSeeker)
+      this.walker.stand(play.seen.seekers[this.seekerAt()].eye);
+    this.figure.root.visible = false;
     this.others();
     this.arrive();
+    this.orbit.go({ turn: -0.12, tilt: 0.42, far: 3.4 }, true);
     this.gl.shadowMap.needsUpdate = true;
+    this.isStale = true;
   }
 
   private others(): void {
@@ -147,6 +224,10 @@ export class Stage {
   }
 
   private middle(): Vector3 {
+    if (this.isSeeker) {
+      const { x, z } = this.walker.eye;
+      return v.set(x, 1, z);
+    }
     const { pose, kind } = this.hand;
     return v.set(pose.x, pose.y + tallOf(kind) * 0.5, pose.z);
   }
@@ -189,6 +270,12 @@ export class Stage {
   }
 
   drag(dx: number, dy: number): void {
+    // You can't be moved now: a finger looks round instead.
+    if (this.mode === "watch") {
+      this.look2(dx - this.looked.x, dy - this.looked.y, 0, 1);
+      this.looked = { x: dx, y: dy };
+      return;
+    }
     if (this.mode !== "place" && this.mode !== "peek") return;
     if (!this.held) {
       this.held = { ...this.footAt(), dx: 0, dy: 0 };
@@ -198,9 +285,11 @@ export class Stage {
     this.held.dy = dy;
     this.point();
   }
+  private looked = { x: 0, y: 0 };
   private before = { x: 0, y: 0, z: 0, turn: 0, on: "" };
 
   drop(isUndone: boolean): void {
+    this.looked = { x: 0, y: 0 };
     if (!this.held) return;
     this.held = null;
     if (isUndone) this.hand.pose = this.before;
@@ -211,19 +300,7 @@ export class Stage {
   private point(): void {
     const { held } = this;
     if (!held) return;
-    const x = ((held.x + held.dx) / this.w) * 2 - 1;
-    const y = 1 - ((held.y + held.dy) / this.h) * 2;
-    const { camera } = this;
-    v.set(x, y, 0.5).unproject(camera).sub(camera.position).normalize();
-    const ray: Ray = {
-      x: camera.position.x,
-      y: camera.position.y,
-      z: camera.position.z,
-      dx: v.x,
-      dy: v.y,
-      dz: v.z,
-    };
-    this.hand.drag(ray, this.gone);
+    this.hand.drag(this.rayAt(held.x + held.dx, held.y + held.dy), this.gone);
     this.play.send({ stand: this.hand.pose });
     this.isStale = true;
   }
@@ -269,6 +346,33 @@ export class Stage {
     this.arrived();
   }
 
+  // ---- A seeker's legs
+
+  /** Where a seeker is off to, and which way they look. */
+  readonly walker: Walker;
+
+  /** A finger on the picture: for whoever seeks, go there. */
+  tap(x: number, y: number): void {
+    if (!this.isSeeker || this.mode !== "watch") return;
+    if (this.play.seen.phase !== "seek") return;
+    const isOk = this.walker.goTo(
+      this.rayAt(x, y),
+      this.play.seen.things,
+      this.peeking > 0.5 ? null : this.gone
+    );
+    this.onMoment({ what: "go", isOk });
+  }
+
+  private rayAt(x: number, y: number): Ray {
+    const { camera } = this;
+    v.set((x / this.w) * 2 - 1, 1 - (y / this.h) * 2, 0.5)
+      .unproject(camera)
+      .sub(camera.position)
+      .normalize();
+    const at = camera.position;
+    return { x: at.x, y: at.y, z: at.z, dx: v.x, dy: v.y, dz: v.z };
+  }
+
   // ---- The camera
 
   look2(dx: number, dy: number, twist: number, times: number): void {
@@ -278,11 +382,68 @@ export class Stage {
           0.14,
           Math.min(1.3, this.peekAt.zoom * times)
         );
+    } else if (this.mode === "watch" && this.view === "eyes") {
+      // What you look at follows the finger, as if you pulled the room.
+      const k = (this.peek.fov / this.h) * (Math.PI / 180);
+      if (this.isSeeker) {
+        this.walker.look(dx * k * 1.25 + twist, dy * k * 1.25);
+        return;
+      }
+      this.gaze.turn = wrap(this.gaze.turn + dx * k * 1.25 + twist);
+      this.gaze.tilt = Math.max(
+        -1.35,
+        Math.min(1.35, this.gaze.tilt + dy * k * 1.25)
+      );
+      this.fov = Math.max(24, Math.min(THING_FOV, this.fov * times));
     } else {
       this.orbit.by(-dx * 0.0062 - twist, dy * 0.0055);
       if (times !== 1) this.orbit.zoom(times);
     }
     this.isStale = true;
+  }
+
+  /** Out of the house, or behind your own eyes. */
+  view: View = "out";
+  private readonly gaze = { turn: 0, tilt: 0 };
+  private fov = THING_FOV;
+
+  setView(view: View): void {
+    if (view === this.view) return;
+    this.view = view;
+    this.fov = THING_FOV;
+    if (view === "eyes" && !this.isSeeker) this.turnTo();
+    this.isStale = true;
+  }
+
+  /** To begin with you look at whoever is coming. */
+  private turnTo(): void {
+    const at = this.eyesAt();
+    const { eye } = this.play.seen.seekers[this.seekerAt()];
+    this.gaze.turn = Math.atan2(eye.x - at.x, eye.z - at.z);
+    this.gaze.tilt = Math.max(
+      -0.3,
+      Math.min(
+        0.35,
+        Math.atan2(0.9 - at.y, Math.hypot(eye.x - at.x, eye.z - at.z))
+      )
+    );
+  }
+
+  /** Where your eyes would be, if you were that. */
+  private eyesAt(): Vector3 {
+    const { pose, kind } = this.hand;
+    return new Vector3(
+      pose.x,
+      pose.y + Math.max(0.07, tallOf(kind) * 0.72),
+      pose.z
+    );
+  }
+
+  /** Which of those who seek: you, if you are one. */
+  private seekerAt(): number {
+    const { seekers, me } = this.play.seen;
+    const i = seekers.findIndex((k) => k.id === me);
+    return Math.max(0, i);
   }
 
   setMode(mode: Mode): void {
@@ -310,12 +471,25 @@ export class Stage {
   /** Only what moved is drawn again: a room standing still costs nothing. */
   frame(dt: number): void {
     const isNews = this.play.tick(dt);
-    if (isNews && this.things.sync(this.play.seen.things, this.key)) {
+    const { seen } = this.play;
+    if (isNews && this.things.sync(seen.things, this.key)) {
       this.others();
       this.gl.shadowMap.needsUpdate = true;
       this.isStale = true;
     }
-    if (this.steer.x || this.steer.y) {
+    if (isNews && this.mode === "watch") this.follows(seen);
+    if (this.isSeeker && seen.phase === "seek") {
+      const { eye } = seen.seekers[this.seekerAt()];
+      const isWalking = this.walker.update(dt, eye);
+      this.play.send(this.walker.input);
+      if (isWalking || isNews) this.isStale = true;
+    }
+    if (this.seekers(seen, dt)) this.isStale = true;
+    if (this.mode === "watch") {
+      if (this.isSeeker) this.walker.push(this.steer.x, -this.steer.y);
+      else if (this.steer.x || this.steer.y)
+        this.look2(this.steer.x * -460 * dt, this.steer.y * -380 * dt, 0, 1);
+    } else if (this.steer.x || this.steer.y) {
       if (!this.held) this.held = { ...this.footAt(), dx: 0, dy: 0 };
       const fast = Math.min(this.w, this.h) * 0.42 * dt;
       this.held.dx += this.steer.x * fast;
@@ -325,6 +499,10 @@ export class Stage {
     const isOnTheWay = this.settleDown(dt);
     const isTurning = this.follow(dt);
     const isPeeking = this.peekCamera(dt);
+    if (this.mode === "watch" && this.glimpse.update(dt)) {
+      this.isGlimpse = true;
+      this.isStale = true;
+    }
     if (!isOnTheWay && !isTurning && !isPeeking && !this.isStale) return;
     this.isStale = false;
     this.draw();
@@ -335,12 +513,107 @@ export class Stage {
     }
   }
 
+  /** While they seek you are where the round has you, however you turn. */
+  private follows(seen: Seen): void {
+    const mine = seen.things.find((t) => t.key === this.key);
+    if (mine) this.hand.pose = { ...mine.pose };
+  }
+
+  /** Her window goes wherever that is on the page, until it is called off. */
+  glimpseIn(el: HTMLElement): () => void {
+    const { canvas, glimpse } = this;
+    const fit = () => {
+      const r = el.getBoundingClientRect();
+      const on = canvas.getBoundingClientRect();
+      glimpse.frame = {
+        x: r.left - on.left,
+        y: r.top - on.top,
+        w: r.width,
+        h: r.height,
+      };
+      this.isStale = true;
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    watch.observe(canvas);
+    return () => {
+      watch.disconnect();
+      glimpse.frame = null;
+    };
+  }
+
+  isStaring = false;
+  /** Whoever seeks, walking about. True if they look any different. */
+  private seekers(seen: Seen, dt: number): boolean {
+    const who = seen.seekers[this.seekerAt()];
+    const isIn =
+      who !== undefined && seen.phase !== "hide" && this.mode === "watch";
+    const { root } = this.figure;
+    if (root.visible !== isIn) {
+      root.visible = isIn;
+      this.isStale = true;
+    }
+    if (!isIn) return false;
+    const target = seen.things.find((t) => t.key === who.poking);
+    const eye = this.isSeeker ? this.walker.eye : who.eye;
+    return this.figure.update(dt, eye, {
+      poke: target ? middleOf(target) : null,
+      isStaring: this.isStaring,
+      isCounting: seen.phase === "count",
+    });
+  }
+
   draw(): void {
-    const { camera } = this;
+    const { camera, gl, scene, ghost, figure, me } = this;
+    const isOut = this.peeking < 0.5;
+    const isHunt = this.mode === "watch";
+    const { seen } = this.play;
+    const who = seen.seekers[this.seekerAt()];
+    const isIn = figure.root.visible;
+    if (isHunt && who && this.glimpse.frame && this.isGlimpse) {
+      this.isGlimpse = false;
+      this.plain(() => this.glimpse.see(gl, scene, who.eye));
+    }
+    const isDark = this.isSeeker && seen.lit !== null && isOut;
+    if (isDark) this.plain(() => this.dark.see(gl, scene, this.walker.eye));
     this.cut();
-    this.ghost.visible = this.mode === "place" || this.mode === "watch";
-    this.gl.render(this.scene, camera);
+    this.pin.point(
+      isHunt && isOut && !this.isSeeker ? camera : null,
+      this.hand.pose,
+      tallOf(this.hand.kind)
+    );
+    ghost.visible =
+      !this.isSeeker && (this.mode === "place" || (isHunt && isOut));
+    // Nobody sees the inside of their own head.
+    me.mesh.visible = !(isHunt && this.peeking > 0.6 && !this.isSeeker);
+    if (this.isSeeker && !isOut) figure.root.visible = false;
+    gl.render(scene, camera);
+    if (isDark) {
+      figure.root.visible = false;
+      ghost.visible = false;
+      this.dark.cover(gl, scene, camera);
+    }
+    figure.root.visible = isIn;
+    me.mesh.visible = true;
+    if (isHunt) this.glimpse.draw(gl, this.w, this.h);
     this.drawn += 1;
+  }
+
+  /** The room with every wall in it, and nobody's own shape or figure. */
+  private plain(draw: () => void): void {
+    const { ghost, figure } = this;
+    const was = figure.root.visible;
+    ghost.visible = false;
+    figure.root.visible = false;
+    this.pin.point(null);
+    this.look.open(new Set());
+    draw();
+    figure.root.visible = was;
+  }
+  private isGlimpse = false;
+  hidePin(): void {
+    this.pin.point(null);
   }
 
   /** Takes away the walls that you would look through. */
@@ -456,53 +729,74 @@ export class Stage {
     return orbit.update(dt) || gap > 0.0008;
   }
 
-  private readonly from = {
-    at: new Vector3(),
-    look: new Vector3(),
-    fov: 40,
-  };
+  /** The other camera there is now, if it is wanted. */
+  private lens(): Lens | null {
+    if (this.peekAt) {
+      const { spy, zoom } = this.peekAt;
+      // You stay where you are in it while you drag.
+      if (!this.held || this.peeking < 1) this.peekLook.copy(this.middle());
+      return {
+        at: new Vector3(spy.x, spy.y, spy.z),
+        look: this.peekLook.clone(),
+        fov: 46 * zoom,
+      };
+    }
+    if (this.mode !== "watch" || this.view !== "eyes") return null;
+    let gaze: Gaze;
+    let fov = this.fov;
+    if (this.isSeeker) {
+      gaze = this.walker.eye;
+      fov = fovFor(this.w / this.h);
+    } else {
+      const at = this.eyesAt();
+      gaze = { x: at.x, y: at.y, z: at.z, ...this.gaze };
+    }
+    aim(this.peek, gaze);
+    const at = this.peek.position.clone();
+    return {
+      at,
+      look: this.peek.getWorldDirection(new Vector3()).add(at),
+      fov: this.w < this.h && !this.isSeeker ? fov * 1.2 : fov,
+    };
+  }
 
-  /** Flies to where a seeker would stand, and back again. */
+  /** Flies to the other camera, and back again. */
   private peekCamera(dt: number): boolean {
-    const { peekAt, peek, orbit, from } = this;
+    const { peek, orbit } = this;
     const was = this.peeking;
-    const to = peekAt ? 1 : 0;
-    if (was === 0 && to === 0) return false;
-    if (was === 0) {
-      from.at.copy(orbit.camera.position);
-      from.look.copy(orbit.focus);
-    }
+    const lens = this.lens();
+    if (was === 0 && !lens) return false;
+    if (lens) this.last = lens;
     const step = this.isCalm ? 1 : dt / 0.42;
-    this.peeking = to ? Math.min(1, was + step) : Math.max(0, was - step);
+    this.peeking = lens ? Math.min(1, was + step) : Math.max(0, was - step);
     const k = this.peeking * this.peeking * (3 - 2 * this.peeking);
-    if (peekAt) this.lastSpy = peekAt;
-    const spy = this.lastSpy!;
-    if (!to) {
-      from.at.copy(orbit.camera.position);
-      from.look.copy(orbit.focus);
-    }
-    const mid = this.middle().clone();
-    // Not right in the middle: it is for you to find yourself.
-    if (!this.held || this.peeking < 1) this.peekLook.copy(mid);
-    peek.position
-      .set(spy.spy.x, spy.spy.y, spy.spy.z)
-      .lerpVectors(from.at, peek.position.clone(), k);
-    const look = from.look.clone().lerp(this.peekLook, k);
-    peek.fov = orbit.camera.fov + (46 * spy.zoom - orbit.camera.fov) * k;
-    peek.near = 0.05;
+    const to = this.last!;
+    const far = orbit.camera.position.distanceTo(orbit.focus);
+    // From straight ahead of each, so that it swings round on its way.
+    const ahead = orbit.camera
+      .getWorldDirection(new Vector3())
+      .multiplyScalar(far)
+      .add(orbit.camera.position);
+    peek.position.lerpVectors(orbit.camera.position, to.at, k);
+    peek.fov = orbit.camera.fov + (to.fov - orbit.camera.fov) * k;
+    peek.near = 0.03;
     peek.updateProjectionMatrix();
-    peek.lookAt(look);
+    peek.lookAt(ahead.lerp(to.look, k));
     peek.updateMatrixWorld();
-    return this.peeking !== was || this.isStale || to === 1;
+    return this.peeking !== was || this.isStale || this.peekAt !== null;
   }
   private readonly peekLook = new Vector3();
-  private lastSpy: { spy: Spy; zoom: number } | null = null;
+  private last: Lens | null = null;
 
   stale(): void {
     this.isStale = true;
   }
 
   dispose(): void {
+    this.figure.dispose();
+    this.glimpse.dispose();
+    this.pin.dispose();
+    this.dark.dispose();
     this.things.dispose();
     this.ghost.material.dispose();
     this.look.dispose();
