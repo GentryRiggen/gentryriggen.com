@@ -14,7 +14,7 @@ import type {
   Target,
 } from "../types";
 import { hunch, stock, type Draft } from "./clues";
-import { decide, doubts, isOff } from "./decide";
+import { decide, doubts, isEnough, isOff } from "./decide";
 import { gapTo, granView, looksLike, seesKid, seesStir } from "./view";
 
 /** Gran on her feet: she looks, thinks, goes, pokes, sits on you, chases. */
@@ -154,7 +154,7 @@ function plan(r: Round, say: Say): void {
     hasUsed: gran.hasUsed,
     sinceUse: now(r) - gran.lastUse,
   });
-  if (intent.go === "spot") gran.hasChecked = true;
+  if (intent.go === "spot") gran.hasChecked = isEnough(view);
   const isQuick = intent.go === "room" && !intent.clue;
   think(r, intent, (isQuick ? 0.3 : 0.95) * (r.night.n === 6 ? 0.8 : 1), say);
 }

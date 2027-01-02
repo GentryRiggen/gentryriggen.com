@@ -442,8 +442,17 @@ a near one sooner. `nights.sim.test.ts` checks that there is none she never look
 behind.
 
 How often the bot that only hides gets away, nights 1 to 6, 200 rounds: 100, 97,
-89, 78, 72, 57. **The weak spot:** the attic is far from everything, so its two
-places are the best ones for a first try; going back to them wears them out.
+89, 78, 72, 57. The attic was the weak spot: whoever sat in the puppet theatre all of
+night 6 was found 17 times in 100. So from night 4 a near place counts for less and
+less (`near` in `nights.ts`; on night 6 the far corner is as likely), and a room with
+three places or more gets another look (`isEnough` in `decide.ts`). On night 6 the
+theatre, the screen, the tent and the attic table now find you 55 to 58 times in 100,
+the first three nights are as they were, and so is how often a hider gets away
+(100, 97, 90, 79, 73, 52).
+
+**On a phone held upright** the whole house stands above the words: `play` in `eye.ts`
+fits three storeys between the clock and four lines of writing over two rows of
+pictures (`eye.test.ts`).
 
 **Next**: small games for keeping quiet (holding one button is the dullest part of
 a round), and a round with nothing but hiding places.

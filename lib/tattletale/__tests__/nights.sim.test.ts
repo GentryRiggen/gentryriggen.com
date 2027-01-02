@@ -66,7 +66,7 @@ describe("the nights", () => {
     expect(nights[5]).toBeGreaterThanOrEqual(38);
   });
 
-  it("has no place she never looks", () => {
+  it("has no place that is safe on the last night, nor a hard one on the first", () => {
     for (const { id } of GRANS_HOUSE.spots) {
       const sitter: BotMaker = () => {
         const quiet = quietly(SURE);
@@ -77,10 +77,10 @@ describe("the nights", () => {
             : []),
         ];
       };
-      expect([id, score(sitter, 6, 40, 1, "hiding").found > 5]).toEqual([
-        id,
-        true,
-      ]);
+      // Only sitting there, all night.
+      const last = score(sitter, 6, N, 1, "hiding").found;
+      const first = score(sitter, 1, N, 1, "hiding").found;
+      expect([id, last >= 42, first <= 55]).toEqual([id, true, true]);
     }
   });
 

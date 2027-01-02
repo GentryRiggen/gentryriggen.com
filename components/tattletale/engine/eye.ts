@@ -5,6 +5,8 @@ import { STOREY, Z_WALK } from "./layout";
 
 export const HOUSE = { x0: -0.35, x1: 18.55, y0: -0.75, y1: 10.1 };
 const FOV = 19;
+/** The clock and the hats, in CSS pixels. */
+const TOP = 45;
 
 export interface Shot {
   x: number;
@@ -62,10 +64,16 @@ export class Eye {
   play(x: number, y: number, close: number): Shot {
     const { whole } = this;
     const high = HOUSE.y1 - HOUSE.y0;
-    // A phone held upright sees all three floors, and about a room and a half.
+    const isNarrow = this.w < 640 && this.aspect < 1;
+    // A phone held upright sees all three floors, and about a room and a half:
+    // all of them between what is at the top and the words.
+    const three = (3 * STOREY * this.h) / (this.h - this.sill - TOP);
     const most =
       this.aspect < 1
-        ? Math.min(whole.tall, Math.max(high, 7.6 / this.aspect))
+        ? Math.min(
+            whole.tall,
+            Math.max(high, 7.6 / this.aspect, isNarrow ? three : 0)
+          )
         : // The whole house where there is room for it. On a phone on its side
           // it would be too small to touch: a storey or two and a half, then.
           Math.min(whole.tall, high * 1.2, Math.max(7.4, this.h / 58));
@@ -80,13 +88,16 @@ export class Eye {
     if (tall > high)
       shot.y =
         HOUSE.y1 + 0.1 - tall / 2 + Math.max(0, tall - high - under) * 0.6;
-    if (y < 1) shot.y = Math.min(shot.y, tall / 2 - under);
+    if (y < 1 || isNarrow) shot.y = Math.min(shot.y, tall / 2 - under);
     return shot;
   }
 
-  /** What the bottom of the screen is needed for, in CSS pixels. */
+  /**
+   * What the bottom of the screen is needed for, in CSS pixels. On a narrow
+   * one: two rows of pictures, and three or four lines of words on them.
+   */
   private get sill(): number {
-    return this.bar + (this.h < 500 ? 58 : this.w < 640 ? 176 : 128);
+    return this.bar + (this.h < 500 ? 58 : this.w < 640 ? 280 : 128);
   }
 
   /** As tall as that, with so many pixels of garden under the house. */

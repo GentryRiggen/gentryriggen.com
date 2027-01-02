@@ -575,6 +575,8 @@ export interface Night {
   counts: number;
   /** How often she looks behind a curtain she comes by. */
   habit: number;
+  /** How much sooner she looks behind a near one: at 0 the far corner is as likely. */
+  near: number;
   /** How fast a giggle grows. */
   tickle: number;
   /** How hard it is to keep a giggle in, 0 to 1, and how many slips are only a titter. */
