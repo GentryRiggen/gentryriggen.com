@@ -5,11 +5,10 @@
  * light that was worked out without them.
  */
 
-export const LIGHTS = 9;
-/** The sheet of shadows: this many pictures across and down. */
+/** The sheet of shadows: this many pictures across and down. So twelve
+ * lamps at most; a material is told how many as LIGHTS, and how many strings of
+ * fairy lights as STRINGS. */
 export const SHEET = [4, 3] as const;
-/** Strings of fairy lights: one under the edge of every shelf. */
-export const STRINGS = 12;
 
 const ENV = /* glsl */ `
   #define ENVMAP_TYPE_CUBE_UV
@@ -112,16 +111,16 @@ export const fragment = /* glsl */ `
   uniform float uFlicker;
   uniform vec3 uFireTint, uFill;
 
-  uniform mat4 uShadowM[${LIGHTS}];
-  uniform vec4 uShadowAt[${LIGHTS}]; // place, and how far down it only shines
-  uniform vec4 uShadowPower[${LIGHTS}]; // colour, and 1 for the moon, 2 for the fire
+  uniform mat4 uShadowM[LIGHTS];
+  uniform vec4 uShadowAt[LIGHTS]; // place, and how far down it only shines
+  uniform vec4 uShadowPower[LIGHTS]; // colour, and 1 for the moon, 2 for the fire
   uniform sampler2DShadow uShadow, uStill;
   uniform float uOpen; // how light the air is where the reflections were taken
 
-  #ifdef LIT_AIR
-    uniform vec4 uStrings[${STRINGS}]; // from and to in x, and its y and z
+  #if defined(LIT_AIR) && STRINGS > 0
+    uniform vec4 uStrings[STRINGS]; // from and to in x, and its y and z
     uniform vec2 uStringPower; // of a metre, and of one light
-    uniform float uStringN[${STRINGS}];
+    uniform float uStringN[STRINGS];
   #endif
   #ifdef CRAFT
     precision highp sampler2DArray;
@@ -191,7 +190,7 @@ export const fragment = /* glsl */ `
   vec3 shade(vec3 E, vec3 p, vec3 n) {
     float total = lum(E) + 1e-4;
     float keep = 1.0;
-    for (int i = 0; i < ${LIGHTS}; i++) {
+    for (int i = 0; i < LIGHTS; i++) {
       vec3 l, s;
       vec4 tile;
       float far;
@@ -287,7 +286,7 @@ export const fragment = /* glsl */ `
       // The air has only what comes off the walls: this is straight from each
       // lamp, past whatever stands in the way. Yours and the room's alike.
       vec3 glint = vec3(0.0);
-      for (int i = 0; i < ${LIGHTS}; i++) {
+      for (int i = 0; i < LIGHTS; i++) {
         vec3 l, s;
         vec4 tile;
         float far;
@@ -301,10 +300,11 @@ export const fragment = /* glsl */ `
         E += c;
         glint += c * shine(n, v, l, a2);
       }
+      #if STRINGS > 0
       // Strings of tiny lights: each has an exact answer, as one long lamp.
       const vec3 FAIRY = vec3(1.0, 0.58, 0.25);
       vec3 rv = reflect(-v, n);
-      for (int i = 0; i < ${STRINGS}; i++) {
+      for (int i = 0; i < STRINGS; i++) {
         vec4 g = uStrings[i];
         vec2 q = g.zw - vP.yz;
         float r2 = dot(q, q) + 2e-5;
@@ -325,6 +325,7 @@ export const fragment = /* glsl */ `
         to *= inversesqrt(d2);
         glint += FAIRY * uStringPower.y * saturate(dot(n, to)) / d2 * fade * shine(n, v, to, a2);
       }
+      #endif
     #else
       E = shade(E, vP, ng);
     #endif
@@ -346,7 +347,10 @@ export const fragment = /* glsl */ `
     vec3 far = max((uBoxLo - vP) * inv, (uBoxHi - vP) * inv);
     float dist = min(min(far.x, far.y), far.z);
     vec3 bent = vP + r * max(dist, 0.05) - uEnvAt;
-    vec3 q = mix(normalize(bent), r, saturate(-vP.x * 4.0));
+    vec3 q = normalize(bent);
+    #ifdef HALL
+      q = mix(q, r, saturate(-vP.x * 4.0));
+    #endif
     vec3 seen = textureCubeUV(uEnv, q, rough).rgb;
     // One picture serves the whole room, so dim it where the room is dim.
     // How light the air is here says how much; how much less this spot gets than
@@ -380,23 +384,18 @@ export const fragment = /* glsl */ `
 `;
 
 /** Dust turning in the moonlight. */
-export const dustVertex = /* glsl */ `
+export const dustVertex = (pane: string) => /* glsl */ `
   attribute float seed;
-  uniform vec3 uMoonDir;
+  uniform vec3 uMoon;
   uniform float uTime, uPx;
   varying float vGlow;
-  float pane(vec3 p, vec3 m) {
-    float t = (6.1 - p.x) / m.x;
-    vec2 w = p.yz + m.yz * t;
-    vec2 a = smoothstep(vec2(0.74, 1.99), vec2(0.9, 2.15), w) * (1.0 - smoothstep(vec2(2.1, 2.95), vec2(2.3, 3.15), w));
-    return a.x * a.y;
-  }
+  ${pane}
   void main() {
     float t = uTime * 0.05;
     vec3 p = position + 0.14 * vec3(sin(t * 3.1 + seed * 40.0), sin(t * 2.3 + seed * 71.0) * 0.8, cos(t * 2.7 + seed * 23.0));
     vec4 v = viewMatrix * vec4(p, 1.0);
     float wink = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(uTime * (0.5 + seed) + seed * 90.0), 3.0);
-    vGlow = pane(p, uMoonDir) * wink * smoothstep(0.25, 0.9, -v.z);
+    vGlow = pane(p) * wink * smoothstep(0.25, 0.9, -v.z);
     gl_Position = projectionMatrix * v;
     gl_PointSize = clamp(uPx * 0.0032 * (0.6 + seed * 0.8) / -v.z, 1.5, 7.0);
   }
@@ -457,7 +456,7 @@ export const glowFragment = /* glsl */ `
     uniform sampler2D uMap;
   #endif
   #ifdef SHADE
-    uniform vec4 uBulbs[3];
+    uniform vec4 uBulbs[BULBS];
   #endif
   void main() {
     vec3 c = uColor;
@@ -467,7 +466,7 @@ export const glowFragment = /* glsl */ `
     #ifdef SHADE
       // Cloth in front of a bulb: hottest beside it, darker at the rims and folds.
       float g = 0.0;
-      for (int i = 0; i < 3; i++) {
+      for (int i = 0; i < BULBS; i++) {
         float d = distance(vP, uBulbs[i].xyz) / uBulbs[i].w;
         g += exp(-d * d * 1.5) * 1.9;
       }

@@ -7,8 +7,9 @@ import { createRequire } from "node:module";
 
 const sharp = createRequire(import.meta.url)("sharp");
 const WORK = process.env.ROOM_WORK;
+// ROOM: another place's folder beside this one.
 if (!WORK) throw new Error("Set ROOM_WORK to a folder outside the repo");
-const here = import.meta.dirname;
+const here = path.join(import.meta.dirname, "..", process.env.ROOM ?? "real");
 const { models, surfaces } = JSON.parse(
   fs.readFileSync(path.join(here, "sources.json"))
 );

@@ -6,6 +6,11 @@ WORK/out/light.rgba    the lightmap (colour without the fire; the fire in alpha)
 WORK/out/probes.bin    light in the air, on a grid, for the loose things
 WORK/out/env.hdr       the room seen from its middle, for reflections
 WORK/out/room.json     sizes and ranges for all of the above
+
+Of a room.py it needs LM, VTX, MOVE, GLOW, PARTS, EMIT and CAMERAS. It may have GRID,
+ENV (where the reflections are taken, and the walls they bend to), FAIRIES, FAIRY,
+FIRES (which glows burn), SHEER (glows that throw no shadow), SKY (how much
+light the world gives), PLAIN (a plain dull material), and QUALITY (over Q).
 """
 
 import json
@@ -29,11 +34,17 @@ Q = {
     "mid": dict(size=2048, lm=160, vtx=256, probe=512, env=128),
     "final": dict(size=2048, lm=900, vtx=1024, probe=2048, env=512),
 }
+for _k, _v in getattr(room, "QUALITY", {}).items():
+    Q[_k] |= _v
 RANGE = 8.0  # the brightest irradiance the lightmap holds
 FIRE = 8.0
 # Fine enough that a teapot on one shelf isn't lit by the next. What can be a
 # player is lit by this alone, so it has to be right everywhere, the hall too.
-GRID = dict(lo=(-2.9, 0.08, 0.13), hi=(5.9, 2.6, 4.9), n=(36, 12, 24))
+GRID = getattr(room, "GRID", dict(lo=(-2.9, 0.08, 0.13), hi=(5.9, 2.6, 4.9), n=(36, 12, 24)))
+ENV = getattr(room, "ENV", dict(at=(3.1, 1.25, 2.55), lo=(0, 0, 0), hi=(6, 2.7, 5)))
+FIRES = getattr(room, "FIRES", ("ember",))
+SHEER = getattr(room, "SHEER", ("fringe", "night", "fairy", "globe"))
+SKY = getattr(room, "SKY", 0.25)
 
 
 def pack(x, top):
@@ -50,9 +61,9 @@ def group(which, only=None):
             o.hide_render = o["group"] != which or (only is not None and not o.name.startswith(only))
     f = which == "fire"
     for m, v in room.EMIT.items():
-        on = (m == "ember") == f and not (only and m == "fairy")
+        on = (m in FIRES) == f and not (only and m == "fairy")
         MATS[m].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = v if on else 0
-    bpy.context.scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0 if f else 0.25
+    bpy.context.scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0 if f else SKY
 
 
 def everything_on():
@@ -61,7 +72,7 @@ def everything_on():
             o.hide_render = False
     for m, v in room.EMIT.items():
         MATS[m].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = v
-    bpy.context.scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0.25
+    bpy.context.scene.world.node_tree.nodes["Background"].inputs[1].default_value = SKY
 
 
 def select(objs):
@@ -241,7 +252,7 @@ def probes(samples, say):
                     F.append((b, b + 1, b + 2, b + 3))
     me = bpy.data.meshes.new("probes")
     me.from_pydata(V, [], F)
-    me.materials.append(MATS["plaster"].copy())
+    me.materials.append(MATS[getattr(room, "PLAIN", "plaster")].copy())
     for l in list(me.materials[0].node_tree.links):
         if l.to_socket.name == "Normal":
             me.materials[0].node_tree.links.remove(l)
@@ -314,7 +325,7 @@ def environment(samples, say):
     c.panorama_type = "EQUIRECTANGULAR"
     c.clip_start = 0.02
     o = bpy.data.objects.new("env", c)
-    o.location = B(3.1, 1.25, 2.55)
+    o.location = B(*ENV["at"])
     o.rotation_euler = (math.radians(90), 0, math.radians(-90))
     s.collection.objects.link(o)
     s.camera = o
@@ -386,7 +397,7 @@ def export(objs, name):
 
 
 def describe(q):
-    json.dump(dict(size=q["size"], range=RANGE, fire=FIRE, grid=GRID, env=dict(at=(3.1, 1.25, 2.55), lo=(0, 0, 0), hi=(6, 2.7, 5)), strings=[[*(round(c, 4) for c in f["a"]), round(f["b"][0], 4), f["n"]] for f in room.FAIRIES], fairy=room.FAIRY, cameras={k: dict(at=c[0], to=c[1], fov=c[2]) for k, c in room.CAMERAS.items()}), open(os.path.join(OUT, "room.json"), "w"), indent=1)
+    json.dump(dict(size=q["size"], range=RANGE, fire=FIRE, grid=GRID, env=ENV, strings=[[*(round(c, 4) for c in f["a"]), round(f["b"][0], 4), f["n"]] for f in getattr(room, "FAIRIES", [])], fairy=getattr(room, "FAIRY", 0), cameras={k: dict(at=c[0], to=c[1], fov=c[2]) for k, c in room.CAMERAS.items()}), open(os.path.join(OUT, "room.json"), "w"), indent=1)
 
 
 def run(quality, say, part=None):
@@ -411,7 +422,7 @@ def run(quality, say, part=None):
     small = join(room.VTX)
     small.name = "lit_by_vertex"
     for o in room.GLOW:
-        o.visible_shadow = o.name.split(".")[0] not in ("fringe", "night", "fairy", "globe")
+        o.visible_shadow = o.name.split(".")[0] not in SHEER
     say("joined")
     probes(q["probe"], say)
     if part == "probes":

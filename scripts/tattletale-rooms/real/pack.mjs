@@ -9,6 +9,10 @@ import { pathToFileURL } from "node:url";
 
 const WORK = process.env.ROOM_WORK;
 if (!WORK) throw new Error("Set ROOM_WORK to a folder outside the repo");
+// Another place: ROOM, its folder beside this one. Its pack.json says which
+// pictures, { name: ["color" | "data" | "normal", size?, quality?] }, and which
+// .glb files besides room and kinds.
+const ROOM = process.env.ROOM ?? "real";
 const sharp = createRequire(import.meta.url)("sharp");
 // Their exports are for `import` only, so the import has to come from in there.
 const loader = path.join(WORK, "nodework/load.mjs");
@@ -32,7 +36,8 @@ const { MeshoptEncoder, MeshoptDecoder } = m4;
 
 const DEST = path.resolve(
   import.meta.dirname,
-  "../../../public/tattletale/rooms/real"
+  "../../../public/tattletale/rooms",
+  ROOM
 );
 const CACHE = path.join(WORK, "ktx");
 fs.mkdirSync(DEST, { recursive: true });
@@ -68,7 +73,18 @@ const DATA = {
 // A bump as two slices, its x in the colour and its y in the alpha: a third of
 // the size of the finer kind, and the shader works out the third number.
 const BUMPS = { ...SMALL, ...DATA, qualityLevel: 245, isXY: true };
-const list = [
+const own =
+  ROOM === "real"
+    ? null
+    : JSON.parse(
+        fs.readFileSync(path.join(import.meta.dirname, "..", ROOM, "pack.json"))
+      );
+const SORTS = {
+  color: { ...SMALL, ...COLOR },
+  data: { ...SMALL, ...DATA },
+  normal: BUMPS,
+};
+const GRANS = [
   // The encoder stops at 12 megapixels a picture.
   ["atlas_color", { ...SMALL, ...COLOR, qualityLevel: 230 }],
   ["kinds_color", { ...SMALL, ...COLOR, qualityLevel: 235 }],
@@ -95,6 +111,16 @@ const list = [
   ["granny_color", { ...SMALL, ...COLOR, qualityLevel: 210 }],
   ["granny_normal", BUMPS, 512],
 ];
+const list = own
+  ? Object.entries(own.pictures).map(([name, [sort, size, q]]) => [
+      name,
+      {
+        ...SORTS[sort],
+        ...(q && { qualityLevel: q }),
+      },
+      size,
+    ])
+  : GRANS;
 
 async function slices(png) {
   const { data, info } = await sharp(png)
@@ -208,7 +234,7 @@ if (!only || only === "room" || only === "mesh") {
       "meshopt.encoder": MeshoptEncoder,
       "meshopt.decoder": MeshoptDecoder,
     });
-  for (const n of ["room", "kinds"]) {
+  for (const n of ["room", "kinds", ...(own?.extras ?? [])]) {
     if (one && n !== one) continue;
     const doc = await io.read(path.join(WORK, "out", `${n}.glb`));
     await doc.transform(
@@ -254,7 +280,8 @@ for (const f of fs.readdirSync(DEST, { recursive: true }).sort()) {
 fs.writeFileSync(
   path.resolve(
     import.meta.dirname,
-    "../../../components/tattletale/rooms/real/bake.ts"
+    "../../../components/tattletale",
+    own ? `inside/places/${ROOM}/bake.ts` : "rooms/real/bake.ts"
   ),
   `/** Which bake the files are of. Written by scripts/tattletale-rooms/real/pack.mjs. */
 export const BAKE = "${sum.digest("hex").slice(0, 8)}";

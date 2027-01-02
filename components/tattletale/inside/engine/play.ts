@@ -1,4 +1,5 @@
 import { hideAway } from "@/lib/tattletale/inside/tuck";
+import { MOST_LEVEL } from "@/lib/tattletale/inside/hiding";
 import type { Hid, Seeking } from "@/lib/tattletale/inside/seeking";
 import { placeOf } from "@/lib/tattletale/inside/places";
 import { think, newMind, type Mind } from "@/lib/tattletale/inside/brain";
@@ -39,6 +40,13 @@ const MOST = 0.25;
 /** So long into it, whoever hides can't help but squeak. */
 const SQUEAKS = [22, 42, 60, 75];
 
+const isAnyFound = ({ players }: State): boolean =>
+  players.some((p) => p.role === "hide" && p.isFound);
+
+/** How good you are at seeking, for a place with a rule of its own. */
+const levelOf = ({ level }: Seeking): number =>
+  Math.max(0, Math.min(MOST_LEVEL, Math.floor((level - 3) / 2)));
+
 /** You are 0 and whoever lives there is 1. */
 export class Solo implements Play {
   readonly state: State;
@@ -47,8 +55,16 @@ export class Solo implements Play {
   private readonly mind: Mind;
   private readonly think: Think;
   private late = 0;
+  private readonly onOver?: (isFound: boolean) => void;
 
-  constructor(setup: Omit<Setup, "roles">) {
+  constructor({
+    onOver,
+    ...setup
+  }: Omit<Setup, "roles"> & {
+    /** Once, as it ends. */
+    onOver?: (isFound: boolean) => void;
+  }) {
+    this.onOver = onOver;
     this.state = newState({
       how: "solo",
       ...setup,
@@ -81,7 +97,10 @@ export class Solo implements Play {
           this.mind,
           STEP
         );
+      const { phase } = this.state;
       step(this.state, inputs);
+      if (phase === "seek" && this.state.phase === "over")
+        this.onOver?.(isAnyFound(this.state));
       const { turn, walk, isNoisy } = this.mine;
       // Held down until let go of; everything else is done once.
       this.mine = {
@@ -118,6 +137,7 @@ export class SoloSeek implements Play {
     this.onOver = onOver;
     this.state = newState({
       how: "seek",
+      level: levelOf(seeking),
       ...setup,
       rules: { noises: SQUEAKS.length, ...setup.rules },
       roles: ["seek", "hide"],
@@ -126,7 +146,10 @@ export class SoloSeek implements Play {
     const [, it] = players;
     const key = it.role === "hide" ? it.key : -1;
     const dice = { s: setup.seed + 11 };
-    const to = hideAway(placeOf(room).room, things, key, hand, dice, seeking);
+    const place = placeOf(room);
+    const to =
+      place.tuck?.(this.state, key, dice, seeking.last) ??
+      hideAway(place.room, things, key, hand, dice, seeking);
     step(this.state, { 1: { be: to?.be } });
     step(this.state, { 1: { stand: to?.stand, isReady: true } });
     const me = thingOf(this.state, key);
@@ -149,9 +172,7 @@ export class SoloSeek implements Play {
         SQUEAKS.some((at) => since >= at && since < at + STEP);
       step(this.state, { 0: this.mine, ...(isNoisy && { 1: { isNoisy } }) });
       if (phase === "seek" && this.state.phase === "over")
-        this.onOver?.(
-          this.state.players.some((p) => p.role === "hide" && p.isFound)
-        );
+        this.onOver?.(isAnyFound(this.state));
       const { walk, look } = this.mine;
       this.mine = { ...(walk && { walk }), ...(look && { look }) };
     }

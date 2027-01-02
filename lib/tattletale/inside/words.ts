@@ -28,6 +28,8 @@ export function hintOf(where: string, mark: Mark, kind: KindId): string {
       return "Turned a funny way.";
     case "line":
       return "Out of line.";
+    case "gap":
+      return "The gaps are not the same.";
     default:
       return `${seeker.they} would walk right by.`;
   }

@@ -16,6 +16,8 @@ export const GRAN_LOOK: PlaceLook = {
       found: "gasp",
       won: "caught",
       lost: "kettle",
+      poor: "gasp",
+      fine: "secret",
     },
     isCounting: true,
     noises: {

@@ -5,6 +5,12 @@ import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import GameShell from "@/components/game-kit/GameShell";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import { createTestHooks, TEST_HOOKS_ENABLED } from "@/lib/game-kit/testHooks";
+import {
+  hid,
+  HIDING_KEY,
+  hidingIn,
+  parseHidings,
+} from "@/lib/tattletale/inside/hiding";
 import { placeOf } from "@/lib/tattletale/inside/places";
 import {
   hidden,
@@ -26,21 +32,24 @@ const asked = (name: string): string | undefined =>
     ? (new URLSearchParams(location.search).get(name) ?? undefined)
     : undefined;
 
-const readSeekings = (): Seekings => {
+const kept = (key: string): string | null => {
   try {
-    return parseSeekings(localStorage.getItem(SEEKING_KEY));
+    return localStorage.getItem(key);
   } catch {
-    return {};
+    return null;
   }
 };
-/** Looked up again each time: another tab may have played. */
-function changeSeekings(change: (all: Seekings) => Seekings): void {
+const keep = (key: string, all: unknown): void => {
   try {
-    localStorage.setItem(SEEKING_KEY, JSON.stringify(change(readSeekings())));
+    localStorage.setItem(key, JSON.stringify(all));
   } catch {
     // Full, or not allowed: then it is always as good as at first.
   }
-}
+};
+const readSeekings = (): Seekings => parseSeekings(kept(SEEKING_KEY));
+/** Looked up again each time: another tab may have played. */
+const changeSeekings = (change: (all: Seekings) => Seekings): void =>
+  keep(SEEKING_KEY, change(readSeekings()));
 
 function newPlay(place: string | null, isSeek: boolean): Play {
   const setup = {
@@ -48,8 +57,16 @@ function newPlay(place: string | null, isSeek: boolean): Play {
     seed: Number(asked("seed") ?? Math.floor(Math.random() * 2 ** 31)),
     hand: asked("things")?.split(",") as KindId[] | undefined,
   };
-  if (!isSeek) return new Solo(setup);
   const { id } = placeOf(setup.room);
+  if (!isSeek)
+    return new Solo({
+      ...setup,
+      level: Number(
+        asked("level") ?? hidingIn(parseHidings(kept(HIDING_KEY)), id)
+      ),
+      onOver: (isFound) =>
+        keep(HIDING_KEY, hid(parseHidings(kept(HIDING_KEY)), id, isFound)),
+    });
   return new SoloSeek({
     ...setup,
     seeking: seekingIn(readSeekings(), id),

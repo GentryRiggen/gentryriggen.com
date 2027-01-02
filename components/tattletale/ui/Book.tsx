@@ -149,7 +149,7 @@ export default function Book({ at, sound, onClose }: BookProps) {
         <div
           role="group"
           aria-label="Places"
-          className="flex gap-3 max-md:basis-full max-md:justify-center short:basis-auto"
+          className="flex min-w-0 gap-3 max-md:basis-full max-md:justify-center short:basis-auto"
         >
           {FRONTS.map((f) => (
             <button
@@ -165,7 +165,7 @@ export default function Book({ at, sound, onClose }: BookProps) {
                 setBig(null);
                 setNamed(null);
               }}
-              className={`relative w-22 flex-initial cursor-pointer touch-manipulation pb-2 transition-[scale] active:scale-95 motion-reduce:transition-none short:w-16 short:pb-1.5 ${FOCUS}`}
+              className={`relative w-22 min-w-0 flex-initial cursor-pointer touch-manipulation pb-2 transition-[scale] active:scale-95 motion-reduce:transition-none short:w-16 short:pb-1.5 ${FOCUS}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- a static export */}
               <img
@@ -174,7 +174,7 @@ export default function Book({ at, sound, onClose }: BookProps) {
                 width={640}
                 height={400}
                 draggable={false}
-                className={`h-auto w-full rounded-lg ${f.id === place ? "" : "brightness-65"}`}
+                className={`aspect-8/5 w-full rounded-lg object-cover ${f.id === place ? "" : "brightness-65"}`}
               />
               {f.id === place && <span className={THREAD} />}
             </button>

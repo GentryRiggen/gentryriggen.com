@@ -1,10 +1,14 @@
 import type { Fit, FitAbout } from "../belong";
 import type { Mind } from "../brain";
+import type { Hid } from "../seeking";
 import type { Spot } from "../way";
+import type { Rng } from "../../rng";
 import type {
   Ground,
   Input,
+  KindId,
   PlayerId,
+  Pose,
   Room,
   Rules,
   Seen,
@@ -102,8 +106,19 @@ export interface Place {
 
   // A rule of its own. What it keeps is `State.extra`: plain JSON.
 
-  /** As a round is made. */
-  begin?: (s: State) => void;
+  /**
+   * As a round is made. `level` is 0 the first time, a little more when you
+   * win on this device and less when you don't (3 at most; ../hiding.ts).
+   */
+  begin?: (s: State, level: number) => void;
+  /** Where the game hides when you seek, if not by `hideAway` in ../tuck.ts. */
+  tuck?: (
+    s: State,
+    key: number,
+    dice: Rng,
+    /** What it was last time and on what: not the same again. */
+    last: Hid | null
+  ) => { be: KindId; stand: Pose } | null;
   /** In every step, after everybody has done what they do. True: it is over. */
   turn?: (
     s: State,
