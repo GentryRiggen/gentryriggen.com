@@ -144,6 +144,7 @@ export function command(r: Round, c: Command, say: Say): void {
   if (r.phase === "over") return;
   if (c.do === "hold") {
     kid.touch.isDown = c.isOn;
+    if (c.isAway && kid.quiet) kid.touch.rest = BACK;
     return;
   }
   if (c.do === "lean") {
@@ -535,6 +536,9 @@ export function hardnessOf(r: Round, isUsed: boolean): number {
   );
 }
 
+/** Back from a pause, a small game waits this long for your finger. */
+const BACK = 0.8;
+
 /**
  * The giggle: it grows while she is near, and gallops while she is using you.
  * When it tickles there is a small game to keep it in (quiet.ts). Once or
@@ -555,6 +559,11 @@ export function stepGiggle(
   if (kid.alone > FORGOTTEN) kid.slips = 0;
   if (!isHid(r) || kid.alone > 0.6) kid.quiet = null;
   const q = kid.quiet;
+  if (q && touch.rest) {
+    touch.rest = Math.max(0, touch.rest - DT);
+    touch.caught = null;
+    return;
+  }
   if (q) {
     const how = stepQuiet(q, touch, DT);
     touch.caught = null;
@@ -589,6 +598,7 @@ export function stepGiggle(
   kid.giggle += rate * size * night.tickle * DT;
   if (kid.giggle < TICKLES) return;
   touch.lean = 0;
+  touch.rest = 0;
   kid.quiet = newQuiet(kid.luck, kid.lastQuiet, hardnessOf(r, isUsed));
   say({ is: "hush", id: kid.quiet.id, at });
 }

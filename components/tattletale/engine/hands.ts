@@ -132,6 +132,9 @@ export class Hands {
   private goal: Hit | null = null;
   /** Where the keys have slid to. */
   private leant = 0;
+  /** The cup that the keys are leaning, and whether they still are. */
+  private cup: Round["kid"]["quiet"] = null;
+  private isLeaning = false;
   way: Way = "look";
   /** Picked out of the ten with a controller. */
   chosen: number | null = null;
@@ -506,7 +509,7 @@ export class Hands {
     this.wasKeys = false;
     this.goal = null;
     if (!this.round()) return;
-    this.hush(false);
+    this.send({ do: "hold", isOn: false, isAway: true });
     this.shuffle(0);
   }
 
@@ -597,11 +600,18 @@ export class Hands {
     }
     // While there is a cup to keep level, left and right are for that.
     if (r.kid.quiet?.id === "balance") {
-      if (isOn) this.lean(r.kid.touch.lean + x * 2.4 * dt);
+      if (this.cup !== r.kid.quiet) this.leant = r.kid.touch.lean;
+      this.cup = r.kid.quiet;
+      if (isOn) this.lean(this.leant + x * 2.4 * dt);
       if (this.wasKeys) this.shuffle(0);
       this.wasKeys = false;
+      this.isLeaning = isOn;
       return;
     }
+    this.cup = null;
+    // Still leaning as it ends isn't walking off: let go of it first.
+    if (this.isLeaning && isOn) return;
+    this.isLeaning = false;
     if (isOn || this.wasKeys) this.send({ do: "stick", x, y, isRun });
     this.wasKeys = isOn;
   }

@@ -23,6 +23,7 @@ export function useHints(sound: TattleSound) {
   const now = useRef<How | null>(null);
   const timer = useRef(0);
   const shown = useRef(new Map<How, number>());
+  const sort = useRef<Sort>("things");
 
   function put(how: How | null): void {
     window.clearTimeout(timer.current);
@@ -53,18 +54,19 @@ export function useHints(sound: TattleSound) {
     hint,
     clear: () => put(null),
     /** You are looking round; nobody is counting. */
-    plan(sort: Sort) {
+    plan(as: Sort) {
+      sort.current = as;
       shown.current.clear();
       put(null);
       // Once the night's own words have gone.
-      const first = sort === "hiding" ? "how-hiding" : "how-pocket";
+      const first = as === "hiding" ? "how-hiding" : "how-pocket";
       timer.current = window.setTimeout(() => offer(first), WAITS);
     },
     /** Something was looked at: that is how it is done. */
     looked() {
       if (told.get().includes("how-look")) return;
       done("how-look");
-      if (now.current === "how-hiding") return;
+      if (sort.current === "hiding") return;
       done("how-pocket");
       timer.current = window.setTimeout(() => offer("how-drag"), WAITS);
     },
@@ -74,13 +76,14 @@ export function useHints(sound: TattleSound) {
       done("how-drag");
       offer("how-ready");
     },
-    begin(rounds: number, isPlanned: boolean, sort: Sort) {
+    begin(rounds: number, isPlanned: boolean, as: Sort) {
+      sort.current = as;
       done("how-look");
-      done(sort === "hiding" ? "how-hiding" : "how-pocket");
+      done(as === "hiding" ? "how-hiding" : "how-pocket");
       done("how-ready");
       // They are on their way to be it already.
       if (isPlanned) return;
-      const first = sort === "hiding" ? "how-hide" : "how-be";
+      const first = as === "hiding" ? "how-hide" : "how-be";
       if (!told.get().includes(first)) offer(first);
       else if (rounds > 1)
         timer.current = window.setTimeout(() => offer("how-walk", false), 900);

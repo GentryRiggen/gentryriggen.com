@@ -1,6 +1,8 @@
 import { GRANS_HOUSE } from "../house/gran";
 import { roomAt } from "../house/space";
 import { learn, newMemory } from "../memory";
+import { hearTitter } from "../gran/act";
+import { newQuiet } from "../quiet";
 import { newRound, step } from "../round";
 import { hider, play } from "../testing/bots";
 import { SPOT_NAMES } from "../voice/script";
@@ -47,4 +49,26 @@ test("she looks behind more than one of them, and not always the same", () => {
       if (event.is === "check") looked.add(event.spot);
   }
   expect(looked.size).toBeGreaterThanOrEqual(6);
+});
+
+test("a titter never calls her off a place she is looking behind", () => {
+  const r = newRound(house, 6, 4, newMemory(), "hiding");
+  const spot = house.spots[0];
+  r.kid.at = { ...r.kid.at, f: spot.f, x: spot.x };
+  r.gran.at = { ...r.gran.at, f: spot.f, x: spot.x + 1 };
+  const goes = { go: "spot" as const, spot: spot.id, at: spot };
+  r.gran.doing = { do: "go", legs: [], intent: goes };
+  hearTitter(r, () => {});
+  expect(r.gran.doing.do).toBe("go");
+});
+
+test("back from a pause, the small game waits for your finger", () => {
+  const r = newRound(house, 6, 4, newMemory(), "hiding");
+  r.kid.spot = house.spots[0].id;
+  r.kid.quiet = newQuiet(r.kid.luck, null, 0.5);
+  step(r, [{ do: "hold", isOn: false, isAway: true }]);
+  const { t: was } = r.kid.quiet;
+  for (let i = 0; i < 10; i += 1) step(r, []);
+  expect(r.kid.quiet?.t ?? was).toBe(was);
+  expect(r.kid.slips).toBe(0);
 });

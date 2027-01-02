@@ -415,7 +415,8 @@ the thumb (`lib/tattletale/quiet.ts`; never the same one twice running):
 - **Breathe**: hold while the disc swells, let go while it sinks.
 - **Balance**: slide to keep a wobbling cup level.
 - **Titters**: touch each giggle before it pops.
-- **The sneeze**: hold your nose just as it comes. Too soon and you run out.
+- **The sneeze**: a finger under your nose just as it comes. Too soon and you run out.
+  (Never a pinched nose: children copy it, and holding a sneeze in shut can hurt.)
 
 A few seconds, one finger (or Space and the arrows). Kept up, the giggle goes down
 with a "phew" and leaves you alone for a while. A slip is a titter: she stops,
