@@ -1,3 +1,4 @@
+import { BAKE } from "./bake";
 import { round, type Lamp } from "./lamps";
 import type { Recipe } from "./recipe";
 
@@ -223,6 +224,7 @@ const WALLS: Recipe["walls"] = {
 
 export const GRAN: Recipe = {
   base: "/tattletale/rooms/real/",
+  bake: BAKE,
   pictures: PICTURES,
   stuff: STUFF,
   glows: {

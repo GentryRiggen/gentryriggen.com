@@ -5,6 +5,11 @@
 Writes lib/tattletale/inside/rooms/real.ts: how high each place to stand really
 is, and a box for everything that is in the way. Complains if a place to stand
 isn't level, because then something would float on it, or sink in.
+
+Another place: ROOM=<its folder beside this one>. It writes
+lib/tattletale/inside/places/<ROOM>/room.ts, and its room.py says in RULES what is
+Gran's own here: shell, planks (as SHELL and PLANKS below), boxes (the plain walls),
+bounds, lights and, if they differ, tall (how high somebody looks from).
 """
 
 import json
@@ -12,7 +17,10 @@ import math
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOM = os.environ.get("ROOM", "real")
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", ROOM))
 sys.dont_write_bytecode = True
 
 import bpy
@@ -35,6 +43,11 @@ DOWN = Vector((0, 0, -1))
 SHELL = ("floor", "ceiling", "ceiling_h", "n1", "n2", "breast", "cheek1", "cheek2", "w", "e", "s", "hw", "he", "hn", "hs", "cornice", "cornice_h", "picture_rail", "rail", "skirting", "skirting_h", "dado", "dado_h", "bead", "field", "fieldc", "underwin", "jamb", "head", "casing", "casing_b", "casing_t", "casing_cap", "reveal", "apron", "wcase", "wcase_t", "stile", "bar", "cut", "pane", "night", "rug", "rugfringe", "letter", "fairy", "fairywire", "fringe", "embers", "log", "grate", "wire", "grip", "guard", "tile", "firebox", "arch", "spindle", "bccornice", "bctop", "friezeb", "reed", "rosette", "capital", "bed", "shade_rim", "finial_rod", "finial", "chain", "pull", "knob", "lantern_chandelier_01", "round_spectacles")
 # Made of planks: each is its own box. Everything else is felt over.
 PLANKS = ("side", "back", "shelf", "kick", "face", "faceh", "ht_top", "ht_front", "ht_side", "hb_top", "hb_rail", "mantel", "plinth", "pilaster", "block", "frieze", "hearth", "sill")
+
+
+OWN = getattr(room, "RULES", None)
+if OWN:
+    SHELL, PLANKS = OWN["shell"], OWN["planks"]
 
 
 def game(v):
@@ -166,28 +179,35 @@ def feel(name, objs, g):
                 del cells[c]
 
 
-H = room.H
-T = 0.16
-# The shell, as far out as its mouldings: nothing may be pushed into a skirting.
-S, D = 0.022, 0.036
-for n, z0, z1, y0, y1 in (("back", 0, 2.0, 0, H), ("front", 3.1, 5, 0, H), ("over", 2.0, 3.1, 2.1, H)):
-    boxes.append(dict(id=f"wall-{n}", x=(-T, 0), y=(y0, y1), z=(z0, z1), isWall=True))
-for n, x, z in (
-    ("north", (0, 6), (0, S)), ("south", (0, 6), (5 - S, 5)), ("west-a", (0, S), (0, 1.89)), ("west-b", (0, S), (3.21, 5)), ("east", (6 - S, 6), (0, 5)),
-    ("hall-west", (-3, -3 + S), (0, 5)),
-):
-    boxes.append(dict(id=f"skirting-{n}", x=x, y=(0, room.DADO + 0.026), z=z))
-for n, x, z in (("north", (0, 6), (0, D)), ("south", (0, 6), (5 - D, 5)), ("west-a", (0, D), (0, 1.89)), ("west-b", (0, D), (3.21, 5)), ("hall-west", (-3, -3 + D), (0, 5))):
-    boxes.append(dict(id=f"rail-{n}", x=x, y=(room.DADO - 0.035, room.DADO + 0.026), z=z))
-for n, z in (("a", (1.89, 2.0)), ("b", (3.1, 3.21))):
-    boxes.append(dict(id=f"frame-{n}", x=(-T - 0.036, 0.036), y=(0, 2.27), z=z))
-boxes.append(dict(id="chimney", x=(2.2, 4.0), y=(1.245, H), z=(0, 0.36)))
-boxes.append(dict(id="chimney", x=(2.2, 4.0), y=(0, 1.205), z=(0, 0.42)))
+def grans():
+    H = room.H
+    T = 0.16
+    # The shell, as far out as its mouldings: nothing may be pushed into a skirting.
+    S, D = 0.022, 0.036
+    for n, z0, z1, y0, y1 in (("back", 0, 2.0, 0, H), ("front", 3.1, 5, 0, H), ("over", 2.0, 3.1, 2.1, H)):
+        boxes.append(dict(id=f"wall-{n}", x=(-T, 0), y=(y0, y1), z=(z0, z1), isWall=True))
+    for n, x, z in (
+        ("north", (0, 6), (0, S)), ("south", (0, 6), (5 - S, 5)), ("west-a", (0, S), (0, 1.89)), ("west-b", (0, S), (3.21, 5)), ("east", (6 - S, 6), (0, 5)),
+        ("hall-west", (-3, -3 + S), (0, 5)),
+    ):
+        boxes.append(dict(id=f"skirting-{n}", x=x, y=(0, room.DADO + 0.026), z=z))
+    for n, x, z in (("north", (0, 6), (0, D)), ("south", (0, 6), (5 - D, 5)), ("west-a", (0, D), (0, 1.89)), ("west-b", (0, D), (3.21, 5)), ("hall-west", (-3, -3 + D), (0, 5))):
+        boxes.append(dict(id=f"rail-{n}", x=x, y=(room.DADO - 0.035, room.DADO + 0.026), z=z))
+    for n, z in (("a", (1.89, 2.0)), ("b", (3.1, 3.21))):
+        boxes.append(dict(id=f"frame-{n}", x=(-T - 0.036, 0.036), y=(0, 2.27), z=z))
+    boxes.append(dict(id="chimney", x=(2.2, 4.0), y=(1.245, H), z=(0, 0.36)))
+    boxes.append(dict(id="chimney", x=(2.2, 4.0), y=(0, 1.205), z=(0, 0.42)))
+
+
+if OWN:
+    boxes += OWN["boxes"]
+else:
+    grans()
 
 lots = {}
 for o in still:
     n = base(o)
-    if n in SHELL or n.startswith(room.HUNG) and n != "curtain":
+    if n in SHELL or n.startswith(getattr(room, "HUNG", ("curtain",))) and n != "curtain":
         continue
     lo, hi = extent(o)
     if lo[1] > 2.0:
@@ -222,6 +242,21 @@ print("BOXES", len(boxes))
 
 # -------------------------------------------------------------- written down
 
+BOUNDS = OWN["bounds"] if OWN else ((-3, 6), (0, room.H), (0, 5))
+LIGHTS = (
+    OWN["lights"]
+    if OWN
+    else [
+        (5.5, 1.43, 4.6, "#ffb56b", 4.9),
+        (4.9, 0.93, 1, "#ffb56b", 0.7),
+        (2.45, 1.97, 0.5, "#ffb56b", 0.9),
+        (3.75, 1.97, 0.5, "#ffb56b", 0.9),
+        (3.1, 0.3, 0.4, "#ff8a3c", 2.7),
+        (-1.35, 2.15, 2.45, "#ffc98a", 3),
+    ]
+)
+TALL = OWN.get("tall", 1.45) if OWN else 1.45
+
 num = lambda v: repr(round(float(v), 3) + 0.0).rstrip("0").rstrip(".") if "." in repr(round(float(v), 3) + 0.0) else repr(v)
 pair = lambda p: f"[{num(p[0])}, {num(p[1])}]"
 seen = {}
@@ -236,7 +271,8 @@ rest = [r for r, b in zip(rows, boxes) if not b.get("isWall")]
 ground = [f'  {{ id: "{l["id"]}", ground: "{l["ground"]}", x0: {num(l["x"][0])}, x1: {num(l["x"][1])}, z0: {num(l["z"][0])}, z1: {num(l["z"][1])}, y: {num(l["y"])}' + (f', face: {num(l["face"])}' if l["face"] is not None else "") + " }," for l in levels]
 things = [f'  ["{k}", "{on}", {num(x)}, {num(z)}, {num(t)}],' for k, on, x, z, t in room.THINGS]
 stops = [f'    {{ id: "{i}", x: {num(x)}, z: {num(z)}, looks: [{", ".join(num(q) for q in l)}] }},' for i, x, z, l in room.STOPS]
-spies = [f'    {{ id: "{i}", x: {num(x)}, y: 1.45, z: {num(z)} }},' for i, x, z in room.SPIES]
+spies = [f'    {{ id: "{i}", x: {num(x)}, y: {num(TALL)}, z: {num(z)} }},' for i, x, z in room.SPIES]
+lights = [f'    {{ x: {num(x)}, y: {num(y)}, z: {num(z)}, color: "{c}", power: {num(p)} }},' for x, y, z, c, p in LIGHTS]
 bodies = json.load(open(os.path.join(WORK, "out", "bodies.json")))
 fat = [f'  {k}: [{", ".join("[" + ", ".join(num(v) for v in s) + "]" for s in b)}],' for k, b in bodies.items()]
 out = f"""import type {{ Indoor }} from "../sizes";
@@ -279,7 +315,7 @@ const poseOf = (on: string, x: number, z: number, turn: number): Pose => ({{
 
 export const REAL: Room = {{
   id: "real",
-  bounds: {{ x0: -3, x1: 6, y0: 0, y1: {H}, z0: 0, z1: 5 }},
+  bounds: {{ {", ".join(f"{a}0: {num(p[0])}, {a}1: {num(p[1])}" for a, p in zip("xyz", BOUNDS))} }},
   solids: [...WALLS.map((w) => ({{ ...box(w), isWall: true }})), ...SOLIDS.map(box)],
   shelves,
   things: THINGS.map(([kind, on, x, z, turn]) => ({{
@@ -287,12 +323,7 @@ export const REAL: Room = {{
     pose: poseOf(on, x, z, turn),
   }})),
   lights: [
-    {{ x: 5.5, y: 1.43, z: 4.6, color: "#ffb56b", power: 4.9 }},
-    {{ x: 4.9, y: 0.93, z: 1, color: "#ffb56b", power: 0.7 }},
-    {{ x: 2.45, y: 1.97, z: 0.5, color: "#ffb56b", power: 0.9 }},
-    {{ x: 3.75, y: 1.97, z: 0.5, color: "#ffb56b", power: 0.9 }},
-    {{ x: 3.1, y: 0.3, z: 0.4, color: "#ff8a3c", power: 2.7 }},
-    {{ x: -1.35, y: 2.15, z: 2.45, color: "#ffc98a", power: 3 }},
+{chr(10).join(lights)}
   ],
   stops: [
 {chr(10).join(stops)}
@@ -306,13 +337,30 @@ export const REAL: Room = {{
 }};
 
 /**
- * How much room each of the real models takes up, as in ../bodies.json: a few
+ * How much room each of the real models takes up, felt from it by kinds.py: a few
  * boxes, one on top of the other. Bottom, top, then from and to in x and in z.
  */
 export const REAL_BODIES: Readonly<Record<Indoor, readonly number[][]>> = {{
 {chr(10).join(fat)}
 }};
 """
-open(os.path.join(ROOT, "lib/tattletale/inside/rooms/real.ts"), "w").write(out)
+file = "lib/tattletale/inside/rooms/real.ts"
+if OWN:
+    file = f"lib/tattletale/inside/places/{ROOM}/room.ts"
+    for a, b in (
+        ('import type { Indoor } from "../sizes";\n', ""),
+        ('"../types"', '"../../types"'),
+        ("Gran's real living room and hall, as the rules know them.", "The room as the rules know it."),
+        ("scripts/tattletale-rooms/real/rules.py", f"scripts/tattletale-rooms/real/rules.py (ROOM={ROOM})"),
+        (" components/tattletale/rooms/real/\n * draws it.", ""),
+        ("[Indoor, ", "[string, "),
+        ("Record<Indoor,", "Record<string,"),
+        ("REAL_BODIES", f"{ROOM.upper()}_BODIES"),
+        ("const REAL:", f"const {ROOM.upper()}:"),
+        ('"real"', f'"{ROOM}"'),
+    ):
+        assert a in out, a
+        out = out.replace(a, b)
+open(os.path.join(ROOT, file), "w").write(out)
 if bad:
     sys.exit(f"NOT LEVEL: {bad}")

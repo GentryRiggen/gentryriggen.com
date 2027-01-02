@@ -7,6 +7,15 @@ import type { Recipe } from "./recipe";
 /** three.js's own unpacker of pictures: one copy for every place. */
 const BASIS = "/tattletale/rooms/real/basis/";
 
+/**
+ * A file of the room, by the name of its bake: they are kept for as long as a
+ * year, and an old mesh under new light (or behind new rules) is a broken room.
+ */
+export const fileOf = (
+  { base, bake }: Pick<Recipe, "base" | "bake">,
+  name: string
+) => `${base}${name}?v=${bake}`;
+
 type Vec = [number, number, number];
 
 /** What the bake wrote down about itself (scripts/tattletale-rooms/real). */
@@ -50,9 +59,9 @@ function bytesOf(t: THREE.Texture): number {
 }
 
 /** Opens the reflections: cube roots of light, 32 at white. */
-async function reflections(base: string): Promise<THREE.DataTexture> {
+async function reflections(src: string): Promise<THREE.DataTexture> {
   const img = new Image();
-  img.src = `${base}env.webp`;
+  img.src = src;
   await img.decode();
   const c = document.createElement("canvas");
   const w = (c.width = img.width),
@@ -109,13 +118,15 @@ function meanAt({ grid }: RoomInfo, half: Uint16Array, at: Vec): number {
 }
 
 export async function loadRoom(
-  { base, pictures, extras = [] }: Recipe,
+  recipe: Recipe,
   renderer: THREE.WebGLRenderer,
   onProgress: (share: number) => void,
   /** Nobody wants it any more: then the card is never touched again. */
   isOff: () => boolean
 ): Promise<RoomAssets | null> {
   const ktx = new KTX2Loader().setTranscoderPath(BASIS).detectSupport(renderer);
+  const file = (name: string) => fileOf(recipe, name);
+  const { pictures, extras = [] } = recipe;
   const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   let done = 0;
   const jobs = pictures.length + extras.length + 5;
@@ -128,21 +139,21 @@ export async function loadRoom(
   const tex: Record<string, THREE.Texture> = {};
   const more: Record<string, THREE.Group> = {};
   const [info, room, kinds, hdr, airRaw] = await Promise.all([
-    step(fetch(`${base}room.json`).then((r) => r.json() as Promise<RoomInfo>)),
-    step(gltf.loadAsync(`${base}room.glb`)),
-    step(gltf.loadAsync(`${base}kinds.glb`)),
-    step(reflections(base)),
-    step(fetch(`${base}probes.bin`).then((r) => r.arrayBuffer())),
+    step(fetch(file("room.json")).then((r) => r.json() as Promise<RoomInfo>)),
+    step(gltf.loadAsync(file("room.glb"))),
+    step(gltf.loadAsync(file("kinds.glb"))),
+    step(reflections(file("env.webp"))),
+    step(fetch(file("probes.bin")).then((r) => r.arrayBuffer())),
     ...extras.map((n) =>
       step(
-        gltf.loadAsync(`${base}${n}.glb`).then((g) => {
+        gltf.loadAsync(file(`${n}.glb`)).then((g) => {
           more[n] = g.scene;
         })
       )
     ),
     ...pictures.map((n) =>
       step(
-        ktx.loadAsync(`${base}${n}.ktx2`).then((t) => {
+        ktx.loadAsync(file(`${n}.ktx2`)).then((t) => {
           const flat = /^(light|atlas|cutout|kinds)/.test(n);
           t.wrapS = t.wrapT = flat
             ? THREE.ClampToEdgeWrapping

@@ -8,6 +8,16 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.14.1",
+    date: "2027-01-02",
+    title: "Room for one more",
+    highlights: [
+      "Inside, there's room on the shelves now. Be a teapot next to the teapot, a clock next to the clock, or a teddy next to the teddy, and see if Gran can tell",
+      "The mirror over the fire is smooth, with no more jagged bits",
+      "The room is a smaller download, so it opens sooner",
+    ],
+  },
+  {
     version: "0.14.0",
     date: "2027-01-02",
     title: "Go inside",

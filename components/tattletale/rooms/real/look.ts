@@ -8,7 +8,7 @@ import {
   type Shown,
 } from "../../inside/engine/look";
 import { Air } from "./air";
-import { loadRoom, type RoomAssets } from "./assets";
+import { fileOf, loadRoom, type RoomAssets } from "./assets";
 import { GRAN } from "./gran";
 import { Shadows } from "./lamps";
 import { Materials, type Uniforms } from "./materials";
@@ -46,7 +46,7 @@ import type { Recipe } from "./recipe";
  * What may not change: nothing that somebody can be has any light of its own
  * made ahead. Theirs and the room's go through the same material, the same
  * air, and the same sheet of shadows, or Gran's photo would tell them apart
- * (`__tests__` and /tattletale/look-a?proof hold it to that).
+ * (scripts/tattletale-rooms/real/proof.mjs holds it to that).
  */
 
 const OUTER = ["far", "near", "west", "east", "ceiling"];
@@ -307,7 +307,7 @@ class RealLook implements Look {
   }
 
   picture(kind: KindId): string {
-    return `${this.recipe.base}icons/${kind}.webp`;
+    return fileOf(this.recipe, `icons/${kind}.webp`);
   }
 
   open(gone: ReadonlySet<string>): void {
@@ -373,7 +373,10 @@ class RealLook implements Look {
     this.shadows.update(gl, this.casters(scene));
     // Three turns a clear colour into what the target of the moment wants.
     gl.setRenderTarget(main);
-    gl.setClearColor(this.isOpen ? dark.setRGB(night[0], night[1], night[2]) : BLACK, 1);
+    gl.setClearColor(
+      this.isOpen ? dark.setRGB(night[0], night[1], night[2]) : BLACK,
+      1
+    );
 
     u.uTime.value = isStill ? 0 : this.time;
     u.uFlicker.value = isStill ? 1 : this.flicker(this.time);

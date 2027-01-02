@@ -11,6 +11,8 @@ import type { Lens } from "./post";
 export interface Recipe {
   /** The folder it was packed into, with a slash at the end. */
   base: string;
+  /** Which bake they are of (bake.ts, written by pack.mjs). */
+  bake: string;
   /** Names of its .ktx2 pictures. `light` is the lightmap. */
   pictures: readonly string[];
   /** What each material the bake names is made of. `kinds` is every thing. */
