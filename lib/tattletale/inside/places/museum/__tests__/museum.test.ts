@@ -154,3 +154,27 @@ test("what another iPad says of it is taken whole, or not at all", () => {
   ])
     expect([bad, isExtra(bad)]).toEqual([bad, false]);
 });
+
+test("run rings round him, and he has you before long", () => {
+  for (const level of [0, 3, 5])
+    for (let seed = 5; seed < 135; seed += 13) {
+      const s = newState({
+        how: "solo",
+        room: "museum",
+        seed,
+        roles: ["hide", "seek"],
+      });
+      sneakOf(s).level = level;
+      const mind = newMind(seed + 7);
+      step(s, { 0: { isReady: true } });
+      for (let t = 0; t < 40 && !sneakOf(s).caught; t += STEP)
+        step(s, {
+          0: {
+            walk:
+              t < 7 ? [1, t < 4 ? 0.5 : 0] : [Math.cos(t * 2), Math.sin(t * 2)],
+          },
+          1: s.phase === "seek" ? think(seenBy(s, 1), {}, mind, STEP) : {},
+        });
+      expect([level, seed, sneakOf(s).caught]).toEqual([level, seed, 1]);
+    }
+});

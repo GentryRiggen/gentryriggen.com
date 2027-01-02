@@ -4,9 +4,10 @@ import type { Mind } from "../../brain";
 import { wrap } from "../../place";
 import { middleOf, offGaze } from "../../sight";
 import type { Gaze, Input, Seen, Stop, Thing } from "../../types";
-import { canStand, wayTo, type Spot } from "../../way";
+import { canStand, type Spot } from "../../way";
 import type { Think } from "../types";
 import { HALL } from "./hall";
+import { wayOut } from "./route";
 import { HIGHEST, type Told } from "./sneak";
 
 /**
@@ -153,7 +154,7 @@ function off(p: Puppy, mind: Mind, eye: Gaze, from?: Spot): void {
     .map((s) => ({ s, d: away(s) }))
     .sort((a, b) => b.d - a.d);
   for (const { s } of all) {
-    const way = wayTo(HALL, eye, s);
+    const way = wayOut(eye, s);
     if (!way) continue;
     p.stop = s.id;
     p.way = way;
@@ -173,7 +174,7 @@ function beside(eye: Gaze, at: Spot): Spot[] | null {
         z: at.z + Math.cos(from + by) * gap,
       };
       if (!canStand(HALL, spot)) continue;
-      const way = wayTo(HALL, eye, spot);
+      const way = wayOut(eye, spot);
       if (way) return way;
     }
   return null;
@@ -389,6 +390,7 @@ export const think: Think = (seen, _glare, mind, dt): Input => {
       if (fled && gapOf(fled, p.at) > 0.5) {
         p.at = { x: fled.x, z: fled.z };
         p.way = beside(eye, p.at) ?? [];
+        p.stuck = 0;
         p.ran = 1;
         go(p, "trot", 8);
       } else if (p.t > p.long) go(p, "shrug", 0.9);

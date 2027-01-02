@@ -264,7 +264,7 @@ export default function MuseumHide({
                 y: 1,
                 z: him.z - Math.cos(him.turn) * 0.1,
               },
-              { turn: him.turn + 0.8, tilt: 0.3, far: 3.6 }
+              { turn: him.turn - 0.75, tilt: 0.2, far: 3.7 }
             );
           else s.setView("out");
           window.setTimeout(() => setIsOut(true), isWon ? 4600 : 2200);

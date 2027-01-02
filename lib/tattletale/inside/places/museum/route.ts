@@ -1,7 +1,6 @@
-import type { Turned } from "../../solid";
-import type { Spot } from "../../way";
+import { asTurned, type Turned } from "../../solid";
+import { canStand, type Spot, wayTo } from "../../way";
 import { DEEP, HALL, STAND, WIDE } from "./hall";
-import { asTurned } from "../../solid";
 
 /** A way over the floor for something small: squares this big. */
 const SIDE = 0.25;
@@ -111,4 +110,25 @@ export function routeTo(
   }
   way.push({ x: to.x, z: to.z });
   return way;
+}
+
+/**
+ * The way there for Bones. A step nearer to somebody may have taken him in too
+ * close to something, where nobody can stand: out of there first, or his way
+ * would go straight through it.
+ */
+export function wayOut(from: Spot, to: Spot): Spot[] | null {
+  if (canStand(HALL, from)) return wayTo(HALL, from, to);
+  for (let far = 0.15; far < 1.2; far += 0.15)
+    for (let a = 0; a < 12; a += 1) {
+      const by = (a / 6) * Math.PI;
+      const out = {
+        x: from.x + Math.sin(by) * far,
+        z: from.z + Math.cos(by) * far,
+      };
+      if (!canStand(HALL, out)) continue;
+      const way = wayTo(HALL, out, to);
+      if (way) return [out, ...way];
+    }
+  return wayTo(HALL, from, to);
 }

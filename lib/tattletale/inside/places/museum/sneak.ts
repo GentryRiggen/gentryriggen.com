@@ -1,5 +1,5 @@
 import { between } from "../../../rng";
-import { settle } from "../../place";
+import { settle, wrap } from "../../place";
 import { MOST_LEVEL } from "../../hiding";
 import { asTurned, othersOf, reachOf, tallOf, type Turned } from "../../solid";
 import type {
@@ -11,8 +11,9 @@ import type {
   State,
   Thing,
 } from "../../types";
-import { wayTo, type Spot } from "../../way";
+import type { Spot } from "../../way";
 import { CUSHION, DEEP, HALL, STAND, START, WIDE } from "./hall";
+import { wayOut } from "./route";
 
 /**
  * The museum's own rule. You may creep while he looks for you: fetch his lost
@@ -60,12 +61,16 @@ const GIVE = 0.62;
 export const LIFT = 0.9;
 const TROT = 2.3;
 /** How high his mouth is, with you in it. */
-const MOUTH = 1.3;
+const MOUTH = 1.66;
 /** And how far before his eyes. */
-const HOLD = 0.62;
+const HOLD = 0.9;
 const DOWN = 0.7;
-/** So long he has you, the last time, before it is over. */
-const KEPT = 1.5;
+/**
+ * The last time he takes you to his own stand, in the moonlight, and turns
+ * round to show everybody; then it is over.
+ */
+const LAIR = { x: STAND.x1 + 0.75, z: STAND.z0 - 0.35, turn: 0.5 };
+const KEPT = LIFT + 1.3;
 
 export const sneakOf = (s: { extra?: unknown }): Sneak => s.extra as Sneak;
 const isHider = (p: { role: string }): p is Hider => p.role === "hide";
@@ -279,8 +284,10 @@ function carried(s: State, k: Sneak, dt: number): void {
     if (!carry.way.length) carry.t = LIFT;
   }
   eye.tilt = -0.25;
-  // The last time he keeps you: held high, and his tail goes.
+  // The last time he keeps you, and his tail goes.
   const isKept = k.caught >= LIVES;
+  if (isKept && !carry.way.length && carry.t >= LIFT)
+    eye.turn += wrap(LAIR.turn - eye.turn) * Math.min(1, dt * 4);
   const isThere = !isKept && !carry.way.length;
   const end = isThere ? (carry.t - LIFT) / DOWN : 0;
   const up = soft(carry.t / LIFT) * (1 - soft(end));
@@ -324,7 +331,9 @@ export function turn(
     for (const p of s.players) if (isHider(p)) p.isFound = true;
     return true;
   }
-  if (k.caught < LIVES || (k.carry?.t ?? 9) < KEPT) return false;
+  const { carry } = k;
+  if (k.caught < LIVES || (carry && (carry.way.length || carry.t < KEPT)))
+    return false;
   for (const p of s.players) if (isHider(p)) p.isFound = true;
   return true;
 }
@@ -340,11 +349,8 @@ export function caught(s: State, who: PlayerId): boolean {
     const { x, z } = thingOf(s, me.key).pose;
     Object.assign(k.bone, { x, z, by: null });
   }
-  // The last time he keeps you: there is nowhere to go back to.
-  const isLast = k.caught >= LIVES;
-  const way = isLast
-    ? []
-    : (wayTo(HALL, him.eye, { x: START.x + 1.9, z: START.z - 1.2 }) ?? []);
+  const to = k.caught >= LIVES ? LAIR : { x: START.x + 1.9, z: START.z - 1.2 };
+  const way = wayOut(him.eye, to) ?? [];
   k.carry = { who, t: 0, way };
   return true;
 }
