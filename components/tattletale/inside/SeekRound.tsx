@@ -148,13 +148,17 @@ export default function SeekRound({
         <div
           data-testid="tale"
           data-won={isWon}
-          className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-[rgba(8,10,20,.72)] p-6"
+          className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-[rgba(8,10,20,.72)] p-6 short:gap-2 short:p-3"
         >
-          <h2 className={`text-5xl max-sm:text-4xl ${DISPLAY} ${SHADE}`}>
+          <h2
+            className={`text-5xl max-sm:text-4xl short:text-3xl ${DISPLAY} ${SHADE}`}
+          >
             {isWon ? "Found!" : "They hid too well!"}
           </h2>
           {end && (
-            <div className="w-[min(84vw,calc((100dvh-15rem)*1.333))] -rotate-1 bg-[#f6ecd7] p-2.5 pb-8 shadow-[0_18px_50px_rgba(0,0,0,.6)]">
+            <div
+              className={`-rotate-1 bg-[#f6ecd7] p-2.5 pb-8 shadow-[0_18px_50px_rgba(0,0,0,.6)] short:pb-4 ${ending ? "w-[min(84vw,calc((100dvh-22rem)*1.333))] short:w-[min(84vw,calc((100dvh-13.5rem)*1.333))]" : "w-[min(84vw,calc((100dvh-15rem)*1.333))]"}`}
+            >
               <div className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element -- taken just now, in the game */}
                 <img
