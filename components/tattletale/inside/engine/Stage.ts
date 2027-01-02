@@ -218,7 +218,7 @@ export class Stage {
     this.figure.root.visible = false;
     this.others();
     this.arrive();
-    this.orbit.go({ turn: -0.12, tilt: 0.42, far: 3.4 }, true);
+    this.orbit.go({ turn: -0.3, tilt: 0.56, far: 2.7 }, true);
     this.isStale = true;
   }
 

@@ -30,7 +30,7 @@ const FAR = 14;
 const W = 768;
 const H = 614;
 
-export const DARK = "vec3(0.13, 0.15, 0.23)";
+export const DARK = "vec3(0.3, 0.33, 0.46)";
 /** How well those eyes see a place: needs `uDepth` and `uDot`. */
 export const LIT = /* glsl */ `
 const float NEAR = ${NEAR.toFixed(3)};
