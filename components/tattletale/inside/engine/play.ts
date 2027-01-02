@@ -1,4 +1,5 @@
-import { tuckIn } from "@/lib/tattletale/inside/tuck";
+import { hideAway } from "@/lib/tattletale/inside/tuck";
+import type { Hid, Seeking } from "@/lib/tattletale/inside/seeking";
 import { placeOf } from "@/lib/tattletale/inside/places";
 import { think, newMind, type Mind } from "@/lib/tattletale/inside/brain";
 import {
@@ -6,6 +7,7 @@ import {
   newState,
   seenBy,
   STEP,
+  thingOf,
   step,
   type Setup,
 } from "@/lib/tattletale/inside/session";
@@ -99,8 +101,21 @@ export class SoloSeek implements Play {
   seen: Seen;
   private mine: Input = {};
   private late = 0;
+  /** What it hid as, and on what. */
+  readonly hid: Hid;
+  private readonly onOver?: (isFound: boolean) => void;
 
-  constructor(setup: Omit<Setup, "roles">) {
+  constructor({
+    seeking = { level: 3, last: null },
+    onOver,
+    ...setup
+  }: Omit<Setup, "roles"> & {
+    /** How good you are, and what it was last time. */
+    seeking?: Seeking;
+    /** Once, as it ends. */
+    onOver?: (isFound: boolean) => void;
+  }) {
+    this.onOver = onOver;
     this.state = newState({
       how: "seek",
       ...setup,
@@ -110,11 +125,12 @@ export class SoloSeek implements Play {
     const { players, things, hand, room } = this.state;
     const [, it] = players;
     const key = it.role === "hide" ? it.key : -1;
-    const to = tuckIn(placeOf(room).room, things, key, hand, {
-      s: setup.seed + 11,
-    });
+    const dice = { s: setup.seed + 11 };
+    const to = hideAway(placeOf(room).room, things, key, hand, dice, seeking);
     step(this.state, { 1: { be: to?.be } });
     step(this.state, { 1: { stand: to?.stand, isReady: true } });
+    const me = thingOf(this.state, key);
+    this.hid = { be: me.kind, on: me.pose.on };
     this.seen = seenBy(this.state, 0);
   }
 
@@ -132,6 +148,10 @@ export class SoloSeek implements Play {
         phase === "seek" &&
         SQUEAKS.some((at) => since >= at && since < at + STEP);
       step(this.state, { 0: this.mine, ...(isNoisy && { 1: { isNoisy } }) });
+      if (phase === "seek" && this.state.phase === "over")
+        this.onOver?.(
+          this.state.players.some((p) => p.role === "hide" && p.isFound)
+        );
       const { walk, look } = this.mine;
       this.mine = { ...(walk && { walk }), ...(look && { look }) };
     }

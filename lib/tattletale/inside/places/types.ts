@@ -90,6 +90,8 @@ export interface Place {
   id: PlaceId;
   /** On the title: "The museum". */
   title: string;
+  /** All of it, in one word for the sign that takes you out: "museum". */
+  whole: string;
   room: Room;
   kinds: Readonly<Record<string, Kind>>;
   seeker: PlaceSeeker;
@@ -115,4 +117,10 @@ export interface Place {
    * never say who is who: the same names in the same order, numbers rounded.
    */
   tell?: (s: State, to: PlayerId) => unknown;
+  /**
+   * What `tell` gives is like this, whole and in bounds. It comes off the wire
+   * from a stranger's iPad, maybe: a view with any other is thrown away, and
+   * so is one with an `extra` at all where nobody says what it should be.
+   */
+  isExtra?: (v: unknown) => boolean;
 }

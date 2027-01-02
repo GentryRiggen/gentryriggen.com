@@ -9,6 +9,8 @@ export interface Does {
   /** The next of the ten, or the one before. */
   other: (by: 1 | -1) => void;
   back: () => void;
+  /** Into the room, or out of it. */
+  inOut: () => void;
 }
 
 const ARROWS: Record<string, readonly [number, number]> = {
@@ -62,6 +64,7 @@ export function useKeys(
       if (key === "q" || key === "e") keys.add(key);
       if (e.repeat) return;
       if (key === "p") latest.current.peek();
+      if (key === "h") latest.current.inOut();
       if (key === "Escape") latest.current.back();
       if (key === "]" || key === "[")
         latest.current.other(key === "]" ? 1 : -1);
@@ -135,6 +138,7 @@ export function useKeys(
       if (isNew(1)) latest.current.back();
       if (isNew(2)) latest.current.other(1);
       if (isNew(3)) latest.current.peek();
+      if (isNew(11)) latest.current.inOut();
       was.current = on;
     }
     s.steer.x = x;

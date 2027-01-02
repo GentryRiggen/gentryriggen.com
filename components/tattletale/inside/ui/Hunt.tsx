@@ -5,17 +5,18 @@ import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import type { PlaceSeeker } from "@/lib/tattletale/inside/places/types";
 import type { Seen } from "@/lib/tattletale/inside/types";
 import { KEY, KEY_WORD, SHADE, TEXT } from "../../ui/style";
-import type { Stage, View } from "../engine/Stage";
+import type { Stage } from "../engine/Stage";
 import Dial from "./Dial";
 import Left from "./Left";
 import { NoiseSign, PeekSign } from "./signs";
-import ViewKey from "./ViewKey";
+import WholeKey from "./WholeKey";
 
 interface HuntProps {
   stage: RefObject<Stage | null>;
   seen: Seen;
-  view: View;
-  onView: (view: View) => void;
+  isIn: boolean;
+  place: string;
+  onOut: () => void;
   onTurn: (by: number) => void;
   onGrip: (isOn: boolean) => void;
   onNoise: () => void;
@@ -29,8 +30,9 @@ interface HuntProps {
 export default function Hunt({
   stage,
   seen,
-  view,
-  onView,
+  isIn,
+  place,
+  onOut,
   onTurn,
   onGrip,
   onNoise,
@@ -68,7 +70,6 @@ export default function Hunt({
             {who ? `${who.name} sees` : "They see"}
           </p>
         </div>
-        <ViewKey view={view} onView={onView} />
       </div>
       <Left seen={seen} whose={who ? `${who.name} has` : "They have"} />
       <p
@@ -81,16 +82,19 @@ export default function Hunt({
       <div
         className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
-        <button
-          type="button"
-          data-testid="noise"
-          disabled={!isHunt || noises === 0}
-          onClick={onNoise}
-          className={`${KEY} pointer-events-auto disabled:opacity-35`}
-        >
-          <NoiseSign className="size-9" />
-          <span className={KEY_WORD}>Squeak</span>
-        </button>
+        <div className="flex items-end gap-7">
+          <WholeKey place={place} isIn={isIn} onOut={onOut} />
+          <button
+            type="button"
+            data-testid="noise"
+            disabled={!isHunt || noises === 0}
+            onClick={onNoise}
+            className={`${KEY} pointer-events-auto disabled:opacity-35`}
+          >
+            <NoiseSign className="size-8" />
+            <span className={KEY_WORD}>Squeak</span>
+          </button>
+        </div>
         <Dial onGrip={onGrip} onTurn={onTurn} />
       </div>
     </>

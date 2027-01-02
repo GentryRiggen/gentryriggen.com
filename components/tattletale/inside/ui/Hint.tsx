@@ -6,6 +6,7 @@ import { SHADE, TEXT } from "../../ui/style";
 /** What there is to do, one at a time, in the order it comes up. */
 const WORDS: Record<string, readonly [string, string?]> = {
   drag: ["Drag to move."],
+  in: ["Tap the room to go in."],
   look: ["Two fingers look around.", "The right button looks around."],
   click: ["Click! shows what Gran sees."],
   go: ["Tap to walk."],

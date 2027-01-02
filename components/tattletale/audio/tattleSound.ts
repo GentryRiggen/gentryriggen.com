@@ -20,6 +20,8 @@ const MOST = 26;
 /** How long a noise may take, at most; a tick of the clock is over at once. */
 const LONGEST_MS = 3600;
 const TICK_MS = 400;
+/** What of a noise comes through a wall: only what is lower than this. */
+const WALL = 750;
 
 interface Rig {
   engine: VoiceEngine;
@@ -177,8 +179,8 @@ export class TattleSound {
     return this.isMusicOn && this.rig !== null && this.band.isPlaying;
   }
 
-  /** One sound, from over there. */
-  noise(id: Noise, pan = 0, gain = 1, after = 0): void {
+  /** One sound, from over there; or from behind a wall. */
+  noise(id: Noise, pan = 0, gain = 1, after = 0, isWalled = false): void {
     const rig = this.isEffectsOn ? this.now() : null;
     // The clock goes fast when she is near: it mustn't take a footstep's place.
     const isClock = id === "tick" || id === "tock";
@@ -186,12 +188,22 @@ export class TattleSound {
     const { ctx } = rig.engine;
     const out = ctx.createGain();
     out.gain.value = gain;
+    const nodes: AudioNode[] = [out];
     let last: AudioNode = out;
     if (pan !== 0 && typeof ctx.createStereoPanner === "function") {
       const p = ctx.createStereoPanner();
       p.pan.value = Math.max(-0.9, Math.min(0.9, pan));
       out.connect(p);
       last = p;
+      nodes.push(p);
+    }
+    if (isWalled) {
+      const wall = ctx.createBiquadFilter();
+      wall.type = "lowpass";
+      wall.frequency.value = WALL;
+      last.connect(wall);
+      last = wall;
+      nodes.push(wall);
     }
     last.connect(rig.effects);
     recipeOf(id)({ ...rig.engine, bus: out }, ctx.currentTime + 0.005 + after);
@@ -199,8 +211,7 @@ export class TattleSound {
     window.setTimeout(
       () => {
         if (!isClock) this.atOnce -= 1;
-        out.disconnect();
-        last.disconnect();
+        for (const n of nodes) n.disconnect();
       },
       (isClock ? TICK_MS : LONGEST_MS) + after * 1000
     );
@@ -228,9 +239,9 @@ export class TattleSound {
     );
   }
 
-  /** `version`: one in particular, from 1. */
-  say(cue: Cue, isBig?: boolean, version?: number): void {
-    this.speaker.say(cue, isBig, version);
+  /** `version`: one in particular, from 1. `speed`: quick is high, too. */
+  say(cue: Cue, isBig?: boolean, version?: number, speed?: number): void {
+    this.speaker.say(cue, isBig, version, speed);
   }
   count(n: number): void {
     this.speaker.count(n);
