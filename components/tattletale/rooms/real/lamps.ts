@@ -1,31 +1,31 @@
 import * as THREE from "three";
-import { LIGHTS, SHEET } from "./shaders";
+import type { Recipe } from "./recipe";
+import { SHEET } from "./shaders";
 
 /**
  * The lamps. Walls and furniture have their light ready made; whatever can move
  * gets it from these, and throws shadows from them into the ready-made light.
- * Numbers follow scripts/tattletale-rooms/real/room.py (watts over 4 pi is what
+ * Numbers follow the room.py it was baked with (watts over 4 pi is what
  * falls on a surface a metre away).
  */
+type Vec = readonly [number, number, number];
 export interface Lamp {
-  at: [number, number, number];
-  to: [number, number, number];
+  at: Vec;
+  to: Vec;
   fov: number;
-  color: [number, number, number];
+  color: Vec;
   watts: number;
   /** A shade keeps the light to a cone: the least height of its direction. */
   cone?: number;
+  /** How far its shadows reach, in metres: 8 if it doesn't say. */
+  far?: number;
   sun?: boolean;
   fire?: boolean;
 }
 
-const WARM: [number, number, number] = [1, 0.56, 0.25];
-
-export const MOON = new THREE.Vector3(1, 0.62, -0.2).normalize();
-
 /** Once round, a third at a time: a lamp on a table shines every way. */
-const round = (
-  at: [number, number, number],
+export const round = (
+  at: Lamp["at"],
   color: Lamp["color"],
   watts: number
 ): Lamp[] =>
@@ -39,58 +39,6 @@ const round = (
       watts,
     };
   });
-
-export const LAMPS: Lamp[] = [
-  {
-    at: [5.5, 1.43, 4.6],
-    to: [5.49, 0, 4.59],
-    fov: 128,
-    color: WARM,
-    watts: 62,
-    cone: 0.44,
-  },
-  ...round([4.9, 0.93, 1.0], [1, 0.55, 0.24], 9),
-  {
-    at: [3.1, 0.3, 0.3],
-    to: [3.1, 0.25, 2],
-    fov: 130,
-    color: [1, 0.36, 0.09],
-    watts: 34,
-    fire: true,
-  },
-  {
-    at: [0, 0, 0],
-    to: [3.2, 0.4, 2.6],
-    fov: 0,
-    color: [0.36, 0.55, 1],
-    watts: 7,
-    sun: true,
-  },
-  {
-    at: [2.45, 1.965, 0.5],
-    to: [2.46, 0, 0.56],
-    fov: 118,
-    color: WARM,
-    watts: 11,
-    cone: 0.52,
-  },
-  {
-    at: [3.75, 1.965, 0.5],
-    to: [3.74, 0, 0.56],
-    fov: 118,
-    color: WARM,
-    watts: 11,
-    cone: 0.52,
-  },
-  {
-    at: [-1.35, 2.15, 2.45],
-    to: [-1.34, 0, 2.46],
-    fov: 142,
-    color: [1, 0.6, 0.3],
-    watts: 38,
-  },
-];
-if (LAMPS.length !== LIGHTS) throw new Error("The shader has other lamps");
 
 const CELL = 512;
 
@@ -112,7 +60,12 @@ export class Shadows {
   private readonly cast = new THREE.Scene();
   private readonly stands = new Map<THREE.Mesh, Stand>();
 
-  constructor() {
+  constructor(private readonly recipe: Recipe) {
+    const { lamps } = recipe;
+    const box = recipe.moonBox ?? { wide: 3, tall: 2, deep: 14 };
+    if (!lamps.length || lamps.length > SHEET[0] * SHEET[1])
+      throw new Error("Too many lamps, or none");
+    const moon = new THREE.Vector3(...recipe.moon).normalize();
     const sheet = () => {
       const [w, h] = [CELL * SHEET[0], CELL * SHEET[1]];
       const t = new THREE.WebGLRenderTarget(w, h, {
@@ -129,13 +82,20 @@ export class Shadows {
     this.still = sheet();
     this.cast.matrixWorldAutoUpdate = false;
     this.cast.overrideMaterial = this.material;
-    this.cams = LAMPS.map((l) => {
+    this.cams = lamps.map((l) => {
       let c: THREE.Camera;
       if (l.sun) {
-        c = new THREE.OrthographicCamera(-3, 3, 2, -2, 0.1, 14);
-        c.position.set(...l.to).addScaledVector(MOON, 7);
+        c = new THREE.OrthographicCamera(
+          -box.wide,
+          box.wide,
+          box.tall,
+          -box.tall,
+          0.1,
+          box.deep
+        );
+        c.position.set(...l.to).addScaledVector(moon, box.deep / 2);
       } else {
-        c = new THREE.PerspectiveCamera(l.fov, 1, 0.08, 8);
+        c = new THREE.PerspectiveCamera(l.fov, 1, 0.08, l.far ?? 8);
         c.position.set(...l.at);
       }
       c.lookAt(...l.to);
@@ -151,12 +111,12 @@ export class Shadows {
     this.sees = this.matrices.map((m) =>
       new THREE.Frustum().setFromProjectionMatrix(m)
     );
-    this.at = LAMPS.map((l) =>
+    this.at = lamps.map((l) =>
       l.sun
-        ? new THREE.Vector4(MOON.x, MOON.y, MOON.z, 0)
+        ? new THREE.Vector4(moon.x, moon.y, moon.z, 0)
         : new THREE.Vector4(...l.at, l.cone ?? 0)
     );
-    this.power = LAMPS.map((l) => {
+    this.power = lamps.map((l) => {
       const k = l.sun ? l.watts : l.watts / (4 * Math.PI);
       const kind = l.sun ? 1 : l.fire ? 2 : 0;
       return new THREE.Vector4(
@@ -181,13 +141,20 @@ export class Shadows {
     for (const m of things) {
       gone.delete(m);
       const was = this.stands.get(m);
-      if (was?.shape === m.geometry && was.at.equals(m.matrixWorld)) continue;
+      const pose: unknown = m.userData.pose;
+      if (
+        was?.shape === m.geometry &&
+        was.pose === pose &&
+        was.at.equals(m.matrixWorld)
+      )
+        continue;
       if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
       const b = m.geometry.boundingSphere!.clone().applyMatrix4(m.matrixWorld);
       if (was) moved.push(was.ball);
       moved.push(b);
       this.stands.set(m, {
         shape: m.geometry,
+        pose,
         at: m.matrixWorld.clone(),
         ball: b,
       });
@@ -199,7 +166,11 @@ export class Shadows {
     if (!moved.length) return;
     this.put(things);
     this.sheet(r, this.target, (i) =>
-      moved.some((b) => isNear(i, b) && this.sees[i].intersectsSphere(b))
+      moved.some(
+        (b) =>
+          (this.recipe.isNear?.(i, b.center.x, b.radius) ?? true) &&
+          this.sees[i].intersectsSphere(b)
+      )
     );
   }
 
@@ -256,12 +227,8 @@ type Ball = THREE.Sphere;
 /** How something stood when its shadow was drawn. */
 interface Stand {
   shape: THREE.BufferGeometry;
+  /** `mesh.userData.pose`: another number when its own points have moved. */
+  pose: unknown;
   at: THREE.Matrix4;
   ball: Ball;
 }
-
-/** The hall's lamp is nothing to most of the room, and the other way about. */
-const isNear = (lamp: number, { center, radius }: Ball): boolean =>
-  LAMPS[lamp].at[0] < 0 && !LAMPS[lamp].sun
-    ? center.x - radius < 2.5
-    : center.x + radius > -1.5;

@@ -1,12 +1,17 @@
 """blender -b -P build.py -- preview [camera] [width] [samples]
-   blender -b -P build.py -- bake [draft|mid|final] [probes]"""
+   blender -b -P build.py -- bake [draft|mid|final] [probes]
+
+Another place: ROOM=<its folder beside this one>, whose room.py is built instead.
+What bake.py reads from a room.py is listed at its top."""
 
 import math
 import os
 import sys
 import time
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", os.environ.get("ROOM", "real")))
 sys.dont_write_bytecode = True
 
 import bpy
@@ -65,7 +70,7 @@ if args[0] == "preview":
     s.render.resolution_x, s.render.resolution_y = w, round(w * 1050 / 1600)
     s.view_settings.exposure = float(os.environ.get("EV", "1.9"))
     for n in names:
-        gone = [o for o in room.LM + room.VTX + room.GLOW if n == "outside" and room.PARTS[o.data.attributes["part"].data[0].value] in ("ceiling", "wall_s", "hall_s")]
+        gone = [o for o in room.LM + room.VTX + room.GLOW if n == "outside" and room.PARTS[o.data.attributes["part"].data[0].value] in getattr(room, "NEAR", ("ceiling", "wall_s", "hall_s"))]
         for o in gone:
             o.hide_render = True
         at, to, fov = room.CAMERAS[n]

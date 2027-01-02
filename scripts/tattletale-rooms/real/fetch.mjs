@@ -6,11 +6,19 @@ import fs from "node:fs";
 import path from "node:path";
 
 const WORK = process.env.ROOM_WORK;
+// ROOM: another place's folder beside this one.
 if (!WORK) throw new Error("Set ROOM_WORK to a folder outside the repo");
 const ROOT = path.join(WORK, "dl");
 const HEAD = { "User-Agent": "generic-client" };
 const { models, kinds, surfaces } = JSON.parse(
-  fs.readFileSync(path.join(import.meta.dirname, "sources.json"))
+  fs.readFileSync(
+    path.join(
+      import.meta.dirname,
+      "..",
+      process.env.ROOM ?? "real",
+      "sources.json"
+    )
+  )
 );
 
 async function get(url, file, md5) {

@@ -9,6 +9,10 @@ import { pathToFileURL } from "node:url";
 
 const WORK = process.env.ROOM_WORK;
 if (!WORK) throw new Error("Set ROOM_WORK to a folder outside the repo");
+// Another place: ROOM, its folder beside this one. Its pack.json says which
+// pictures, { name: ["color" | "data" | "normal", size?, quality?] }, and which
+// .glb files besides room and kinds.
+const ROOM = process.env.ROOM ?? "real";
 const sharp = createRequire(import.meta.url)("sharp");
 // Their exports are for `import` only, so the import has to come from in there.
 const loader = path.join(WORK, "nodework/load.mjs");
@@ -32,7 +36,8 @@ const { MeshoptEncoder, MeshoptDecoder } = m4;
 
 const DEST = path.resolve(
   import.meta.dirname,
-  "../../../public/tattletale/rooms/real"
+  "../../../public/tattletale/rooms",
+  ROOM
 );
 const CACHE = path.join(WORK, "ktx");
 fs.mkdirSync(DEST, { recursive: true });
@@ -65,7 +70,18 @@ const DATA = {
   isSetKTX2SRGBTransferFunc: false,
   generateMipmap: true,
 };
-const list = [
+const own =
+  ROOM === "real"
+    ? null
+    : JSON.parse(
+        fs.readFileSync(path.join(import.meta.dirname, "..", ROOM, "pack.json"))
+      );
+const SORTS = {
+  color: { ...SMALL, ...COLOR },
+  data: { ...SMALL, ...DATA },
+  normal: { ...FINE, ...DATA, rdoQualityLevel: 3 },
+};
+const GRANS = [
   // The encoder stops at 12 megapixels a picture.
   ["atlas_color", { ...SMALL, ...COLOR, qualityLevel: 230 }],
   ["kinds_color", { ...SMALL, ...COLOR, qualityLevel: 235 }],
@@ -92,6 +108,17 @@ const list = [
   ["granny_color", { ...SMALL, ...COLOR, qualityLevel: 210 }],
   ["granny_normal", { ...FINE, ...DATA, rdoQualityLevel: 3 }, 512],
 ];
+const list = own
+  ? Object.entries(own.pictures).map(([name, [sort, size, q]]) => [
+      name,
+      {
+        ...SORTS[sort],
+        ...(q &&
+          (sort === "normal" ? { rdoQualityLevel: q } : { qualityLevel: q })),
+      },
+      size,
+    ])
+  : GRANS;
 
 async function picture(png, name, opts) {
   const key = crypto
@@ -183,7 +210,7 @@ if (!only || only === "room") {
       "meshopt.decoder": MeshoptDecoder,
     });
   fs.rmSync(path.join(DEST, "things.glb"), { force: true });
-  for (const n of ["room", "kinds"]) {
+  for (const n of ["room", "kinds", ...(own?.extras ?? [])]) {
     const doc = await io.read(path.join(WORK, "out", `${n}.glb`));
     await doc.transform(
       F.dedup({ propertyTypes: ["Accessor", "Mesh"] }),

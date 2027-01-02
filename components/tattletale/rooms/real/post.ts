@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Beam } from "./recipe";
 
 const quadVertex = /* glsl */ `
   varying vec2 vUv;
@@ -74,12 +75,12 @@ const AO_BLUR = /* glsl */ `
  * Light hanging in the air. Each lamp's glow has an exact answer; the moon is
  * walked through, asking at every step whether the window lets it in.
  */
-const AIR = /* glsl */ `
+const airOf = (lamps: number, { pane, color, far }: Beam) => /* glsl */ `
   ${HEAD}
   ${DEPTH}
   uniform vec3 uEye, uMoon;
-  uniform vec4 uLamps[5];
-  uniform vec3 uLampColor[5];
+  uniform vec4 uLamps[${lamps}];
+  uniform vec3 uLampColor[${lamps}];
   uniform float uTime;
   float lamp(vec3 o, vec3 d, float far, vec3 at) {
     vec3 q = o - at;
@@ -87,16 +88,7 @@ const AIR = /* glsl */ `
     float s = 1.0 / sqrt(max(c - b * b, 0.0009));
     return s * (atan((far + b) * s) - atan(b * s));
   }
-  float pane(vec3 p) {
-    float t = (6.1 - p.x) / uMoon.x;
-    vec2 e = vec2(0.02 + 0.035 * t);
-    vec2 w = p.yz + uMoon.yz * t; // where this ray of moon crossed the glass
-    vec2 a = smoothstep(vec2(0.79, 2.04) - e, vec2(0.79, 2.04) + e, w) * (1.0 - smoothstep(vec2(2.24, 3.10) - e, vec2(2.24, 3.10) + e, w));
-    float in_ = a.x * a.y;
-    float m = min(abs(w.y - 2.57) - 0.045, min(abs(w.y - 2.145), abs(w.y - 2.995)) - 0.011);
-    float r = min(abs(w.x - 1.28), abs(w.x - 1.77)) - 0.011;
-    return in_ * smoothstep(-e.x * 0.4, e.x, min(m, r));
-  }
+  ${pane}
   float h(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float noise(vec3 p) {
     vec3 i = floor(p), f = fract(p);
@@ -112,18 +104,17 @@ const AIR = /* glsl */ `
     float far = length(d);
     d /= far;
     vec3 c = vec3(0.0);
-    for (int i = 0; i < 5; i++) c += uLampColor[i] * lamp(uEye, d, far, uLamps[i].xyz);
+    for (int i = 0; i < ${lamps}; i++) c += uLampColor[i] * lamp(uEye, d, far, uLamps[i].xyz);
     float m = 0.0;
     float j = ign(gl_FragCoord.xy);
     const int N = 18;
-    float end = min(far, 7.0);
+    float end = min(far, ${far.toFixed(1)});
     for (int i = 0; i < N; i++) {
       vec3 p = uEye + d * end * (float(i) + j) / float(N);
-      if (p.x > 6.0 || p.x < 0.0) continue;
       float dust = 0.55 + 0.9 * noise(p * 2.1 + vec3(uTime * 0.03, -uTime * 0.02, 0.0));
       m += pane(p) * dust;
     }
-    c += vec3(0.30, 0.50, 1.0) * m * end / float(N) * 0.0065;
+    c += vec3(${color.map((v) => v.toFixed(6)).join(", ")}) * m * end / float(N);
     gl_FragColor = vec4(c, far * 0.05);
   }
 `;
@@ -333,7 +324,8 @@ export class Post {
   constructor(
     private r: THREE.WebGLRenderer,
     lamps: { at: THREE.Vector3; color: THREE.Color }[],
-    moon: THREE.Vector3
+    moon: THREE.Vector3,
+    beam: Beam
   ) {
     const tri = new THREE.BufferGeometry();
     tri.setAttribute(
@@ -373,7 +365,7 @@ export class Post {
     this.mats = {
       ao: make(AO, { ...depth(), uTexel: v2(), uScale: v2() }),
       aoBlur: make(AO_BLUR, { tMap: { value: null }, uStep: v2() }),
-      air: make(AIR, {
+      air: make(airOf(lamps.length, beam), {
         ...depth(),
         uEye: { value: new THREE.Vector3() },
         uMoon: { value: moon },
