@@ -20,7 +20,8 @@ export default function Counted({ all }: { all: readonly CountedKind[] }) {
       data-testid="counted"
       className={`pointer-events-none absolute inset-x-0 top-0 ${SAFE_INSETS}`}
     >
-      {/* Evening over the top of the house, where it is a room that is behind. */}
+      {/* Evening over the top of the house, where it is a room that is behind.
+          safe-area-ok: only a shade, nothing on it to read or touch. */}
       <div className="tattle-in absolute inset-x-0 top-0 h-44 bg-linear-to-b from-[#0a0f2c]/85 via-[#0a0f2c]/50 to-transparent sm:hidden short:hidden" />
       <div className="tattle-in relative flex h-12 items-center gap-x-4 pl-2 text-[#fbf0d9] max-[820px]:mt-10 max-sm:mt-0 max-sm:h-auto max-sm:flex-col max-sm:items-start max-sm:pt-2.5 short:mt-0 short:h-11 short:flex-row short:items-center short:gap-x-2.5 short:pt-0 short:pl-2">
         <p

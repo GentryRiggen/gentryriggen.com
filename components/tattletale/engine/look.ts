@@ -749,9 +749,11 @@ export class Look {
     this.clock.hour.rotation.z = left * 0.35;
     this.clock.bob.rotation.z = Math.sin(time * 3.4) * 0.13;
     const lit = r.isClockLit && !r.ending ? 1 : 0;
-    for (const m of this.home)
-      m.material.uniforms.uLift.value =
-        lit * (0.55 + Math.sin(time * 5) * 0.25);
+    for (const { material } of this.home) {
+      material.uniforms.uLift.value = lit * (0.3 + Math.sin(time * 5) * 0.2);
+      // Gold at its edges: on a pale wall, lighter alone is only paler.
+      material.uniforms.uOutline.value = lit * (1.3 + Math.sin(time * 5) * 0.4);
+    }
     this.halo.visible = lit > 0;
     (this.halo.material as ShaderMaterial).uniforms.uPower.value =
       0.55 + Math.sin(time * 5) * 0.2;
