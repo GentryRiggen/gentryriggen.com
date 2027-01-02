@@ -24,6 +24,7 @@ class Tap implements Link {
   onSure: (text: string) => void = () => {};
   onQuick: (text: string) => void = () => {};
   onLost: () => void = () => {};
+  readonly isOpen = true;
   words: string[] = [];
   private seq = 0;
   sure = (text: string) => void this.words.push(text);
@@ -100,7 +101,9 @@ function round({ seed, nth, isAnybody, acts, eyes }: Setup) {
     mine = {};
   };
   const me = s.players[2] as Hider;
-  const to = tuckIn(room, s.things, me.key, [s.hand[nth]], { s: seed })!;
+  let to: ReturnType<typeof tuckIn> = null;
+  for (let n = 0; !to; n += 1)
+    to = tuckIn(room, s.things, me.key, [s.hand[nth]], { s: seed + n });
   go({ be: to.be });
   go({ stand: to.stand });
   const loud = { seen: 1, out: 0.95, belongs: 1, total: 50, name: 3 } as const;

@@ -1,6 +1,7 @@
+import { STEP } from "@/lib/tattletale/inside/session";
+import type { Input, Seen } from "@/lib/tattletale/inside/types";
 import type { InsideState } from "@/lib/tattletale/net/inside";
 import type { Together } from "@/lib/tattletale/net/together";
-import type { Input, Seen } from "@/lib/tattletale/inside/types";
 import type { Play } from "../inside/engine/play";
 
 /**
@@ -12,6 +13,7 @@ import type { Play } from "../inside/engine/play";
 export class Shared implements Play {
   seen: Seen;
   private mine: Input = {};
+  private late = 0;
 
   /** Only once there is a view: `room.stage` is "round", and `view` is there. */
   constructor(private readonly table: Together<InsideState, Input, Seen>) {
@@ -41,10 +43,15 @@ export class Shared implements Play {
     return now;
   };
 
-  tick(): boolean {
+  /** It is a little newer in every picture, and worth a look once a step. */
+  tick(dt: number): boolean {
     const { view } = this.table;
     if (!view || view === this.seen) return false;
+    const isOther = view.phase !== this.seen.phase;
     this.seen = view;
+    this.late += dt;
+    if (this.late < STEP && !isOther) return false;
+    this.late = 0;
     return true;
   }
 }

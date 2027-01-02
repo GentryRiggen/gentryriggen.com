@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { thingOf, TOGETHER } from "@/lib/tattletale/inside/session";
 import type { Hider, Seen } from "@/lib/tattletale/inside/types";
 import type { KindId } from "@/lib/tattletale/types";
@@ -27,6 +27,7 @@ interface HideRoundProps {
   play: Play;
   staged: Staged;
   onAgain: () => void;
+  ending?: ReactNode;
 }
 
 interface Taken {
@@ -43,9 +44,18 @@ const kindNow = (seen: Seen) => thingOf(seen, (seen.player as Hider).key).kind;
 const LATE = 0.25;
 
 /** A round for whoever hides: a place, Gran's camera, and then Gran. */
-export default function HideRound({ play, staged, onAgain }: HideRoundProps) {
+export default function HideRound({
+  play,
+  staged,
+  onAgain,
+  ending,
+}: HideRoundProps) {
   const { stage, booth, own, listen } = staged;
-  const [seen, setSeen] = useState<Seen>(play.seen);
+  // Whoever comes back in the middle of one goes through what they missed.
+  const [seen, setSeen] = useState<Seen>(() => ({
+    ...play.seen,
+    phase: "hide",
+  }));
   const sound = useTattleSound();
   const caption = useCaption();
   const { album, offer, learn } = useAlbum();
@@ -282,6 +292,14 @@ export default function HideRound({ play, staged, onAgain }: HideRoundProps) {
           Wait for the others.
         </p>
       )}
+      {isHunt && !isGran && (seen.player as Hider).isFound && (
+        <p
+          data-testid="found"
+          className={`pointer-events-none absolute inset-x-0 bottom-24 text-center text-2xl max-md:bottom-36 ${TEXT} ${SHADE}`}
+        >
+          Found you! Watch the others.
+        </p>
+      )}
       {phase === "over" && last && !isAlbumOpen && (
         <Tale
           me={seen.player as Hider}
@@ -291,6 +309,7 @@ export default function HideRound({ play, staged, onAgain }: HideRoundProps) {
           close={close}
           onAgain={onAgain}
           onAlbum={() => setIsAlbumOpen(true)}
+          ending={ending}
         />
       )}
       {isAlbumOpen && (

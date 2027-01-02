@@ -75,6 +75,14 @@ export default function Poker({
                 ? Math.max(1, Math.ceil(seen.left ?? 1))
                 : "Somebody is hiding."}
             </p>
+            {seen.phase === "hide" && seen.left !== null && (
+              <p
+                data-testid="shut-left"
+                className={`mt-4 text-6xl text-[#ffdc98] tabular-nums ${DISPLAY}`}
+              >
+                {Math.ceil(seen.left)}
+              </p>
+            )}
           </div>
         </div>
       )}
