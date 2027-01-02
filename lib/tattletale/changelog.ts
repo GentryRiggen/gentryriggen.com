@@ -8,6 +8,18 @@ import type { GameRelease } from "@/components/game-kit/menu/GameVersions";
  */
 export const CHANGELOG: readonly GameRelease[] = [
   {
+    version: "0.14.2",
+    date: "2027-01-02",
+    title: "Play together",
+    highlights: [
+      "Two, three or four of you can play in Gran's living room now, each on your own iPad",
+      "One of you makes a game and gets a number. The others type it in, and you're all in the same room. Nobody has to sign in",
+      "One looks and the rest hide. You get 45 seconds to be one of ten things and fit in, and then they come looking for you",
+      "If you look, you can only see what's in front of you. Everything else stays dark",
+      "After every round, somebody else gets to look",
+    ],
+  },
+  {
     version: "0.14.1",
     date: "2027-01-02",
     title: "Room for one more",

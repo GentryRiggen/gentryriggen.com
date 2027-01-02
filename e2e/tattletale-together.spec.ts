@@ -2,8 +2,9 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import type { Together } from "../lib/tattletale/net/together";
 import type { MeetDeps } from "../lib/tattletale/net/meet";
-import type { Hands } from "../components/tattletale/net/toy/hands";
-import type { ToyInput, ToyState, ToyView } from "../lib/tattletale/net/toy";
+import type { InsideState } from "../lib/tattletale/net/inside";
+import type { Input, Seen } from "../lib/tattletale/inside/types";
+import type { Stage } from "../components/tattletale/inside/engine/Stage";
 
 /**
  * Two browsers that share nothing, finding each other for real: the real
@@ -30,11 +31,11 @@ const SHOTS = process.env.TOGETHER_SHOTS;
 declare global {
   interface Window {
     __together?: {
-      table: Together<ToyState, ToyInput, ToyView>;
-      hands: Hands;
+      table: Together<InsideState, Input, Seen>;
       setMeetingServer(deps: MeetDeps | null): void;
       resume(): void;
     };
+    __inside?: { stage: Stage };
   }
 }
 
@@ -230,6 +231,14 @@ const room = (page: Page) =>
   page.evaluate(() => window.__together!.table.now.room);
 const view = (page: Page) => page.evaluate(() => window.__together!.table.view);
 
+/** The room is up on both, whoever does what in it. */
+const looks = (page: Page) =>
+  expect(page.getByTestId("shut")).toBeVisible({ timeout: 40_000 });
+const hides = (page: Page) =>
+  expect(page.getByTestId("click")).toBeVisible({ timeout: 40_000 });
+const begun = (page: Page) =>
+  expect(page.getByTestId("loading")).toBeHidden({ timeout: 40_000 });
+
 test("two find each other by a number, play, swap and go home", async ({
   browser,
 }) => {
@@ -260,74 +269,88 @@ test("two find each other by a number, play, swap and go home", async ({
   await a.getByTestId("hat-1").click();
   await expect(a.getByTestId("finger")).toBeHidden();
   await a.getByTestId("start").click();
-  await expect(b.getByTestId("count")).toBeVisible();
-  await expect(a.getByTestId("act")).toBeVisible();
+  await looks(b);
+  await hides(a);
+  await begun(a);
   // While they hide, the one who looks isn't even told there are things.
-  expect((await view(b))!.things).toEqual([]);
-  await a.evaluate(() => window.__together!.hands.go(1, 0.2, 0.9));
-  await a.waitForTimeout(900);
-  await a.evaluate(() => window.__together!.hands.go(0, 0));
-  await a.getByTestId("act").click();
-  await a.waitForTimeout(400);
-  await shoot("04-hide-and-eyes-shut", a, b);
-  await expect(b.getByTestId("act")).toBeVisible({ timeout: 30_000 });
-  const seen = (await view(b))!;
-  expect(Object.keys(seen.bodies)).toEqual(["1"]);
-  expect(seen.things).toHaveLength(13);
-  await b.evaluate(() => window.__together!.hands.go(1, 0));
+  const shut = (await view(b))!;
+  expect([shut.things, shut.hand, shut.hiders]).toEqual([[], [], []]);
+  const kind = (await view(a))!.hand[3];
+  await a.evaluate((kind) => {
+    const { stage } = window.__inside!;
+    stage.stand(kind, { x: 1.2, z: 2.3, y: 0, on: "floor", turn: 0.4 });
+  }, kind);
+  await a.waitForTimeout(500);
+  await shoot("21-real-hide", a, b);
+  await a.getByTestId("click").click();
+  await expect(a.getByTestId("ready")).toBeVisible({ timeout: 10_000 });
+  await a.getByTestId("ready").click();
+  await expect(b.getByTestId("shut")).toBeHidden({ timeout: 15_000 });
   await b.waitForTimeout(1500);
-  await b.evaluate(() => window.__together!.hands.go(0, 0));
-  await b.waitForTimeout(500);
-  await shoot("05-each-sees-their-own", a, b);
-  // Both agree where the seeker is.
-  const [there, here] = [await view(a), await view(b)];
+  await shoot("22-real-seek", a, b);
+
+  // What blue has is what those eyes have seen, and all of it looks alike.
+  const seen = (await view(b))!;
+  expect(seen.phase).toBe("seek");
+  expect(seen.hiders).toEqual([]);
+  expect(new Set(seen.things.map((t) => t.out)).size).toBe(1);
+  expect(seen.things.length).toBeLessThan((await view(a))!.things.length);
   expect(
-    Math.hypot(
-      there!.bodies[1]!.x - here!.bodies[1]!.x,
-      there!.bodies[1]!.z - here!.bodies[1]!.z
-    )
-  ).toBeLessThan(0.02);
+    await b.evaluate(() => {
+      const { stage } = window.__inside!;
+      return stage.things.all.size === stage.play.seen.things.length;
+    })
+  ).toBe(true);
 
   // Straight to them, and poke: the test knows what the player can't.
-  const id = (await view(a))!.bodies[0]!.as!;
+  const me = (await view(a))!.player as { key: number };
   await b.evaluate(
-    (id) =>
+    (at) =>
       new Promise<void>((done) => {
-        const { table, hands } = window.__together!;
+        const { stage } = window.__inside!;
         const timer = setInterval(() => {
-          const v = table.view!;
-          const me = v.bodies[1]!;
-          const it = v.things.find((t) => t.id === id);
-          const isThere = it && Math.hypot(it.x - me.x, it.z - me.z) < 1.3;
-          if (!it || v.phase !== "seek" || isThere) {
-            hands.go(0, 0);
-            clearInterval(timer);
-            return done();
-          }
-          const at = me.x < 0.3 && it.x > 0 ? { x: 0.5, z: 2.55 } : it;
-          hands.go(1, 0, Math.atan2(-(at.x - me.x), -(at.z - me.z)));
+          const { eye } = stage.walker;
+          const [dx, dz] = [at.x - eye.x, at.z - eye.z];
+          const gap = Math.hypot(dx, dz);
+          const turn = Math.atan2(dx, dz) - eye.turn;
+          const tilt = Math.atan2(0.15 - eye.y, gap) - eye.tilt;
+          stage.walker.look(Math.atan2(Math.sin(turn), Math.cos(turn)), tilt);
+          const isThere = gap < 0.95;
+          stage.steer.y = isThere ? 0 : -1;
+          if (!isThere && stage.play.seen.phase === "seek") return;
+          clearInterval(timer);
+          done();
         }, 30);
       }),
-    id
+    { x: 1.2, z: 2.3 }
   );
-  await shoot("06-found-you", a, b);
-  // Another thing may stand between them, and would be poked instead.
-  await a.evaluate(() => {
-    const { maker } = window.__together!.table as unknown as {
-      maker: { state: ToyState };
-    };
-    maker.state.things = [];
-  });
-  await expect.poll(async () => (await view(b))!.things.length).toBe(1);
-  await b.getByTestId("act").click();
-  await expect(a.getByTestId("over")).toBeVisible({ timeout: 5_000 });
-  await expect(b.getByTestId("over")).toBeVisible();
-  await a.waitForTimeout(700);
-  await shoot("07-found", a, b);
-  await b.getByTestId("again").click();
-  await expect(a.getByTestId("count")).toBeVisible();
   await expect
-    .poll(() => room(b))
+    .poll(() => b.evaluate(() => window.__inside!.stage.aimed?.key))
+    .toBe(me.key);
+  // Both agree where the seeker is.
+  await b.waitForTimeout(500);
+  const [there, here] = [(await view(a))!, (await view(b))!];
+  expect(
+    Math.hypot(
+      there.seekers[0].eye.x - here.seekers[0].eye.x,
+      there.seekers[0].eye.z - here.seekers[0].eye.z
+    )
+  ).toBeLessThan(0.02);
+  await shoot("23-real-so-near", a, b);
+  await b.getByTestId("poke").click();
+  for (const p of [a, b])
+    await expect(p.getByTestId("tale")).toBeVisible({ timeout: 8_000 });
+  await expect(b.getByTestId("tale")).toHaveAttribute("data-won", "true");
+  await expect(a.getByTestId("tale")).toHaveAttribute("data-won", "false");
+  await expect(a.getByTestId("looks-next")).toHaveText("You look next.");
+  await expect(b.getByTestId("looks-next")).toHaveText("Red looks next.");
+  await a.waitForTimeout(1200);
+  await shoot("24-real-found", a, b);
+  await b.getByTestId("next").click();
+  await looks(a);
+  await hides(b);
+  await expect
+    .poll(() => room(b), { timeout: 20_000 })
     .toMatchObject({ seeker: 0, round: 2, loading: [] });
   // The house has told both what to do, in words they needn't read.
   for (const p of [a, b])
@@ -345,8 +368,9 @@ test("two find each other by a number, play, swap and go home", async ({
 async function underWay(a: Page, b: Page): Promise<void> {
   await together(a, b);
   await a.getByTestId("start").click();
-  await expect(a.getByTestId("count")).toBeVisible();
-  await expect(b.getByTestId("clock")).toBeVisible();
+  await looks(a);
+  await hides(b);
+  await begun(a);
 }
 
 test("a guest whose page is loaded again is back in the same round", async ({
@@ -360,7 +384,7 @@ test("a guest whose page is loaded again is back in the same round", async ({
   await a.waitForTimeout(400);
   await shoot("08-dropped-out", a, b);
   const from = Date.now();
-  await expect(b.getByTestId("clock")).toBeVisible({ timeout: 20_000 });
+  await hides(b);
   await expect(a.getByTestId("waiting")).toBeHidden({ timeout: 20_000 });
   console.log(`back in the round ${Date.now() - from} ms after the page`);
   const after = (await view(b))!;
@@ -420,7 +444,7 @@ test("a number with nobody at it, and then the right one", async ({
   await expect(b.getByTestId("lobby-words")).toHaveText("You're in!");
   // Nothing is left behind for anybody to read once they are in.
   await a.getByTestId("start").click();
-  await expect(a.getByTestId("count")).toBeVisible();
+  await looks(a);
   const kept = async (path: string) => {
     const r = await fetch(
       `http://127.0.0.1:${PORT}/v1/projects/${PROJECT}/databases/(default)/documents/ttMeet/${number}${path}`,
@@ -461,14 +485,15 @@ test("three of them, an iPad on its end and a phone", async ({ browser }) => {
   await a.waitForTimeout(600);
   await shoot("14-three-in", a, b, c);
   await a.getByTestId("start").click();
-  await expect(a.getByTestId("count")).toBeVisible();
-  for (const p of [b, c]) await expect(p.getByTestId("clock")).toBeVisible();
+  await looks(a);
+  for (const p of [b, c]) await hides(p);
+  await begun(a);
   await a.waitForTimeout(900);
   await shoot("15-three-play", a, b, c);
   // One goes home: the other two go on.
   await goHome(c);
   await expect.poll(async () => (await room(a))!.players).toEqual([0, 1]);
-  await expect(b.getByTestId("clock")).toBeVisible();
+  await hides(b);
   for (const p of [a, b, c]) await p.context().close();
 });
 
@@ -485,7 +510,7 @@ test("the maker left alone hangs up another number", async ({ browser }) => {
   await type(b, number);
   await expect(b.getByTestId("lobby-words")).toHaveText("You're in!");
   await a.getByTestId("start").click();
-  await expect(b.getByTestId("clock")).toBeVisible();
+  await hides(b);
   await a.context().close();
   await b.context().close();
 });
@@ -544,7 +569,7 @@ test("the clock waits for an iPad that is still getting the room", async ({
   await a.waitForTimeout(1000);
   expect((await view(a))!.left).toBe(left);
   await expect(a.getByTestId("loading")).toBeHidden({ timeout: 8_000 });
-  await expect.poll(async () => (await view(a))!.left).toBeLessThan(left);
+  await expect.poll(async () => (await view(a))!.left!).toBeLessThan(left!);
   await a.context().close();
   await b.context().close();
 });
@@ -630,4 +655,20 @@ test("the first screen has the game's own way out", async ({ browser }) => {
   await a.getByTestId("leave").click();
   await a.waitForURL(/\/tattletale$/);
   await a.context().close();
+});
+
+test("one that can't do it says so in a line, and has the way out", async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  await context.addInitScript(() => {
+    Object.assign(window, { RTCPeerConnection: undefined });
+  });
+  const page = await context.newPage();
+  await page.goto("/tattletale/together");
+  await expect(page.getByTestId("cannot")).toBeVisible();
+  await expect(page.getByTestId("make")).toBeHidden();
+  await page.getByTestId("leave").click();
+  await page.waitForURL(/\/tattletale$/);
+  await context.close();
 });

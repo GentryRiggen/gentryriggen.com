@@ -7,7 +7,7 @@ import type { UseId } from "@/lib/tattletale/types";
 
 /** Every small sound in the house, made on the spot: wood, cloth, water, wool. */
 
-type Recipe = (e: VoiceEngine, t: number) => void;
+export type Recipe = (e: VoiceEngine, t: number) => void;
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -609,7 +609,11 @@ export const pluck = PLUCK;
 
 export type NoiseId = keyof typeof ONES | `use-${UseId}`;
 export const NOISES: Readonly<Record<keyof typeof ONES, Recipe>> = ONES;
-export const recipeOf = (id: NoiseId): Recipe =>
-  id.startsWith("use-")
-    ? USES[id.slice(4) as UseId]
-    : NOISES[id as keyof typeof ONES];
+/** One of those, or one that a place brings with it. */
+export type Noise = NoiseId | Recipe;
+export const recipeOf = (id: Noise): Recipe =>
+  typeof id === "function"
+    ? id
+    : id.startsWith("use-")
+      ? USES[id.slice(4) as UseId]
+      : NOISES[id as keyof typeof ONES];

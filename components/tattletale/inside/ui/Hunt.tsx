@@ -2,6 +2,7 @@
 
 import { type RefObject, useEffect, useRef } from "react";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
+import type { PlaceSeeker } from "@/lib/tattletale/inside/places/types";
 import type { Seen } from "@/lib/tattletale/inside/types";
 import { KEY, KEY_WORD, SHADE, TEXT } from "../../ui/style";
 import type { Stage, View } from "../engine/Stage";
@@ -18,8 +19,8 @@ interface HuntProps {
   onTurn: (by: number) => void;
   onGrip: (isOn: boolean) => void;
   onNoise: () => void;
-  /** And not a friend. */
-  isGran: boolean;
+  /** Whoever lives here, or null: a friend looks. */
+  who: PlaceSeeker | null;
   /** What is being said. */
   caption: string | null;
 }
@@ -33,7 +34,7 @@ export default function Hunt({
   onTurn,
   onGrip,
   onNoise,
-  isGran,
+  who,
   caption,
 }: HuntProps) {
   const pane = useRef<HTMLDivElement>(null);
@@ -64,12 +65,12 @@ export default function Hunt({
             className={`mt-1.5 flex items-center gap-1.5 text-[#fbf0d9] ${KEY_WORD}`}
           >
             <PeekSign className="size-6" />
-            {isGran ? "Gran sees" : "They see"}
+            {who ? `${who.name} sees` : "They see"}
           </p>
         </div>
         <ViewKey view={view} onView={onView} />
       </div>
-      <Left seen={seen} whose={isGran ? "Gran has" : "They have"} />
+      <Left seen={seen} whose={who ? `${who.name} has` : "They have"} />
       <p
         data-testid="caption"
         aria-live="polite"

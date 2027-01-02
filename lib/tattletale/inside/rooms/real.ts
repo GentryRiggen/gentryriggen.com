@@ -1,4 +1,4 @@
-import type { Indoor } from "../sizes";
+import type { Indoor } from "../places/gran/kinds";
 import type { Box, Pose, Room, Surface } from "../types";
 
 /**

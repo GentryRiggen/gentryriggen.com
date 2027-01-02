@@ -8,12 +8,13 @@ import {
   useState,
 } from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
-import type { KindId } from "@/lib/tattletale/types";
+import type { KindId } from "@/lib/tattletale/inside/types";
 import { watchFingers } from "./engine/fingers";
 import { Booth } from "./engine/booth";
 import { type Play } from "./engine/play";
 import { type Moment, Stage } from "./engine/Stage";
-import { lookOf } from "./looks";
+import { loadLook } from "./places";
+import type { PlaceLook } from "./places/types";
 
 /** What a round's screen hears from the picture. */
 export interface Listener {
@@ -30,6 +31,8 @@ export interface Staged {
   /** Everything waits, for as long as somebody is asked something. */
   pause: (isOn: boolean) => void;
   own: readonly { kind: KindId; picture: string }[];
+  /** How this place looks and sounds: there once it `isReady`. */
+  made: RefObject<PlaceLook | null>;
   /** Whoever says so last is told; a screen that goes needn't say. */
   listen: (to: Listener) => void;
 }
@@ -44,6 +47,7 @@ export function useStage(
 ): Staged {
   const stage = useRef<Stage | null>(null);
   const booth = useRef<Booth | null>(null);
+  const made = useRef<PlaceLook | null>(null);
   const isCalm = usePrefersReducedMotion();
   const heard = useRef<Listener | null>(null);
   const first = useRef(play);
@@ -67,10 +71,11 @@ export function useStage(
     const el = canvas.current!;
     let isGone = false;
     let close = () => undefined as void;
-    const open = () => {
+    const open = (to: PlaceLook) => {
+      made.current = to;
       let s: Stage;
       try {
-        s = new Stage(el, first.current, lookOf(first.current.seen.room));
+        s = new Stage(el, first.current, to);
       } catch {
         setIsBroken(true);
         return;
@@ -84,7 +89,7 @@ export function useStage(
       const watch = new ResizeObserver(size);
       watch.observe(el);
       const stop = watchFingers(el, {
-        drag: (dx, dy) => s.drag(dx, dy),
+        drag: (dx, dy, x0, y0) => s.drag(dx, dy, x0, y0),
         drop: (isUndone) => s.drop(isUndone),
         turn: (dx, dy, twist, times) => s.look2(dx, dy, twist, times),
         wheel: (times) => s.look2(0, 0, 0, times),
@@ -125,9 +130,14 @@ export function useStage(
     };
     // A moment later: React tries an effect twice while we build, and two
     // rooms on one canvas get in each other's way.
-    queueMicrotask(() => {
-      if (!isGone) open();
-    });
+    void loadLook(first.current.seen.room).then(
+      (to) => {
+        if (!isGone) open(to);
+      },
+      () => {
+        if (!isGone) setIsBroken(true);
+      }
+    );
     return () => {
       isGone = true;
       close();
@@ -152,6 +162,7 @@ export function useStage(
     isBroken,
     pause,
     own,
+    made,
     listen,
   };
 }

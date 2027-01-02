@@ -1,4 +1,3 @@
-import type { KindId } from "../types";
 import { newMind, think } from "./brain";
 import { nameFor } from "./mark";
 import {
@@ -10,7 +9,7 @@ import {
   step,
   thingOf,
 } from "./session";
-import type { Hider, Input, Mark, Pose, Seen, State } from "./types";
+import type { Hider, Input, KindId, Mark, Pose, Seen, State } from "./types";
 
 /** Rounds against Gran, for the tests. */
 

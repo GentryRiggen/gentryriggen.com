@@ -2,27 +2,43 @@
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import GameShell from "@/components/game-kit/GameShell";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import UpdatePill from "@/components/update/UpdatePill";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
 import { MeetingPlace, setMeetingServer } from "@/lib/tattletale/net/meet";
+import { insideGame } from "@/lib/tattletale/net/inside";
+import { nextSeeker } from "@/lib/tattletale/net/room";
 import { Together as Table } from "@/lib/tattletale/net/together";
-import { TOY, type ToyView } from "@/lib/tattletale/net/toy";
 import type { PlayerId } from "@/lib/tattletale/net/types";
 import { TATTLETALE_VERSION } from "@/lib/tattletale/version";
 import { tattleDisplay, tattleText } from "../fonts";
 import Leave, { AskLeave } from "../ui/Leave";
 import { Front, Joining, Loading, Lobby, Making, Waiting } from "./Meeting";
+import { isAble } from "./able";
+import { Broken, Cannot } from "./Cannot";
+import Next from "./Next";
 import Night from "./Night";
+import { placeOf, roomIn, type TogetherPlace } from "./place";
+import { Shared } from "./Shared";
 import { tellingOf, useTelling } from "./useTelling";
-import { Hands } from "./toy/hands";
 
-// The rooms are heavy, and the first screen mustn't wait for them.
-const loadRound = () => import("./toy/ToyRound");
-const ToyRound = dynamic(loadRound, { ssr: false });
+// The room is heavy, and the first screen mustn't wait for it.
+const loadRound = () => import("../inside/Round");
+const Round = dynamic(loadRound, { ssr: false });
+/** All of it, while they find each other: then Start is not a long wait. */
+const fetchAhead = () => {
+  void loadRound();
+  void import("../rooms/real/assets").then((m) => m.fetchRoom());
+};
 
 interface WakeLock {
   release(): Promise<void>;
@@ -83,17 +99,40 @@ function useBusy(what: string): boolean {
   return idle !== what;
 }
 
-/** Playing together: from two hats on a wire to a round, and back. */
-export default function Together() {
-  const [table] = useState(() => new Table(TOY));
-  const [hands] = useState(() => new Hands());
+const never = () => () => undefined;
+
+const askedFor = () => new URLSearchParams(location.search).get("place");
+
+interface TogetherProps {
+  /** Where: else what `?place=` on the address says, else Gran's. Only the one
+   * who makes the game chooses; the others are told. */
+  place?: string;
+}
+
+/** Playing together, if this device can. */
+export default function Together({ place }: TogetherProps) {
+  const isOk = useSyncExternalStore(never, isAble, () => true);
+  const asked = useSyncExternalStore(never, askedFor, () => null);
+  const to = placeOf(place ?? asked);
+  return isOk ? <Playing key={to} place={to} /> : <Cannot />;
+}
+
+/** From two hats on a wire to a round, and back. */
+function Playing({ place }: { place: TogetherPlace }) {
+  const [table] = useState(() => new Table(insideGame({}, roomIn(place))));
   const router = useRouter();
   const now = useSyncExternalStore(
     table.subscribe,
     table.snapshot,
     table.snapshot
   );
-  const [frames] = useState(() => new Set<(view: ToyView) => void>());
+  /** This round, as the screens of it have it: another one for each. */
+  const [shared, setShared] = useState<{ n: number; play: Shared } | null>(
+    null
+  );
+  const playing = useRef<Shared | null>(null);
+  const [isBroken, setIsBroken] = useState(false);
+  const broke = useCallback(() => setIsBroken(true), []);
   const { where, room, me, left, isMakerAway, note } = now;
   /** In which round the way out was pressed: it asks once. */
   const [asked, setAsked] = useState<number | null>(null);
@@ -109,7 +148,6 @@ export default function Together() {
     table.resume();
     const off = createTestHooks("__together", {
       table,
-      hands,
       setMeetingServer,
       MeetingPlace,
       resume: () => table.resume(),
@@ -118,31 +156,26 @@ export default function Together() {
       off();
       table.close();
     };
-  }, [table, hands]);
+  }, [table]);
 
   // One clock for all of it: the wires need it before there is a room to draw.
   useEffect(() => {
     if (!isIn) return;
-    void loadRound();
+    fetchAhead();
     let raf = 0;
     let was = performance.now();
     const tick = (at: number) => {
       raf = requestAnimationFrame(tick);
       const dt = Math.max(0, at - was) / 1000;
       was = at;
-      table.frame(dt, hands.take);
-      const { view } = table;
-      if (view) for (const draw of frames) draw(view);
+      table.frame(dt, () => playing.current?.take() ?? {});
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [isIn, table, hands, frames]);
+  }, [isIn, table]);
 
   useVisibilityPause({
-    onHidden: () => {
-      hands.let();
-      table.sleep(true);
-    },
+    onHidden: () => table.sleep(true),
     onVisible: () => table.sleep(false),
   });
   useEffect(() => {
@@ -154,6 +187,14 @@ export default function Together() {
 
   const isPlaying =
     room !== null && room.stage !== "lobby" && where.at !== "making";
+  // Once the maker has said how this one begins.
+  if (isPlaying && table.view && shared?.n !== room.round)
+    setShared({ n: room.round, play: new Shared(table) });
+  if (!isPlaying && shared) setShared(null);
+  if (!isPlaying && isBroken) setIsBroken(false);
+  useEffect(() => {
+    playing.current = shared?.play ?? null;
+  }, [shared]);
   const seek = (p: PlayerId) => table.seek(p);
   const start = () => table.start();
   const isMaker = me === 0;
@@ -186,7 +227,7 @@ export default function Together() {
       router.push("/tattletale");
       return;
     }
-    if (isMidRound && !isBack) return setAsked(room.round);
+    if (isMidRound && !isBack && !isBroken) return setAsked(room.round);
     table.leave();
   };
   return (
@@ -231,19 +272,25 @@ export default function Together() {
           onSeeker={isMaker ? seek : undefined}
         />
       )}
-      {isPlaying && (
-        <ToyRound
-          hands={hands}
-          room={room}
-          me={me}
-          frames={frames}
-          onAgain={start}
-          onHome={() => table.leave()}
-          onDrawn={() => table.drawn()}
-          onNumber={isMaker ? () => void table.openAgain() : undefined}
-        />
+      {isPlaying && shared && (
+        <div
+          data-testid="round"
+          data-round={room.round}
+          // safe-area-ok: the room runs to the edges
+          className="absolute inset-0 bg-[#0c0f19] text-[#fbf0d9]"
+        >
+          <Round
+            play={shared.play}
+            onAgain={start}
+            onBroken={broke}
+            ending={
+              <Next seeker={nextSeeker(room.players, room.seeker)} me={me} />
+            }
+          />
+        </div>
       )}
-      {isLoading && (
+      {isBroken && <Broken mayRetry={!isMaker} />}
+      {isLoading && !isBroken && (
         <Loading
           players={room.loading}
           onStop={
@@ -253,7 +300,7 @@ export default function Together() {
           }
         />
       )}
-      {isWaiting && (
+      {isWaiting && !isBroken && (
         <Waiting
           missing={missing}
           isUs={isBack}

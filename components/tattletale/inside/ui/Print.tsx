@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { NAMES } from "@/lib/tattletale/inside/mark";
 import { hintOf } from "@/lib/tattletale/inside/words";
-import type { KindId } from "@/lib/tattletale/types";
+import type { KindId } from "@/lib/tattletale/inside/types";
 import { DISPLAY, MAIN, QUIET, TEXT } from "../../ui/style";
 import type { Photo } from "../engine/booth";
 import Circled from "./Circled";
@@ -15,6 +15,7 @@ import Stars from "./Stars";
 export type Beat = "print" | "star" | "name" | "ring";
 
 interface PrintProps {
+  where: string;
   photo: Photo;
   kind: KindId;
   /** The best one of that thing so far: it has gone in the album. */
@@ -35,6 +36,7 @@ const LOOK = [0, 250, 350, 650, 1100, 1700];
 
 /** The photo as it comes out of Gran's camera, and what it is worth. */
 export default function Print({
+  where,
   photo,
   kind,
   isBest,
@@ -151,7 +153,7 @@ export default function Print({
                   <circle cx="13" cy="12" r="11" fill={photo.paint[0]} />
                 </svg>
               )}
-              {hintOf(mark, kind)}
+              {hintOf(where, mark, kind)}
             </p>
           </div>
           <div className="flex-none text-right">

@@ -275,7 +275,7 @@ spies = [f'    {{ id: "{i}", x: {num(x)}, y: {num(TALL)}, z: {num(z)} }},' for i
 lights = [f'    {{ x: {num(x)}, y: {num(y)}, z: {num(z)}, color: "{c}", power: {num(p)} }},' for x, y, z, c, p in LIGHTS]
 bodies = json.load(open(os.path.join(WORK, "out", "bodies.json")))
 fat = [f'  {k}: [{", ".join("[" + ", ".join(num(v) for v in s) + "]" for s in b)}],' for k, b in bodies.items()]
-out = f"""import type {{ Indoor }} from "../sizes";
+out = f"""import type {{ Indoor }} from "../places/gran/kinds";
 import type {{ Box, Pose, Room, Surface }} from "../types";
 
 /**

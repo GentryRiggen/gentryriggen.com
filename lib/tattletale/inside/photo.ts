@@ -1,7 +1,6 @@
 import { middleOf, shownFrom } from "./sight";
 import { partsOf } from "./solid";
-import type { KindId } from "../types";
-import type { Pose, Room, Spy } from "./types";
+import type { KindId, Pose, Room, Spy } from "./types";
 
 /** Which of a seeker's places a photo of that is taken from. */
 
@@ -14,15 +13,16 @@ export function spiesFor(
   key: number
 ): { spy: Spy; shown: number }[] {
   const me = things.find((t) => t.key === key)!;
-  const mid = middleOf(me);
+  const mid = middleOf(room, me);
   const others = things.flatMap((t) =>
-    t.key === key ? [] : partsOf(t.kind, t.pose)
+    t.key === key ? [] : partsOf(room, t.kind, t.pose)
   );
   const side = Math.sign(mid.x);
   return room.spies
     .filter(
       (s) =>
-        Math.sign(s.x) === side && Math.hypot(s.x - mid.x, s.z - mid.z) > NEAR
+        (!room.isSplit || Math.sign(s.x) === side) &&
+        Math.hypot(s.x - mid.x, s.z - mid.z) > NEAR
     )
     .map((spy) => ({
       spy,
